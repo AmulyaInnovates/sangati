@@ -1,0 +1,319 @@
+// The registry is the only place a tool is declared, and the only place a call
+// is dispatched. Everything the six honesty rules ask for happens here once, so
+// no individual tool can forget it:
+//
+//   rule 01  every result carries source + timestamp  -> envelope()
+//   rule 02  every tool says R, D or A before the call -> description + annotations
+//   rule 03  an act needs one bound, expiring approval -> approval gate
+//   rule 05  every run is logged, every tool has a switch -> audit + switches
+//
+// A tool is a plain object:
+//   { name, title, scope, status, built, description, source, input, handler }
+//   status: 'usable' | 'close' | 'ours'  (straight from the plan's ● ◐ ○)
+//   built:  'real' | 'partial' | 'stub'
+
+import { z } from 'zod';
+import { A, D, R, requiredGrants, SCOPE_LABEL } from './scopes.mjs';
+import * as audit from './audit.mjs';
+import * as approvals from './approval.mjs';
+import { approvalRequired, denied, failure, ok, STATUS, stub } from './envelope.mjs';
+import { nowIso } from './time.mjs';
+
+export class ToolError extends Error {
+  constructor(code, message, extra = {}) {
+    super(message);
+    this.code = code;
+    this.extra = extra;
+  }
+}
+
+export function defineVertical({ id, name, summary, mcpName, tools, gate }) {
+  if (!tools?.length) throw new Error(`${id}: no tools`);
+  return { id, name, summary, mcpName, tools, gate };
+}
+
+export function describeForClient(tool) {
+  const label = tool.scope.split(/[·+]/).map((s) => `${s} ${SCOPE_LABEL[s]}`).join(' + ');
+  const built = tool.built === 'stub' ? ' NOT BUILT YET: this call returns a stub result, not data.' : '';
+  return `[${label}] ${tool.description}${built}`;
+}
+
+function annotationsFor(tool) {
+  const reads = tool.scope === R;
+  return {
+    title: tool.title,
+    readOnlyHint: reads,
+    destructiveHint: tool.scope.includes(A),
+    idempotentHint: reads,
+    openWorldHint: tool.built !== 'stub' && tool.scope.includes(A),
+  };
+}
+
+function summarise(tool, args, env) {
+  try {
+    if (tool.summary) return tool.summary(args, env);
+    if (env.data && typeof env.data === 'object') {
+      if (Array.isArray(env.data.items)) return `${env.data.items.length} row(s)`;
+      if (env.data.invoice_number) return `invoice ${env.data.invoice_number}`;
+    }
+    return null;
+  } catch { return null; }
+}
+
+export function registerVerticalTools({ server, vertical, grants, caller = 'mcp-client', log = () => {} }) {
+  for (const tool of vertical.tools) {
+    const isAct = String(tool.scope).includes(A);
+    const inputSchema = {
+      ...(tool.input || {}),
+      ...(isAct ? {
+        approval_token: z.string().optional().describe('Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.'),
+      } : {}),
+    };
+
+    server.registerTool(tool.name, {
+      title: tool.title,
+      description: describeForClient(tool),
+      inputSchema,
+      annotations: annotationsFor(tool),
+    }, async (args = {}) => {
+      const env = await dispatch({ vertical, tool, args, grants, caller, log });
+      return { content: [{ type: 'text', text: JSON.stringify(env, null, 2) }], isError: env.status === STATUS.ERROR };
+    });
+  }
+}
+
+// Direct callers (tests, rules, the CLI) get the same defaults and checks an MCP
+// client gets, because the same zod schema is applied here.
+function parseArgs(tool, args) {
+  if (!tool.input || !Object.keys(tool.input).length) return args;
+  if (!tool.schema) tool.schema = z.object(tool.input);
+  return tool.schema.parse(args);
+}
+
+export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mcp-client', log = () => {} }) {
+  const ts = nowIso();
+  const base = { tool: tool.name, vertical: vertical.id, scope: tool.scope, source: tool.source, timestamp: ts };
+  const record = (extra) => audit.record({ vertical: vertical.id, tool: tool.name, scope: tool.scope, caller, ts, source: tool.source, ...extra });
+
+  // Switch (rule 05): the owner can turn any tool off. Off means off.
+  if (!audit.isEnabled(vertical.id, tool.name)) {
+    record({ decision: audit.DECISION.SWITCHED_OFF, code: 'TOOL_DISABLED', summary: 'tool switched off by the owner' });
+    return denied({ ...base, code: 'TOOL_DISABLED', message: `The owner switched ${tool.name} off. Nothing ran.` });
+  }
+
+  // Scope (rule 02): the connection must carry every scope the tool declares.
+  const needed = requiredGrants(vertical.id, tool.scope);
+  const missing = needed.filter((n) => !grants.has(n));
+  if (missing.length) {
+    record({ decision: audit.DECISION.DENIED, code: 'SCOPE_DENIED', summary: `missing ${missing.join(', ')}` });
+    return denied({
+      ...base,
+      code: 'SCOPE_DENIED',
+      message: `${tool.name} needs ${needed.join(', ')}. This connection holds ${grants.list().join(', ') || 'nothing'}.`,
+      extra: { missing_scopes: missing, granted_scopes: grants.list() },
+    });
+  }
+
+  // Stubs stop here, honestly, before any approval theatre.
+  if (tool.built === 'stub') {
+    record({ decision: audit.DECISION.STUB, code: 'NOT_IMPLEMENTED', summary: tool.blockedOn || 'not built' });
+    return stub({
+      ...base,
+      message: tool.description,
+      blockedOn: tool.blockedOn,
+      plannedSource: tool.plannedSource,
+      extra: { built: 'stub', plan_status: tool.status, what_it_would_do: tool.wouldDo },
+    });
+  }
+
+  const ctx = { vertical: vertical.id, caller, grants, now: ts, approval: null };
+  const rawArgs = { ...args };
+  delete rawArgs.approval_token;
+  let cleanArgs = rawArgs;
+  try {
+    cleanArgs = parseArgs(tool, rawArgs);
+  } catch (err) {
+    record({ decision: audit.DECISION.ERROR, code: 'BAD_ARGUMENTS', summary: err.message.slice(0, 200) });
+    return failure({ ...base, code: 'BAD_ARGUMENTS', message: `The arguments do not match the tool's schema: ${err.message}` });
+  }
+
+  // The approval gate (rules 03 and 04).
+  let approvalRow = null;
+  if (String(tool.scope).includes(A)) {
+    let spec;
+    try {
+      spec = tool.approvalSpec ? tool.approvalSpec(cleanArgs, ctx) : null;
+    } catch (err) {
+      const code = err instanceof ToolError ? err.code : 'APPROVAL_SPEC_FAILED';
+      record({ decision: audit.DECISION.ERROR, code, summary: err.message });
+      return failure({ ...base, code, message: err.message });
+    }
+    if (!spec) {
+      record({ decision: audit.DECISION.ERROR, code: 'NO_APPROVAL_SPEC', summary: 'act tool declared no approval spec' });
+      return failure({ ...base, code: 'NO_APPROVAL_SPEC', message: `${tool.name} acts but declares no approval spec, so it refuses to run.` });
+    }
+    const binding = approvals.bindingOf({ vertical: vertical.id, tool: tool.name, action: spec.action, recipient: spec.recipient, channel: spec.channel, words: spec.words, payload: spec.payload });
+
+    const standing = approvals.matchStandingRule({
+      vertical: vertical.id, action: spec.action, recipient: spec.recipient,
+      channel: spec.channel, amountPaise: spec.amountPaise || 0,
+    });
+
+    if (standing && !args.approval_token) {
+      ctx.approval = { mode: 'standing_rule', rule: standing };
+      log(`standing rule ${standing.id} covers ${spec.action} -> ${spec.recipient}`);
+    } else if (!args.approval_token) {
+      const created = approvals.createApproval({
+        vertical: vertical.id, tool: tool.name, action: spec.action,
+        recipient: spec.recipient, channel: spec.channel, words: spec.words,
+        payload: spec.payload, binding, caller,
+      });
+      record({
+        decision: audit.DECISION.APPROVAL_REQUIRED, code: 'APPROVAL_REQUIRED',
+        approval_id: created.id, payload_hash: binding,
+        summary: `asked: ${spec.action} to ${spec.recipient}`,
+      });
+      return approvalRequired({
+        ...base,
+        note: `This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at ${created.expires_at}.`,
+        approval: {
+          id: created.id, tool: tool.name, action: spec.action, recipient: spec.recipient,
+          channel: spec.channel, words: spec.words, amount_paise: spec.amountPaise ?? null,
+          created_at: created.created_at, expires_at: created.expires_at,
+          binding, single_use: true,
+          next: `Call ${tool.name} again with approval_token="${created.id}" once the owner approves.`,
+        },
+      });
+    } else {
+      const check = approvals.checkForUse(args.approval_token, binding);
+      if (!check.ok) {
+        record({ decision: audit.DECISION.DENIED, code: check.code, approval_id: args.approval_token, payload_hash: binding, summary: check.message });
+        return denied({ ...base, code: check.code, message: check.message, extra: { approval: approvals.getApproval(args.approval_token) } });
+      }
+      approvalRow = check.approval;
+      ctx.approval = { mode: 'approved', approval: approvalRow };
+    }
+  }
+
+  // Run it.
+  try {
+    const out = (await tool.handler(cleanArgs, ctx)) || {};
+    const data = out.data !== undefined ? out.data : out;
+    const source = out.source || tool.source;
+    const env = ok({ ...base, source, data, extra: { built: tool.built, plan_status: tool.status, ...(out.extra || {}) } });
+
+    if (approvalRow) {
+      approvals.markUsed(approvalRow.id, { tool: tool.name, summary: summarise(tool, cleanArgs, env), ts: nowIso() });
+      record({ decision: audit.DECISION.EXECUTED, approval_id: approvalRow.id, payload_hash: approvalRow.binding, summary: summarise(tool, cleanArgs, env) });
+    } else if (ctx.approval?.mode === 'standing_rule') {
+      record({ decision: audit.DECISION.AUTO, rule_id: ctx.approval.rule.id, summary: summarise(tool, cleanArgs, env) });
+    } else {
+      record({ decision: audit.DECISION.ALLOWED, summary: summarise(tool, cleanArgs, env) });
+    }
+    return env;
+  } catch (err) {
+    if (err instanceof ToolError) {
+      record({ decision: audit.DECISION.ERROR, code: err.code, summary: err.message });
+      return failure({ ...base, code: err.code, message: err.message, extra: err.extra });
+    }
+    record({ decision: audit.DECISION.ERROR, code: 'INTERNAL', summary: String(err && err.message || err) });
+    return failure({ ...base, code: 'INTERNAL', message: String(err && err.message || err) });
+  }
+}
+
+// ---- the owner's side of the gate -----------------------------------------
+// These are not vertical tools and are not counted in the plan's 51. They are
+// the phone the owner taps. An agent connection must not hold gate:owner.
+
+export function registerGateTools({ server, vertical, grants, caller = 'owner-console' }) {
+  const gateCheck = (need) => (grants.has(need) ? null : denied({
+    tool: 'gate', vertical: vertical.id, scope: need, source: 'sangati.gate:approvals (SQLite)',
+    code: 'SCOPE_DENIED',
+    message: `${need} is the owner's scope. An agent connection cannot approve its own request.`,
+  }));
+
+  server.registerTool('gate_pending_approvals', {
+    title: 'List approvals waiting on the owner',
+    description: '[R read] Everything this vertical has stopped and asked about, with the exact words and recipient each one is bound to.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+  }, async () => {
+    const stop = gateCheck('gate:read');
+    if (stop) return { content: [{ type: 'text', text: JSON.stringify(stop, null, 2) }], isError: false };
+    const rows = approvals.pending(vertical.id).map((r) => ({
+      id: r.id, tool: r.tool, action: r.action, recipient: r.recipient, channel: r.channel,
+      words: r.words, created_at: r.created_at, expires_at: r.expires_at,
+    }));
+    return { content: [{ type: 'text', text: JSON.stringify({ ok: true, status: 'ok', count: rows.length, approvals: rows, source: 'sangati.gate:gate_approvals (SQLite data/sangati.db)', timestamp: nowIso() }, null, 2) }] };
+  });
+
+  server.registerTool('gate_decide', {
+    title: 'Approve or deny one request',
+    description: "[A act] The owner's yes or no, for one approval id. This is the tap on the phone, not an agent action.",
+    inputSchema: {
+      approval_id: z.string().describe('The approval id from a gate_pending_approvals row or an APPROVAL_REQUIRED result.'),
+      decision: z.enum(['approved', 'denied']).describe('approved or denied'),
+      note: z.string().optional().describe('Optional note recorded with the decision.'),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+  }, async ({ approval_id, decision, note }) => {
+    const stop = gateCheck('gate:owner');
+    if (stop) return { content: [{ type: 'text', text: JSON.stringify(stop, null, 2) }], isError: false };
+    const res = approvals.decide(approval_id, decision, { by: caller, note });
+    audit.record({
+      vertical: vertical.id, tool: 'gate_decide', scope: 'A', caller,
+      decision: res.ok ? (decision === 'approved' ? audit.DECISION.EXECUTED : audit.DECISION.DENIED) : audit.DECISION.DENIED,
+      code: res.ok ? null : res.code, approval_id, summary: res.ok ? `owner ${decision}` : res.message,
+      source: 'sangati.gate:gate_approvals (SQLite)',
+    });
+    return { content: [{ type: 'text', text: JSON.stringify({ ...res, source: 'sangati.gate:gate_approvals (SQLite data/sangati.db)', timestamp: nowIso() }, null, 2) }], isError: !res.ok };
+  });
+
+  server.registerTool('gate_standing_rules', {
+    title: 'Standing rules',
+    description: '[R read + A act] List, create or revoke a standing yes. A standing rule must name the action, the limit and the expiry.',
+    inputSchema: {
+      op: z.enum(['list', 'create', 'revoke']).describe('list, create or revoke'),
+      action: z.string().optional().describe('create: the exact action name, e.g. send_reminder'),
+      recipient: z.string().optional().describe('create: the one recipient it covers, or omit for any'),
+      limit_paise: z.number().int().optional().describe('create: the amount ceiling in paise'),
+      expires_at: z.string().optional().describe('create: ISO timestamp, e.g. 2027-01-01T00:00:00+05:30'),
+      rule_id: z.string().optional().describe('revoke: the rule id'),
+      note: z.string().optional(),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+  }, async ({ op, action, recipient, limit_paise, expires_at, rule_id, note }) => {
+    const stop = gateCheck('gate:owner');
+    if (stop) return { content: [{ type: 'text', text: JSON.stringify(stop, null, 2) }], isError: false };
+    let data;
+    if (op === 'list') data = { rules: approvals.listStandingRules() };
+    else if (op === 'create') {
+      if (!action || !expires_at) throw new ToolError('BAD_RULE', 'A standing rule needs an action and an expires_at.');
+      data = { rule: approvals.createStandingRule({ vertical: vertical.id, action, recipient, limitPaise: limit_paise ?? null, expiresAt: expires_at, note, by: caller }) };
+    } else {
+      if (!rule_id) throw new ToolError('BAD_RULE', 'revoke needs rule_id.');
+      data = { rule: approvals.revokeStandingRule(rule_id) };
+    }
+    return { content: [{ type: 'text', text: JSON.stringify({ ok: true, status: 'ok', data, source: 'sangati.gate:gate_standing_rules (SQLite data/sangati.db)', timestamp: nowIso() }, null, 2) }] };
+  });
+}
+
+// ---- catalog (CLI, README, tests) -----------------------------------------
+
+export function catalog(verticals) {
+  const rows = [];
+  for (const v of verticals) {
+    for (const t of v.tools) {
+      rows.push({
+        vertical: v.id, name: t.name, title: t.title, scope: t.scope,
+        plan_status: t.status, built: t.built, source: t.source,
+        blocked_on: t.blockedOn || null, description: t.description,
+      });
+    }
+  }
+  return rows;
+}
+
+export function inputJsonSchema(tool) {
+  try { return z.toJSONSchema(z.object(tool.input || {})); } catch { return null; }
+}

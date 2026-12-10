@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+// The checks that keep the honesty rules honest. No framework, no mocks: it runs
+// the real registry against the real SQLite store.
+//
+//   node test/smoke.mjs
+
+import { VERTICALS, VERTICALS_BY_ID, totalTools, builtCounts } from '../src/shared/verticals.mjs';
+import { dispatch } from '../src/shared/registry.mjs';
+import { ScopeSet } from '../src/shared/scopes.mjs';
+import { RULES } from '../src/shared/rules.mjs';
+import * as approvals from '../src/shared/approval.mjs';
+import * as audit from '../src/shared/audit.mjs';
+import { ensureSeeded, run } from '../src/shared/db.mjs';
+
+await ensureSeeded();
+
+let pass = 0;
+let fail = 0;
+function check(name, fn) {
+  try {
+    const res = fn();
+    if (res === false) throw new Error('returned false');
+    pass += 1;
+    console.log(`  ok    ${name}`);
+  } catch (err) {
+    fail += 1;
+    console.log(`  FAIL  ${name} -> ${err.message}`);
+  }
+}
+const grants = (...g) => new ScopeSet(g);
+const BIZ = VERTICALS_BY_ID.business;
+const tool = (name) => BIZ.tools.find((t) => t.name === name);
+
+console.log('\nregistry');
+check('51 tools across six servers', () => {
+  if (totalTools() !== 51) throw new Error(`got ${totalTools()}`);
+  const want = { business: 12, finance: 4, time: 7, health: 11, people: 8, everyday: 9 };
+  for (const [id, n] of Object.entries(want)) {
+    if (VERTICALS_BY_ID[id].tools.length !== n) throw new Error(`${id} has ${VERTICALS_BY_ID[id].tools.length}, plan says ${n}`);
+  }
+});
+check('every tool declares a name, an R/D/A scope, an input schema and a source', () => {
+  for (const v of VERTICALS) {
+    for (const t of v.tools) {
+      if (!t.name) throw new Error(`${v.id}: unnamed tool`);
+      if (!/^[RDA](·[RDA])*$/.test(t.scope)) throw new Error(`${t.name}: bad scope ${t.scope}`);
+      if (!t.input || typeof t.input !== 'object') throw new Error(`${t.name}: no input schema`);
+      const source = t.built === 'stub' ? t.plannedSource : t.source;
+      if (!source) throw new Error(`${t.name}: no source`);
+    }
+  }
+});
+check('every built tool has a handler and every stub says what blocks it', () => {
+  for (const v of VERTICALS) {
+    for (const t of v.tools) {
+      if (t.built === 'stub') { if (!t.blockedOn) throw new Error(`${t.name}: stub without blockedOn`); }
+      else if (typeof t.handler !== 'function') throw new Error(`${t.name}: built but no handler`);
+    }
+  }
+});
+check('23 automation rules, 18 that may run themselves and 5 that always ask', () => {
+  if (RULES.length !== 23) throw new Error(`got ${RULES.length}`);
+  const auto = RULES.filter((r) => r.kind === 'AUTO').length;
+  if (auto !== 18) throw new Error(`AUTO=${auto}`);
+});
+
+console.log('\nenvelope');
+const read = await dispatch({ vertical: BIZ, tool: tool('read_unpaid_invoices'), args: {}, grants: grants('business:R') });
+check('a read returns source and timestamp', () => {
+  if (read.status !== 'ok') throw new Error(read.error?.code);
+  if (!read.source || !read.timestamp) throw new Error('missing source or timestamp');
+  if (!read.data.items.length) throw new Error('no rows');
+});
+check('a read names its scope', () => read.scope === 'R');
+
+console.log('\nscopes');
+const deniedDraft = await dispatch({ vertical: BIZ, tool: tool('draft_followup_message'), args: { invoice_id: 'INV-2411' }, grants: grants('business:R') });
+check('a draft without business:D is refused', () => deniedDraft.error.code === 'SCOPE_DENIED');
+const deniedAct = await dispatch({ vertical: BIZ, tool: tool('send_whatsapp_message'), args: { draft_id: 'x' }, grants: grants('business:R', 'business:D') });
+check('an act without business:A is refused before anything else', () => deniedAct.error.code === 'SCOPE_DENIED');
+
+console.log('\napproval gate');
+const draftRes = await dispatch({ vertical: BIZ, tool: tool('draft_followup_message'), args: { invoice_id: 'INV-2411' }, grants: grants('business:R', 'business:D') });
+const asked = await dispatch({ vertical: BIZ, tool: tool('send_whatsapp_message'), args: { draft_id: draftRes.data.draft_id }, grants: grants('business:A') });
+check('an act stops and asks, and says nothing was sent', () => {
+  if (asked.status !== 'approval_required') throw new Error(asked.status);
+  if (!asked.approval.id || !asked.approval.words || !asked.approval.recipient) throw new Error('approval is not bound to words and recipient');
+  if (!asked.approval.expires_at) throw new Error('approval does not expire');
+});
+const early = await dispatch({ vertical: BIZ, tool: tool('send_whatsapp_message'), args: { draft_id: draftRes.data.draft_id, approval_token: asked.approval.id }, grants: grants('business:A') });
+check('sending before the owner says yes is refused', () => early.error.code === 'APPROVAL_NOT_APPROVED');
+approvals.decide(asked.approval.id, 'approved');
+const sent = await dispatch({ vertical: BIZ, tool: tool('send_whatsapp_message'), args: { draft_id: draftRes.data.draft_id, approval_token: asked.approval.id }, grants: grants('business:A') });
+check('after the yes it sends and records where it went', () => {
+  if (sent.status !== 'ok') throw new Error(sent.error?.code);
+  if (!sent.data.message_id || !sent.data.transport) throw new Error('no message id or transport');
+});
+const replayDraft = await dispatch({ vertical: BIZ, tool: tool('draft_followup_message'), args: { invoice_id: 'INV-2411' }, grants: grants('business:D') });
+const replay = await dispatch({ vertical: BIZ, tool: tool('send_whatsapp_message'), args: { draft_id: replayDraft.data.draft_id, approval_token: asked.approval.id }, grants: grants('business:A') });
+check('one approval, one act: a second use is refused', () => replay.error.code === 'APPROVAL_ALREADY_USED');
+
+const d2 = await dispatch({ vertical: BIZ, tool: tool('draft_followup_message'), args: { invoice_id: 'INV-2412' }, grants: grants('business:D') });
+const a2 = await dispatch({ vertical: BIZ, tool: tool('send_whatsapp_message'), args: { draft_id: d2.data.draft_id }, grants: grants('business:A') });
+approvals.decide(a2.approval.id, 'approved');
+run('UPDATE biz_drafts SET body = body || ? WHERE id = ?', ' (edited)', d2.data.draft_id);
+const mismatch = await dispatch({ vertical: BIZ, tool: tool('send_whatsapp_message'), args: { draft_id: d2.data.draft_id, approval_token: a2.approval.id }, grants: grants('business:A') });
+check('changing the words after the yes is caught', () => mismatch.error.code === 'APPROVAL_MISMATCH');
+
+console.log('\nstanding rules and switches');
+const standing = approvals.createStandingRule({ vertical: 'business', action: 'send_whatsapp_message', recipient: '+919000000015', expiresAt: new Date(Date.now() + 86400000).toISOString(), limitPaise: 500000, note: 'test' });
+const d3 = await dispatch({ vertical: BIZ, tool: tool('draft_followup_message'), args: { invoice_id: 'INV-2415' }, grants: grants('business:D') });
+const auto = await dispatch({ vertical: BIZ, tool: tool('send_whatsapp_message'), args: { draft_id: d3.data.draft_id }, grants: grants('business:A') });
+check('a standing rule that names the action and the recipient lifts that one act', () => {
+  if (auto.status !== 'ok') throw new Error(auto.error?.code || auto.status);
+  const row = audit.recent(3).find((r) => r.decision === audit.DECISION.AUTO);
+  if (!row || row.rule_id !== standing.id) throw new Error('no auto_standing_rule audit row');
+});
+approvals.revokeStandingRule(standing.id);
+const d4 = await dispatch({ vertical: BIZ, tool: tool('draft_followup_message'), args: { invoice_id: 'INV-2415' }, grants: grants('business:D') });
+const afterRevoke = await dispatch({ vertical: BIZ, tool: tool('send_whatsapp_message'), args: { draft_id: d4.data.draft_id }, grants: grants('business:A') });
+check('revoking the rule puts the gate back', () => afterRevoke.status === 'approval_required');
+
+audit.setSwitch('business', 'check_stock_level', false);
+const off = await dispatch({ vertical: BIZ, tool: tool('check_stock_level'), args: {}, grants: grants('business:R') });
+check('a switched-off tool refuses to run', () => off.error.code === 'TOOL_DISABLED');
+audit.setSwitch('business', 'check_stock_level', true);
+
+console.log('\nstubs');
+const stub = await dispatch({ vertical: BIZ, tool: tool('create_invoice_in_billing'), args: { draft_id: 'x' }, grants: grants('business:A') });
+check('a stub returns NOT_IMPLEMENTED, not invented data', () => {
+  if (stub.status !== 'stub') throw new Error(stub.status);
+  if (stub.error.code !== 'NOT_IMPLEMENTED') throw new Error(stub.error.code);
+  if (!stub.error.blocked_on) throw new Error('no blocked_on');
+  if (stub.data) throw new Error('a stub returned data');
+});
+check('a stub never opens an approval', () => {
+  const pend = approvals.pending('business').filter((p) => p.tool === 'create_invoice_in_billing');
+  if (pend.length) throw new Error(`${pend.length} approvals for a stub`);
+});
+
+console.log(`\n${pass} passed, ${fail} failed\n`);
+process.exit(fail ? 1 : 0);

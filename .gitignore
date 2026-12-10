@@ -1,0 +1,11 @@
+node_modules/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+outbox/*
+!outbox/.gitkeep
+logs/*
+!logs/.gitkeep
+demo/out/*.txt
+.env
+.DS_Store

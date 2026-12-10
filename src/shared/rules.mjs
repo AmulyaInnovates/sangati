@@ -1,0 +1,210 @@
+// The automation lane: 23 rules, exactly as the plan lists them.
+//
+// AUTO rules may run on a schedule or a trigger. ASK rules never run themselves:
+// they exist to name the thing that always stops for a yes.
+//
+// Every run is written to rule_runs and to the audit log, and every rule can be
+// switched off in one command (rule 05).
+
+import { all, get, run } from './db.mjs';
+import * as audit from './audit.mjs';
+import { nowIso } from './time.mjs';
+
+export const RULES = [
+  // ---- business ----------------------------------------------------------
+  {
+    id: 'biz-dues-15d', vertical: 'business', kind: 'AUTO', title: 'Dues older than 15 days become one draft reminder per customer',
+    schedule: '0 8 * * *', schedule_text: 'Daily 8am',
+    tool: 'draft_followup_message', ask_note: 'Nothing sends without a tap.',
+    run: async () => {
+      const store = await import('../verticals/business/store.mjs');
+      const { duesDigestBody } = await import('../verticals/business/messages.mjs');
+      const { shop } = await import('../verticals/business/seed.mjs');
+      const rows = store.unpaidInvoices({ minDaysOverdue: 15 });
+      const byCustomer = new Map();
+      for (const r of rows) {
+        if (!byCustomer.has(r.customer_id)) byCustomer.set(r.customer_id, []);
+        byCustomer.get(r.customer_id).push(r);
+      }
+      const queued = [];
+      for (const [customerId, invoices] of byCustomer) {
+        const first = invoices[0];
+        const total = invoices.reduce((s, i) => s + i.amount_due_paise, 0);
+        const body = duesDigestBody({
+          customerName: first.customer_name, shopName: shop().name,
+          invoices, totalPaise: total, language: first.language,
+        });
+        const draft = store.saveDraft({
+          kind: 'dues_reminder', customerId, channel: 'whatsapp', to: first.phone,
+          language: first.language, body, createdBy: 'rule:biz-dues-15d',
+        });
+        queued.push({ draft_id: draft.id, to: draft.to_handle, to_name: first.customer_name, invoices: invoices.length, total_due_paise: total });
+      }
+      return {
+        outcome: queued.length ? 'drafted' : 'nothing_to_do',
+        detail: `${queued.length} reminder draft(s) queued, 0 sent`,
+        data: { queued },
+      };
+    },
+  },
+  {
+    id: 'biz-new-enquiry', vertical: 'business', kind: 'AUTO', title: 'A new enquiry is logged, a reply drafted, the owner told',
+    schedule: null, schedule_text: 'On a new enquiry',
+    tool: 'log_new_enquiry', ask_note: 'Logging the enquiry is an act, so it stops for one yes.',
+    run: async (args = {}) => {
+      if (!args.customer_name || !args.message) {
+        return { outcome: 'needs_input', detail: 'Triggered by a new enquiry; pass customer_name and message to run it.' };
+      }
+      const store = await import('../verticals/business/store.mjs');
+      const { enquiryReply } = await import('../verticals/business/messages.mjs');
+      const { shop } = await import('../verticals/business/seed.mjs');
+      const reply = enquiryReply({ customerName: args.customer_name, shopName: shop().name });
+      const row = store.recordEnquiry({ customerName: args.customer_name, message: args.message, source: 'walk_in', replyDraft: reply });
+      return { outcome: 'logged', detail: `enquiry ${row.id} logged with a reply draft`, data: { enquiry_id: row.id } };
+    },
+  },
+  {
+    id: 'biz-stock-reorder', vertical: 'business', kind: 'AUTO', title: 'Stock below the reorder point becomes a drafted purchase order',
+    schedule: '0 9 * * 1', schedule_text: 'Monday 9am',
+    tool: 'draft_purchase_order', ask_note: 'A draft only. Nothing is sent to a supplier.',
+    run: async () => {
+      const store = await import('../verticals/business/store.mjs');
+      const { purchaseOrderBody } = await import('../verticals/business/messages.mjs');
+      const { shop } = await import('../verticals/business/seed.mjs');
+      const rows = store.stockRows({ belowReorderOnly: true });
+      if (!rows.length) return { outcome: 'nothing_to_do', detail: 'No line below its reorder point.' };
+      const bySupplier = new Map();
+      for (const r of rows) {
+        const key = r.supplier || 'unassigned';
+        if (!bySupplier.has(key)) bySupplier.set(key, []);
+        bySupplier.get(key).push({ ...r, qty: Math.max(1, Math.ceil((r.reorder_point - r.qty_on_hand) + r.reorder_point * 0.5)) });
+      }
+      const orders = [...bySupplier.entries()].map(([supplier, lines], i) => {
+        const poNumber = `PO-${nowIso().slice(0, 10).replace(/-/g, '')}-${i + 1}`;
+        return { supplier, po_number: poNumber, body: purchaseOrderBody({ shopName: shop().name, supplierName: supplier, lines, poNumber }) };
+      });
+      const draft = store.saveDraft({ kind: 'purchase_order', channel: 'supplier', body: orders.map((o) => o.body).join('\n\n---\n\n'), createdBy: 'rule:biz-stock-reorder' });
+      return { outcome: 'drafted', detail: `${orders.length} purchase order draft(s) for ${rows.length} short line(s)`, data: { draft_id: draft.id, orders: orders.map((o) => ({ supplier: o.supplier, po_number: o.po_number })) } };
+    },
+  },
+  {
+    id: 'biz-broadcast', vertical: 'business', kind: 'ASK', title: 'Any broadcast waits for the owner to read the list and the words',
+    schedule: null, schedule_text: 'Before any broadcast',
+    tool: 'draft_broadcast', ask_note: 'The owner reads the list and the words before a single message goes out.',
+  },
+
+  // ---- finance -----------------------------------------------------------
+  { id: 'fin-statement', vertical: 'finance', kind: 'AUTO', title: 'Statement imported, categorised, new subscriptions and price rises flagged', schedule: '0 9 1 * *', schedule_text: 'Monthly', tool: 'track_expenses_and_subscriptions', notBuilt: 'No statement import and no bank feed.' },
+  { id: 'fin-bill-due-3d', vertical: 'finance', kind: 'AUTO', title: 'Bill due in 3 days: the amount, the bill and a drafted payment link', schedule: '0 9 * * *', schedule_text: 'Bill due in 3 days', tool: 'manage_bills_and_payments', notBuilt: 'Bills are not read anywhere yet.' },
+  { id: 'fin-renewal-7d', vertical: 'finance', kind: 'AUTO', title: 'Renewal in 7 days: keep or cancel, one question, one tap', schedule: '0 9 * * *', schedule_text: 'Renewal in 7 days', tool: 'manage_bills_and_payments', notBuilt: 'No renewal dates are recorded yet.' },
+  { id: 'fin-payments', vertical: 'finance', kind: 'ASK', title: 'Payments are never automatic', schedule: null, schedule_text: 'Payments', tool: 'manage_bills_and_payments', ask_note: 'The tool produces a link. A person pays.' },
+
+  // ---- time --------------------------------------------------------------
+  { id: 'time-7am-brief', vertical: 'time', kind: 'AUTO', title: 'Today\'s calendar and overdue tasks in one short brief', schedule: '0 7 * * *', schedule_text: '7am daily', tool: 'read_calendar', notBuilt: 'Needs the Google token; the two reads exist, the brief does not.' },
+  { id: 'time-leave-by', vertical: 'time', kind: 'AUTO', title: 'Leave-by time from the location on the event', schedule: null, schedule_text: '30 min before an event', tool: 'read_calendar', notBuilt: 'Needs event locations and a travel time source.' },
+  { id: 'time-task-no-block', vertical: 'time', kind: 'AUTO', title: 'A task due today with no block gets a proposed slot', schedule: '0 8 * * *', schedule_text: 'Task due today, no block', tool: 'find_free_slots', notBuilt: 'find_free_slots is written but needs the Google token.' },
+  { id: 'time-move-someone-else', vertical: 'time', kind: 'ASK', title: 'Moving someone else\'s meeting needs a yes, every time', schedule: null, schedule_text: 'Moving a meeting', tool: 'create_or_move_event', ask_note: 'Needs a yes every time, no standing rule allowed.' },
+
+  // ---- health ------------------------------------------------------------
+  { id: 'health-medicine-times', vertical: 'health', kind: 'AUTO', title: 'A reminder at medicine times, nothing else', schedule: '0 8 * * *', schedule_text: 'Medicine times', tool: 'set_medicine_reminders', notBuilt: 'No medicine list is stored.' },
+  { id: 'health-lab-report', vertical: 'health', kind: 'AUTO', title: 'A lab report is filed, abnormal values compared, one line flagged', schedule: null, schedule_text: 'A lab report lands', tool: 'file_new_report', notBuilt: 'No encrypted record store.' },
+  { id: 'health-followup-7d', vertical: 'health', kind: 'AUTO', title: 'Follow-up due in 7 days: ask whether to book it', schedule: '0 9 * * *', schedule_text: 'Follow-up due in 7 days', tool: 'read_next_followup', notBuilt: 'No record store.' },
+  { id: 'health-records', vertical: 'health', kind: 'ASK', title: 'No record shared and no appointment booked without a yes', schedule: null, schedule_text: 'Records and bookings', tool: 'book_appointment', ask_note: 'No record shared, no appointment booked, without a yes.' },
+
+  // ---- people ------------------------------------------------------------
+  { id: 'people-replies-3d', vertical: 'people', kind: 'AUTO', title: 'Replies owed more than 3 days, one line each', schedule: '0 8 * * *', schedule_text: 'Daily', tool: 'read_who_you_owe_a_reply', notBuilt: 'No Gmail or message history wired.' },
+  { id: 'people-birthday-3d', vertical: 'people', kind: 'AUTO', title: 'A birthday in 3 days gets a drafted message', schedule: '0 8 * * *', schedule_text: 'Birthday in 3 days', tool: 'draft_birthday_message', notBuilt: 'People API not wired.' },
+  { id: 'people-60d-silence', vertical: 'people', kind: 'AUTO', title: '60 days of silence for someone important: one nudge, then it stops', schedule: '0 9 * * 1', schedule_text: '60 days of silence', tool: 'read_relationship_drift', notBuilt: 'No "who matters" list and no contact history.' },
+  { id: 'people-sending', vertical: 'people', kind: 'ASK', title: 'Sending is always a yes unless a standing rule names that person and that occasion', schedule: null, schedule_text: 'Sending', tool: 'send_message', ask_note: 'Always a yes, unless a standing rule names that person and that occasion.' },
+
+  // ---- everyday ----------------------------------------------------------
+  { id: 'everyday-expiry-30d', vertical: 'everyday', kind: 'AUTO', title: 'Expiry in 30 days: a heads-up with the document attached', schedule: '0 9 * * *', schedule_text: 'Expiry in 30 days', tool: 'read_what_expires_next', notBuilt: 'No document store.' },
+  { id: 'everyday-missing-bills', vertical: 'everyday', kind: 'AUTO', title: 'Bills expected but never received', schedule: '0 9 1 * *', schedule_text: 'Monthly', tool: 'read_bill', notBuilt: 'Bills are not read anywhere yet.' },
+  { id: 'everyday-vendor-silent', vertical: 'everyday', kind: 'AUTO', title: 'Vendor silent for 2 days: a drafted follow-up', schedule: '0 9 * * *', schedule_text: 'Vendor silent 2 days', tool: 'draft_request_with_photos', notBuilt: 'No vendor thread tracking.' },
+];
+
+export function listRules(vertical = null) {
+  return vertical ? RULES.filter((r) => r.vertical === vertical) : RULES;
+}
+
+export function ruleKey(id) { return `rule/${id}`; }
+
+export function isRuleEnabled(id) {
+  const row = get('SELECT enabled FROM tool_switches WHERE tool_key = ?', ruleKey(id));
+  return row ? Boolean(row.enabled) : true;
+}
+
+export function setRuleEnabled(id, enabled, note = null) {
+  audit.setSwitch('rule', id, enabled, note);
+  return { rule_id: id, enabled };
+}
+
+export async function runRule(id, { args = {}, dryRun = false } = {}) {
+  const rule = RULES.find((r) => r.id === id);
+  if (!rule) throw new Error(`No rule ${id}.`);
+  if (!isRuleEnabled(id)) return { rule_id: id, outcome: 'switched_off', detail: 'The owner switched this rule off.' };
+  if (rule.kind === 'ASK') {
+    const out = { rule_id: id, outcome: 'ask_only', detail: rule.ask_note || 'This rule never runs itself.' };
+    recordRun(out, dryRun);
+    return out;
+  }
+  if (!rule.run) {
+    const out = { rule_id: id, outcome: 'not_built', detail: rule.notBuilt || 'Not built.' };
+    recordRun(out, dryRun);
+    return out;
+  }
+  if (dryRun) return { rule_id: id, outcome: 'dry_run', detail: 'Would run; nothing was written.' };
+  try {
+    const res = await rule.run(args);
+    recordRun({ rule_id: id, ...res }, false);
+    return { rule_id: id, ...res };
+  } catch (err) {
+    const out = { rule_id: id, outcome: 'error', detail: err.message };
+    recordRun(out, false);
+    return out;
+  }
+}
+
+function recordRun(out, dryRun) {
+  if (dryRun) return;
+  const stamp = nowIso();
+  const res = run('INSERT INTO rule_runs (rule_id, ran_at, outcome, detail) VALUES (?,?,?,?)', out.rule_id, stamp, out.outcome, out.detail || null);
+  audit.record({
+    vertical: RULES.find((r) => r.id === out.rule_id)?.vertical, tool: out.rule_id, scope: 'AUTO',
+    caller: 'scheduler', decision: audit.DECISION.RULE_RUN, rule_id: out.rule_id,
+    code: out.outcome === 'error' ? 'RULE_ERROR' : null,
+    summary: out.detail, source: 'sangati.rules: rule_runs (SQLite)',
+  });
+  return Number(res.lastInsertRowid);
+}
+
+// Minimal cron matcher: five fields, "*" or a single number each.
+export function matchesCron(expr, d = new Date()) {
+  if (!expr) return false;
+  const [mi, ho, dom, mon, dow] = expr.split(/\s+/);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: process.env.SANGATI_TZ || 'Asia/Kolkata',
+    minute: '2-digit', hour: '2-digit', day: '2-digit', month: '2-digit', weekday: 'short', hour12: false,
+  }).formatToParts(d).map((x) => [x.type, x.value]));
+  const weekdays = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const test = (field, value) => field === '*' || Number(field) === Number(value);
+  return test(mi, p.minute) && test(ho, p.hour) && test(dom, p.day) && test(mon, p.month) && test(dow, weekdays[p.weekday]);
+}
+
+export async function runDue({ now = new Date(), force = false } = {}) {
+  const due = RULES.filter((r) => r.kind === 'AUTO' && r.schedule && (force || matchesCron(r.schedule, now)));
+  const results = [];
+  for (const rule of due) {
+    const last = get('SELECT ran_at FROM rule_runs WHERE rule_id = ? ORDER BY id DESC LIMIT 1', rule.id);
+    if (last && !force && Date.now() - Date.parse(last.ran_at) < 50 * 60_000) {
+      results.push({ rule_id: rule.id, outcome: 'skipped', detail: 'already ran within the hour' });
+      continue;
+    }
+    results.push(await runRule(rule.id));
+  }
+  return results;
+}
+
+export function recentRuns(limit = 20) {
+  return all('SELECT * FROM rule_runs ORDER BY id DESC LIMIT ?', limit);
+}

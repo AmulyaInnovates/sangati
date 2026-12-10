@@ -1,0 +1,59 @@
+# The 23 automation rules
+
+Generated from the registry (`sangati docs`).
+
+`AUTO` rules may run on a schedule or a trigger. `ASK` rules never run themselves: they name the thing that always
+stops for a yes. `state` is whether this build can run the rule or only declare it.
+
+## Business and entrepreneurship
+
+| kind | rule | when | tool | state | what happens |
+|---|---|---|---|---|---|
+| AUTO | `biz-dues-15d` | Daily 8am | `draft_followup_message` | runnable | Dues older than 15 days become one draft reminder per customer |
+| AUTO | `biz-new-enquiry` | On a new enquiry | `log_new_enquiry` | runnable | A new enquiry is logged, a reply drafted, the owner told |
+| AUTO | `biz-stock-reorder` | Monday 9am | `draft_purchase_order` | runnable | Stock below the reorder point becomes a drafted purchase order |
+| ASK | `biz-broadcast` | Before any broadcast | `draft_broadcast` | asks only | The owner reads the list and the words before a single message goes out. |
+
+## Financial management
+
+| kind | rule | when | tool | state | what happens |
+|---|---|---|---|---|---|
+| AUTO | `fin-statement` | Monthly | `track_expenses_and_subscriptions` | declared only | not built: No statement import and no bank feed. |
+| AUTO | `fin-bill-due-3d` | Bill due in 3 days | `manage_bills_and_payments` | declared only | not built: Bills are not read anywhere yet. |
+| AUTO | `fin-renewal-7d` | Renewal in 7 days | `manage_bills_and_payments` | declared only | not built: No renewal dates are recorded yet. |
+| ASK | `fin-payments` | Payments | `manage_bills_and_payments` | asks only | The tool produces a link. A person pays. |
+
+## Time and productivity
+
+| kind | rule | when | tool | state | what happens |
+|---|---|---|---|---|---|
+| AUTO | `time-7am-brief` | 7am daily | `read_calendar` | declared only | not built: Needs the Google token; the two reads exist, the brief does not. |
+| AUTO | `time-leave-by` | 30 min before an event | `read_calendar` | declared only | not built: Needs event locations and a travel time source. |
+| AUTO | `time-task-no-block` | Task due today, no block | `find_free_slots` | declared only | not built: find_free_slots is written but needs the Google token. |
+| ASK | `time-move-someone-else` | Moving a meeting | `create_or_move_event` | asks only | Needs a yes every time, no standing rule allowed. |
+
+## Health and wellbeing
+
+| kind | rule | when | tool | state | what happens |
+|---|---|---|---|---|---|
+| AUTO | `health-medicine-times` | Medicine times | `set_medicine_reminders` | declared only | not built: No medicine list is stored. |
+| AUTO | `health-lab-report` | A lab report lands | `file_new_report` | declared only | not built: No encrypted record store. |
+| AUTO | `health-followup-7d` | Follow-up due in 7 days | `read_next_followup` | declared only | not built: No record store. |
+| ASK | `health-records` | Records and bookings | `book_appointment` | asks only | No record shared, no appointment booked, without a yes. |
+
+## People and relationships
+
+| kind | rule | when | tool | state | what happens |
+|---|---|---|---|---|---|
+| AUTO | `people-replies-3d` | Daily | `read_who_you_owe_a_reply` | declared only | not built: No Gmail or message history wired. |
+| AUTO | `people-birthday-3d` | Birthday in 3 days | `draft_birthday_message` | declared only | not built: People API not wired. |
+| AUTO | `people-60d-silence` | 60 days of silence | `read_relationship_drift` | declared only | not built: No "who matters" list and no contact history. |
+| ASK | `people-sending` | Sending | `send_message` | asks only | Always a yes, unless a standing rule names that person and that occasion. |
+
+## Everyday operations
+
+| kind | rule | when | tool | state | what happens |
+|---|---|---|---|---|---|
+| AUTO | `everyday-expiry-30d` | Expiry in 30 days | `read_what_expires_next` | declared only | not built: No document store. |
+| AUTO | `everyday-missing-bills` | Monthly | `read_bill` | declared only | not built: Bills are not read anywhere yet. |
+| AUTO | `everyday-vendor-silent` | Vendor silent 2 days | `draft_request_with_photos` | declared only | not built: No vendor thread tracking. |
