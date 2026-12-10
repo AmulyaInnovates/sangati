@@ -251,6 +251,22 @@ await check('remembering something on that page keeps it against the person', as
   assert(getRow('SELECT count(*) AS n FROM ppl_memory').n === before + 1, 'nothing was kept');
 });
 
+await check('the time page shows the day, the tasks, the free slots and what slipped', async () => {
+  const page = await get('/time');
+  assert(page.status === 200, `got ${page.status}`);
+  for (const heading of ['calendar', 'Tasks due, and what is already late', 'Free slots today', 'What slipped last week', 'The week ahead']) {
+    assert(page.body.includes(heading), `no "${heading}"`);
+  }
+});
+
+await check('adding a task on that page writes it to the local list', async () => {
+  const page = await get('/time');
+  const before = getRow('SELECT count(*) AS n FROM tim_tasks').n;
+  const r = await post('/time/task', { _csrf: csrfFrom(page.body), title: 'Page test task', due: new Date(Date.now() + 86400000).toISOString().slice(0, 10) });
+  assert(r.status === 303, `got ${r.status}`);
+  assert(getRow('SELECT count(*) AS n FROM tim_tasks').n === before + 1, 'no task was written');
+});
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 server.close();
 process.exit(fail ? 1 : 0);

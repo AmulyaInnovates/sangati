@@ -57,9 +57,9 @@ Position, bills and subscriptions on our own store, plus the leaves finance need
 
 built: 10 real, 0 partial, 0 upstream, 0 stub.
 
-## Time and productivity · sangati-time · 7 tools
+## Time and productivity · sangati-time · 12 tools
 
-Runs on our own calendar and task list by default; proxies Google's Calendar and Tasks servers when the owner's token is set.
+Runs on our own calendar and task list; Google's Calendar and Tasks are optional leaves when the owner's token is set.
 
 | scope | tool | plan | built | source | what it does / what blocks it |
 |---|---|---|---|---|---|
@@ -70,8 +70,13 @@ Runs on our own calendar and task list by default; proxies Google's Calendar and
 | A | `create_task` | usable | real | sangati.time.store: tim_tasks (SQLite, the local task list, with its plan history) | Creates one task. It stops for one yes bound to this exact title and due date. |
 | D | `plan_focus_block` | ours | real | sangati.time.store: tim_tasks (SQLite, the local task list, with its plan history) | Picks the task that most deserves a block (overdue first, then due soonest, then priority) and proposes the earliest free slot that fits it. A proposal only: nothing is written to the calendar. |
 | R | `read_what_slipped` | ours | real | sangati.time.store: tim_tasks.planned_on + done_at (SQLite, our own plan-versus-done record) | The tasks that were planned for a past week and never marked done, from our own plan-versus-done record. Google Tasks keeps no such record, which is why this one is ours. |
+| R | `build_daily_brief` | ours | real | sangati.time.store: tim_tasks (SQLite, the local task list, with its plan history) | One page for the day: the calendar, tasks due today, tasks already late, money due, who is waiting on a reply, and the first free slot long enough to work in. Composed from our own stores, so it needs no Google token. |
+| A | `zapier_action` | ours | real | zapier.com/mcp (their app actions, their credentials) · reached through the time server | Runs one action from a Zapier MCP server: Gmail, Slack, Sheets, HubSpot, anything the shop has connected there. The action is chosen at call time and the credentials stay on Zapier's side. It stops for one yes naming the action and its arguments. Needs ZAPIER_MCP_URL (and ZAPIER_MCP_TOKEN if the server asks for one). |
+| R | `google_read` | ours | real | Google Workspace APIs (gmail, sheets, drive, calendar, tasks, docs) · reached through the time server | Reads from the shop's own Google account: search Gmail, read a Sheets range, search Drive, list Calendar events, list Tasks, read a Doc. Needs GOOGLE_ACCESS_TOKEN with the matching read scope; without it the tool refuses and names the token. |
+| A | `google_write` | ours | real | Google Workspace APIs (gmail, sheets, drive, calendar, tasks, docs) · reached through the time server | Writes to the shop's own Google account: send one Gmail, append one row to a sheet, create one calendar event, create one task. It stops for one yes naming the exact words, row or event. Needs GOOGLE_ACCESS_TOKEN with the matching write scope. |
+| R | `fetch_page` | ours | real | the open web, fetched by this process · reached through the time server | Fetches one URL and returns its text: HTML is reduced to readable text, a PDF is passed through pdftotext when it is installed. It needs no credential, so it is the one external leaf that runs here today. What it cannot read, it says. |
 
-built: 7 real, 0 partial, 0 upstream, 0 stub.
+built: 12 real, 0 partial, 0 upstream, 0 stub.
 
 ## Health and wellbeing · sangati-health · 11 tools
 

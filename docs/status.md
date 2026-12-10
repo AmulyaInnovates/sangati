@@ -140,11 +140,27 @@ contacts with the people who matter marked, the silence among them, the promises
 the drafts waiting for a yes, what is remembered, and two forms that keep a memory
 and log a promise.
 
-## The other two verticals
+## The time vertical: complete
 
-Time and health are next. Their tools already run against their own stores; they
-are being brought to the business bar one at a time, with their own rules, screens
-and tests.
+| group | tools | state |
+|---|---|---|
+| the day | read_calendar, build_daily_brief | real; the brief composes the calendar, what is due, what is late, money due, replies owed and the first free slot from our own stores |
+| the plan | find_free_slots, plan_focus_block, read_what_slipped, read_task_list, create_task | real; a block is proposed, never written |
+| the calendar | create_or_move_event | real, and always one yes |
+| leaves | zapier_action, google_read, google_write, fetch_page | real; Google Calendar and Tasks are optional upstreams, and this page needs neither |
+
+The time rules fire on the runner: `time-7am-brief` daily at 7am,
+`time-task-no-block` daily at 8am, and `time-leave-by` on its trigger. The leave-by
+rule uses a stated 30 minute travel assumption and says in its own detail that the
+travel time is assumed, not measured: this build has no maps source.
+
+The time page at `/time` shows today's calendar, the tasks with what is late, the
+free slots, what slipped last week, the week ahead, and a form that adds a task.
+
+## The last vertical
+
+Health is next. Its tools already run against their own store; it is being brought
+to the business bar with its own rules, screen and tests.
 
 ## Running it
 

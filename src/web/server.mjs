@@ -17,6 +17,7 @@ import * as dv from './domain-views.mjs';
 import * as finStore from '../verticals/finance/store.mjs';
 import * as evdStore from '../verticals/everyday/store.mjs';
 import * as pplStore from '../verticals/people/store.mjs';
+import * as timStore from '../verticals/time/store.mjs';
 import { isRuleEnabled, listRules, recentRuns, runRule, setRuleEnabled } from '../shared/rules.mjs';
 import * as approvals from '../shared/approval.mjs';
 import { ScopeSet } from '../shared/scopes.mjs';
@@ -70,6 +71,7 @@ function flashFrom(url) {
   return null;
 }
 const q = (s) => encodeURIComponent(String(s));
+const toMinutesOf = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + m; };
 
 function customerRows() {
   return store.customers().map((c) => {
@@ -703,6 +705,83 @@ export function createWebApp() {
         return redirect(res, `/people?ok=${q(`Wrote down the promise to ${promise.person_name}. Nothing was sent.`)}`);
       } catch (err) {
         return redirect(res, `/people?err=${q(err.message)}`);
+      }
+    }
+
+
+    // ---- time ------------------------------------------------------------
+    if (path === '/time' && req.method === 'GET') {
+      const brief = timStore.brief({});
+      const slots = timStore.freeSlots({ durationMinutes: 45 });
+      const open = timStore.tasks();
+      const slipped = timStore.slipped({ weekOffset: 1 });
+      const upcoming = timStore.events({ days: 7 });
+      const sections = [
+        dv.table({
+          heading: "Today's calendar",
+          note: 'The local calendar in our own store. A Google calendar is an optional upstream and is not needed for this page.',
+          columns: [{ label: 'What' }, { label: 'From' }, { label: 'To' }, { label: 'Where' }],
+          rows: brief.events.map((e) => [dv.esc(e.summary), dv.esc(String(e.start_at).slice(11, 16)), dv.esc(String(e.end_at).slice(11, 16)), dv.esc(e.location || '')]),
+          empty: 'Nothing on the calendar today.',
+        }),
+        dv.table({
+          heading: 'Tasks due, and what is already late',
+          columns: [{ label: 'Task' }, { label: 'Due' }, { label: 'Days', num: true }, { label: 'State' }],
+          rows: open.map((t) => [dv.esc(t.title), dv.esc(t.due_on || ''), t.due_on ? String(daysBetween(t.due_on)) : '',
+            t.due_on && daysBetween(t.due_on) > 0 ? dv.tag('late', 'open') : dv.tag('open')]),
+          empty: 'No open task.',
+        }),
+        dv.table({
+          heading: 'Free slots today',
+          note: 'Between 10:00 and 20:00, from the events on the calendar. Nothing is booked by looking.',
+          columns: [{ label: 'From' }, { label: 'To' }, { label: 'Minutes', num: true }],
+          rows: slots.free_slots.map((f) => [dv.esc(f.from), dv.esc(f.to), String(toMinutesOf(f.to) - toMinutesOf(f.from))]),
+          empty: 'No free slot of 45 minutes today.',
+        }),
+        dv.table({
+          heading: 'What slipped last week',
+          note: 'Planned for a day and never done. Google Tasks keeps no plan-versus-done record, which is why this table is ours.',
+          columns: [{ label: 'Task' }, { label: 'Planned for' }, { label: 'Due' }],
+          rows: slipped.not_done.map((t) => [dv.esc(t.title), dv.esc(t.planned_on || ''), dv.esc(t.due_on || '')]),
+          empty: `Nothing planned in the week of ${slipped.week_start} was left undone.`,
+        }),
+        dv.table({
+          heading: 'The week ahead',
+          columns: [{ label: 'What' }, { label: 'Day' }, { label: 'From' }, { label: 'Where' }],
+          rows: upcoming.map((e) => [dv.esc(e.summary), dv.esc(String(e.start_at).slice(0, 10)), dv.esc(String(e.start_at).slice(11, 16)), dv.esc(e.location || '')]),
+          empty: 'Nothing on the calendar in the next seven days.',
+        }),
+      ];
+      const forms = [dv.form({
+        action: '/time/task', title: 'Add a task',
+        note: 'Written to our own task list. It books nothing on the calendar.',
+        submit: 'Add the task',
+        fields: [
+          { name: 'title', label: 'The task', required: true, placeholder: 'Send the new rate list' },
+          { name: 'due', label: 'Due', type: 'date', width: 'half' },
+          { name: 'planned_on', label: 'Planned for', type: 'date', width: 'half' },
+        ],
+      })];
+      return send(res, 200, dv.domainPage({
+        ...page, active: '/time', title: 'Time',
+        subtitle: 'The day in one read: the calendar, what is due, what is late, the free slots, and what slipped last week. Every row comes from our own store.',
+        cardItems: [
+          { k: 'Events today', v: String(brief.events.length), sub: 'on the local calendar' },
+          { k: 'Due today', v: String(brief.tasks_due_today.length), sub: `${brief.tasks_overdue.length} already late` },
+          { k: 'First free slot', v: slots.free_slots[0] ? `${slots.free_slots[0].from}` : '-', sub: slots.free_slots[0] ? `to ${slots.free_slots[0].to}` : 'nothing free' },
+          { k: 'Slipped last week', v: String(slipped.not_done.length), warn: slipped.not_done.length > 0, sub: `of ${slipped.planned} planned` },
+        ],
+        sections, forms,
+        foot: 'Booking a block or moving a meeting is a separate step that stops for one yes. Google Calendar and Tasks are optional upstreams; this page needs neither.',
+      }));
+    }
+    if (path === '/time/task' && req.method === 'POST') {
+      const body = form;
+      try {
+        const task = timStore.addTask({ title: body.get('title'), due: body.get('due') || null, plannedOn: body.get('planned_on') || null });
+        return redirect(res, `/time?ok=${q(`Added "${task.title}". Nothing was booked on the calendar.`)}`);
+      } catch (err) {
+        return redirect(res, `/time?err=${q(err.message)}`);
       }
     }
 

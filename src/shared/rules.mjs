@@ -156,9 +156,68 @@ export const RULES = [
   { id: 'fin-payments', vertical: 'finance', kind: 'ASK', title: 'Payments are never automatic', schedule: null, schedule_text: 'Payments', tool: 'manage_bills_and_payments', ask_note: 'The tool produces a link. A person pays.' },
 
   // ---- time --------------------------------------------------------------
-  { id: 'time-7am-brief', vertical: 'time', kind: 'AUTO', title: 'Today\'s calendar and overdue tasks in one short brief', schedule: '0 7 * * *', schedule_text: '7am daily', tool: 'read_calendar', notBuilt: 'Needs the Google token; the two reads exist, the brief does not.' },
-  { id: 'time-leave-by', vertical: 'time', kind: 'AUTO', title: 'Leave-by time from the location on the event', schedule: null, schedule_text: '30 min before an event', tool: 'read_calendar', notBuilt: 'Needs event locations and a travel time source.' },
-  { id: 'time-task-no-block', vertical: 'time', kind: 'AUTO', title: 'A task due today with no block gets a proposed slot', schedule: '0 8 * * *', schedule_text: 'Task due today, no block', tool: 'find_free_slots', notBuilt: 'find_free_slots is written but needs the Google token.' },
+  {
+    id: 'time-7am-brief', vertical: 'time', kind: 'AUTO',
+    title: "Today's calendar, what is late and what is due, in one short brief",
+    schedule: '0 7 * * *', schedule_text: 'Daily 7am', tool: 'build_daily_brief',
+    run: async () => {
+      const { dailyBrief } = await import('../verticals/time/tools.mjs');
+      const page = await dailyBrief({});
+      const late = page.tasks_overdue.length;
+      const events = page.calendar.length;
+      const due = page.tasks_due_today.length;
+      if (!events && !late && !due && !page.money_due.invoices && !page.money_due.bills) {
+        return { outcome: 'nothing_to_do', detail: 'Nothing on the calendar today, no task due, no money due.' };
+      }
+      return {
+        outcome: 'summarised',
+        detail: `${events} event(s) today; ${due} task(s) due; ${late} late${late ? ` (${page.tasks_overdue.map((t) => t.title).slice(0, 3).join(', ')})` : ''}; ${page.money_due.invoices} invoice(s) unpaid, ${page.money_due.bills} bill(s) due; ${page.waiting_on_a_reply.length} reply owed`,
+        data: page,
+      };
+    },
+  },
+  {
+    id: 'time-leave-by', vertical: 'time', kind: 'AUTO',
+    title: 'Leave-by time for a meeting that names a place',
+    schedule: null, schedule_text: '30 minutes before an event with a location', tool: 'read_calendar',
+    run: async () => {
+      const store = await import('../verticals/time/store.mjs');
+      // The buffer is a stated assumption, not a measured travel time: nothing in
+      // this build knows the roads. The rule says so in its own detail.
+      const bufferMinutes = 30;
+      const today = store.events({ days: 1 }).filter((e) => e.location);
+      const now = Date.now();
+      const soon = today
+        .map((e) => ({ ...e, minutes_away: Math.round((Date.parse(e.start_at) - now) / 60_000) }))
+        .filter((e) => e.minutes_away > 0 && e.minutes_away <= 120);
+      if (!soon.length) return { outcome: 'nothing_to_do', detail: 'No meeting with a place on it in the next two hours.' };
+      return {
+        outcome: 'noticed',
+        detail: soon.map((e) => `${e.summary} at ${e.location}: leave in ${Math.max(0, e.minutes_away - bufferMinutes)} min (${bufferMinutes} min of travel assumed, not measured)`).join('; '),
+        data: { events: soon.map((e) => ({ id: e.id, summary: e.summary, location: e.location, start: e.start_at, leave_in_minutes: Math.max(0, e.minutes_away - bufferMinutes) })) },
+        caveat: 'Travel time is a fixed assumption, not a measured route. This build has no maps source.',
+      };
+    },
+  },
+  {
+    id: 'time-task-no-block', vertical: 'time', kind: 'AUTO',
+    title: 'A task due today with no block gets a proposed slot',
+    schedule: '0 8 * * *', schedule_text: 'Daily 8am', tool: 'find_free_slots',
+    run: async () => {
+      const store = await import('../verticals/time/store.mjs');
+      const today = new Date().toISOString().slice(0, 10);
+      const due = store.tasks().filter((t) => t.due_on && t.due_on <= today);
+      if (!due.length) return { outcome: 'nothing_to_do', detail: 'No task is due today.' };
+      const slots = store.freeSlots({ durationMinutes: 45 });
+      if (!slots.free_slots.length) return { outcome: 'nothing_to_do', detail: `${due.length} task(s) due today, but no 45 minute slot is free in the working day.` };
+      return {
+        outcome: 'noticed',
+        detail: due.map((t) => `${t.title} (due ${t.due_on}) has no block; first free slot ${slots.free_slots[0].from}-${slots.free_slots[0].to}`).join('; '),
+        data: { tasks: due.map((t) => ({ id: t.id, title: t.title, due_on: t.due_on })), proposed_slot: slots.free_slots[0] },
+        next: 'Nothing was booked. plan_focus_block writes the block, and it stops for one yes.',
+      };
+    },
+  },
   { id: 'time-move-someone-else', vertical: 'time', kind: 'ASK', title: 'Moving someone else\'s meeting needs a yes, every time', schedule: null, schedule_text: 'Moving a meeting', tool: 'create_or_move_event', ask_note: 'Needs a yes every time, no standing rule allowed.' },
 
   // ---- health ------------------------------------------------------------

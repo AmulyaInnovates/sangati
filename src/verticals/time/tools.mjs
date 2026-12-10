@@ -8,6 +8,7 @@
 // against a live token in this build.
 
 import { z } from 'zod';
+import { leavesFor } from '../../shared/leaves.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import { callUpstream, upstreamStatus } from '../../shared/upstream.mjs';
 import { daysBetween, nowIso, ymd } from '../../shared/time.mjs';
@@ -286,6 +287,33 @@ export const timeTools = [
     },
     summary: (a, env) => `${env?.data?.not_done?.length ?? 0} slipped`,
   },
+
+  {
+    name: 'build_daily_brief',
+    title: 'Build the day in one read',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: "One page for the day: the calendar, tasks due today, tasks already late, money due, who is waiting on a reply, and the first free slot long enough to work in. Composed from our own stores, so it needs no Google token.",
+    source: store.SOURCE.tasks,
+    input: {
+      date: z.string().optional().describe('YYYY-MM-DD, default today.'),
+      slot_minutes: z.number().int().min(15).max(240).default(45).describe('How long the free slot should be.'),
+    },
+    handler: async ({ date, slot_minutes = 45 }) => {
+      const page = await dailyBrief({ date: date || null });
+      const slots = store.freeSlots({ date: page.date, durationMinutes: slot_minutes });
+      return {
+        data: {
+          ...page,
+          first_free_slot: slots.free_slots[0] || null,
+          slot_minutes,
+          caveat: 'Only what is on this calendar and this task list, and the money and threads in our own stores. Anything written on a hand or in another app is not here.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.calendar?.length ?? 0} event(s), ${env?.data?.tasks_overdue?.length ?? 0} late`,
+  },
 ];
 
 // The daily brief, used by the 7am rule and by `sangati brief`. It reads four
@@ -312,6 +340,9 @@ export const timeVertical = {
   id: 'time',
   name: 'Time and productivity',
   mcpName: 'sangati-time',
-  summary: 'Runs on our own calendar and task list by default; proxies Google\'s Calendar and Tasks servers when the owner\'s token is set.',
-  tools: timeTools,
+  summary: "Runs on our own calendar and task list; Google's Calendar and Tasks are optional leaves when the owner's token is set.",
+  tools: [
+    ...timeTools,
+    ...leavesFor('time', ['zapier_action', 'google_read', 'google_write', 'fetch_page']),
+  ],
 };

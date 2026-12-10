@@ -27,9 +27,9 @@ stops for a yes. `state` is whether this build can run the rule or only declare 
 
 | kind | rule | when | tool | state | what happens |
 |---|---|---|---|---|---|
-| AUTO | `time-7am-brief` | 7am daily | `read_calendar` | declared only | not built: Needs the Google token; the two reads exist, the brief does not. |
-| AUTO | `time-leave-by` | 30 min before an event | `read_calendar` | declared only | not built: Needs event locations and a travel time source. |
-| AUTO | `time-task-no-block` | Task due today, no block | `find_free_slots` | declared only | not built: find_free_slots is written but needs the Google token. |
+| AUTO | `time-7am-brief` | Daily 7am | `build_daily_brief` | runnable | Today's calendar, what is late and what is due, in one short brief |
+| AUTO | `time-leave-by` | 30 minutes before an event with a location | `read_calendar` | runnable | Leave-by time for a meeting that names a place |
+| AUTO | `time-task-no-block` | Daily 8am | `find_free_slots` | runnable | A task due today with no block gets a proposed slot |
 | ASK | `time-move-someone-else` | Moving a meeting | `create_or_move_event` | asks only | Needs a yes every time, no standing rule allowed. |
 
 ## Health and wellbeing
