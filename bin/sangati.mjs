@@ -227,7 +227,7 @@ async function main() {
     case 'docs': {
       const { mkdirSync, writeFileSync } = await import('node:fs');
       mkdirSync('docs', { recursive: true });
-      const lines = ['# The 51 tools, as declared', '',
+      const lines = ['# The 62 tools, as declared', '',
         'Generated from the registry (`sangati docs`), so it cannot drift from the code.', '',
         '`plan` is the status the plan gave the tool on 10 December 2026: usable today, close, or ours to build.',
         '`built` is what this repo actually does: **real** (runs against a real store), **partial** (runs, with a named gap),',

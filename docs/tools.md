@@ -1,4 +1,4 @@
-# The 51 tools, as declared
+# The 62 tools, as declared
 
 Generated from the registry (`sangati docs`), so it cannot drift from the code.
 
@@ -6,7 +6,7 @@ Generated from the registry (`sangati docs`), so it cannot drift from the code.
 `built` is what this repo actually does: **real** (runs against a real store), **partial** (runs, with a named gap),
 **upstream** (proxies Google's own MCP server), **stub** (declared, refuses to run, says what blocks it).
 
-## Business and entrepreneurship · sangati-business · 12 tools
+## Business and entrepreneurship · sangati-business · 23 tools
 
 A shop's dues, stock and customers, on a real store.
 
@@ -24,8 +24,19 @@ A shop's dues, stock and customers, on a real store.
 | D | `draft_broadcast` | ours | real | sangati.business.store: biz_drafts (SQLite, data/sangati.db) | Writes one personalised draft per customer for an audience, and stores each. Sending them is a separate act, one yes per message unless a standing rule names them. |
 | A | `send_whatsapp_message` | usable | real | sangati.business.store: biz_outbox (SQLite, data/sangati.db) | Sends exactly one stored draft to exactly one number. It stops and asks for one yes bound to those words and that number, and will not send if either changed after the yes. |
 | R | `read_delivery_results` | usable | real | sangati.business.store: biz_outbox (SQLite, data/sangati.db) | Reads every message we sent from our own outbox: who it went to, the transport, the exact body, and the recorded status. Delivery receipts and replies need the WhatsApp webhook, which is not wired, and the result says so. |
+| D | `draft_email` | ours | real | sangati.business.store: biz_drafts (SQLite, data/sangati.db) | Composes an email to one address from the shop's own facts and stores it as a draft: a dues reminder from an invoice, or a plain note. Drafting sends nothing. The subject and the words are returned so the owner can read them before any send. |
+| A | `send_email` | ours | real | sangati.business.store: biz_outbox (SQLite, data/sangati.db) | Sends exactly one stored email draft to exactly one address. It stops for one yes bound to those words and that address, and will not send if either changed after the yes. With RESEND_API_KEY set it posts to Resend; without it, it writes the exact request to the outbox and nothing leaves the machine. |
+| D | `fill_form` | ours | real | sangati.common.forms: biz_form_fills (SQLite, data/sangati.db) | Takes a form definition and the answers on hand, fills every field it can, and returns the filled form with the exact text that would be submitted. A field with no answer is named as missing; an answer that does not fit its field is named as refused. Nothing is submitted and nothing is invented. |
+| A | `register_person` | ours | real | sangati.common.registrations: biz_registrations (SQLite, data/sangati.db) | Adds one person to one event, course or list from a form's answers, recording the consent they gave and the exact words they consented to. It stops for one yes bound to that person, that event and that consent before it creates anything. |
+| A | `zapier_action` | ours | real | zapier.com/mcp (their app actions, their credentials) | Runs one action from a Zapier MCP server: Gmail, Slack, Sheets, HubSpot, anything the shop has connected there. The action is chosen at call time and the credentials stay on Zapier's side. It stops for one yes naming the action and its arguments. Needs ZAPIER_MCP_URL (and ZAPIER_MCP_TOKEN if the server asks for one). |
+| R | `google_read` | ours | real | Google Workspace APIs (gmail, sheets, drive, calendar, tasks, docs) | Reads from the shop's own Google account: search Gmail, read a Sheets range, search Drive, list Calendar events, list Tasks, read a Doc. Needs GOOGLE_ACCESS_TOKEN with the matching read scope; without it the tool refuses and names the token. |
+| A | `google_write` | ours | real | Google Workspace APIs (gmail, sheets, drive, calendar, tasks, docs) | Writes to the shop's own Google account: send one Gmail, append one row to a sheet, create one calendar event, create one task. It stops for one yes naming the exact words, row or event. Needs GOOGLE_ACCESS_TOKEN with the matching write scope. |
+| D | `payment_link` | ours | real | api.razorpay.com payment links | Builds a link the customer taps to pay one invoice. With RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET it creates a real Razorpay payment link; without them it returns the shop's own UPI intent link for the exact amount. Either way it never charges anyone: a person taps and pays. |
+| R | `list_store_read` | ours | real | api.notion.com / api.airtable.com | Reads rows from one Notion database or one Airtable table. Needs NOTION_TOKEN with NOTION_DATABASE_ID, or AIRTABLE_TOKEN with AIRTABLE_BASE_ID and AIRTABLE_TABLE. |
+| A | `list_store_append` | ours | real | api.notion.com / api.airtable.com | Adds exactly one row to one Notion database or one Airtable table, after one yes naming the values. Needs the same tokens as list_store_read. |
+| R | `fetch_page` | ours | real | the open web, fetched by this process | Fetches one URL and returns its text: HTML is reduced to readable text, a PDF is passed through pdftotext when it is installed. It needs no credential, so it is the one external leaf that runs here today. What it cannot read, it says. |
 
-built: 12 real, 0 partial, 0 upstream, 0 stub.
+built: 23 real, 0 partial, 0 upstream, 0 stub.
 
 ## Financial management · sangati-finance · 4 tools
 

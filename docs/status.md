@@ -1,63 +1,92 @@
 # What is real, and what needs his credentials
 
-Written 11 December 2026, for the 23 December demo. Every line here is checked
-against the code and the tests, not against the plan.
+Written 11 December 2026 for the 23 December demo. Every line is checked against
+the code and the tests, not against the plan.
 
-`npm test` runs five suites: 96 checks, all green. They are: the framework and the
-gate (20), every tool against its own store (31), the billing pages (16), the
-automation runner (11), and the HTTP transport with its login layer (18).
+## The rule that shapes all of this: no required paid dependency
+
+Nothing the platform needs is paid. The store is SQLite in one file, the servers
+are Node and the MCP SDK, the gate, the audit log, the runner, the importer, the
+billing tool and the form and registration tools all run with no key at all.
+
+Every external service is optional. With no credential it refuses with
+`NOT_CONFIGURED`, names the exact variable it wants, and the rest of the tree keeps
+working:
+
+| what | without a key | with a key |
+|---|---|---|
+| WhatsApp send | the outbox holds the exact Cloud API request; nothing leaves the machine | `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` posts to Meta |
+| Email send | the outbox holds the exact Resend request | `RESEND_API_KEY` posts to Resend |
+| Payment link | the shop's own UPI intent link, which a person taps | `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` creates a Razorpay link (never a charge) |
+| Google reads and writes | `NOT_CONFIGURED`, naming `GOOGLE_ACCESS_TOKEN` | reads Gmail, Sheets, Drive, Calendar, Tasks, Docs; writes after a yes |
+| Zapier actions | `NOT_CONFIGURED`, naming `ZAPIER_MCP_URL` | runs the connected app action |
+| Notion / Airtable | `NOT_CONFIGURED`, naming both configurations | reads and appends one row after a yes |
+| Google Sheets connector | `NOT_CONFIGURED`, naming `GOOGLE_SHEETS_ACCESS_TOKEN` | syncs a sheet through the importer contract |
+| Tally XML | refuses: needs a machine with Tally installed | same parser, pointed at the shop's Tally |
+
+A paid tier is switched on when a customer is already paying, never before. That
+is why the outbox is a first-class transport and not a fallback: the demo, the
+tests and the audit trail are the same either way.
+
+## Tests
+
+`npm test` runs seven suites: 131 checks, all green.
+
+| suite | checks | what it proves |
+|---|---|---|
+| smoke | 20 | the registry, the gate, standing rules, the switches, no stubs anywhere |
+| tools | 31 | every tool against its own store, every result carrying source and timestamp |
+| web | 16 | every billing page reads and writes the real store; a draft sends through the gate |
+| runner | 11 | a rule fires on the clock, dry run writes nothing, the switch wins |
+| http | 18 | per-client tokens, scope enforcement, revocation, session binding |
+| connectors | 17 | mapping, dry run, commit, idempotency, xlsx, Sheets, Tally |
+| common | 18 | email, form filling, registration, and every external leaf refusing cleanly |
 
 ## The business vertical: complete
 
-| what | state | how it works | needs credentials |
-|---|---|---|---|
-| The shop's book | real | SQLite at `data/sangati.db`: customers, invoices, invoice lines, payments, stock, suppliers, supplier rates, purchase orders, enquiries, drafts, outbox | no |
-| 12 business tools | real, 0 stubs | read unpaid invoices, read a customer's history, check stock, compare supplier rates, read delivery results, draft a follow-up, draft an invoice, draft a purchase order, draft a broadcast, create an invoice in billing, log an enquiry, send a WhatsApp message | no, except the last one (below) |
-| The billing tool | real | `sangati web` on 127.0.0.1: dashboard, invoices (list, detail, new), customers (list, detail), stock, suppliers and rates, messages, automation. Same store the tools use, so a page and a tool cannot disagree | no |
-| The approval gate | real | an act stops with `APPROVAL_REQUIRED`, bound to the exact words and recipient; the owner approves by `sangati approve <id>` or in the tool; the approval expires and cannot be replayed | no |
-| The audit log | real | every call, every refusal, every rule run: caller, scope, decision, code, in SQLite and in `logs/audit.jsonl` | no |
-| The automation runner | real | `sangati runner`: ticks every 30s, runs the AUTO rules whose cron matches, dry run by default, per-rule on/off, one run per 45 minutes, every tick and run on the record | no |
-| The business rules | 2 on a clock, 1 on an event | dues older than 15 days become one draft reminder per customer (daily 8am); stock below the reorder point becomes a drafted purchase order (Monday 9am); a new enquiry is logged with a reply drafted (fires on the enquiry, so the runner cannot start it) | no |
-| Sending a message | real, as far as it can be | a draft the rules wrote sits on the Messages page with an Approve-and-send button; the tap goes through the same gate an agent meets and lands in the outbox | only the last hop (below) |
-| Sending the message | **needs credentials** | the outbox transport writes a real, audited record and posts nothing; `SANGATI_TRANSPORT=whatsapp_cloud` switches to Meta's endpoint and is written but has never run against a live account | WhatsApp Cloud API token and phone number id |
+23 tools, 0 stubs.
 
-The only piece of the business domain that is not live is the last one. That is
-his to give, not mine to fake.
+| group | tools | state |
+|---|---|---|
+| the shop's book | read_unpaid_invoices, read_customer_history, check_stock_level, compare_supplier_rates, read_delivery_results | real |
+| drafting | draft_followup_message, draft_invoice, draft_purchase_order, draft_broadcast | real |
+| acting, behind the gate | create_invoice_in_billing, log_new_enquiry, send_whatsapp_message | real |
+| the common layer | draft_email, send_email, fill_form, register_person | real |
+| external leaves | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page | real; every one except `fetch_page` and the UPI path of `payment_link` needs a key |
+
+The billing tool on the same store: dashboard, invoices (list, detail, new, record
+payment), customers (list, detail), stock, suppliers and rates, messages (drafts,
+approve and send, forms, registrations, outbox, enquiries, purchase orders),
+automation (rules, switches, runner log, run history), connectors (sources, dry
+run, commit, problems, history).
+
+The runner: ticks every 30 seconds, dry run by default, `--live` to act, one run
+per rule per 45 minutes, per-rule switch, every tick and run on the record.
+
+The gate: an act stops with `APPROVAL_REQUIRED` bound to the exact words and the
+exact recipient; the owner's yes is recorded, expires, and cannot be replayed.
 
 ## The other five verticals: parked, as instructed
 
-Their tools exist and run against their own stores (finance, time, health, people,
-everyday), and the registry reports 51 tools with 46 real, 5 partial and 0 stubs.
-Five are partial, and each says in its own result what it lacks:
-
-- `read_bill`: reads a text bill; a photographed bill needs OCR.
-- `compare_service_providers`: compares what is in the local store; a live quote needs the provider.
-- `draft_birthday_message` and `draft_message_to_one_person`: the words are real, the phone book entry is thin.
-- `read_delivery_results`: reads the outbox; a real delivery receipt needs the Cloud API.
-
-They are not finished to the business bar. They start tomorrow.
-
-## What needs his credentials, in one list
-
-| capability | what is written | what is missing |
-|---|---|---|
-| Live WhatsApp send | `src/shared/transports.mjs` posts to `graph.facebook.com/v21.0/<phone id>/messages` | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, and a verified sender |
-| Google Calendar and Tasks | the time vertical's tools are written against Google's own MCP server | a Google account, OAuth client, and the scopes |
-| Gmail and Drive | the everyday vertical reads local files; Gmail and Drive tools are declared | Google OAuth |
-| Resend (email) | the message drafts are real; the send path is the outbox | a Resend key and a verified domain |
-| Photo bills (OCR) | `read_bill` handles text | an OCR provider key |
+Their tools run against their own stores. The registry reports 62 tools in the
+tree: 57 real, 5 partial, 0 stubs. The partials name their gap in their own
+result: a photographed bill needs OCR, a live provider quote needs the provider,
+two message drafts need a fuller phone book, a delivery receipt needs the Cloud
+API. They are not finished to the business bar; they start next.
 
 ## Running it
 
 ```bash
-npm test                      # 96 checks
-sangati web                   # the billing tool, 127.0.0.1:7788
-sangati runner                # the clock, dry run
-sangati runner --live         # the clock, rules act
-sangati runner --once --at 08:00   # one tick with the clock set, for a demo
-sangati http                  # the same six servers over HTTP, with tokens
-sangati token create --label laptop --scopes business:R,business:D
+npm test                       # 131 checks
+bash demo/run-demo.sh          # the whole business vertical from a clean database, one command
+sangati web                    # the billing tool on 127.0.0.1:7788
+sangati runner [--live]        # the clock for the AUTO rules
+sangati import vyapar [--commit]
+sangati connectors
+sangati http                   # the same servers over HTTP, with tokens and scopes
 ```
 
-`--at` moves only the runner's idea of the clock, and it says so on every line it
-writes. The real clock is on the same line, so nobody can mistake the two.
+`demo/run-demo.sh` throws away its own database and outbox first, then imports a
+Vyapar export, runs the dues rule, sends one WhatsApp and one email through the
+gate into the outbox, fills a form, registers a person with their consent, and
+builds a payment link. It needs no credential.

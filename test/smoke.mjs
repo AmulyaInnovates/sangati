@@ -32,9 +32,12 @@ const BIZ = VERTICALS_BY_ID.business;
 const tool = (name) => BIZ.tools.find((t) => t.name === name);
 
 console.log('\nregistry');
-await check('51 tools across six servers', () => {
-  if (totalTools() !== 51) throw new Error(`got ${totalTools()}`);
-  const want = { business: 12, finance: 4, time: 7, health: 11, people: 8, everyday: 9 };
+await check('62 tools across six servers', () => {
+  if (totalTools() !== 62) throw new Error(`got ${totalTools()}`);
+  // Business carries the plan's 12 plus the common layer (email, form filling,
+  // registration) and the external leaves (Zapier, Google read and write, payment
+  // links, a list store, a page reader).
+  const want = { business: 23, finance: 4, time: 7, health: 11, people: 8, everyday: 9 };
   for (const [id, n] of Object.entries(want)) {
     if (VERTICALS_BY_ID[id].tools.length !== n) throw new Error(`${id} has ${VERTICALS_BY_ID[id].tools.length}, plan says ${n}`);
   }

@@ -11,6 +11,8 @@ import * as store from './store.mjs';
 import { shop, seedBusiness } from './seed.mjs';
 import { broadcastBody, enquiryReply, purchaseOrderBody, reminderBody } from './messages.mjs';
 import { deliver, transportName } from '../../shared/transports.mjs';
+import { commonTools } from './common-tools.mjs';
+import { externalTools } from './external.mjs';
 
 const CHANNELS = z.enum(['whatsapp', 'sms']).describe('Delivery channel. whatsapp is the only one wired.');
 
@@ -499,6 +501,13 @@ function invoicePlan(args) {
   const computed = store.cleanLines(args.lines);
   return { customer: c, lines: computed, total: computed.reduce((s, l) => s + l.line_total_paise, 0), dueOn: args.due_on || null, note: args.note || null };
 }
+
+// The common layer, business side: email, form filling, registration.
+businessTools.push(...commonTools);
+
+// External leaves: other people's services, wrapped with the same scopes, gate and
+// audit. Each refuses with NOT_CONFIGURED when its credential is absent.
+businessTools.push(...externalTools);
 
 export const businessVertical = {
   id: 'business',

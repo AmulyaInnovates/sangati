@@ -471,7 +471,7 @@ ${preview}
   return layout({ title: 'Connectors', shop, user, active, body });
 }
 
-export function messagesPage({ shop, user, outbox, enquiries, purchaseOrders, drafts = [] }) {
+export function messagesPage({ shop, user, outbox, enquiries, purchaseOrders, drafts = [], fills = [], regs = [] }) {
   const drf = drafts.map((d) => `<tr>
       <td class="mono">${esc(d.created_at)}</td>
       <td>${esc(d.customer_name || d.to_handle || '')}<div class="muted mono" style="font-size:12px">${esc(d.to_handle || '')}</div></td>
@@ -500,6 +500,20 @@ export function messagesPage({ shop, user, outbox, enquiries, purchaseOrders, dr
     <h2>Drafted, waiting for a yes</h2>
     <p class="sub" style="margin:-6px 0 10px">The rules and the tools write the words here. Nothing goes out until the owner taps send, and the tap is the approval the gate records.</p>
     <table><thead><tr><th>Drafted</th><th>To</th><th>Written by</th><th>Words</th><th></th></tr></thead><tbody>${drf}</tbody></table>
+    <h2>Forms filled, and people registered</h2>
+    <p class="sub" style="margin:-6px 0 10px">A form is filled from the answers on hand and shown before anything is submitted. A registration is created only after the owner's yes, and it keeps the consent the person gave.</p>
+    <table style="margin-bottom:14px"><thead><tr><th>Filled</th><th>Form</th><th>Answers</th><th>Missing or refused</th></tr></thead><tbody>${fills.length ? fills.map((f) => `<tr>
+        <td class="mono" style="white-space:nowrap">${esc(f.filled_at)}</td>
+        <td>${esc(f.form_name)}</td>
+        <td class="mono" style="font-size:12px">${esc(Object.entries(JSON.parse(f.answers_json || '{}')).map(([k, v]) => `${k}: ${v}`).join(' | '))}</td>
+        <td class="muted" style="font-size:12px">${esc([...JSON.parse(f.missing_json || '[]').map((m) => `missing ${m.label}`), ...JSON.parse(f.refused_json || '[]').map((r) => `refused ${r.key}: ${r.reason}`)].join('; ') || 'none')}</td>
+      </tr>`).join('') : '<tr><td colspan="4" class="muted">No form has been filled.</td></tr>'}</tbody></table>
+    <table><thead><tr><th>Registered</th><th>Person</th><th>Event</th><th>Consent</th></tr></thead><tbody>${regs.length ? regs.map((r) => `<tr>
+        <td class="mono" style="white-space:nowrap">${esc(r.created_at)}</td>
+        <td>${esc(r.person_name)}<div class="muted mono" style="font-size:12px">${esc(r.phone || r.email || '')}</div></td>
+        <td>${esc(r.event)}</td>
+        <td class="muted" style="font-size:12px">${r.consent ? 'yes' : 'no'}: ${esc(String(r.consent_text || '').slice(0, 120))}</td>
+      </tr>`).join('') : '<tr><td colspan="4" class="muted">Nobody is registered.</td></tr>'}</tbody></table>
     <h2>Sent or queued</h2>
     <table><thead><tr><th>Created</th><th>To</th><th>Transport</th><th>Status</th><th>Body</th></tr></thead><tbody>${out}</tbody></table>
     <h2>Enquiries</h2>

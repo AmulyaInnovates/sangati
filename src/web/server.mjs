@@ -274,6 +274,7 @@ export function createWebApp() {
     if (path === '/messages') {
       return send(res, 200, views.messagesPage({
         ...page, flash, drafts: store.pendingDrafts(20),
+        fills: store.formFills(6), regs: store.registrations(6),
         outbox: store.outboxRows(25), enquiries: store.enquiries(10), purchaseOrders: store.purchaseOrders(10),
       }));
     }

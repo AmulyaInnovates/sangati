@@ -209,6 +209,15 @@ CREATE TABLE IF NOT EXISTS web_sessions (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL,
   expires_at TEXT NOT NULL, csrf TEXT NOT NULL, last_seen_at TEXT);
 
+CREATE TABLE IF NOT EXISTS biz_form_fills (
+  id TEXT PRIMARY KEY, form_name TEXT NOT NULL, fields_json TEXT, answers_json TEXT,
+  missing_json TEXT, refused_json TEXT, text TEXT, filled_at TEXT NOT NULL, created_by TEXT);
+
+CREATE TABLE IF NOT EXISTS biz_registrations (
+  id TEXT PRIMARY KEY, event TEXT NOT NULL, person_name TEXT NOT NULL, phone TEXT, email TEXT,
+  consent INTEGER NOT NULL DEFAULT 0, consent_text TEXT, form_name TEXT, answers_json TEXT,
+  created_at TEXT NOT NULL, created_by TEXT);
+
 CREATE TABLE IF NOT EXISTS conn_sources (
   key TEXT PRIMARY KEY, kind TEXT NOT NULL, label TEXT NOT NULL, config_json TEXT,
   last_sync_at TEXT, last_mode TEXT, last_result TEXT);

@@ -11,6 +11,8 @@ export const SOURCE = {
   drafts: 'sangati.business.store: biz_drafts (SQLite, data/sangati.db)',
   outbox: 'sangati.business.store: biz_outbox (SQLite, data/sangati.db)',
   enquiries: 'sangati.business.store: biz_enquiries (SQLite, data/sangati.db)',
+  formFills: 'sangati.common.forms: biz_form_fills (SQLite, data/sangati.db)',
+  registrations: 'sangati.common.registrations: biz_registrations (SQLite, data/sangati.db)',
 };
 
 export function unpaidInvoices({ minDaysOverdue = 0, customerId = null } = {}) {
@@ -112,6 +114,29 @@ export function pendingDrafts(limit = 20) {
   return all(`SELECT d.*, c.name AS customer_name FROM biz_drafts d
               LEFT JOIN biz_customers c ON c.id = d.customer_id
               WHERE d.status = 'draft' ORDER BY d.created_at DESC LIMIT ?`, limit);
+}
+
+// A filled form, kept so the owner can see what was filled and what was missing.
+export function saveFormFill({ formName, answers, missing = [], refused = [], text, fields = [], createdBy = 'agent' }) {
+  const id = newId('fill');
+  run('INSERT INTO biz_form_fills (id, form_name, fields_json, answers_json, missing_json, refused_json, text, filled_at, created_by) VALUES (?,?,?,?,?,?,?,?,?)',
+    id, formName, JSON.stringify(fields), JSON.stringify(answers), JSON.stringify(missing), JSON.stringify(refused), text, nowIso(), createdBy);
+  return id;
+}
+
+export function formFills(limit = 10) {
+  return all('SELECT * FROM biz_form_fills ORDER BY filled_at DESC LIMIT ?', limit);
+}
+
+export function saveRegistration({ event, personName, phone, email, consent, consentText, formName, answers, createdBy = 'agent' }) {
+  const id = newId('reg');
+  run('INSERT INTO biz_registrations (id, event, person_name, phone, email, consent, consent_text, form_name, answers_json, created_at, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    id, event, personName, phone, email, consent ? 1 : 0, consentText, formName || null, JSON.stringify(answers || {}), nowIso(), createdBy);
+  return get('SELECT * FROM biz_registrations WHERE id = ?', id);
+}
+
+export function registrations(limit = 20) {
+  return all('SELECT * FROM biz_registrations ORDER BY created_at DESC LIMIT ?', limit);
 }
 
 export function outboxRows(limit = 20) {

@@ -12,13 +12,18 @@ PROFILE=$(mktemp -d)
 # The runner first: one dry tick and one live tick at 08:00, so the automation
 # page shows a rule that fired on its own, with nothing calling it.
 echo "== the runner, once at 08:00 (dry run), then once for real"
+if [ -n "${SANGATI_SKIP_RUNNER:-}" ]; then echo "   (skipped: this capture runs on a database the demo already drove)"; fi
 # Clear earlier demo runs so the page shows exactly this capture's two ticks.
+if [ -z "${SANGATI_SKIP_RUNNER:-}" ]; then
 node --disable-warning=ExperimentalWarning -e "
 const { run } = await import('./src/shared/db.mjs');
 run('DELETE FROM runner_log'); run('DELETE FROM rule_runs');
 " 2>/dev/null
-node --disable-warning=ExperimentalWarning bin/sangati.mjs runner --once --at 08:00 2>&1 | sed 's/^/   /'
-node --disable-warning=ExperimentalWarning bin/sangati.mjs runner --once --at 08:00 --live 2>&1 | sed 's/^/   /'
+fi
+if [ -z "${SANGATI_SKIP_RUNNER:-}" ]; then
+  node --disable-warning=ExperimentalWarning bin/sangati.mjs runner --once --at 08:00 2>&1 | sed 's/^/   /'
+  node --disable-warning=ExperimentalWarning bin/sangati.mjs runner --once --at 08:00 --live 2>&1 | sed 's/^/   /'
+fi
 
 SANGATI_WEB_PASSWORD=${SANGATI_WEB_PASSWORD:-sharma-demo} \
   node --disable-warning=ExperimentalWarning bin/sangati.mjs web --port "$PORT" --login-link > /tmp/sangati-web.log 2>&1 &
@@ -46,7 +51,7 @@ shot 04-new-invoice "http://127.0.0.1:$PORT/invoices/new" 1280,860
 shot 05-customers "http://127.0.0.1:$PORT/customers" 1280,1000
 shot 06-stock "http://127.0.0.1:$PORT/stock" 1280,1050
 shot 07-suppliers "http://127.0.0.1:$PORT/suppliers" 1280,1100
-shot 08-messages "http://127.0.0.1:$PORT/messages" 1280,900
+shot 08-messages "http://127.0.0.1:$PORT/messages" 1280,2600
 shot 09-automation "http://127.0.0.1:$PORT/automation" 1280,1400
 
 # The connector layer, as a shop would meet it: a dry run first, then the commit.
