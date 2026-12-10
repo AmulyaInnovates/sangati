@@ -1,0 +1,16 @@
+{
+  "source": "tally",
+  "label": "Tally daybook export",
+  "note": "Tally's daybook exported as a CSV. A direct Tally XML pull is a separate path: see docs/connectors.md.",
+  "entities": {
+    "invoices": {
+      "columns": {
+        "number": ["Voucher No.", "Voucher No", "Voucher Number"],
+        "customer": ["Party Ledger", "Party", "Ledger"],
+        "issued_on": ["Date", "Voucher Date"],
+        "amount": ["Amount", "Debit"],
+        "description": ["Narration", "Particulars"]
+      }
+    }
+  }
+}

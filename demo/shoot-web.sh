@@ -48,3 +48,16 @@ shot 06-stock "http://127.0.0.1:$PORT/stock" 1280,1050
 shot 07-suppliers "http://127.0.0.1:$PORT/suppliers" 1280,1100
 shot 08-messages "http://127.0.0.1:$PORT/messages" 1280,900
 shot 09-automation "http://127.0.0.1:$PORT/automation" 1280,1400
+
+# The connector layer, as a shop would meet it: a dry run first, then the commit.
+echo "== connectors: a dry run, then the commit"
+# Start from a shop that has never imported anything, so the dry-run capture shows
+# that a dry run leaves the sync time empty.
+node --disable-warning=ExperimentalWarning -e "
+const { run } = await import('./src/shared/db.mjs');
+run('DELETE FROM conn_runs'); run('DELETE FROM conn_sources');
+" 2>/dev/null
+node --disable-warning=ExperimentalWarning bin/sangati.mjs import vyapar 2>&1 | sed 's/^/   /'
+shot 10-connectors-dry "http://127.0.0.1:$PORT/connectors" 1280,1500
+node --disable-warning=ExperimentalWarning bin/sangati.mjs import vyapar --commit 2>&1 | sed 's/^/   /'
+shot 11-connectors-commit "http://127.0.0.1:$PORT/connectors" 1280,1500

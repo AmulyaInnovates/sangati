@@ -19,6 +19,8 @@ import { ScopeSet } from '../shared/scopes.mjs';
 import { VERTICALS_BY_ID } from '../shared/verticals.mjs';
 import { dispatch } from '../shared/registry.mjs';
 import { lastRunByRule, runnerLogTail } from '../runner.mjs';
+import { loadMapping, mappingPath, recentImports, runImport, sources } from '../connectors/importer.mjs';
+import { readdirSync } from 'node:fs';
 
 const MAX_BODY = 1_000_000;
 
@@ -291,6 +293,36 @@ export function createWebApp() {
       const sent = await dispatch({ vertical: biz, tool, args: { draft_id: draftId, approval_token: asked.approval.id }, grants, caller: 'owner-web' });
       if (sent.status !== 'ok') return redirect(res, `/messages?err=${q(sent.error?.message || 'The send failed.')}`);
       return redirect(res, `/messages?ok=${q(`Sent to the outbox. ${sent.data?.transport_note || 'Nothing left this machine.'}`)}`);
+    }
+
+    // ---- connectors ------------------------------------------------------
+    if (path === '/connectors' && req.method === 'GET') {
+      const runs = recentImports(10);
+      let lastRun = null;
+      if (runs[0]?.detail_json) { try { lastRun = JSON.parse(runs[0].detail_json); } catch { lastRun = null; } }
+      const files = readdirSync('demo/data').filter((f) => /\.(csv|xlsx)$/i.test(f))
+        .sort((a, b) => (b.includes('vyapar-export') ? 1 : 0) - (a.includes('vyapar-export') ? 1 : 0) || a.localeCompare(b))
+        .map((f) => `demo/data/${f}`);
+      return send(res, 200, views.connectorsPage({
+        ...page, flash, sources: sources(), runs, lastRun, files,
+        entities: ['invoices', 'customers', 'payments', 'stock', 'suppliers'],
+      }));
+    }
+    if (path === '/connectors/run' && req.method === 'POST') {
+      const mapName = form.get('mapping') || 'vyapar';
+      const entity = form.get('entity') || 'invoices';
+      const map = loadMapping(mappingPath(mapName));
+      const mode = form.get('mode') === 'commit' ? 'commit' : 'dry';
+      try {
+        const out = runImport({
+          sourceKey: mapName, sourceLabel: map.label || mapName, entity,
+          mapping: map.entities?.[entity] || map, file: form.get('file'), mode,
+        });
+        const summary = `${mode === 'commit' ? 'Committed' : 'Dry run'}: ${out.rows_read} row(s) read, ${out.would.create} to create, ${out.would.update} to update, ${out.would.unchanged} unchanged, ${out.problems.length} problem(s).`;
+        return redirect(res, `/connectors?ok=${q(summary)}`);
+      } catch (err) {
+        return redirect(res, `/connectors?err=${q(err.message)}`);
+      }
     }
 
     // ---- automation ------------------------------------------------------

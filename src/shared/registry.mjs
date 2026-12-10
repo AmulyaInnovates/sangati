@@ -18,6 +18,7 @@ import * as audit from './audit.mjs';
 import * as approvals from './approval.mjs';
 import { approvalRequired, denied, failure, ok, STATUS, stub } from './envelope.mjs';
 import { nowIso } from './time.mjs';
+import { syncNote } from '../connectors/importer.mjs';
 
 export class ToolError extends Error {
   constructor(code, message, extra = {}) {
@@ -205,6 +206,10 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     const data = out.data !== undefined ? out.data : out;
     const source = out.source || tool.source;
     const env = ok({ ...base, source, data, extra: { built: tool.built, plan_status: tool.status, ...(out.extra || {}) } });
+    // Where the shop's book came from, and when it last moved. Every business read
+    // says so, whether the rows were typed in here or imported from Vyapar, Tally
+    // or a sheet.
+    if (vertical.id === 'business') env.sync = syncNote();
 
     if (approvalRow) {
       approvals.markUsed(approvalRow.id, { tool: tool.name, summary: summarise(tool, cleanArgs, env), ts: nowIso() });

@@ -1,0 +1,26 @@
+{
+  "source": "vyapar",
+  "label": "Vyapar export",
+  "note": "Vyapar's party and invoice export. Edit the column lists to match the file your shop exports; the first name found in the header wins.",
+  "entities": {
+    "invoices": {
+      "columns": {
+        "number": ["Invoice No", "Invoice Number", "Voucher No"],
+        "customer": ["Party Name", "Party", "Customer"],
+        "issued_on": ["Invoice Date", "Date"],
+        "due_on": ["Due Date"],
+        "amount": ["Total", "Invoice Amount", "Amount"],
+        "paid": ["Received", "Paid", "Amount Received"],
+        "description": ["Description", "Narration", "Item"]
+      }
+    },
+    "customers": {
+      "columns": {
+        "name": ["Party Name", "Party", "Customer", "Name"],
+        "phone": ["Mobile", "Phone", "Mobile No"],
+        "kind": ["Party Type", "Type"],
+        "notes": ["Notes", "Remark"]
+      }
+    }
+  }
+}

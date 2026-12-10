@@ -1,0 +1,5 @@
+Invoice No,Party Name,Mobile,Invoice Date,Due Date,Total,Received,Description
+INV-2411,Ramesh Yadav,919000000011,10/10/2026,24/10/2026,"4,850.00",0,Monthly ration
+INV-2412,Sunita Devi,919000000012,01/11/2026,15/11/2026,"2,300.00",1000,Wholesale order 118
+VYP-7001,Meena Kumari,919000000099,18/11/2026,02/12/2026,1650.00,0,New party, first order
+VYP-7002,Ramesh Yadav,919000000011,20/11/2026,04/12/2026,1200.00,0,Tea and sugar

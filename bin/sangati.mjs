@@ -310,6 +310,63 @@ async function main() {
       break;
     }
 
+    case 'import': {
+      const { loadMapping, mappingPath, runImport } = await import('../src/connectors/importer.mjs');
+      const sourceName = positional()[0] || 'vyapar';
+      const entity = flag('entity', 'invoices');
+      const map = loadMapping(flag('map', mappingPath(sourceName)));
+      const mapping = map.entities?.[entity] || map;
+      const file = flag('file', sourceName === 'tally' ? 'demo/data/tally-daybook.csv' : 'demo/data/vyapar-export.csv');
+      const out = runImport({
+        sourceKey: sourceName, sourceLabel: map.label || sourceName, entity, mapping, file,
+        mode: has('commit') ? 'commit' : 'dry',
+      });
+      if (has('json')) { console.log(JSON.stringify(out, null, 2)); break; }
+      const head = out.mode === 'commit' ? C.green('committed') : C.yellow('dry run, nothing written');
+      console.log('');
+      console.log(`${C.bold(`${out.entity} from ${out.source.label}`)}  ${head}`);
+      console.log(C.dim(`  file ${out.source.file || '(rows)'} · ${out.rows_read} row(s) read · ${out.sync_at}`));
+      console.log(`  would create ${out.would.create} · update ${out.would.update} · unchanged ${out.would.unchanged} · problems ${out.problems.length}`);
+      for (const p of out.problems.slice(0, 6)) console.log(`  ${C.red('problem')} row ${p.row}: ${p.reason}`);
+      for (const p of out.preview.slice(0, 10)) console.log(`  ${p.action.padEnd(9)} ${p.key}`);
+      console.log('');
+      if (out.mode !== 'commit') console.log(C.dim('  add --commit to write it'));
+      break;
+    }
+
+    case 'connectors': {
+      const { sources, recentImports } = await import('../src/connectors/importer.mjs');
+      if (has('json')) { console.log(JSON.stringify({ sources: sources(), runs: recentImports(10) }, null, 2)); break; }
+      const src = sources();
+      console.log('');
+      console.log(C.bold(`Sources · ${src.length}`));
+      for (const s of src) console.log(`  ${s.key.padEnd(18)} ${String(s.kind).padEnd(7)} ${s.last_sync_at ? C.green(`synced ${s.last_sync_at}`) : C.dim('no sync yet')}  ${C.dim(s.label)}`);
+      console.log('');
+      console.log(C.bold('Recent imports'));
+      for (const r of recentImports(8)) {
+        const tag = r.mode === 'commit' ? C.green('commit') : C.yellow('dry   ');
+        console.log(`  ${tag} ${r.started_at}  ${r.source_key.padEnd(16)} ${r.entity.padEnd(10)} +${r.created} ~${r.updated} =${r.unchanged} !${r.problems}`);
+      }
+      console.log('');
+      break;
+    }
+
+    case 'sync': {
+      const { loadMapping, mappingPath } = await import('../src/connectors/importer.mjs');
+      const { runSheetImport } = await import('../src/connectors/sheets.mjs');
+      const sheet = flag('sheet');
+      if (!sheet) { console.error('usage: sangati sync --sheet <spreadsheet_id> [--range A1:Z2000] [--entity invoices] [--commit]'); process.exit(2); }
+      const map = loadMapping(flag('map', mappingPath('vyapar')));
+      const entity = flag('entity', 'invoices');
+      const out = await runSheetImport({
+        spreadsheetId: sheet, range: flag('range', 'A1:Z2000'), entity,
+        mapping: map.entities?.[entity] || map, mode: has('commit') ? 'commit' : 'dry',
+      });
+      console.log(JSON.stringify(out, null, 2));
+      if (!out.ok && out.code) process.exit(1);
+      break;
+    }
+
     case 'token': {
       const sub = positional()[0] || 'list';
       const tokens = await import('../src/shared/tokens.mjs');
@@ -390,6 +447,12 @@ ${C.bold('rules and switches')}
 ${C.bold('the billing tool')}
   sangati web [--port 7788] [--login-link]     the shop's own billing pages
   sangati web --set-password <new>             change the owner login
+
+${C.bold('where the books come from')}
+  sangati import vyapar [--entity invoices|customers] [--file path] [--commit]
+  sangati import tally --map demo/maps/tally.json --file demo/data/tally-daybook.csv [--commit]
+  sangati sync --sheet <spreadsheet_id> [--range A1:Z2000] [--commit]   Google Sheets, read only
+  sangati connectors                                    what has synced, and when
 
 ${C.bold('automation')}
   sangati runner [--tick 30] [--live] [--at 08:00] [--once]   the clock for the AUTO rules (dry run by default)

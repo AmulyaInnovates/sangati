@@ -22,7 +22,7 @@ header.top{border-bottom:1px solid var(--line);background:var(--card);padding:0 
 .top-in{display:flex;align-items:center;gap:26px;max-width:1180px;margin:0 auto;height:62px}
 .brand{font-weight:650;letter-spacing:.01em}
 .brand small{display:block;font-weight:400;color:var(--muted);font-size:12px;letter-spacing:.02em}
-nav{display:flex;gap:18px;font-size:14px}
+nav{display:flex;gap:14px;font-size:13.5px;flex-wrap:wrap}
 nav a{color:var(--muted);padding:6px 0;border-bottom:2px solid transparent}
 nav a.on{color:var(--ink);border-bottom-color:var(--accent)}
 .top-right{margin-left:auto;display:flex;gap:14px;align-items:center;font-size:13px;color:var(--muted)}
@@ -68,6 +68,7 @@ function nav(active) {
   const items = [
     ['/dashboard', 'Overview'], ['/invoices', 'Invoices'], ['/customers', 'Customers'],
     ['/stock', 'Stock'], ['/suppliers', 'Suppliers'], ['/messages', 'Messages'], ['/automation', 'Automation'],
+    ['/connectors', 'Connectors'],
   ];
   return items.map(([href, label]) => `<a href="${href}" class="${active === href ? 'on' : ''}">${label}</a>`).join('');
 }
@@ -402,6 +403,72 @@ ${flash ? '' : ''}
 </div>`;
 
   return layout({ title: 'Automation', shop, user, active, body });
+}
+
+export function connectorsPage({ shop, user, active, flash, sources, runs, lastRun, files, entities }) {
+  const srcRows = sources.length ? sources.map((s) => `<tr>
+      <td class="mono">${esc(s.key)}</td><td>${esc(s.kind)}</td><td>${esc(s.label)}</td>
+      <td>${s.last_sync_at ? `<span class="tag paid">synced</span><div class="muted" style="font-size:12px">${esc(s.last_sync_at)}</div>` : '<span class="tag">never</span>'}</td>
+      <td class="muted">${esc(s.last_mode || '')}</td>
+    </tr>`).join('') : '<tr><td colspan="5" class="muted">Nothing has been imported yet. Every row on the book was typed in here.</td></tr>';
+
+  const runRows = runs.length ? runs.map((r) => `<tr>
+      <td class="mono" style="white-space:nowrap">${esc(r.started_at)}</td>
+      <td class="mono">${esc(r.source_key)}</td><td>${esc(r.entity)}</td>
+      <td><span class="tag ${r.mode === 'commit' ? 'paid' : 'part_paid'}">${esc(r.mode)}</span></td>
+      <td class="num">+${r.created} ~${r.updated} =${r.unchanged}</td>
+      <td class="num">${r.problems ? `<span class="tag open">${r.problems}</span>` : '0'}</td>
+    </tr>`).join('') : '<tr><td colspan="6" class="muted">No import has run.</td></tr>';
+
+  const preview = lastRun ? `<h2>Last run: ${esc(lastRun.entity)} from ${esc(lastRun.source?.label || lastRun.source?.key || '')}</h2>
+    <div class="cards" style="grid-template-columns:repeat(4,1fr)">
+      <div class="card"><div class="k">Would create</div><div class="v">${lastRun.would?.create ?? 0}</div></div>
+      <div class="card"><div class="k">Would update</div><div class="v">${lastRun.would?.update ?? 0}</div></div>
+      <div class="card"><div class="k">Unchanged</div><div class="v">${lastRun.would?.unchanged ?? 0}</div></div>
+      <div class="card ${lastRun.problems?.length ? 'warn' : ''}"><div class="k">Problems</div><div class="v">${lastRun.problems?.length ?? 0}</div></div>
+    </div>
+    <p class="sub" style="margin-top:10px">${lastRun.mode === 'commit' ? '<strong>Committed.</strong> These rows are in the shop\'s book now.' : '<strong>Dry run.</strong> Nothing was written to the book.'} Read at ${esc(lastRun.sync_at || '')}.</p>
+    ${(lastRun.problems || []).length ? `<table style="margin-bottom:14px"><thead><tr><th>row</th><th>field</th><th>why it was not read</th></tr></thead><tbody>${lastRun.problems.map((p) => `<tr><td class="num">${esc(p.row)}</td><td class="mono">${esc(p.field || '')}</td><td>${esc(p.reason)}</td></tr>`).join('')}</tbody></table>` : ''}
+    <table><thead><tr><th>what</th><th>key</th><th>fields</th></tr></thead><tbody>${(lastRun.preview || []).map((p) => `<tr>
+      <td><span class="tag ${p.action === 'create' ? 'paid' : p.action === 'update' ? 'part_paid' : ''}">${esc(p.action)}</span></td>
+      <td class="mono">${esc(p.key)}</td>
+      <td class="mono" style="font-size:12px">${esc(JSON.stringify(p.fields || p.changes || {}))}</td></tr>`).join('')}</tbody></table>` : '';
+
+  const body = `
+<h1>Where the books come from</h1>
+<p class="sub">A shop's books already live somewhere. Every source maps into the same five things: customers, invoices, payments, stock, suppliers. The tools read our store, never the file.</p>
+<div class="cards" style="grid-template-columns:repeat(3,1fr)">
+  <div class="card"><div class="k">Sources</div><div class="v">${sources.length}</div></div>
+  <div class="card"><div class="k">Last sync</div><div class="v" style="font-size:16px">${esc(sources.filter((s) => s.last_sync_at).map((s) => s.last_sync_at).sort().pop() || 'never')}</div></div>
+  <div class="card"><div class="k">Imports recorded</div><div class="v">${runs.length}</div></div>
+</div>
+
+<h2>Sources</h2>
+<table><thead><tr><th>key</th><th>kind</th><th>label</th><th>last sync</th><th>last mode</th></tr></thead><tbody>${srcRows}</tbody></table>
+
+<div class="panel">
+  <h2 style="margin-top:0">Run an import</h2>
+  <p class="sub">A dry run shows exactly what would be created and changed, and writes nothing to the book. The commit writes it and leaves an audit row. Importing the same file twice creates nothing the second time.</p>
+  <form method="post" action="/connectors/run">
+    <input type="hidden" name="_csrf" value="${esc(user.csrf)}">
+    <div class="row c3">
+      <div><label>File</label><select name="file">${files.map((f) => `<option value="${esc(f)}">${esc(f)}</option>`).join('')}</select></div>
+      <div><label>Entity</label><select name="entity">${entities.map((e) => `<option value="${esc(e)}">${esc(e)}</option>`).join('')}</select></div>
+      <div><label>Mapping</label><select name="mapping"><option value="vyapar">vyapar.json</option><option value="tally">tally.json</option></select></div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="ghost" name="mode" value="dry" type="submit">Dry run</button>
+      <button name="mode" value="commit" type="submit">Commit the import</button>
+    </div>
+  </form>
+</div>
+
+${preview}
+
+<h2>Import history</h2>
+<table><thead><tr><th>when</th><th>source</th><th>entity</th><th>mode</th><th class="num">+create ~update =same</th><th class="num">problems</th></tr></thead><tbody>${runRows}</tbody></table>`;
+
+  return layout({ title: 'Connectors', shop, user, active, body });
 }
 
 export function messagesPage({ shop, user, outbox, enquiries, purchaseOrders, drafts = [] }) {

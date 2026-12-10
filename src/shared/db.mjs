@@ -209,6 +209,15 @@ CREATE TABLE IF NOT EXISTS web_sessions (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL,
   expires_at TEXT NOT NULL, csrf TEXT NOT NULL, last_seen_at TEXT);
 
+CREATE TABLE IF NOT EXISTS conn_sources (
+  key TEXT PRIMARY KEY, kind TEXT NOT NULL, label TEXT NOT NULL, config_json TEXT,
+  last_sync_at TEXT, last_mode TEXT, last_result TEXT);
+
+CREATE TABLE IF NOT EXISTS conn_runs (
+  id TEXT PRIMARY KEY, source_key TEXT NOT NULL, entity TEXT NOT NULL, mode TEXT NOT NULL,
+  started_at TEXT NOT NULL, created INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0,
+  unchanged INTEGER NOT NULL DEFAULT 0, problems INTEGER NOT NULL DEFAULT 0, detail_json TEXT);
+
 CREATE TABLE IF NOT EXISTS runner_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'info', line TEXT NOT NULL);
 

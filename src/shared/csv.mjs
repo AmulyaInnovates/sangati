@@ -26,13 +26,17 @@ export function parseCsv(text) {
 }
 
 export function findColumn(header, names) {
-  const lower = header.map((h) => String(h).trim().toLowerCase());
+  const lower = header.map((h) => String(h).trim().toLowerCase().replace(/\s+/g, ' '));
+  // A mapping file names columns the way the exporter writes them ("Invoice No"),
+  // so both sides are normalised before they are compared.
   for (const name of names) {
-    const i = lower.findIndex((h) => h === name);
+    const needle = String(name).trim().toLowerCase().replace(/\s+/g, ' ');
+    const i = lower.findIndex((h) => h === needle);
     if (i !== -1) return i;
   }
   for (const name of names) {
-    const i = lower.findIndex((h) => h.includes(name));
+    const needle = String(name).trim().toLowerCase().replace(/\s+/g, ' ');
+    const i = lower.findIndex((h) => h.includes(needle));
     if (i !== -1) return i;
   }
   return -1;
