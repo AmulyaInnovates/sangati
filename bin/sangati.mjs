@@ -233,7 +233,7 @@ async function main() {
         '`built` is what this repo actually does: **real** (runs against a real store), **partial** (runs, with a named gap),',
         '**upstream** (proxies Google\'s own MCP server), **stub** (declared, refuses to run, says what blocks it).', ''];
       for (const v of VERTICALS) {
-        lines.push(`## ${v.name} — ${v.mcpName} — ${v.tools.length} tools`, '', v.summary, '');
+        lines.push(`## ${v.name} · ${v.mcpName} · ${v.tools.length} tools`, '', v.summary, '');
         lines.push('| scope | tool | plan | built | source | what it does / what blocks it |');
         lines.push('|---|---|---|---|---|---|');
         for (const t of v.tools) {
@@ -279,7 +279,7 @@ async function main() {
 
     default: {
       console.log(`
-${C.bold('sangati')} — the MCP tree for one small business
+${C.bold('sangati')} · the MCP tree for one small business
 
 ${C.bold('servers')}   (each speaks MCP over stdio)
   sangati serve business|finance|time|health|people|everyday

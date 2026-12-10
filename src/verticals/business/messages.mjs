@@ -13,7 +13,7 @@ const T = {
   },
   followup: {
     hi: ({ name, shop }) =>
-      `नमस्ते ${name} जी,\n${shop} से — पिछली बार की बात के बारे में पूछ रहे हैं। जब समय हो तो बता दीजिए।\nधन्यवाद।`,
+      `नमस्ते ${name} जी,\n${shop} से, पिछली बार की बात के बारे में पूछ रहे हैं। जब समय हो तो बता दीजिए।\nधन्यवाद।`,
     en: ({ name, shop }) =>
       `Hello ${name},\nFollowing up from ${shop} on our last conversation. Let me know when you have a moment.\nThank you.`,
   },
@@ -34,7 +34,7 @@ export function broadcastBody({ customerName, shopName, message }) {
 }
 
 export function purchaseOrderBody({ shopName, supplierName, lines, poNumber }) {
-  const body = lines.map((l) => `  ${l.name} (${l.sku}) — ${l.qty} ${l.unit} @ ${inr(l.cost_paise)}`).join('\n');
+  const body = lines.map((l) => `  ${l.name} (${l.sku}): ${l.qty} ${l.unit} @ ${inr(l.cost_paise)}`).join('\n');
   const total = lines.reduce((sum, l) => sum + l.qty * l.cost_paise, 0);
   return `Purchase order ${poNumber}\nFrom: ${shopName}\nTo: ${supplierName}\n\n${body}\n\nEstimated total: ${inr(total)}\nDelivery to the shop, Sector 15 Market.`;
 }
@@ -42,9 +42,9 @@ export function purchaseOrderBody({ shopName, supplierName, lines, poNumber }) {
 // One reminder per customer, listing every invoice that is past due. This is what
 // the daily dues rule produces: a digest, not one message per invoice.
 export function duesDigestBody({ customerName, shopName, invoices, totalPaise, language = 'en' }) {
-  const lines = invoices.map((i) => `  ${i.number} — ${inr(i.amount_due_paise)} (due ${i.due_on})`).join('\n');
+  const lines = invoices.map((i) => `  ${i.number}: ${inr(i.amount_due_paise)} (due ${i.due_on})`).join('\n');
   if (language === 'hi') {
-    return `नमस्ते ${customerName} जी,\n${shopName} से — इन बिलों का भुगतान बाकी है:\n${lines}\n\nकुल बाकी: ${inr(totalPaise)}\nसुविधा हो तो UPI कर दीजिए या दुकान पर आ जाइए।\nधन्यवाद।`;
+    return `नमस्ते ${customerName} जी,\n${shopName} से, इन बिलों का भुगतान बाकी है:\n${lines}\n\nकुल बाकी: ${inr(totalPaise)}\nसुविधा हो तो UPI कर दीजिए या दुकान पर आ जाइए।\nधन्यवाद।`;
   }
   return `Hello ${customerName},\nFrom ${shopName}, these invoices are still open:\n${lines}\n\nTotal due: ${inr(totalPaise)}\nYou can pay by UPI or at the shop.\nThank you.`;
 }

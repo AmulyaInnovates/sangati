@@ -199,11 +199,11 @@ export const businessTools = [
       const computed = lines.map((l) => ({ ...l, line_total_paise: Math.round(l.qty * l.unit_price_paise) }));
       const total = computed.reduce((s, l) => s + l.line_total_paise, 0);
       const body = [
-        `${shopName()} — invoice draft`,
+        `${shopName()} · invoice draft`,
         `Customer: ${c.name} (${c.phone})`,
         `Date: ${ymd()}`,
         '',
-        ...computed.map((l) => `  ${l.description} — ${l.qty} x ${inr(l.unit_price_paise)} = ${inr(l.line_total_paise)}`),
+        ...computed.map((l) => `  ${l.description}: ${l.qty} x ${inr(l.unit_price_paise)} = ${inr(l.line_total_paise)}`),
         '',
         `Total: ${inr(total)}`,
         note ? `Note: ${note}` : '',

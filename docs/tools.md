@@ -6,7 +6,7 @@ Generated from the registry (`sangati docs`), so it cannot drift from the code.
 `built` is what this repo actually does: **real** (runs against a real store), **partial** (runs, with a named gap),
 **upstream** (proxies Google's own MCP server), **stub** (declared, refuses to run, says what blocks it).
 
-## Business and entrepreneurship — sangati-business — 12 tools
+## Business and entrepreneurship · sangati-business · 12 tools
 
 A shop's dues, stock and customers, on a real store.
 
@@ -27,7 +27,7 @@ A shop's dues, stock and customers, on a real store.
 
 built: 7 real, 4 partial, 0 upstream, 1 stub.
 
-## Financial management — sangati-finance — 4 tools
+## Financial management · sangati-finance · 4 tools
 
 Four tools about position. None of them moves money, and none is built yet.
 
@@ -40,7 +40,7 @@ Four tools about position. None of them moves money, and none is built yet.
 
 built: 0 real, 0 partial, 0 upstream, 4 stub.
 
-## Time and productivity — sangati-time — 7 tools
+## Time and productivity · sangati-time · 7 tools
 
 Wraps Google's own Calendar and Tasks MCP servers; adds slot-finding and the approval gate.
 
@@ -56,7 +56,7 @@ Wraps Google's own Calendar and Tasks MCP servers; adds slot-finding and the app
 
 built: 0 real, 1 partial, 4 upstream, 2 stub.
 
-## Health and wellbeing — sangati-health — 11 tools
+## Health and wellbeing · sangati-health · 11 tools
 
 Eleven tools, all waiting on our own encrypted store. Nothing here touches a hospital system.
 
@@ -76,7 +76,7 @@ Eleven tools, all waiting on our own encrypted store. Nothing here touches a hos
 
 built: 0 real, 0 partial, 0 upstream, 11 stub.
 
-## People and relationships — sangati-people — 8 tools
+## People and relationships · sangati-people · 8 tools
 
 Eight tools. Contacts come from Google; the judgment about who matters is ours and is not built.
 
@@ -93,7 +93,7 @@ Eight tools. Contacts come from Google; the judgment about who matters is ours a
 
 built: 0 real, 0 partial, 0 upstream, 8 stub.
 
-## Everyday operations — sangati-everyday — 9 tools
+## Everyday operations · sangati-everyday · 9 tools
 
 Nine tools. Documents are close, vendors and prices are not in any API.
 

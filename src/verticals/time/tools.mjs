@@ -201,7 +201,7 @@ export const timeTools = [
       action: 'create_task',
       recipient: `tasks:${args.task_list_id || 'default'}`,
       channel: 'google-tasks',
-      words: `Create task "${args.title}"${args.due ? ` due ${args.due}` : ''}${args.notes ? ` — ${args.notes}` : ''}`,
+      words: `Create task "${args.title}"${args.due ? ` due ${args.due}` : ''}${args.notes ? ` (${args.notes})` : ''}`,
       payload: { title: args.title, due: args.due, task_list_id: args.task_list_id },
     }),
     handler: async (args) => {
