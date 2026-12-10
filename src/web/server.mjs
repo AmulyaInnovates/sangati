@@ -15,6 +15,7 @@ import * as auth from './auth.mjs';
 import * as views from './views.mjs';
 import * as dv from './domain-views.mjs';
 import * as finStore from '../verticals/finance/store.mjs';
+import * as evdStore from '../verticals/everyday/store.mjs';
 import { isRuleEnabled, listRules, recentRuns, runRule, setRuleEnabled } from '../shared/rules.mjs';
 import * as approvals from '../shared/approval.mjs';
 import { ScopeSet } from '../shared/scopes.mjs';
@@ -461,6 +462,121 @@ export function createWebApp() {
         return redirect(res, `/finance?ok=${q(`Recorded the ${bill.vendor} bill for ${inr(bill.amount_paise)}. Nothing was paid.`)}`);
       } catch (err) {
         return redirect(res, `/finance?err=${q(err.message)}`);
+      }
+    }
+
+
+    // ---- everyday --------------------------------------------------------
+    if (path === '/everyday' && req.method === 'GET') {
+      const docs = evdStore.documents({ limit: 100 });
+      const soon = evdStore.expiringSoon({ days: 30 });
+      const vendors = evdStore.vendors();
+      const requests = evdStore.requestHistory({ limit: 20 });
+      const visits = evdStore.visits({ limit: 20 });
+      const index = evdStore.indexRows();
+      const indexed = new Map(index.map((r) => [r.document_id, r]));
+      const silent = evdStore.silentRequests({ days: 2 });
+      const sections = [
+        dv.table({
+          heading: 'Documents on file, and when they expire',
+          note: 'Expiry is the date written on the document itself. Nothing here guesses one.',
+          columns: [{ label: 'Document' }, { label: 'Kind' }, { label: 'Expires' }, { label: 'Days', num: true }, { label: 'Words indexed' }],
+          rows: docs.map((d) => [dv.esc(d.title), dv.esc(d.kind || ''), d.expires_on ? dv.esc(d.expires_on) : dv.tag('no expiry'),
+            d.expires_on ? String(-daysBetween(d.expires_on)) : '', indexed.has(d.id) ? `${indexed.get(d.id).chars} (${indexed.get(d.id).method})` : dv.tag('not indexed')]),
+          empty: 'No document has been filed yet.',
+        }),
+        dv.table({
+          heading: 'The words inside the files',
+          note: 'Read out of each file: text and CSV directly, a PDF through pdftotext. A record with no file has nothing to read.',
+          columns: [{ label: 'Document' }, { label: 'Read by' }, { label: 'Keywords' }],
+          rows: index.map((r) => [dv.esc((docs.find((d) => d.id === r.document_id) || {}).title || r.document_id), dv.esc(r.method), dv.esc(String(r.keywords || '').split(' ').slice(0, 8).join(', '))]),
+          empty: 'Nothing indexed yet. Use index_documents, or file a document with its file attached.',
+        }),
+        dv.table({
+          heading: 'The vendor register',
+          columns: [{ label: 'Who' }, { label: 'Trade' }, { label: 'Phone' }, { label: 'Area' }, { label: 'Last used' }, { label: 'Rate' }],
+          rows: vendors.map((v) => [dv.esc(v.name), dv.esc(v.trade), dv.esc(v.phone || ''), dv.esc(v.area || ''), dv.esc(v.last_used_on || ''), dv.esc(v.rate_note || '')]),
+          empty: 'Nobody in the register yet.',
+        }),
+        dv.table({
+          heading: 'Requests and what came back',
+          note: 'A request that went out with no visit booked after it is the one worth a follow-up.',
+          columns: [{ label: 'Vendor' }, { label: 'The problem' }, { label: 'Status' }, { label: 'Sent' }, { label: 'Waiting', num: true }, { label: 'Visit booked' }],
+          rows: requests.map((r) => [dv.esc(r.vendor_name), dv.esc(r.problem), dv.tag(r.status, r.status === 'sent' ? 'open' : ''),
+            dv.esc(String(r.created_at).slice(0, 10)), String(daysBetween(String(r.created_at).slice(0, 10))),
+            r.visits.length ? dv.esc(r.visits.map((v) => v.when_at).join(', ')) : dv.tag('none')]),
+          empty: 'No request has been drafted yet.',
+        }),
+        dv.table({
+          heading: 'Visits',
+          columns: [{ label: 'Who' }, { label: 'When' }, { label: 'Note' }],
+          rows: visits.map((v) => [dv.esc(v.vendor_name), dv.esc(v.when_at), dv.esc(v.note || '')]),
+          empty: 'No visit has been recorded.',
+        }),
+      ];
+      const forms = [
+        dv.form({
+          action: '/everyday/document', title: 'File a document',
+          note: 'Give the file on this machine and the date written on it. Filing copies the file into data/documents and reads its words.',
+          submit: 'File it',
+          fields: [
+            { name: 'title', label: 'What it is', required: true, placeholder: 'Shop insurance policy' },
+            { name: 'kind', label: 'Kind', width: 'half', placeholder: 'insurance, licence, warranty' },
+            { name: 'expires_on', label: 'Expires on', type: 'date', width: 'half' },
+            { name: 'path', label: 'File on this machine', placeholder: '/home/rajesh/insurance-2027.pdf' },
+            { name: 'tags', label: 'Tags', width: 'half', placeholder: 'fire, stock' },
+          ],
+        }),
+        dv.form({
+          action: '/everyday/vendor', title: 'Add a vendor',
+          note: 'The register of people who fix things. Adding one sends nothing.',
+          submit: 'Add to the register',
+          fields: [
+            { name: 'name', label: 'Who', required: true, placeholder: 'Ramesh the plumber' },
+            { name: 'trade', label: 'Trade', required: true, width: 'half', placeholder: 'plumber' },
+            { name: 'phone', label: 'Phone', width: 'half', placeholder: '+919000000041' },
+            { name: 'area', label: 'Area', width: 'half', placeholder: 'Sector 15' },
+            { name: 'rate_note', label: 'Rate, in his words', width: 'half', placeholder: '300 per visit' },
+          ],
+        }),
+      ];
+      return send(res, 200, dv.domainPage({
+        ...page, active: '/everyday', title: 'Everyday',
+        subtitle: 'Papers that expire, bills read from a file, the people who fix things, and what came back after a request. Every row comes from our own store; a document with no file says so.',
+        cardItems: [
+          { k: 'Documents', v: String(docs.length), sub: `${index.length} indexed` },
+          { k: 'Expiring in 30 days', v: String(soon.length), warn: soon.length > 0, sub: soon[0] ? soon[0].title : 'nothing due' },
+          { k: 'Vendors', v: String(vendors.length), sub: 'in the register' },
+          { k: 'Waiting on a vendor', v: String(silent.length), warn: silent.length > 0, sub: 'no answer after 2 days' },
+        ],
+        sections, forms,
+        foot: 'Reading a photograph of a bill needs an OCR engine this build does not carry, and it says so rather than guessing. Nothing on this page moves money.',
+      }));
+    }
+    if (path === '/everyday/document' && req.method === 'POST') {
+      const body = form;
+      try {
+        const doc = evdStore.fileDocument({
+          title: body.get('title'), kind: body.get('kind') || null,
+          fromPath: body.get('path') || null, expiresOn: body.get('expires_on') || null,
+          tags: body.get('tags') || null,
+        });
+        const index = body.get('path') ? evdStore.indexDocument({ documentId: doc.id }) : null;
+        return redirect(res, `/everyday?ok=${q(`Filed "${doc.title}".${index ? (index.indexed ? ` Read ${index.chars} characters out of the file.` : ` The file was not read: ${index.reason}`) : ' No file was attached, so there was nothing to read.'}`)}`);
+      } catch (err) {
+        return redirect(res, `/everyday?err=${q(err.message)}`);
+      }
+    }
+    if (path === '/everyday/vendor' && req.method === 'POST') {
+      const body = form;
+      try {
+        const vendor = evdStore.addVendor({
+          name: body.get('name'), trade: body.get('trade'), phone: body.get('phone') || null,
+          area: body.get('area') || null, rateNote: body.get('rate_note') || null,
+        });
+        return redirect(res, `/everyday?ok=${q(`Added ${vendor.name} to the register. Nothing was sent.`)}`);
+      } catch (err) {
+        return redirect(res, `/everyday?err=${q(err.message)}`);
       }
     }
 

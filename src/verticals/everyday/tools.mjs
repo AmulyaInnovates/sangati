@@ -6,6 +6,8 @@
 // person taps, never a payment made by this software.
 
 import { z } from 'zod';
+import { leavesFor } from '../../shared/leaves.mjs';
+import { commonFor } from '../../shared/common-tools.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import * as store from './store.mjs';
 import * as finStore from '../finance/store.mjs';
@@ -22,15 +24,16 @@ export const everydayTools = [
     title: 'Read a bill from a file',
     scope: 'R',
     status: 'ours',
-    built: 'partial',
-    description: 'Reads a bill from a text or CSV file the owner saved: vendor, amount, due date, with the lines it could not read named. A photograph needs OCR and a PDF needs an extractor; neither is in this build, and the result says so.',
+    built: 'real',
+    description: 'Reads a bill from a text, CSV or PDF file the owner saved: vendor, amount, due date, with the lines it could not read named. A PDF goes through pdftotext when it is installed. A photograph needs an OCR engine this build does not carry, and reading one out of an email needs GOOGLE_ACCESS_TOKEN; both refuse by name rather than guessing.',
     source: 'sangati.everyday.parse: the bill file itself, read on this machine',
     input: {
-      source: z.enum(['file', 'email', 'photo']).default('file').describe('Only file works in this build.'),
+      source: z.enum(['file', 'email', 'photo']).default('file').describe('file reads text, CSV or PDF. email needs Google access. photo needs an OCR engine.'),
       path: z.string().describe('Path to the bill file.'),
     },
     handler: ({ source = 'file', path }) => {
-      if (source !== 'file') throw new ToolError('NOT_BUILT', `${source} needs ${source === 'email' ? 'Gmail access' : 'an OCR pass'}, which this build does not have. Save the bill as text and read it as a file.`);
+      if (source === 'email') throw new ToolError('NOT_CONFIGURED', "Reading a bill out of an email needs GOOGLE_ACCESS_TOKEN so this can search the owner's Gmail. Nothing was read.");
+      if (source === 'photo') throw new ToolError('NOT_SUPPORTED', 'A photograph needs an OCR engine, which this build does not carry. Save the bill as text or PDF, or type the amount in when you record it.');
       const parsed = store.parseBillFile({ filePath: path });
       return {
         data: {
@@ -288,12 +291,83 @@ export const everydayTools = [
     },
     summary: (a, env) => `visit from ${env?.data?.visit?.vendor_name || a.vendor}`,
   },
+  {
+    name: 'index_documents',
+    title: 'Index the words inside the filed documents',
+    scope: 'R·D',
+    status: 'ours',
+    built: 'real',
+    description: 'Reads the file behind each filed document and keeps its words, its keywords and a short excerpt in our own store, so a search finds the rent clause and not only a document called "agreement". A document with no file, or a file this build cannot read, is named in the result rather than skipped.',
+    source: store.SOURCE.documents,
+    input: {
+      op: z.enum(['all', 'one', 'search']).default('all').describe('all indexes every document, one indexes a single one, search looks through what is indexed.'),
+      document_id: z.string().optional().describe('one: which document.'),
+      query: z.string().optional().describe('search: the word or phrase to look for.'),
+    },
+    handler: ({ op = 'all', document_id, query }) => {
+      if (op === 'search') {
+        if (!query) throw new ToolError('NO_QUERY', 'search needs a query: the word to look for inside the files.');
+        const rows = store.searchIndex(query);
+        return {
+          data: {
+            query, count: rows.length,
+            matches: rows.map((r) => ({ document_id: r.document_id, keywords: r.keywords, excerpt: r.excerpt })),
+            note: rows.length
+              ? 'Matched against the words read out of each file.'
+              : 'Nothing indexed contains that word. That is not proof the document is absent: a record with no file has no words to search.',
+          },
+        };
+      }
+      if (op === 'one') {
+        if (!document_id) throw new ToolError('NO_DOCUMENT', 'one needs document_id.');
+        return { data: store.indexDocument({ documentId: document_id }) };
+      }
+      const out = store.indexAll();
+      return {
+        data: {
+          indexed: out.indexed.length, no_file: out.no_file.length, unreadable: out.unreadable.length,
+          documents: out.indexed, without_a_file: out.no_file, could_not_read: out.unreadable,
+          note: 'Only the words inside the files are indexed. A record with no file attached has nothing to read, and says so here.',
+        },
+      };
+    },
+    summary: (a, env) => (a.op === 'search' ? `${env?.data?.count ?? 0} match(es)` : `${env?.data?.indexed ?? 0} indexed`),
+  },
+  {
+    name: 'register_vendor',
+    title: 'Add someone to the vendor register',
+    scope: 'D',
+    status: 'ours',
+    built: 'real',
+    description: "Adds one person or shop to the register of people who fix things: name, trade, phone, area, the rate they last quoted and a note. It writes the record and nothing else; no message is sent.",
+    source: store.SOURCE.vendors,
+    input: {
+      name: z.string().describe('Who they are, as the owner would say it.'),
+      trade: z.string().describe('Plumber, electrician, carpenter, AC repair, and so on.'),
+      phone: z.string().optional(),
+      area: z.string().optional(),
+      rate_note: z.string().optional().describe("What they charge, in the owner's words."),
+      notes: z.string().optional(),
+    },
+    handler: ({ name, trade, phone, area, rate_note, notes }) => {
+      if (!String(name || '').trim()) throw new ToolError('NO_NAME', 'A vendor needs a name.');
+      if (!String(trade || '').trim()) throw new ToolError('NO_TRADE', 'A vendor needs a trade, so a search can find them later.');
+      const vendor = store.addVendor({ name, trade, phone: phone || null, area: area || null, rateNote: rate_note || null, notes: notes || null });
+      return { data: { vendor, next: 'Nothing was sent. draft_request_with_photos writes the message when there is a problem to describe.' } };
+    },
+    summary: (a, env) => `registered ${env?.data?.vendor?.name || a.name}`,
+  },
+
 ];
 
 export const everydayVertical = {
   id: 'everyday',
   name: 'Everyday operations',
   mcpName: 'sangati-everyday',
-  summary: 'Nine tools on our own document and vendor store. No payment moves money and no photo upload is built.',
-  tools: everydayTools,
+  summary: 'Documents, bills read from a file, vendors and repair requests on our own store, plus the leaves everyday needs.',
+  tools: [
+    ...everydayTools,
+    ...commonFor('everyday', ['draft_email', 'send_email', 'fill_form']),
+    ...leavesFor('everyday', ['zapier_action', 'google_read', 'google_write', 'payment_link', 'list_store_read', 'list_store_append', 'fetch_page']),
+  ],
 };

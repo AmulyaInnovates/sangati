@@ -102,11 +102,29 @@ The finance page at `/finance` reads through the same tools: bills due,
 subscriptions found, this month line by line, cash flow with the next three
 months marked projected, the tariffs on file, and a form that records a bill.
 
-## The other four verticals
+## The everyday vertical: complete
 
-Everyday, people, time and health are next, in that order. Their tools already run
-against their own stores; they are being brought to the business bar one at a
-time, with their own rules, screens and tests.
+| group | tools | state |
+|---|---|---|
+| documents | read_what_expires_next, find_document, file_document, index_documents | real; the index holds the words inside each file, and a record with no file says so |
+| bills | read_bill (text, CSV, PDF through pdftotext), draft_bill_reminder, pay_bill | real; a photo needs an OCR engine this build does not carry and refuses by name |
+| vendors | find_vendor, register_vendor, draft_request_with_photos, book_visit | real; a request is drafted, never sent |
+| common layer | draft_email, send_email, fill_form | real, taken from the shared module |
+| leaves | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page | real; every one except `fetch_page` needs a key |
+
+The everyday rules fire on the runner: `everyday-expiry-30d` daily,
+`everyday-missing-bills` on the 1st, `everyday-vendor-silent` daily.
+
+The everyday page at `/everyday` shows the documents with the days to expiry and
+how many words were read out of each file, the index, the vendor register, the
+requests with what came back, the visits, and two forms that file a document and
+add a vendor.
+
+## The other three verticals
+
+People, time and health are next, in that order. Their tools already run against
+their own stores; they are being brought to the business bar one at a time, with
+their own rules, screens and tests.
 
 ## Running it
 

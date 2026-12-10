@@ -57,7 +57,7 @@ async function call(vertical, name, args = {}, grants = allGrants()) {
   return { first, env: second, asked: first.approval };
 }
 
-console.log('\ninvariants across all 68 tools');
+console.log('\ninvariants across all 80 tools');
 await check('no tool is a stub any more', () => {
   const stubs = VERTICALS.flatMap((v) => v.tools.filter((t) => t.built === 'stub').map((t) => `${v.id}/${t.name}`));
   assert(stubs.length === 0, `still stubs: ${stubs.join(', ')}`);
@@ -256,7 +256,9 @@ await check('a bill is read from a text file and will not guess a number', async
   assert(good.env.data.amount_paise === 185000, `amount ${good.env.data.amount_paise}`);
   assert(good.env.data.due_on === '2026-12-22', good.env.data.due_on);
   const photo = await call('everyday', 'read_bill', { source: 'photo', path: join(ROOT, 'demo/data/bill-sample.txt') });
-  assert(photo.env.error && photo.env.error.code === 'NOT_BUILT', 'a photo bill was accepted');
+  assert(photo.env.error && photo.env.error.code === 'NOT_SUPPORTED', 'a photo bill was accepted');
+  const email = await call('everyday', 'read_bill', { source: 'email', path: 'x' });
+  assert(email.env.error && email.env.error.code === 'NOT_CONFIGURED', 'an email bill was accepted without Google access');
 });
 await check('a document is filed with its expiry and surfaces later', async () => {
   const out = await call('everyday', 'file_document', {

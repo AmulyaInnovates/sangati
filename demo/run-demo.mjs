@@ -113,6 +113,32 @@ const link = await call('payment_link', { invoice_id: unpaid.data.items[0].invoi
 say(`${link.data.provider} link for ${link.data.amount_display}`);
 ok(link.data.url);
 
+head('The other domains, on the same book');
+const finV = VERTICALS_BY_ID.finance;
+const callFin = (n, args = {}) => dispatch({ vertical: finV, tool: finV.tools.find((t) => t.name === n), args, grants: new ScopeSet(['finance:R', 'finance:D', 'finance:A']), caller: 'demo' });
+const imported = await callFin('track_expenses_and_subscriptions', { op: 'import', statement_path: resolve('demo/data/statement-sample.csv') });
+ok(`${imported.data.imported} statement line(s) imported, ${imported.data.skipped} already there`);
+const subs = await callFin('track_expenses_and_subscriptions', { op: 'subscriptions' });
+ok(`${subs.data.subscriptions.length} subscription(s) found: ${subs.data.subscriptions.slice(0, 3).map((x) => x.counterparty).join(', ')}`);
+const forecast = await callFin('forecast_cash_flow', { months_back: 3, months_ahead: 3 });
+say(`next month projected at ${forecast.data.forecast[0].expected_net_display} from ${forecast.data.basis.months_used.join(', ')}`);
+say(forecast.data.assumptions[1]);
+
+const evdV = VERTICALS_BY_ID.everyday;
+const callEvd = (n, args = {}) => dispatch({ vertical: evdV, tool: evdV.tools.find((t) => t.name === n), args, grants: new ScopeSet(['everyday:R', 'everyday:D', 'everyday:A']), caller: 'demo' });
+const bill = await callEvd('read_bill', { source: 'file', path: resolve('demo/data/bill-sample.txt') });
+ok(`bill read from a file: ${bill.data.vendor}, ${bill.data.amount_display}, due ${bill.data.due_on}`);
+const askFile = await callEvd('file_document', { file_path: resolve('demo/data/rent-agreement.txt'), title: 'Shop rent agreement', kind: 'agreement', expires_on: '2027-11-30', tags: 'rent, shop' });
+say(`filing it stopped at the gate: ${askFile.approval.words}`);
+approvals.decide(askFile.approval.id, 'approved', { by: 'owner' });
+const filed = await callEvd('file_document', { file_path: resolve('demo/data/rent-agreement.txt'), title: 'Shop rent agreement', kind: 'agreement', expires_on: '2027-11-30', tags: 'rent, shop', approval_token: askFile.approval.id });
+ok(`filed "${filed.data.document.title}" with ${String(filed.data.document.sha256).slice(0, 12)}...`);
+const indexed = await callEvd('index_documents', { op: 'all' });
+ok(`indexed ${indexed.data.indexed} document(s); ${indexed.data.no_file} record(s) have no file to read`);
+const found = await callEvd('index_documents', { op: 'search', query: 'renewal clause' });
+say(`searching the words inside the files for "renewal clause": ${found.data.count} match(es)`);
+
+
 head('What the demo left behind');
 const counts = {
   audit_rows: all('SELECT count(*) AS n FROM audit_log')[0].n,

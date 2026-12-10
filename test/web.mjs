@@ -219,6 +219,22 @@ await check('recording a bill on that page writes it to the finance store', asyn
   assert(row.amount_paise === 41250, `amount ${row.amount_paise}`);
 });
 
+await check('the everyday page shows the documents, the index, the register and the requests', async () => {
+  const page = await get('/everyday');
+  assert(page.status === 200, `got ${page.status}`);
+  for (const heading of ['Documents on file, and when they expire', 'The words inside the files', 'The vendor register', 'Requests and what came back']) {
+    assert(page.body.includes(heading), `no "${heading}"`);
+  }
+});
+
+await check('adding a vendor on that page writes it to the register', async () => {
+  const page = await get('/everyday');
+  const before = getRow('SELECT count(*) AS n FROM evd_vendors').n;
+  const r = await post('/everyday/vendor', { _csrf: csrfFrom(page.body), name: 'Page Test Plumber', trade: 'plumber', phone: '+919000000099' });
+  assert(r.status === 303, `got ${r.status}`);
+  assert(getRow('SELECT count(*) AS n FROM evd_vendors').n === before + 1, 'no vendor was written');
+});
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 server.close();
 process.exit(fail ? 1 : 0);

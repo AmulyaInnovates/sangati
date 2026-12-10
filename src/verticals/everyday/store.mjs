@@ -8,6 +8,7 @@ import { fileInfo } from '../../shared/files.mjs';
 import { resolve } from 'node:path';
 import { ROOT } from '../../shared/db.mjs';
 import { mkdirSync, copyFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 
 export const SOURCE = {
   documents: 'sangati.everyday.store: evd_documents + data/documents/ (SQLite and files on this machine)',
@@ -103,7 +104,7 @@ export function visits({ limit = 20 } = {}) {
 // needs a text extractor, neither of which is in this build. The parser refuses to
 // guess an amount, and says which lines it could not read.
 export function parseBillFile({ filePath }) {
-  const raw = readFileSync(filePath, 'utf8');
+  const raw = readDocumentText(filePath);
   const text = raw.replace(/\r/g, '');
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
   const amountMatch = /(?:total|amount|net payable|grand total)\s*[:\-]?\s*(?:rs\.?|inr|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i.exec(text);
@@ -123,4 +124,96 @@ export function parseBillFile({ filePath }) {
     lines_read: lines.length,
     text_preview: lines.slice(0, 6),
   };
+}
+
+// ---- reading the text out of a filed document ------------------------------
+//
+// Text and CSV are read directly. A PDF goes through pdftotext when it is on the
+// machine; when it is not, this says so instead of returning nothing.
+export function readDocumentText(filePath) {
+  const lower = String(filePath).toLowerCase();
+  if (lower.endsWith('.pdf')) {
+    const out = spawnSync('pdftotext', [filePath, '-'], { encoding: 'utf8' });
+    if (out.error || out.status !== 0) {
+      throw new Error('This is a PDF and pdftotext is not available here, so its text was not read. Install poppler-utils, or save the bill as text.');
+    }
+    return out.stdout;
+  }
+  if (/\.(xlsx|xls|png|jpe?g|heic)$/.test(lower)) {
+    throw new Error(`${lower.split('.').pop()} needs an extractor this build does not carry. Save it as text, CSV or PDF.`);
+  }
+  return readFileSync(filePath, 'utf8');
+}
+
+const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'this', 'that', 'have', 'has', 'are', 'was', 'were', 'not', 'you', 'your', 'all', 'any', 'can', 'will', 'shall', 'may', 'per', 'our', 'its', 'their', 'been', 'into', 'over', 'under', 'such', 'than', 'then', 'them', 'they', 'there', 'here', 'when', 'which', 'who', 'what', 'how']);
+
+function keywordsOf(text, limit = 12) {
+  const counts = new Map();
+  for (const w of String(text).toLowerCase().match(/[a-z][a-z0-9]{3,}/g) || []) {
+    if (STOP.has(w)) continue;
+    counts.set(w, (counts.get(w) || 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([w]) => w);
+}
+
+// Index one document: read its file, keep the words, the keywords and a short
+// excerpt. A document with no file on disk is reported as such, never skipped
+// silently.
+export function indexDocument({ documentId }) {
+  const doc = get('SELECT * FROM evd_documents WHERE id = ?', documentId);
+  if (!doc) throw new Error(`No document ${documentId}.`);
+  if (!doc.file_path) return { document_id: doc.id, title: doc.title, indexed: false, reason: 'no file is stored with this document, only its record' };
+  const path = resolve(ROOT, doc.file_path);
+  let text;
+  try { text = readDocumentText(path); }
+  catch (err) { return { document_id: doc.id, title: doc.title, indexed: false, reason: err.message }; }
+  const clean = String(text).replace(/\s+/g, ' ').trim();
+  const keywords = keywordsOf(clean);
+  run(`INSERT INTO evd_index (document_id, indexed_at, method, chars, keywords, excerpt, sha256) VALUES (?,?,?,?,?,?,?)
+       ON CONFLICT(document_id) DO UPDATE SET indexed_at=excluded.indexed_at, method=excluded.method,
+       chars=excluded.chars, keywords=excluded.keywords, excerpt=excluded.excerpt, sha256=excluded.sha256`,
+    doc.id, nowIso(), String(doc.file_path).toLowerCase().endsWith('.pdf') ? 'pdftotext' : 'plain text',
+    clean.length, keywords.join(' '), clean.slice(0, 600), doc.sha256);
+  return { document_id: doc.id, title: doc.title, indexed: true, chars: clean.length, keywords };
+}
+
+export function indexAll() {
+  const docs = all('SELECT * FROM evd_documents ORDER BY filed_at DESC');
+  const out = { indexed: [], no_file: [], unreadable: [] };
+  for (const d of docs) {
+    const r = indexDocument({ documentId: d.id });
+    if (r.indexed) out.indexed.push(r);
+    else if (/no file is stored/.test(r.reason)) out.no_file.push({ document_id: d.id, title: d.title });
+    else out.unreadable.push({ document_id: d.id, title: d.title, reason: r.reason });
+  }
+  return out;
+}
+
+export function indexRows() {
+  return all('SELECT * FROM evd_index ORDER BY indexed_at DESC');
+}
+
+// A search over the words inside the files, not only their titles.
+export function searchIndex(query, { limit = 20 } = {}) {
+  const q = String(query || '').toLowerCase();
+  if (!q) return [];
+  return all('SELECT * FROM evd_index ORDER BY indexed_at DESC')
+    .filter((r) => `${r.keywords || ''} ${r.excerpt || ''}`.toLowerCase().includes(q))
+    .slice(0, limit);
+}
+
+// Requests that went out and heard nothing back: the vendor-silent case.
+export function silentRequests({ days = 2 } = {}) {
+  const sent = all("SELECT * FROM evd_requests WHERE status = 'sent' ORDER BY created_at ASC");
+  return sent.map((r) => ({ ...r, days_waiting: daysBetween(String(r.created_at).slice(0, 10)) }))
+    .filter((r) => r.days_waiting >= days);
+}
+
+// The requests with the visits that followed them, so a page can show what
+// happened after a request without a second query.
+export function requestHistory({ limit = 20 } = {}) {
+  return requests({ limit }).map((r) => ({
+    ...r,
+    visits: all('SELECT * FROM evd_visits WHERE vendor_id = ? AND when_at >= ?', r.vendor_id || '', String(r.created_at).slice(0, 10)),
+  }));
 }

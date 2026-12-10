@@ -174,9 +174,65 @@ export const RULES = [
   { id: 'people-sending', vertical: 'people', kind: 'ASK', title: 'Sending is always a yes unless a standing rule names that person and that occasion', schedule: null, schedule_text: 'Sending', tool: 'send_message', ask_note: 'Always a yes, unless a standing rule names that person and that occasion.' },
 
   // ---- everyday ----------------------------------------------------------
-  { id: 'everyday-expiry-30d', vertical: 'everyday', kind: 'AUTO', title: 'Expiry in 30 days: a heads-up with the document attached', schedule: '0 9 * * *', schedule_text: 'Expiry in 30 days', tool: 'read_what_expires_next', notBuilt: 'No document store.' },
-  { id: 'everyday-missing-bills', vertical: 'everyday', kind: 'AUTO', title: 'Bills expected but never received', schedule: '0 9 1 * *', schedule_text: 'Monthly', tool: 'read_bill', notBuilt: 'Bills are not read anywhere yet.' },
-  { id: 'everyday-vendor-silent', vertical: 'everyday', kind: 'AUTO', title: 'Vendor silent for 2 days: a drafted follow-up', schedule: '0 9 * * *', schedule_text: 'Vendor silent 2 days', tool: 'draft_request_with_photos', notBuilt: 'No vendor thread tracking.' },
+  {
+    id: 'everyday-expiry-30d', vertical: 'everyday', kind: 'AUTO',
+    title: 'Expiry in 30 days: a heads-up naming the document and the day',
+    schedule: '0 9 * * *', schedule_text: 'Daily 9am', tool: 'read_what_expires_next',
+    run: async () => {
+      const store = await import('../verticals/everyday/store.mjs');
+      const soon = store.expiringSoon({ days: 30 });
+      if (!soon.length) return { outcome: 'nothing_to_do', detail: 'Nothing on file expires in the next 30 days.' };
+      return {
+        outcome: 'noticed',
+        detail: soon.map((d) => `${d.title} expires ${d.expires_on} (${d.days_away} day(s))`).join('; '),
+        data: { documents: soon.map((d) => ({ id: d.id, title: d.title, kind: d.kind, expires_on: d.expires_on, days_away: d.days_away })) },
+      };
+    },
+  },
+  {
+    id: 'everyday-missing-bills', vertical: 'everyday', kind: 'AUTO',
+    title: 'Bills expected but never received',
+    schedule: '0 9 1 * *', schedule_text: 'Monthly, on the 1st', tool: 'read_bill',
+    run: async () => {
+      const { all } = await import('../shared/db.mjs');
+      // A vendor that billed in each of the last two months and has no bill this
+      // month is the "expected but never arrived" case. Nothing is predicted from
+      // a single past bill.
+      const rows = all('SELECT vendor, substr(due_on,1,7) AS month, count(*) AS n FROM fin_bills GROUP BY vendor, month');
+      const now = new Date();
+      const month = (back) => {
+        const d = new Date(now.getFullYear(), now.getMonth() - back, 1);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      };
+      const [thisMonth, last, before] = [month(0), month(1), month(2)];
+      const billed = (vendor, m) => rows.some((r) => r.vendor === vendor && r.month === m);
+      const vendors = [...new Set(rows.map((r) => r.vendor))];
+      const missing = vendors.filter((v) => billed(v, last) && billed(v, before) && !billed(v, thisMonth));
+      if (!vendors.length) return { outcome: 'nothing_to_do', detail: 'No bill has ever been recorded, so there is no pattern to miss one from.' };
+      if (!missing.length) return { outcome: 'nothing_to_do', detail: `Every vendor that bills monthly has a bill for ${thisMonth}.` };
+      return {
+        outcome: 'noticed',
+        detail: missing.map((v) => `${v} billed in ${before} and ${last} but nothing for ${thisMonth}`).join('; '),
+        data: { month: thisMonth, missing },
+      };
+    },
+  },
+  {
+    id: 'everyday-vendor-silent', vertical: 'everyday', kind: 'AUTO',
+    title: 'Vendor silent for 2 days after a request: it is worth a follow-up',
+    schedule: '0 9 * * *', schedule_text: 'Daily 9am', tool: 'draft_request_with_photos',
+    run: async () => {
+      const store = await import('../verticals/everyday/store.mjs');
+      const silent = store.silentRequests({ days: 2 });
+      if (!silent.length) return { outcome: 'nothing_to_do', detail: 'Every request that went out has an answer or is younger than two days.' };
+      return {
+        outcome: 'noticed',
+        detail: silent.map((r) => `${r.vendor_name}: "${String(r.problem).slice(0, 60)}" sent ${String(r.created_at).slice(0, 10)}, ${r.days_waiting} day(s) with no visit booked`).join('; '),
+        data: { requests: silent.map((r) => ({ id: r.id, vendor_name: r.vendor_name, problem: r.problem, sent_on: String(r.created_at).slice(0, 10), days_waiting: r.days_waiting })) },
+        next: 'Drafting the follow-up is a person\'s call; nothing was sent.',
+      };
+    },
+  },
 ];
 
 export function listRules(vertical = null) {

@@ -186,6 +186,12 @@ CREATE TABLE IF NOT EXISTS evd_visits (
   id TEXT PRIMARY KEY, vendor_id TEXT, vendor_name TEXT, when_at TEXT NOT NULL,
   note TEXT, created_at TEXT NOT NULL);
 
+-- What was read out of each filed document, so a search hits the words inside the
+-- file and not only its title.
+CREATE TABLE IF NOT EXISTS evd_index (
+  document_id TEXT PRIMARY KEY, indexed_at TEXT NOT NULL, method TEXT NOT NULL,
+  chars INTEGER NOT NULL DEFAULT 0, keywords TEXT, excerpt TEXT, sha256 TEXT);
+
 -- ---- time: the local calendar and task list -------------------------------
 CREATE TABLE IF NOT EXISTS tim_events (
   id TEXT PRIMARY KEY, calendar_id TEXT NOT NULL DEFAULT 'local', summary TEXT NOT NULL,
