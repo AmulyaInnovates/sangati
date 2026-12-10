@@ -201,6 +201,10 @@ CREATE TABLE IF NOT EXISTS auth_users (
   id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,
   salt TEXT NOT NULL, display_name TEXT, created_at TEXT);
 
+CREATE TABLE IF NOT EXISTS api_tokens (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, label TEXT NOT NULL, token_hash TEXT UNIQUE NOT NULL,
+  scopes TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT, last_used_at TEXT, revoked_at TEXT);
+
 CREATE TABLE IF NOT EXISTS web_sessions (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL,
   expires_at TEXT NOT NULL, csrf TEXT NOT NULL, last_seen_at TEXT);
