@@ -77,6 +77,13 @@ await check('in live mode the same tick really drafts the reminders', async () =
   assert(drafts() > before, 'no draft was written in live mode');
 });
 
+await check('the drafted words name the invoice and never say "undefined"', async () => {
+  const draft = get("SELECT * FROM biz_drafts WHERE created_by = 'rule:biz-dues-15d' ORDER BY created_at DESC LIMIT 1");
+  assert(draft, 'the rule wrote no draft');
+  assert(!/undefined|null|NaN/.test(draft.body), `the body has a hole in it: ${draft.body}`);
+  assert(/INV-\d+/.test(draft.body), 'the body does not name an invoice');
+});
+
 await check('and the audit log names the scheduler as the caller', async () => {
   const row = get("SELECT * FROM audit_log WHERE rule_id = 'biz-dues-15d' ORDER BY rowid DESC LIMIT 1");
   assert(row, 'no audit row for the rule');

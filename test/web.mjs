@@ -161,6 +161,23 @@ await check('suppliers and rates are on the page and can be added', async () => 
   assert(rate && rate.rate_paise === 13950, 'rate not saved');
 });
 
+await check('a draft is sent from the messages page, through the same gate an agent meets', async () => {
+  const { saveDraft } = await import('../src/verticals/business/store.mjs');
+  const d = saveDraft({ kind: 'dues_reminder', customerId: 'c1', channel: 'whatsapp', to: '+919000000011', body: 'Namaste, Rs 4,850 is due on INV-2411.', createdBy: 'test' });
+  const page = await get('/messages');
+  assert(page.body.includes('Drafted, waiting for a yes'), 'no drafts section');
+  assert(page.body.includes(d.id), 'the draft is not on the page');
+  const r = await post('/messages/send', { _csrf: csrfFrom(page.body), draft_id: d.id });
+  assert(r.status === 303, `got ${r.status}`);
+  const ob = getRow('SELECT * FROM biz_outbox WHERE draft_id = ?', d.id);
+  assert(ob, 'nothing reached the outbox');
+  assert(ob.transport === 'outbox', `transport ${ob.transport}`);
+  assert(getRow('SELECT status FROM biz_drafts WHERE id = ?', d.id).status === 'sent', 'the draft is not marked sent');
+  const appr = getRow("SELECT * FROM gate_approvals WHERE tool = 'send_whatsapp_message' ORDER BY created_at DESC LIMIT 1");
+  assert(appr, 'the gate recorded nothing');
+  assert(appr.status !== 'pending', `the approval is still ${appr.status}`);
+});
+
 await check('the automation page shows the rules, their switches and the runner log', async () => {
   const { createRunner } = await import('../src/runner.mjs');
   const runner = createRunner({ now: () => new Date('2026-12-11T08:00:00+05:30'), dryRun: true, log: () => {} });

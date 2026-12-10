@@ -14,6 +14,10 @@ import { daysBetween } from '../shared/time.mjs';
 import * as auth from './auth.mjs';
 import * as views from './views.mjs';
 import { isRuleEnabled, listRules, recentRuns, runRule, setRuleEnabled } from '../shared/rules.mjs';
+import * as approvals from '../shared/approval.mjs';
+import { ScopeSet } from '../shared/scopes.mjs';
+import { VERTICALS_BY_ID } from '../shared/verticals.mjs';
+import { dispatch } from '../shared/registry.mjs';
 import { lastRunByRule, runnerLogTail } from '../runner.mjs';
 
 const MAX_BODY = 1_000_000;
@@ -267,8 +271,26 @@ export function createWebApp() {
     // ---- messages --------------------------------------------------------
     if (path === '/messages') {
       return send(res, 200, views.messagesPage({
-        ...page, flash, outbox: store.outboxRows(25), enquiries: store.enquiries(10), purchaseOrders: store.purchaseOrders(10),
+        ...page, flash, drafts: store.pendingDrafts(20),
+        outbox: store.outboxRows(25), enquiries: store.enquiries(10), purchaseOrders: store.purchaseOrders(10),
       }));
+    }
+    // The owner's tap on a draft. It goes through the same gate an agent meets:
+    // the tool stops with APPROVAL_REQUIRED, the owner's click is the approval,
+    // then the tool is called again with that approval id. Nothing bypasses it.
+    if (path === '/messages/send' && req.method === 'POST') {
+      const draftId = form.get('draft_id');
+      const biz = VERTICALS_BY_ID.business;
+      const tool = biz.tools.find((t) => t.name === 'send_whatsapp_message');
+      const grants = new ScopeSet(['business:R', 'business:D', 'business:A']);
+      const asked = await dispatch({ vertical: biz, tool, args: { draft_id: draftId }, grants, caller: 'owner-web' });
+      if (asked.status !== 'approval_required') {
+        return redirect(res, `/messages?err=${q(asked.error?.message || 'The draft could not be sent.')}`);
+      }
+      approvals.decide(asked.approval.id, 'approved', { by: user.name, note: 'approved in the billing tool' });
+      const sent = await dispatch({ vertical: biz, tool, args: { draft_id: draftId, approval_token: asked.approval.id }, grants, caller: 'owner-web' });
+      if (sent.status !== 'ok') return redirect(res, `/messages?err=${q(sent.error?.message || 'The send failed.')}`);
+      return redirect(res, `/messages?ok=${q(`Sent to the outbox. ${sent.data?.transport_note || 'Nothing left this machine.'}`)}`);
     }
 
     // ---- automation ------------------------------------------------------

@@ -404,7 +404,18 @@ ${flash ? '' : ''}
   return layout({ title: 'Automation', shop, user, active, body });
 }
 
-export function messagesPage({ shop, user, outbox, enquiries, purchaseOrders }) {
+export function messagesPage({ shop, user, outbox, enquiries, purchaseOrders, drafts = [] }) {
+  const drf = drafts.map((d) => `<tr>
+      <td class="mono">${esc(d.created_at)}</td>
+      <td>${esc(d.customer_name || d.to_handle || '')}<div class="muted mono" style="font-size:12px">${esc(d.to_handle || '')}</div></td>
+      <td class="muted mono" style="font-size:12px">${esc(d.created_by || '')}</td>
+      <td class="mono" style="white-space:pre-wrap">${esc(String(d.body || '').slice(0, 220))}</td>
+      <td><form method="post" action="/messages/send" style="margin:0">
+        <input type="hidden" name="_csrf" value="${esc(user.csrf)}">
+        <input type="hidden" name="draft_id" value="${esc(d.id)}">
+        <button style="padding:5px 10px;font-size:12px">Approve and send</button>
+      </form></td>
+    </tr>`).join('') || `<tr><td colspan="5" class="muted">No draft is waiting.</td></tr>`;
   const out = outbox.map((o) => `<tr><td>${esc(o.created_at)}</td><td class="mono">${esc(o.to_handle || '')}</td>
       <td>${esc(o.transport)}</td><td><span class="tag">${esc(o.status)}</span></td>
       <td class="mono" style="white-space:pre-wrap">${esc(String(o.body || '').slice(0, 220))}</td></tr>`).join('')
@@ -419,6 +430,9 @@ export function messagesPage({ shop, user, outbox, enquiries, purchaseOrders }) 
     title: 'Messages', shop, user, active: '/messages', body: `
     <h1>Messages</h1>
     <p class="sub">What the tools drafted, what went to the outbox, and the purchase orders waiting to be sent.</p>
+    <h2>Drafted, waiting for a yes</h2>
+    <p class="sub" style="margin:-6px 0 10px">The rules and the tools write the words here. Nothing goes out until the owner taps send, and the tap is the approval the gate records.</p>
+    <table><thead><tr><th>Drafted</th><th>To</th><th>Written by</th><th>Words</th><th></th></tr></thead><tbody>${drf}</tbody></table>
     <h2>Sent or queued</h2>
     <table><thead><tr><th>Created</th><th>To</th><th>Transport</th><th>Status</th><th>Body</th></tr></thead><tbody>${out}</tbody></table>
     <h2>Enquiries</h2>

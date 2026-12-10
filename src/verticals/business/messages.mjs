@@ -42,7 +42,10 @@ export function purchaseOrderBody({ shopName, supplierName, lines, poNumber }) {
 // One reminder per customer, listing every invoice that is past due. This is what
 // the daily dues rule produces: a digest, not one message per invoice.
 export function duesDigestBody({ customerName, shopName, invoices, totalPaise, language = 'en' }) {
-  const lines = invoices.map((i) => `  ${i.number}: ${inr(i.amount_due_paise)} (due ${i.due_on})`).join('\n');
+  // Rows from store.unpaidInvoices() name the invoice invoice_number. Printing
+  // i.number here put the word "undefined" in a customer's message, so the test
+  // suite now checks that no draft ever contains one.
+  const lines = invoices.map((i) => `  ${i.invoice_number || i.number}: ${inr(i.amount_due_paise)} (due ${i.due_on})`).join('\n');
   if (language === 'hi') {
     return `नमस्ते ${customerName} जी,\n${shopName} से, इन बिलों का भुगतान बाकी है:\n${lines}\n\nकुल बाकी: ${inr(totalPaise)}\nसुविधा हो तो UPI कर दीजिए या दुकान पर आ जाइए।\nधन्यवाद।`;
   }

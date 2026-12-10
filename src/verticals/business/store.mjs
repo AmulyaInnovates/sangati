@@ -107,6 +107,13 @@ export function recordEnquiry({ customerId = null, customerName, message, source
   return get('SELECT * FROM biz_enquiries WHERE id = ?', id);
 }
 
+// Drafts the tools wrote that are still waiting for the owner's yes.
+export function pendingDrafts(limit = 20) {
+  return all(`SELECT d.*, c.name AS customer_name FROM biz_drafts d
+              LEFT JOIN biz_customers c ON c.id = d.customer_id
+              WHERE d.status = 'draft' ORDER BY d.created_at DESC LIMIT ?`, limit);
+}
+
 export function outboxRows(limit = 20) {
   return all('SELECT * FROM biz_outbox ORDER BY created_at DESC LIMIT ?', limit);
 }

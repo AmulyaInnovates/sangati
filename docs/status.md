@@ -3,9 +3,9 @@
 Written 11 December 2026, for the 23 December demo. Every line here is checked
 against the code and the tests, not against the plan.
 
-`npm test` runs five suites: 94 checks, all green. They are: the framework and the
-gate (20), every tool against its own store (31), the billing pages (15), the
-automation runner (10), and the HTTP transport with its login layer (18).
+`npm test` runs five suites: 96 checks, all green. They are: the framework and the
+gate (20), every tool against its own store (31), the billing pages (16), the
+automation runner (11), and the HTTP transport with its login layer (18).
 
 ## The business vertical: complete
 
@@ -18,6 +18,7 @@ automation runner (10), and the HTTP transport with its login layer (18).
 | The audit log | real | every call, every refusal, every rule run: caller, scope, decision, code, in SQLite and in `logs/audit.jsonl` | no |
 | The automation runner | real | `sangati runner`: ticks every 30s, runs the AUTO rules whose cron matches, dry run by default, per-rule on/off, one run per 45 minutes, every tick and run on the record | no |
 | The business rules | 2 on a clock, 1 on an event | dues older than 15 days become one draft reminder per customer (daily 8am); stock below the reorder point becomes a drafted purchase order (Monday 9am); a new enquiry is logged with a reply drafted (fires on the enquiry, so the runner cannot start it) | no |
+| Sending a message | real, as far as it can be | a draft the rules wrote sits on the Messages page with an Approve-and-send button; the tap goes through the same gate an agent meets and lands in the outbox | only the last hop (below) |
 | Sending the message | **needs credentials** | the outbox transport writes a real, audited record and posts nothing; `SANGATI_TRANSPORT=whatsapp_cloud` switches to Meta's endpoint and is written but has never run against a live account | WhatsApp Cloud API token and phone number id |
 
 The only piece of the business domain that is not live is the last one. That is
@@ -49,7 +50,7 @@ They are not finished to the business bar. They start tomorrow.
 ## Running it
 
 ```bash
-npm test                      # 94 checks
+npm test                      # 96 checks
 sangati web                   # the billing tool, 127.0.0.1:7788
 sangati runner                # the clock, dry run
 sangati runner --live         # the clock, rules act
