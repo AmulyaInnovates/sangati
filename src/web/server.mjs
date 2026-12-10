@@ -10,7 +10,7 @@ import { ensureSeeded, setting } from '../shared/db.mjs';
 import * as store from '../verticals/business/store.mjs';
 import { shop as shopInfo } from '../verticals/business/seed.mjs';
 import { inr } from '../shared/format.mjs';
-import { daysBetween } from '../shared/time.mjs';
+import { daysBetween, ymd } from '../shared/time.mjs';
 import * as auth from './auth.mjs';
 import * as views from './views.mjs';
 import * as dv from './domain-views.mjs';
@@ -167,7 +167,7 @@ export function createWebApp() {
           customerId: form.get('customer_id'),
           lines,
           note: form.get('note') || null,
-          dueOn: new Date(Date.now() + dueDays * 86_400_000).toISOString().slice(0, 10),
+          dueOn: ymd(new Date(Date.now() + dueDays * 86_400_000)),
           createdBy: 'web',
         });
         return redirect(res, `/invoices/${out.invoice.number}?ok=${q(`Invoice ${out.invoice.number} created for ${inr(out.invoice.amount_paise)}.`)}`);
@@ -337,8 +337,8 @@ export function createWebApp() {
     if (path === '/automation' && req.method === 'GET') {
       const last = lastRunByRule();
       const log = runnerLogTail(16);
-      const rules = listRules('business').filter((r) => r.kind === 'AUTO').map((r) => ({
-        id: r.id, title: r.title, schedule_text: r.schedule_text, tool: r.tool, on_clock: Boolean(r.schedule),
+      const rules = listRules().filter((r) => r.kind === 'AUTO').map((r) => ({
+        id: r.id, title: r.title, vertical: r.vertical, schedule_text: r.schedule_text, tool: r.tool, on_clock: Boolean(r.schedule),
         enabled: isRuleEnabled(r.id), last: last.get(r.id) || null,
       }));
       const runnerSeen = log.length ? log[log.length - 1].ts : null;
@@ -358,7 +358,7 @@ export function createWebApp() {
     }
     if (path === '/automation/run' && req.method === 'POST') {
       const live = form.get('mode') === 'live';
-      const due = listRules('business').filter((r) => r.kind === 'AUTO' && r.schedule && isRuleEnabled(r.id));
+      const due = listRules().filter((r) => r.kind === 'AUTO' && r.schedule && isRuleEnabled(r.id));
       const done = [];
       for (const rule of due) {
         if (!live) {
@@ -605,7 +605,7 @@ export function createWebApp() {
         dv.table({
           heading: 'Dates in the next 60 days',
           columns: [{ label: 'Who' }, { label: 'What' }, { label: 'On' }, { label: 'Days', num: true }],
-          rows: dates.map((d) => [dv.esc(d.person_name), dv.esc(d.kind), dv.esc(d.on), String(d.in_days)]),
+          rows: dates.map((d) => [dv.esc(d.person), dv.esc(d.kind), dv.esc(d.on), String(d.in_days)]),
           empty: 'No birthday or anniversary in the next 60 days.',
         }),
         dv.table({
@@ -728,8 +728,12 @@ export function createWebApp() {
         dv.table({
           heading: 'Tasks due, and what is already late',
           columns: [{ label: 'Task' }, { label: 'Due' }, { label: 'Days', num: true }, { label: 'State' }],
-          rows: open.map((t) => [dv.esc(t.title), dv.esc(t.due_on || ''), t.due_on ? String(daysBetween(t.due_on)) : '',
-            t.due_on && daysBetween(t.due_on) > 0 ? dv.tag('late', 'open') : dv.tag('open')]),
+          rows: open.map((t) => {
+            const away = t.due_on ? daysBetween(t.due_on) : null;
+            return [dv.esc(t.title), dv.esc(t.due_on || ''),
+              away === null ? '' : away > 0 ? `${away} late` : away === 0 ? 'today' : `in ${-away}`,
+              away !== null && away > 0 ? dv.tag('late', 'open') : dv.tag('open')];
+          }),
           empty: 'No open task.',
         }),
         dv.table({

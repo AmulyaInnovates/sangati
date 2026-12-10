@@ -259,6 +259,18 @@ await check('the time page shows the day, the tasks, the free slots and what sli
   }
 });
 
+await check('the dates table names the person, and a future task is not shown as negative days', async () => {
+  const people = await get('/people');
+  assert(people.status === 200, `people ${people.status}`);
+  const datesBlock = people.body.split('Dates in the next 60 days')[1].split('The contacts')[0];
+  assert(/<td[^>]*>[A-Z][a-z]+ [A-Z][a-z]+</.test(datesBlock), 'no name in the dates table');
+  assert(!/undefined|null/.test(datesBlock), 'a hole in the dates table');
+  const time = await get('/time');
+  const tasksBlock = time.body.split('Tasks due, and what is already late')[1].split('Free slots today')[0];
+  assert(!/<td class="num">-\d+<\/td>/.test(tasksBlock), 'a negative day count in the tasks table');
+  assert(/<td class="num">(in \d+|today|\d+ late)<\/td>/.test(tasksBlock), 'the day count is not in words');
+});
+
 await check('adding a task on that page writes it to the local list', async () => {
   const page = await get('/time');
   const before = getRow('SELECT count(*) AS n FROM tim_tasks').n;

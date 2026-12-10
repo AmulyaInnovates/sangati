@@ -149,6 +149,9 @@ and log a promise.
 | the calendar | create_or_move_event | real, and always one yes |
 | leaves | zapier_action, google_read, google_write, fetch_page | real; Google Calendar and Tasks are optional upstreams, and this page needs neither |
 
+The automation page at `/automation` lists every AUTO rule in every vertical with
+its switch, and runs any of them by hand in a dry run or for real.
+
 The time rules fire on the runner: `time-7am-brief` daily at 7am,
 `time-task-no-block` daily at 8am, and `time-leave-by` on its trigger. The leave-by
 rule uses a stated 30 minute travel assumption and says in its own detail that the
@@ -188,7 +191,7 @@ that add a medicine and a follow-up.
 ## Running it
 
 ```bash
-npm test                       # 230 checks
+npm test                       # 234 checks
 bash demo/run-demo.sh          # the whole business vertical from a clean database, one command
 sangati web                    # the billing tool on 127.0.0.1:7788
 sangati runner [--live]        # the clock for the AUTO rules

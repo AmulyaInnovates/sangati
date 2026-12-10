@@ -77,6 +77,51 @@ await check('in live mode the same tick really drafts the reminders', async () =
   assert(drafts() > before, 'no draft was written in live mode');
 });
 
+await check('the next morning the same rule writes no second copy of a reminder already waiting', async () => {
+  const { runRule } = await import('../src/shared/rules.mjs');
+  const waiting = all("SELECT customer_id, body FROM biz_drafts WHERE kind = 'dues_reminder' AND status = 'draft'");
+  assert(waiting.length > 0, 'no reminder draft to begin with');
+  const before = drafts();
+  const out = await runRule('biz-dues-15d');
+  assert(out.outcome === 'nothing_to_do', `${out.outcome}: ${out.detail}`);
+  assert(/already waiting for a yes/.test(out.detail), out.detail);
+  assert(drafts() === before, `${drafts() - before} duplicate draft(s) written`);
+  const after = all("SELECT customer_id, body FROM biz_drafts WHERE kind = 'dues_reminder' AND status = 'draft'");
+  assert(after.length === waiting.length, `${after.length} waiting, was ${waiting.length}`);
+});
+
+await check('when the amounts move, the earlier reminder is replaced, never doubled', async () => {
+  const { runRule } = await import('../src/shared/rules.mjs');
+  const pending = () => all("SELECT * FROM biz_drafts WHERE kind = 'dues_reminder' AND status = 'draft'");
+  const before = pending();
+  assert(before.length > 0, 'no reminder waiting to begin with');
+  const target = before[0];
+  // Pay a little against one of that customer's invoices, so the words must change.
+  const inv = get('SELECT * FROM biz_invoices WHERE customer_id = ? ORDER BY amount_paise DESC LIMIT 1', target.customer_id);
+  const { recordPayment } = await import('../src/verticals/business/store.mjs');
+  recordPayment({ invoiceId: inv.id, amountPaise: 100, mode: 'cash', paidOn: '2026-12-11' });
+  const out = await runRule('biz-dues-15d');
+  assert(out.outcome === 'drafted', `${out.outcome}: ${out.detail}`);
+  assert(/replaced the earlier reminder/.test(out.detail), out.detail);
+  const after = pending().filter((d) => d.customer_id === target.customer_id);
+  assert(after.length === 1, `${after.length} reminders waiting for that customer`);
+  assert(after[0].body !== target.body, 'the waiting reminder still has the old amounts');
+  const superseded = get("SELECT * FROM biz_drafts WHERE id = ?", target.id);
+  assert(superseded.status === 'superseded', `old draft is ${superseded.status}`);
+});
+
+await check('a customer reminded in the last three days is not reminded again', async () => {
+  const { runRule } = await import('../src/shared/rules.mjs');
+  const draft = get("SELECT * FROM biz_drafts WHERE kind = 'dues_reminder' AND status = 'draft' LIMIT 1");
+  assert(draft, 'no reminder waiting');
+  const store = await import('../src/verticals/business/store.mjs');
+  store.markDraftSent(draft.id, 'sent');
+  const out = await runRule('biz-dues-15d');
+  assert(/already reminded in the last 3 days/.test(out.detail), `${out.outcome}: ${out.detail}`);
+  const again = all("SELECT id FROM biz_drafts WHERE kind = 'dues_reminder' AND status = 'draft' AND customer_id = ?", draft.customer_id);
+  assert(again.length === 0, `a new reminder was drafted for a customer just reminded`);
+});
+
 await check('the drafted words name the invoice and never say "undefined"', async () => {
   const draft = get("SELECT * FROM biz_drafts WHERE created_by = 'rule:biz-dues-15d' ORDER BY created_at DESC LIMIT 1");
   assert(draft, 'the rule wrote no draft');

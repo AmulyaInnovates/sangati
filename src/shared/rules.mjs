@@ -8,7 +8,7 @@
 
 import { all, get, run } from './db.mjs';
 import * as audit from './audit.mjs';
-import { nowIso } from './time.mjs';
+import { nowIso, ymd } from './time.mjs';
 
 // Reads the times a medicine is written with. The words a person writes ("morning",
 // "after dinner") are mapped to an hour and the mapping is named in the rule's own
@@ -62,7 +62,14 @@ export const RULES = [
         if (!byCustomer.has(r.customer_id)) byCustomer.set(r.customer_id, []);
         byCustomer.get(r.customer_id).push(r);
       }
+      // One reminder per customer, however many mornings this rule runs. A reminder
+      // already waiting is left alone when the words are the same; when the amounts
+      // have moved, the old one is marked superseded so exactly one is waiting.
+      const waiting = new Map(store.pendingDrafts(200).filter((d) => d.kind === 'dues_reminder').map((d) => [d.customer_id, d]));
       const queued = [];
+      const already = [];
+      const replaced = [];
+      const reminded = [];
       for (const [customerId, invoices] of byCustomer) {
         const first = invoices[0];
         const total = invoices.reduce((s, i) => s + i.amount_due_paise, 0);
@@ -70,16 +77,31 @@ export const RULES = [
           customerName: first.customer_name, shopName: shop().name,
           invoices, totalPaise: total, language: first.language,
         });
+        const sent = get("SELECT * FROM biz_drafts WHERE kind = 'dues_reminder' AND status = 'sent' AND customer_id = ? AND created_at >= ? ORDER BY created_at DESC LIMIT 1",
+          customerId, new Date(Date.now() - 3 * 86_400_000).toISOString());
+        if (sent) { reminded.push(`${first.customer_name} on ${String(sent.created_at).slice(0, 10)}`); continue; }
+        const earlier = waiting.get(customerId);
+        if (earlier && earlier.body === body) { already.push(first.customer_name); continue; }
+        if (earlier) {
+          store.markDraftSent(earlier.id, 'superseded');
+          replaced.push(first.customer_name);
+        }
         const draft = store.saveDraft({
           kind: 'dues_reminder', customerId, channel: 'whatsapp', to: first.phone,
           language: first.language, body, createdBy: 'rule:biz-dues-15d',
         });
         queued.push({ draft_id: draft.id, to: draft.to_handle, to_name: first.customer_name, invoices: invoices.length, total_due_paise: total });
       }
+      const detail = [
+        `${queued.length} reminder draft(s) queued, 0 sent`,
+        already.length ? `${already.length} already waiting for a yes (${already.join(', ')})` : '',
+        replaced.length ? `replaced the earlier reminder for ${replaced.join(', ')}: the amounts had moved` : '',
+        reminded.length ? `already reminded in the last 3 days, so nothing new: ${reminded.join(', ')}` : '',
+      ].filter(Boolean).join('; ');
       return {
         outcome: queued.length ? 'drafted' : 'nothing_to_do',
-        detail: `${queued.length} reminder draft(s) queued, 0 sent`,
-        data: { queued },
+        detail,
+        data: { queued, already_waiting: already, replaced, recently_reminded: reminded },
       };
     },
   },
@@ -119,7 +141,12 @@ export const RULES = [
         const poNumber = `PO-${nowIso().slice(0, 10).replace(/-/g, '')}-${i + 1}`;
         return { supplier, po_number: poNumber, body: purchaseOrderBody({ shopName: shop().name, supplierName: supplier, lines, poNumber }) };
       });
-      const draft = store.saveDraft({ kind: 'purchase_order', channel: 'supplier', body: orders.map((o) => o.body).join('\n\n---\n\n'), createdBy: 'rule:biz-stock-reorder' });
+      const body = orders.map((o) => o.body).join('\n\n---\n\n');
+      const sameWaiting = store.pendingDrafts(200).find((d) => d.kind === 'purchase_order' && d.body === body);
+      if (sameWaiting) {
+        return { outcome: 'nothing_to_do', detail: `The same purchase order draft is already waiting for a yes (${sameWaiting.id}), so no second copy was written.`, data: { draft_id: sameWaiting.id } };
+      }
+      const draft = store.saveDraft({ kind: 'purchase_order', channel: 'supplier', body, createdBy: 'rule:biz-stock-reorder' });
       return { outcome: 'drafted', detail: `${orders.length} purchase order draft(s) for ${rows.length} short line(s)`, data: { draft_id: draft.id, orders: orders.map((o) => ({ supplier: o.supplier, po_number: o.po_number })) } };
     },
   },
@@ -179,7 +206,7 @@ export const RULES = [
         const next = new Date(last);
         next.setMonth(next.getMonth() + 1);
         const days = Math.round((next.getTime() - Date.now()) / 86_400_000);
-        if (days >= 0 && days <= 7) soon.push({ counterparty: s.counterparty, next_on: next.toISOString().slice(0, 10), days, amount_paise: s.amount_paise });
+        if (days >= 0 && days <= 7) soon.push({ counterparty: s.counterparty, next_on: ymd(next), days, amount_paise: s.amount_paise });
       }
       if (!soon.length) return { outcome: 'nothing_to_do', detail: 'No subscription renews in the next 7 days.' };
       return {
@@ -241,7 +268,7 @@ export const RULES = [
     schedule: '0 8 * * *', schedule_text: 'Daily 8am', tool: 'find_free_slots',
     run: async () => {
       const store = await import('../verticals/time/store.mjs');
-      const today = new Date().toISOString().slice(0, 10);
+      const today = ymd();
       const due = store.tasks().filter((t) => t.due_on && t.due_on <= today);
       if (!due.length) return { outcome: 'nothing_to_do', detail: 'No task is due today.' };
       const slots = store.freeSlots({ durationMinutes: 45 });
@@ -370,8 +397,8 @@ export const RULES = [
       const drafted = [];
       for (const d of soon) {
         const person = store.personById(d.person_id);
-        if (!person || !person.phone) { drafted.push(`${d.person_name}: no phone on file, so nothing was drafted`); continue; }
-        const existing = store.drafts({ limit: 50 }).find((x) => x.person_id === person.id && x.kind === 'birthday' && String(x.created_at).slice(0, 10) === new Date().toISOString().slice(0, 10));
+        if (!person || !person.phone) { drafted.push(`${d.person || 'someone'}: no phone on file, so nothing was drafted`); continue; }
+        const existing = store.drafts({ limit: 50 }).find((x) => x.person_id === person.id && x.kind === 'birthday' && ymd(new Date(x.created_at)) === ymd());
         if (existing) { drafted.push(`${person.name}: already drafted today`); continue; }
         const body = birthdayMessage({ name: person.name.split(' ')[0], language: person.language || 'en', relation: person.relation, shopName: 'the shop' });
         store.saveDraft({ personId: person.id, personName: person.name, kind: 'birthday', channel: 'whatsapp', to: person.phone, language: person.language || 'en', body, createdBy: 'rule' });
@@ -380,7 +407,7 @@ export const RULES = [
       return {
         outcome: 'drafted',
         detail: drafted.join('; '),
-        data: { birthdays: soon.map((d) => ({ person: d.person_name, in_days: d.in_days, on: d.on })) },
+        data: { birthdays: soon.map((d) => ({ person: d.person, in_days: d.in_days, on: d.on })) },
         next: 'Nothing was sent. send_message sends one draft and stops for one yes.',
       };
     },

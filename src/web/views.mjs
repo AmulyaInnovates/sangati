@@ -5,6 +5,7 @@
 import { relative } from 'node:path';
 import { inr } from '../shared/format.mjs';
 import { ROOT as ROOT_DIR, dbPath } from '../shared/db.mjs';
+import { ymd } from '../shared/time.mjs';
 
 export function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,13 +22,15 @@ body{margin:0;background:var(--paper);color:var(--ink);
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 header.top{border-bottom:1px solid var(--line);background:var(--card);padding:0 28px}
-.top-in{display:flex;align-items:center;gap:26px;max-width:1180px;margin:0 auto;height:62px}
+.top-in{display:flex;align-items:center;gap:16px;max-width:1180px;margin:0 auto;height:62px}
 .brand{font-weight:650;letter-spacing:.01em}
-.brand small{display:block;font-weight:400;color:var(--muted);font-size:12px;letter-spacing:.02em}
-nav{display:flex;gap:14px;font-size:13.5px;flex-wrap:wrap}
+.brand{white-space:nowrap}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:11px;letter-spacing:.02em;max-width:150px;white-space:normal}
+nav{display:flex;gap:9px;font-size:12px;flex-wrap:wrap;line-height:1.15}
+nav a{white-space:nowrap}
 nav a{color:var(--muted);padding:6px 0;border-bottom:2px solid transparent}
 nav a.on{color:var(--ink);border-bottom-color:var(--accent)}
-.top-right{margin-left:auto;display:flex;gap:14px;align-items:center;font-size:13px;color:var(--muted)}
+.top-right{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--muted);white-space:nowrap}
 main{max-width:1180px;margin:0 auto;padding:26px 28px 60px}
 h1{font-size:22px;margin:0 0 4px;font-weight:650}
 h2{font-size:15px;margin:28px 0 10px;font-weight:650;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
@@ -199,7 +202,7 @@ export function invoicePage({ shop, user, invoice, lines, payments, flash }) {
         <input type="hidden" name="_csrf" value="${esc(user.csrf)}">
         <div class="row c3">
           <div><label>Amount (₹)</label><input name="amount" type="number" step="0.01" min="0.01" value="${(due / 100).toFixed(2)}" required></div>
-          <div><label>Paid on</label><input name="paid_on" type="date" value="${new Date().toISOString().slice(0, 10)}"></div>
+          <div><label>Paid on</label><input name="paid_on" type="date" value="${ymd()}"></div>
           <div><label>Mode</label><select name="mode"><option>cash</option><option>upi</option><option>bank transfer</option><option>cheque</option></select></div>
         </div>
         <button type="submit">Record payment</button>
@@ -334,7 +337,7 @@ export function suppliersPage({ shop, user, suppliers, rates, flash }) {
           <div><label>Supplier</label><select name="supplier_id" required>${supOpts}</select></div>
           <div><label>SKU</label><input name="sku" required placeholder="RICE-5"></div>
           <div><label>Rate (₹)</label><input name="rate" type="number" step="0.01" min="0.01" required></div>
-          <div><label>Quoted on</label><input name="quoted_on" type="date" value="${new Date().toISOString().slice(0, 10)}"></div>
+          <div><label>Quoted on</label><input name="quoted_on" type="date" value="${ymd()}"></div>
         </div>
         <button type="submit">Save rate</button>
       </form></div>
@@ -355,7 +358,7 @@ export function automationPage({ shop, user, active, flash, rules, runs, log, mo
     const tagClass = !last ? '' : last.outcome === 'dry_run' ? 'part_paid' : last.outcome === 'error' ? 'open' : last.outcome === 'switched_off' ? '' : 'paid';
     return `<tr>
       <td class="mono">${esc(r.id)}</td>
-      <td>${esc(r.title)}<div class="muted mono" style="font-size:12px">${esc(r.schedule_text)}${r.on_clock ? '' : ' (no clock: it fires on an event)'} \u00b7 calls <span class="mono">${esc(r.tool)}</span></div></td>
+      <td><span class="tag">${esc(r.vertical || '')}</span> ${esc(r.title)}<div class="muted mono" style="font-size:12px">${esc(r.schedule_text)}${r.on_clock ? '' : ' (no clock: it fires on an event)'} \u00b7 calls <span class="mono">${esc(r.tool)}</span></div></td>
       <td>${last ? `<span class="tag ${tagClass}">${esc(last.outcome)}</span><div class="muted" style="font-size:12px">${esc(last.ran_at)}</div>` : '<span class="muted">never</span>'}</td>
       <td>${r.enabled ? '<span class="tag paid">on</span>' : '<span class="tag open">off</span>'}</td>
       <td><form method="post" action="/automation/toggle" style="margin:0">
@@ -383,7 +386,7 @@ export function automationPage({ shop, user, active, flash, rules, runs, log, mo
 Right now it is <strong>${esc(mode)}</strong>${runnerSeen ? ` \u00b7 last line written ${esc(runnerSeen)}` : ''}.</p>
 ${flash ? '' : ''}
 <div class="cards" style="grid-template-columns:repeat(3,1fr)">
-  <div class="card"><div class="k">Rules here</div><div class="v">${rules.length}</div><div class="muted" style="font-size:12px">business vertical, AUTO only</div></div>
+  <div class="card"><div class="k">Rules here</div><div class="v">${rules.length}</div><div class="muted" style="font-size:12px">every vertical, AUTO only</div></div>
   <div class="card"><div class="k">Runs recorded</div><div class="v">${runs.length}</div><div class="muted" style="font-size:12px">last ${runs.length} shown below</div></div>
   <div class="card"><div class="k">Runner mode</div><div class="v" style="font-size:18px">${esc(mode)}</div><div class="muted" style="font-size:12px">dry run writes nothing</div></div>
 </div>

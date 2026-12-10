@@ -37,8 +37,10 @@ if [ -z "$LINK" ]; then echo "no login link; see /tmp/sangati-web-domains.log"; 
 
 shot() {
   local name="$1" url="$2" size="$3"
+  # One image pixel per CSS pixel, so the capture is laid out at exactly the width
+  # asked for here and the page reads the way a laptop shows it.
   google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
-    --force-device-scale-factor=1.5 --user-data-dir="$PROFILE" \
+    --force-device-scale-factor=1 --user-data-dir="$PROFILE" \
     --window-size="$size" --screenshot="$OUT/$name.png" "$url" >/dev/null 2>&1
   local bytes
   bytes=$(stat -c%s "$OUT/$name.png" 2>/dev/null || echo 0)
