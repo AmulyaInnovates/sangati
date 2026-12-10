@@ -57,7 +57,7 @@ async function call(vertical, name, args = {}, grants = allGrants()) {
   return { first, env: second, asked: first.approval };
 }
 
-console.log('\ninvariants across all 93 tools');
+console.log('\ninvariants across all 96 tools');
 await check('no tool is a stub any more', () => {
   const stubs = VERTICALS.flatMap((v) => v.tools.filter((t) => t.built === 'stub').map((t) => `${v.id}/${t.name}`));
   assert(stubs.length === 0, `still stubs: ${stubs.join(', ')}`);

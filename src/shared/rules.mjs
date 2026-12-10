@@ -10,6 +10,42 @@ import { all, get, run } from './db.mjs';
 import * as audit from './audit.mjs';
 import { nowIso } from './time.mjs';
 
+// Reads the times a medicine is written with. The words a person writes ("morning",
+// "after dinner") are mapped to an hour and the mapping is named in the rule's own
+// detail, so nothing is quietly invented. A time written as 09:00 or 21:30 is used
+// as written. A weekly medicine gets no daily reminder, and the rule says why.
+const TIME_WORDS = [
+  [/before breakfast/i, '08:00'],
+  [/after breakfast/i, '09:00'],
+  [/before lunch/i, '12:30'],
+  [/after lunch/i, '14:00'],
+  [/before dinner/i, '19:30'],
+  [/after dinner/i, '21:00'],
+  [/morning/i, '09:00'],
+  [/afternoon/i, '14:00'],
+  [/evening/i, '19:00'],
+  [/bedtime|at night/i, '21:00'],
+];
+const WEEKLY = /\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday|weekly|once a week|every week)\b/i;
+
+export function timesFor(medicine) {
+  const timing = String(medicine.timing || '').trim();
+  const written = timing.match(/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/g);
+  if (written) {
+    const times = [...new Set(written.map((t) => (t.length === 4 ? `0${t}` : t)))].sort();
+    return { times, how: `the times written on it` };
+  }
+  if (!timing) return { times: [], why: 'no time is written on it, so nothing was assumed' };
+  if (WEEKLY.test(timing)) {
+    return { times: [], why: `it is a weekly medicine ("${timing}") and this build sets daily reminders only` };
+  }
+  const found = [];
+  for (const [re, at] of TIME_WORDS) if (re.test(timing)) found.push(at);
+  const times = [...new Set(found)].sort();
+  if (!times.length) return { times: [], why: `no time could be read from "${timing}", so nothing was assumed` };
+  return { times, how: `"${timing}" read as ${times.join(', ')}` };
+}
+
 export const RULES = [
   // ---- business ----------------------------------------------------------
   {
@@ -221,9 +257,89 @@ export const RULES = [
   { id: 'time-move-someone-else', vertical: 'time', kind: 'ASK', title: 'Moving someone else\'s meeting needs a yes, every time', schedule: null, schedule_text: 'Moving a meeting', tool: 'create_or_move_event', ask_note: 'Needs a yes every time, no standing rule allowed.' },
 
   // ---- health ------------------------------------------------------------
-  { id: 'health-medicine-times', vertical: 'health', kind: 'AUTO', title: 'A reminder at medicine times, nothing else', schedule: '0 8 * * *', schedule_text: 'Medicine times', tool: 'set_medicine_reminders', notBuilt: 'No medicine list is stored.' },
-  { id: 'health-lab-report', vertical: 'health', kind: 'AUTO', title: 'A lab report is filed, abnormal values compared, one line flagged', schedule: null, schedule_text: 'A lab report lands', tool: 'file_new_report', notBuilt: 'No encrypted record store.' },
-  { id: 'health-followup-7d', vertical: 'health', kind: 'AUTO', title: 'Follow-up due in 7 days: ask whether to book it', schedule: '0 9 * * *', schedule_text: 'Follow-up due in 7 days', tool: 'read_next_followup', notBuilt: 'No record store.' },
+  {
+    id: 'health-medicine-times', vertical: 'health', kind: 'AUTO',
+    title: 'A reminder at each medicine time, and nothing else',
+    schedule: '0 8 * * *', schedule_text: 'Daily 8am', tool: 'set_medicine_reminders',
+    run: async () => {
+      const store = await import('../verticals/health/store.mjs');
+      const meds = store.medicines({ activeOnly: true });
+      if (!meds.length) return { outcome: 'nothing_to_do', detail: 'No medicine is active, so there is no reminder to set.' };
+      const made = [];
+      const skipped = [];
+      for (const m of meds) {
+        const existing = store.schedules().find((s) => s.medicine_id === m.id && s.status !== 'done');
+        if (existing) { made.push(`${m.name}: reminders already set for ${existing.times_csv}`); continue; }
+        const read = timesFor(m);
+        if (!read.times.length) { skipped.push(`${m.name}: ${read.why}`); continue; }
+        const [schedule] = store.buildSchedule({ medicineId: m.id, times: read.times, days: 30 });
+        store.setReminders({ scheduleId: schedule.id });
+        made.push(`${m.name} ${m.dose || ''}: ${read.times.join(', ')} (${read.how}) for ${schedule.days} day(s)`);
+      }
+      const detail = [made.join('; '), skipped.length ? `no reminder set for ${skipped.join('; ')}` : ''].filter(Boolean).join('. ');
+      return {
+        outcome: made.length ? 'reminded' : 'nothing_to_do',
+        detail: detail || 'Nothing needed a reminder.',
+        data: {
+          medicines: meds.map((m) => ({ id: m.id, name: m.name, dose: m.dose, timing: m.timing })),
+          skipped,
+        },
+        next: 'Reminders are the only thing here that runs by itself. Booking, sharing a record or sending anything still waits for a yes.',
+      };
+    },
+  },
+  {
+    id: 'health-lab-report', vertical: 'health', kind: 'AUTO',
+    title: 'A lab report lands: the numbers read, anything out of range flagged',
+    schedule: null, schedule_text: 'When a report is filed', tool: 'file_new_report',
+    run: async () => {
+      const store = await import('../verticals/health/store.mjs');
+      const { all } = await import('../shared/db.mjs');
+      const reports = store.reportsNewestFirst({ limit: 5 });
+      if (!reports.length) return { outcome: 'nothing_to_do', detail: 'No lab report is on file, so there is nothing to read.' };
+      const newest = reports[0];
+      const read = store.labValues({ recordId: newest.id });
+      const flagged = read.values.filter((v) => v.out_of_range);
+      if (!read.values.length) {
+        return {
+          outcome: 'nothing_to_do',
+          detail: `The newest report "${newest.title}" has no values this can read, so nothing was flagged. ${read.unread.length} line(s) could not be read and are listed in the tool's result.`,
+          data: { record_id: newest.id, unread: read.unread },
+        };
+      }
+      const compared = reports.length > 1 ? store.compareLabValues({ olderId: reports[1].id, newerId: newest.id }) : null;
+      return {
+        outcome: flagged.length ? 'flagged' : 'read',
+        detail: flagged.length
+          ? `${newest.title}: ${flagged.map((v) => `${v.name} ${v.value}${v.unit ? ` ${v.unit}` : ''} (range ${v.low}-${v.high})`).join('; ')}`
+          : `${newest.title}: ${read.values.length} value(s), all inside the ranges written on the report.`,
+        data: {
+          record_id: newest.id, title: newest.title, taken_on: newest.taken_on,
+          values: read.values, flagged: flagged.map((v) => v.name),
+          changes: compared ? compared.changes : null,
+        },
+        caveat: 'Read from what is stored on the report, and not medical advice. The doctor sees the whole picture.',
+      };
+    },
+  },
+  {
+    id: 'health-followup-7d', vertical: 'health', kind: 'AUTO',
+    title: 'Follow-up due in 7 days: ask whether to book it',
+    schedule: '0 9 * * *', schedule_text: 'Daily 9am', tool: 'read_next_followup',
+    run: async () => {
+      const store = await import('../verticals/health/store.mjs');
+      const next = store.nextFollowup();
+      if (!next) return { outcome: 'nothing_to_do', detail: 'No follow-up is open.' };
+      const days = store.followupDaysAway(next);
+      if (days > 7) return { outcome: 'nothing_to_do', detail: `The next follow-up is ${days} day(s) away, further than a week.` };
+      return {
+        outcome: 'noticed',
+        detail: `Follow-up with ${next.doctor || 'the doctor'} on ${next.due_on} (${days} day(s)${days < 0 ? ', already past' : ''}): ${next.reason || 'no reason recorded'}`,
+        data: { followup: next, days_away: days },
+        next: 'Nothing was booked. Booking an appointment stops for one yes.',
+      };
+    },
+  },
   { id: 'health-records', vertical: 'health', kind: 'ASK', title: 'No record shared and no appointment booked without a yes', schedule: null, schedule_text: 'Records and bookings', tool: 'book_appointment', ask_note: 'No record shared, no appointment booked, without a yes.' },
 
   // ---- people ------------------------------------------------------------

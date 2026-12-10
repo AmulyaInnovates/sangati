@@ -7,6 +7,7 @@
 // makes, and the visit summary is written from stored notes only.
 
 import { z } from 'zod';
+import { leavesFor } from '../../shared/leaves.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import * as store from './store.mjs';
 import { inr } from '../../shared/format.mjs';
@@ -130,8 +131,8 @@ export const healthTools = [
     title: 'Summarise what the doctor said last visit',
     scope: 'D',
     status: 'ours',
-    built: 'partial',
-    description: 'Writes up the last visit from the notes stored against it: what was recorded, what was prescribed, what to watch. If nothing is stored it says so instead of inventing a visit.',
+    built: 'real',
+    description: 'Writes up the last visit from the notes stored against it: what was recorded, what was prescribed, what to watch. If nothing is stored it says so instead of inventing a visit, and it never adds anything the notes do not say.',
     source: store.SOURCE.records,
     input: {
       doctor: z.string().optional(),
@@ -317,6 +318,52 @@ export const healthTools = [
     },
     summary: (a, env) => `${env?.data?.questions?.length ?? 0} question(s)`,
   },
+  {
+    name: 'compare_lab_values',
+    title: 'Compare the numbers in a lab report',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'Reads the values out of the notes stored against a report and compares two reports: what moved, by how much, and whether the newer number is inside the range written on the report. A line it cannot read is listed as unread, never guessed at, and nothing here is medical advice.',
+    source: store.SOURCE.records,
+    input: {
+      op: z.enum(['read', 'compare']).default('compare'),
+      record_id: z.string().optional().describe('read: which report.'),
+      older_record_id: z.string().optional().describe('compare: the older report. Defaults to the second newest report on file.'),
+      newer_record_id: z.string().optional().describe('compare: the newer report. Defaults to the newest report on file.'),
+    },
+    handler: ({ op = 'compare', record_id, older_record_id, newer_record_id }) => {
+      if (op === 'read') {
+        if (!record_id) throw new ToolError('NO_RECORD', 'read needs record_id: the report to read.');
+        const out = store.labValues({ recordId: record_id });
+        return {
+          data: {
+            ...out,
+            flagged: out.values.filter((v) => v.out_of_range).map((v) => `${v.name} ${v.value}${v.unit ? ` ${v.unit}` : ''} (range ${v.low}-${v.high})`),
+            caveat: 'Read only from the notes stored against this report. The ranges are the ones written on it. This is not medical advice.',
+          },
+        };
+      }
+      let older = older_record_id || null;
+      let newer = newer_record_id || null;
+      if (!older || !newer) {
+        const reports = store.reportsNewestFirst({ limit: 2 });
+        if (reports.length < 2) throw new ToolError('NOT_ENOUGH_REPORTS', `There ${reports.length === 1 ? 'is one report' : 'are no reports'} on file. Two are needed to compare. Nothing was invented.`);
+        newer = newer || reports[0].id;
+        older = older || reports[1].id;
+      }
+      const out = store.compareLabValues({ olderId: older, newerId: newer });
+      return {
+        data: {
+          ...out,
+          flagged_now: out.changes.filter((c) => c.out_of_range).map((c) => `${c.name} ${c.now}${c.unit ? ` ${c.unit}` : ''}`),
+          caveat: 'Arithmetic on what the two reports say. A change is not a diagnosis, and this build does not give medical advice: take it to the doctor.',
+        },
+      };
+    },
+    summary: (a, env) => (a.op === 'read' ? `${env?.data?.values?.length ?? 0} value(s) read` : `${env?.data?.changes?.length ?? 0} value(s) compared`),
+  },
+
 ];
 
 export const healthVertical = {
@@ -324,5 +371,8 @@ export const healthVertical = {
   name: 'Health and wellbeing',
   mcpName: 'sangati-health',
   summary: 'Eleven tools on the owner\'s own record store. Nothing here touches a hospital system.',
-  tools: healthTools,
+  tools: [
+    ...healthTools,
+    ...leavesFor('health', ['zapier_action', 'fetch_page']),
+  ],
 };

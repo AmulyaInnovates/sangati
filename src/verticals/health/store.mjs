@@ -128,6 +128,12 @@ export function nextFollowup() {
   return followups({ status: 'open' })[0] || null;
 }
 
+// Days from today to a follow-up: positive is ahead, negative is already past.
+export function followupDaysAway(followup) {
+  if (!followup || !followup.due_on) return null;
+  return -daysBetween(followup.due_on);
+}
+
 export function addFollowup({ doctor = null, dueOn, reason = null }) {
   const id = newId('fu');
   run('INSERT INTO hlt_followups (id, doctor, due_on, reason, status, created_at) VALUES (?,?,?,?,?,?)',
@@ -149,4 +155,62 @@ export function writeVisitNote({ text }) {
   const path = resolve(dir, `note-${Date.now()}.txt`);
   writeFileSync(path, text, 'utf8');
   return path;
+}
+
+// ---- the numbers in a lab report ------------------------------------------
+//
+// A report's notes carry the values the owner typed or pasted, one per line, in
+// the shape "HbA1c 6.4 % (4.0-5.6)" or "Vitamin D 18 ng/mL (30-100)". This reads
+// that shape and nothing else: a line it cannot read is listed as unread, never
+// guessed at.
+const LAB_LINE = /^\s*([A-Za-z][A-Za-z0-9 %()./-]{1,40}?)\s*[:=]?\s*(-?\d+(?:\.\d+)?)\s*([A-Za-z%/µ]+)?\s*(?:\(\s*(-?\d+(?:\.\d+)?)\s*[-–to]+\s*(-?\d+(?:\.\d+)?)\s*\))?\s*$/;
+
+export function labValues({ recordId }) {
+  const rec = recordById(recordId);
+  if (!rec) throw new Error(`No record ${recordId}.`);
+  const values = [];
+  const unread = [];
+  for (const raw of String(rec.notes || '').split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = LAB_LINE.exec(line);
+    if (!m) { unread.push(line); continue; }
+    const value = Number(m[2]);
+    const low = m[4] === undefined ? null : Number(m[4]);
+    const high = m[5] === undefined ? null : Number(m[5]);
+    values.push({
+      name: m[1].trim(), value, unit: m[3] || null, low, high,
+      out_of_range: low !== null && high !== null ? (value < low || value > high) : null,
+    });
+  }
+  return { record: { id: rec.id, title: rec.title, kind: rec.kind, taken_on: rec.taken_on, doctor: rec.doctor }, values, unread };
+}
+
+// Two reports, side by side: what moved, by how much, and whether the newer value
+// is inside its range.
+export function compareLabValues({ olderId, newerId }) {
+  const a = labValues({ recordId: olderId });
+  const b = labValues({ recordId: newerId });
+  const byName = new Map(a.values.map((v) => [v.name.toLowerCase(), v]));
+  const changes = [];
+  for (const v of b.values) {
+    const before = byName.get(v.name.toLowerCase());
+    if (!before) { changes.push({ name: v.name, was: null, now: v.value, unit: v.unit, change: null, out_of_range: v.out_of_range, note: 'not in the older report' }); continue; }
+    changes.push({
+      name: v.name, was: before.value, now: v.value, unit: v.unit,
+      change: Math.round((v.value - before.value) * 1000) / 1000,
+      direction: v.value > before.value ? 'up' : v.value < before.value ? 'down' : 'same',
+      out_of_range: v.out_of_range, range: v.low === null ? null : `${v.low}-${v.high}`,
+    });
+  }
+  const gone = a.values.filter((v) => !b.values.some((n) => n.name.toLowerCase() === v.name.toLowerCase())).map((v) => v.name);
+  return { older: a.record, newer: b.record, changes, only_in_the_older_report: gone, unread_lines: { older: a.unread, newer: b.unread } };
+}
+
+export function countReports() {
+  return Number(get("SELECT count(*) AS n FROM hlt_records WHERE kind = 'lab_report'")?.n || 0);
+}
+
+export function reportsNewestFirst({ limit = 10 } = {}) {
+  return all("SELECT * FROM hlt_records WHERE kind = 'lab_report' ORDER BY COALESCE(taken_on, filed_at) DESC LIMIT ?", limit);
 }

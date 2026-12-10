@@ -157,15 +157,38 @@ travel time is assumed, not measured: this build has no maps source.
 The time page at `/time` shows today's calendar, the tasks with what is late, the
 free slots, what slipped last week, the week ahead, and a form that adds a task.
 
-## The last vertical
+## The health vertical: complete
 
-Health is next. Its tools already run against their own store; it is being brought
-to the business bar with its own rules, screen and tests.
+| group | tools | state |
+|---|---|---|
+| the medicine list | read_medicine_list, build_medicine_schedule, set_medicine_reminders | real; a schedule is drafted first, and turning it into reminders stops for one yes |
+| appointments | book_appointment, read_appointments, add_follow_up, read_follow_ups | real; booking stops for one yes and nothing is written before it |
+| the record | file_new_report, find_record, summarise_last_visit, compare_lab_values | real; a report is copied in and hashed, the visit summary is written only from what is stored, and the comparator reads numbers off the report notes |
+| the common layer | fill_form | real, from the shared module |
+| leaves | zapier_action, fetch_page | real; zapier needs a key, `fetch_page` needs none |
+
+Health carries no sharing leaf on purpose: nothing leaves the store without a yes,
+and the fewest doors is the surest way to keep it.
+
+`compare_lab_values` reads lines written like `HbA1c 7.4 % (4.0-5.6)`. A report
+whose notes are prose is not turned into numbers: every line it cannot read comes
+back in `unread`, and the result says so. A change is arithmetic, not a diagnosis,
+and the tool says that in its own caveat.
+
+The health rules fire on the runner: `health-medicine-times` daily at 8am,
+`health-lab-report` on its trigger, `health-followup-7d` daily at 9am. The medicine
+rule writes reminders and sends nothing; the lab rule flags out-of-range values
+without advising; the follow-up rule notices a due date and books nothing.
+
+The health page at `/health` shows the medicines with the count of reminders each
+one has, the appointments ahead, the open follow-ups with the days left, the records
+on file, the numbers in the newest reports against the one before it, and two forms
+that add a medicine and a follow-up.
 
 ## Running it
 
 ```bash
-npm test                       # 131 checks
+npm test                       # 230 checks
 bash demo/run-demo.sh          # the whole business vertical from a clean database, one command
 sangati web                    # the billing tool on 127.0.0.1:7788
 sangati runner [--live]        # the clock for the AUTO rules

@@ -2,7 +2,9 @@
 // tiny helpers (line rows on the invoice form, and the confirm on a delete).
 // Everything is escaped on the way out.
 
+import { relative } from 'node:path';
 import { inr } from '../shared/format.mjs';
+import { ROOT as ROOT_DIR, dbPath } from '../shared/db.mjs';
 
 export function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -76,6 +78,7 @@ function nav(active) {
 
 export function layout({ title, shop, user, active = '', body, flash = null }) {
   const who = typeof user === 'string' ? user : (user?.name || '');
+  const dbLabel = relative(ROOT_DIR, dbPath) || dbPath;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · ${esc(shop.name)}</title><style>${CSS}</style></head>
@@ -90,7 +93,7 @@ export function layout({ title, shop, user, active = '', body, flash = null }) {
 <main>
 ${flash ? `<div class="flash ${flash.err ? 'err' : ''}">${esc(flash.text)}</div>` : ''}
 ${body}
-<div class="foot">Sangati billing · ${esc(shop.name)} · every number on this page comes from the shop's own SQLite book (data/sangati.db). No tool on this page moves money.</div>
+<div class="foot">Sangati billing · ${esc(shop.name)} · every number on this page comes from the shop's own SQLite book (${esc(dbLabel)}). No tool on this page moves money.</div>
 </main></body></html>`;
 }
 

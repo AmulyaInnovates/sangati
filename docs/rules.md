@@ -36,9 +36,9 @@ stops for a yes. `state` is whether this build can run the rule or only declare 
 
 | kind | rule | when | tool | state | what happens |
 |---|---|---|---|---|---|
-| AUTO | `health-medicine-times` | Medicine times | `set_medicine_reminders` | declared only | not built: No medicine list is stored. |
-| AUTO | `health-lab-report` | A lab report lands | `file_new_report` | declared only | not built: No encrypted record store. |
-| AUTO | `health-followup-7d` | Follow-up due in 7 days | `read_next_followup` | declared only | not built: No record store. |
+| AUTO | `health-medicine-times` | Daily 8am | `set_medicine_reminders` | runnable | A reminder at each medicine time, and nothing else |
+| AUTO | `health-lab-report` | When a report is filed | `file_new_report` | runnable | A lab report lands: the numbers read, anything out of range flagged |
+| AUTO | `health-followup-7d` | Daily 9am | `read_next_followup` | runnable | Follow-up due in 7 days: ask whether to book it |
 | ASK | `health-records` | Records and bookings | `book_appointment` | asks only | No record shared, no appointment booked, without a yes. |
 
 ## People and relationships

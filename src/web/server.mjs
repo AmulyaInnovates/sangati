@@ -18,6 +18,7 @@ import * as finStore from '../verticals/finance/store.mjs';
 import * as evdStore from '../verticals/everyday/store.mjs';
 import * as pplStore from '../verticals/people/store.mjs';
 import * as timStore from '../verticals/time/store.mjs';
+import * as hltStore from '../verticals/health/store.mjs';
 import { isRuleEnabled, listRules, recentRuns, runRule, setRuleEnabled } from '../shared/rules.mjs';
 import * as approvals from '../shared/approval.mjs';
 import { ScopeSet } from '../shared/scopes.mjs';
@@ -782,6 +783,120 @@ export function createWebApp() {
         return redirect(res, `/time?ok=${q(`Added "${task.title}". Nothing was booked on the calendar.`)}`);
       } catch (err) {
         return redirect(res, `/time?err=${q(err.message)}`);
+      }
+    }
+
+
+    // ---- health ----------------------------------------------------------
+    if (path === '/health' && req.method === 'GET') {
+      const meds = hltStore.medicines({ activeOnly: true });
+      const reminders = hltStore.reminders({});
+      const appts = hltStore.appointments({ daysAhead: 60 });
+      const followups = hltStore.followups({ status: 'open' });
+      const records = hltStore.records({ limit: 20 });
+      const reportCount = Number(hltStore.countReports?.() ?? 0) || null;
+      const reports = hltStore.reportsNewestFirst({ limit: 2 });
+      let labs = null;
+      if (reports.length) {
+        labs = reports.length > 1
+          ? hltStore.compareLabValues({ olderId: reports[1].id, newerId: reports[0].id })
+          : { ...hltStore.labValues({ recordId: reports[0].id }), changes: [], older: null, newer: { id: reports[0].id, title: reports[0].title, taken_on: reports[0].taken_on } };
+      }
+      const sections = [
+        dv.table({
+          heading: 'Medicines and their reminders',
+          note: 'Reminders are the one thing here that runs by itself. Nothing is shared and nothing is booked without a yes.',
+          columns: [{ label: 'Medicine' }, { label: 'Dose' }, { label: 'Times' }, { label: 'Prescriber' }, { label: 'Until' }, { label: 'Reminders' }],
+          rows: meds.map((m) => [dv.esc(m.name), dv.esc(m.dose || ''), dv.esc(m.timing || ''), dv.esc(m.prescriber || ''), dv.esc(m.until_on || ''),
+            String(reminders.filter((r) => r.medicine_name === m.name).length)]),
+          empty: 'No medicine is on the list.',
+        }),
+        dv.table({
+          heading: 'Appointments',
+          columns: [{ label: 'Doctor' }, { label: 'Where' }, { label: 'When' }, { label: 'Why' }, { label: 'Status' }],
+          rows: appts.map((a) => [dv.esc(a.doctor), dv.esc(a.clinic || ''), dv.esc(a.at_time), dv.esc(a.reason || ''), dv.tag(a.status)]),
+          empty: 'No appointment on record.',
+        }),
+        dv.table({
+          heading: 'Follow-ups',
+          columns: [{ label: 'Doctor' }, { label: 'Due' }, { label: 'Days', num: true }, { label: 'Why' }],
+          rows: followups.map((f) => [dv.esc(f.doctor || ''), dv.esc(f.due_on), String(-daysBetween(f.due_on)), dv.esc(f.reason || '')]),
+          empty: 'No follow-up is open.',
+        }),
+        dv.table({
+          heading: 'Records on file',
+          note: 'Stored locally. Nothing here is shared with anyone by looking at this page.',
+          columns: [{ label: 'What' }, { label: 'Kind' }, { label: 'Taken on' }, { label: 'Doctor' }, { label: 'Notes' }],
+          rows: records.map((r) => [dv.esc(r.title), dv.esc(r.kind), dv.esc(r.taken_on || ''), dv.esc(r.doctor || ''), dv.esc(String(r.notes || '').slice(0, 70))]),
+          empty: 'No record on file.',
+        }),
+        dv.table({
+          heading: 'The numbers in the latest reports',
+          note: labs ? 'Read from the notes stored on each report. A change is not a diagnosis.' : '',
+          columns: [{ label: 'Value' }, { label: 'Was' }, { label: 'Now' }, { label: 'Change' }, { label: 'Range' }, { label: '' }],
+          rows: labs
+            ? (labs.changes || []).map((c) => [dv.esc(c.name), c.was === null ? dv.tag('not before') : String(c.was), String(c.now),
+                c.change === null ? '' : `${c.change > 0 ? '+' : ''}${c.change}`, dv.esc(c.range || ''), c.out_of_range ? dv.tag('out of range', 'open') : ''])
+            : [],
+          empty: labs ? 'No value this could read on the newest report.' : 'No lab report on file.',
+        }),
+      ];
+      const forms = [
+        dv.form({
+          action: '/health/medicine', title: 'Add a medicine',
+          note: 'The times written here become the reminders the 8am rule sets.',
+          submit: 'Add it',
+          fields: [
+            { name: 'name', label: 'Medicine', required: true, placeholder: 'Metformin' },
+            { name: 'dose', label: 'Dose', width: 'half', placeholder: '500 mg' },
+            { name: 'timing', label: 'Times', width: 'half', placeholder: '09:00, 21:00' },
+            { name: 'prescriber', label: 'Prescribed by', width: 'half', placeholder: 'Dr Harpreet Kaur' },
+            { name: 'until_on', label: 'Until', type: 'date', width: 'half' },
+          ],
+        }),
+        dv.form({
+          action: '/health/followup', title: 'Add a follow-up',
+          note: 'The 9am rule tells the owner when one is a week away. Nothing is booked.',
+          submit: 'Add the follow-up',
+          fields: [
+            { name: 'doctor', label: 'Doctor', width: 'half', placeholder: 'Dr Harpreet Kaur' },
+            { name: 'due_on', label: 'Due', type: 'date', width: 'half', required: true },
+            { name: 'reason', label: 'Why', placeholder: 'Review the sugar report' },
+          ],
+        }),
+      ];
+      return send(res, 200, dv.domainPage({
+        ...page, active: '/health', title: 'Health',
+        subtitle: 'Medicines and their reminders, appointments, follow-ups and the numbers in the reports. Everything is stored locally, and nothing here is shared with anyone.',
+        cardItems: [
+          { k: 'Active medicines', v: String(meds.length), sub: `${reminders.length} reminder(s)` },
+          { k: 'Appointments', v: String(appts.length), sub: 'next 60 days' },
+          { k: 'Follow-ups open', v: String(followups.length), warn: followups.length > 0, sub: followups[0] ? `due ${followups[0].due_on}` : 'none' },
+          { k: 'Records', v: String(records.length), sub: `${reportCount ?? reports.length} lab report(s)` },
+        ],
+        sections, forms,
+        foot: 'No record is shared and no appointment is booked without a yes. This page gives no medical advice: the numbers are what the reports say.',
+      }));
+    }
+    if (path === '/health/medicine' && req.method === 'POST') {
+      const body = form;
+      try {
+        const med = hltStore.addMedicine({
+          name: body.get('name'), dose: body.get('dose') || null, timing: body.get('timing') || '09:00',
+          prescriber: body.get('prescriber') || null, untilOn: body.get('until_on') || null,
+        });
+        return redirect(res, `/health?ok=${q(`Added ${med.name}. The 8am rule will set the reminders; nothing else happens by itself.`)}`);
+      } catch (err) {
+        return redirect(res, `/health?err=${q(err.message)}`);
+      }
+    }
+    if (path === '/health/followup' && req.method === 'POST') {
+      const body = form;
+      try {
+        const f = hltStore.addFollowup({ doctor: body.get('doctor') || null, dueOn: body.get('due_on'), reason: body.get('reason') || null });
+        return redirect(res, `/health?ok=${q(`Follow-up on ${f.due_on} noted. Nothing was booked.`)}`);
+      } catch (err) {
+        return redirect(res, `/health?err=${q(err.message)}`);
       }
     }
 

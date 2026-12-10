@@ -78,7 +78,7 @@ Runs on our own calendar and task list; Google's Calendar and Tasks are optional
 
 built: 12 real, 0 partial, 0 upstream, 0 stub.
 
-## Health and wellbeing · sangati-health · 11 tools
+## Health and wellbeing · sangati-health · 14 tools
 
 Eleven tools on the owner's own record store. Nothing here touches a hospital system.
 
@@ -88,15 +88,18 @@ Eleven tools on the owner's own record store. Nothing here touches a hospital sy
 | D | `draft_booking_enquiry` | ours | real | sangati.health.drafts: the message text, built from the owner's own details | Writes the message to a clinic asking for a slot or a change, and stores it as a draft. It does not send anything. |
 | A | `book_appointment` | ours | real | sangati.health.store: hlt_appointments + hlt_followups (SQLite) | Records an appointment the owner has already agreed on the phone, so it is in the store and can surface later. It does not call or book with the clinic; the plan is explicit that clinics take calls, not APIs. |
 | R | `read_stored_record` | ours | real | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Reads one record from the owner's own store: what it is, when it was filed, the file it came from and the hash of what was filed. It does not read ABHA or any clinic system. |
-| D | `summarise_last_visit` | ours | partial | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Writes up the last visit from the notes stored against it: what was recorded, what was prescribed, what to watch. If nothing is stored it says so instead of inventing a visit. |
+| D | `summarise_last_visit` | ours | real | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Writes up the last visit from the notes stored against it: what was recorded, what was prescribed, what to watch. If nothing is stored it says so instead of inventing a visit, and it never adds anything the notes do not say. |
 | A | `file_new_report` | ours | real | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Files a lab report, prescription or discharge summary into the owner's store, copying the bytes in and keeping the hash. Sealed when SANGATI_HEALTH_KEY is set; unencrypted, and said so, when it is not. |
 | R | `read_medicine_list` | ours | real | sangati.health.store: hlt_medicines (SQLite) | Every medicine in the owner's store with dose, timing, who prescribed it and whether it is still running. |
 | D | `build_medicine_schedule` | close | real | sangati.health.store: hlt_schedules + hlt_reminders (SQLite) | Turns the medicine list into a dated schedule with times, stored as a draft the owner can look at before any reminder exists. |
 | A | `set_medicine_reminders` | usable | real | sangati.health.store: hlt_schedules + hlt_reminders (SQLite) | Creates one reminder per medicine time from a drafted schedule. Reminders are stored here and, when a calendar is configured, also written as calendar entries. It stops for one yes. |
 | R | `read_next_followup` | close | real | sangati.health.store: hlt_appointments + hlt_followups (SQLite) | The next follow-up date in the owner's store, what it is for, and how many days away it is. |
 | D | `draft_visit_questions` | ours | real | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Three questions for the next visit, drawn from the last stored record, the medicines running and the follow-up reason. Each question names what it came from. |
+| R | `compare_lab_values` | ours | real | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Reads the values out of the notes stored against a report and compares two reports: what moved, by how much, and whether the newer number is inside the range written on the report. A line it cannot read is listed as unread, never guessed at, and nothing here is medical advice. |
+| A | `zapier_action` | ours | real | zapier.com/mcp (their app actions, their credentials) · reached through the health server | Runs one action from a Zapier MCP server: Gmail, Slack, Sheets, HubSpot, anything the shop has connected there. The action is chosen at call time and the credentials stay on Zapier's side. It stops for one yes naming the action and its arguments. Needs ZAPIER_MCP_URL (and ZAPIER_MCP_TOKEN if the server asks for one). |
+| R | `fetch_page` | ours | real | the open web, fetched by this process · reached through the health server | Fetches one URL and returns its text: HTML is reduced to readable text, a PDF is passed through pdftotext when it is installed. It needs no credential, so it is the one external leaf that runs here today. What it cannot read, it says. |
 
-built: 10 real, 1 partial, 0 upstream, 0 stub.
+built: 14 real, 0 partial, 0 upstream, 0 stub.
 
 ## People and relationships · sangati-people · 16 tools
 

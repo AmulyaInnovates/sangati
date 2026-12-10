@@ -22,6 +22,10 @@ if (!store.bills({ status: 'all' }).some((b) => b.vendor === 'BSES Electricity')
 }
 " 2>&1 | sed 's/^/   /'
 
+# A medicine schedule with its reminders and two lab reports with the numbers
+# written out, so the health page shows both.
+node --disable-warning=ExperimentalWarning demo/seed-health-demo.mjs 2>&1 | sed 's/^/   /'
+
 SANGATI_WEB_PASSWORD=${SANGATI_WEB_PASSWORD:-sharma-demo} \
   node --disable-warning=ExperimentalWarning bin/sangati.mjs web --port "$PORT" --login-link > /tmp/sangati-web-domains.log 2>&1 &
 SRV=$!
@@ -51,7 +55,7 @@ for page in finance everyday people time health; do
     finance) size="1280,2200" ;;
     everyday) size="1280,1800" ;;
     time) size="1280,1700" ;;
-    health) size="1280,1900" ;;
+    health) size="1280,2500" ;;
     people) size="1280,1800" ;;
   esac
   shot "20-$page" "http://127.0.0.1:$PORT/$page" "$size"
