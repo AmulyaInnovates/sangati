@@ -161,6 +161,25 @@ await check('suppliers and rates are on the page and can be added', async () => 
   assert(rate && rate.rate_paise === 13950, 'rate not saved');
 });
 
+await check('the automation page shows the rules, their switches and the runner log', async () => {
+  const { createRunner } = await import('../src/runner.mjs');
+  const runner = createRunner({ now: () => new Date('2026-12-11T08:00:00+05:30'), dryRun: true, log: () => {} });
+  await runner.tick();
+  const page = await get('/automation');
+  assert(page.status === 200, `got ${page.status}`);
+  assert(page.body.includes('Automation lane'), 'no automation page');
+  assert(page.body.includes('biz-dues-15d'), 'the dues rule is not listed');
+  assert(page.body.includes('dry_run'), 'the runner log is not on the page');
+});
+
+await check('the switch on that page turns a rule off for real', async () => {
+  const page = await get('/automation');
+  const r = await post('/automation/toggle', { _csrf: csrfFrom(page.body), rule_id: 'biz-dues-15d', enabled: '0' });
+  assert(r.status === 303, `got ${r.status}`);
+  const { isRuleEnabled } = await import('../src/shared/rules.mjs');
+  assert(isRuleEnabled('biz-dues-15d') === false, 'the switch did not take');
+});
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 server.close();
 process.exit(fail ? 1 : 0);

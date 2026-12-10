@@ -67,7 +67,7 @@ button.ghost{background:#fff;color:var(--accent)}
 function nav(active) {
   const items = [
     ['/dashboard', 'Overview'], ['/invoices', 'Invoices'], ['/customers', 'Customers'],
-    ['/stock', 'Stock'], ['/suppliers', 'Suppliers'], ['/messages', 'Messages'],
+    ['/stock', 'Stock'], ['/suppliers', 'Suppliers'], ['/messages', 'Messages'], ['/automation', 'Automation'],
   ];
   return items.map(([href, label]) => `<a href="${href}" class="${active === href ? 'on' : ''}">${label}</a>`).join('');
 }
@@ -342,6 +342,66 @@ export function suppliersPage({ shop, user, suppliers, rates, flash }) {
         <button type="submit">Add supplier</button>
       </form></div>`,
   });
+}
+
+export function automationPage({ shop, user, active, flash, rules, runs, log, mode, runnerSeen }) {
+  const ruleRows = rules.map((r) => {
+    const last = r.last;
+    const tagClass = !last ? '' : last.outcome === 'dry_run' ? 'part_paid' : last.outcome === 'error' ? 'open' : last.outcome === 'switched_off' ? '' : 'paid';
+    return `<tr>
+      <td class="mono">${esc(r.id)}</td>
+      <td>${esc(r.title)}<div class="muted mono" style="font-size:12px">${esc(r.schedule_text)}${r.on_clock ? '' : ' (no clock: it fires on an event)'} \u00b7 calls <span class="mono">${esc(r.tool)}</span></div></td>
+      <td>${last ? `<span class="tag ${tagClass}">${esc(last.outcome)}</span><div class="muted" style="font-size:12px">${esc(last.ran_at)}</div>` : '<span class="muted">never</span>'}</td>
+      <td>${r.enabled ? '<span class="tag paid">on</span>' : '<span class="tag open">off</span>'}</td>
+      <td><form method="post" action="/automation/toggle" style="margin:0">
+        <input type="hidden" name="_csrf" value="${esc(user.csrf)}">
+        <input type="hidden" name="rule_id" value="${esc(r.id)}">
+        <input type="hidden" name="enabled" value="${r.enabled ? '0' : '1'}">
+        <button class="ghost" style="padding:5px 10px;font-size:12px">${r.enabled ? 'Switch off' : 'Switch on'}</button>
+      </form></td>
+    </tr>`;
+  }).join('');
+
+  const runRows = runs.length ? runs.map((r) => `<tr>
+      <td class="mono" style="white-space:nowrap">${esc(r.ran_at)}</td>
+      <td class="mono">${esc(r.rule_id)}</td>
+      <td><span class="tag ${r.outcome === 'dry_run' ? 'part_paid' : r.outcome === 'error' ? 'open' : 'paid'}">${esc(r.outcome)}</span></td>
+      <td class="muted">${esc(r.detail || '')}</td>
+    </tr>`).join('') : '<tr><td colspan="4" class="muted">No rule has run yet.</td></tr>';
+
+  const logLines = log.length ? log.map((l) => `<div class="mono" style="font-size:12.5px;padding:2px 0"><span class="muted">${esc(l.ts)}</span> <span class="tag ${l.kind === 'ran' ? 'paid' : l.kind === 'dry_run' ? 'part_paid' : l.kind === 'error' ? 'open' : ''}">${esc(l.kind)}</span> ${esc(l.line)}</div>`).join('')
+    : '<div class="muted">The runner has not started yet. Start it with <span class="mono">sangati runner</span>.</div>';
+
+  const body = `
+<h1>Automation lane</h1>
+<p class="sub">The rules that work without anyone asking. A separate runner process owns the clock: it ticks, asks which rules are due, and runs them.
+Right now it is <strong>${esc(mode)}</strong>${runnerSeen ? ` \u00b7 last line written ${esc(runnerSeen)}` : ''}.</p>
+${flash ? '' : ''}
+<div class="cards" style="grid-template-columns:repeat(3,1fr)">
+  <div class="card"><div class="k">Rules here</div><div class="v">${rules.length}</div><div class="muted" style="font-size:12px">business vertical, AUTO only</div></div>
+  <div class="card"><div class="k">Runs recorded</div><div class="v">${runs.length}</div><div class="muted" style="font-size:12px">last ${runs.length} shown below</div></div>
+  <div class="card"><div class="k">Runner mode</div><div class="v" style="font-size:18px">${esc(mode)}</div><div class="muted" style="font-size:12px">dry run writes nothing</div></div>
+</div>
+
+<h2>The rules and their switches</h2>
+<table><thead><tr><th>rule</th><th>what it does</th><th>last run</th><th>switch</th><th></th></tr></thead><tbody>${ruleRows}</tbody></table>
+
+<h2>What the runner saw and did</h2>
+<div class="panel mono" style="font-size:12.5px">${logLines}</div>
+
+<h2>Recent rule runs</h2>
+<table><thead><tr><th>when</th><th>rule</th><th>outcome</th><th>detail</th></tr></thead><tbody>${runRows}</tbody></table>
+
+<div class="panel">
+  <div class="muted" style="font-size:13px;margin-bottom:10px">The owner can run what is due by hand. A dry run records that the rule was due and writes nothing else.</div>
+  <form method="post" action="/automation/run" style="display:flex;gap:10px;margin:0">
+    <input type="hidden" name="_csrf" value="${esc(user.csrf)}">
+    <button class="ghost" name="mode" value="dry" type="submit">Run due rules (dry run)</button>
+    <button name="mode" value="live" type="submit">Run due rules for real</button>
+  </form>
+</div>`;
+
+  return layout({ title: 'Automation', shop, user, active, body });
 }
 
 export function messagesPage({ shop, user, outbox, enquiries, purchaseOrders }) {

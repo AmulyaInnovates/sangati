@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+// Checks for the automation runner. The point of these checks is that a rule
+// fires with nobody calling it, that a dry run writes nothing, and that the
+// owner's switch wins over the clock.
+//
+//   node test/runner.mjs
+
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dir = mkdtempSync(join(tmpdir(), 'sangati-runner-'));
+process.env.SANGATI_DB = join(dir, 'test.db');
+process.env.SANGATI_OUTBOX = join(dir, 'outbox');
+process.env.SANGATI_LOG_DIR = join(dir, 'logs');
+
+const { ensureSeeded, all, get } = await import('../src/shared/db.mjs');
+const { createRunner, runnerLogTail } = await import('../src/runner.mjs');
+const { setRuleEnabled, isRuleEnabled, recentRuns } = await import('../src/shared/rules.mjs');
+
+await ensureSeeded();
+
+let pass = 0;
+let fail = 0;
+async function check(name, fn) {
+  try {
+    await fn();
+    pass += 1;
+    console.log(`  ok    ${name}`);
+  } catch (err) {
+    fail += 1;
+    console.log(`  FAIL  ${name} -> ${err.message}`);
+  }
+}
+function assert(cond, msg) { if (!cond) throw new Error(msg); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const at = (iso) => () => new Date(iso);
+const drafts = () => all('SELECT * FROM biz_drafts').length;
+const runsFor = (id) => all('SELECT * FROM rule_runs WHERE rule_id = ? ORDER BY id DESC', id);
+
+console.log('a rule fires on the clock, not on a call');
+const before = drafts();
+
+await check('at 08:00 the runner sees the dues rule is due and records a dry run', async () => {
+  const runner = createRunner({ now: at('2026-12-11T08:00:00+05:30'), dryRun: true, log: () => {} });
+  const out = await runner.tick();
+  const dues = out.find((r) => r.rule_id === 'biz-dues-15d');
+  assert(dues, `the dues rule was not seen as due: ${JSON.stringify(out)}`);
+  assert(dues.outcome === 'dry_run', `outcome ${dues.outcome}`);
+});
+
+await check('a dry run wrote nothing to the shop\'s book', async () => {
+  assert(drafts() === before, `${drafts() - before} draft(s) appeared during a dry run`);
+});
+
+await check('but it did leave a rule_runs row and a runner log line', async () => {
+  const rows = runsFor('biz-dues-15d');
+  assert(rows[0]?.outcome === 'dry_run', JSON.stringify(rows[0]));
+  const log = runnerLogTail(20);
+  assert(log.some((l) => l.kind === 'dry_run' && l.line.includes('biz-dues-15d')), 'no dry-run line in the runner log');
+});
+
+await check('at 08:01 nothing is due, so nothing is written', async () => {
+  const rowsBefore = all('SELECT count(*) AS n FROM rule_runs')[0].n;
+  const runner = createRunner({ now: at('2026-12-11T08:01:00+05:30'), dryRun: true, log: () => {} });
+  const out = await runner.tick();
+  assert(out.length === 0, `it acted at 08:01: ${JSON.stringify(out)}`);
+  assert(all('SELECT count(*) AS n FROM rule_runs')[0].n === rowsBefore, 'a row was written at 08:01');
+});
+
+await check('in live mode the same tick really drafts the reminders', async () => {
+  const runner = createRunner({ now: at('2026-12-11T08:00:00+05:30'), dryRun: false, log: () => {} });
+  const out = await runner.tick();
+  const dues = out.find((r) => r.rule_id === 'biz-dues-15d');
+  assert(dues, 'the rule did not run in live mode');
+  assert(dues.outcome === 'drafted', `outcome ${dues.outcome}: ${dues.detail || ''}`);
+  assert(drafts() > before, 'no draft was written in live mode');
+});
+
+await check('and the audit log names the scheduler as the caller', async () => {
+  const row = get("SELECT * FROM audit_log WHERE rule_id = 'biz-dues-15d' ORDER BY rowid DESC LIMIT 1");
+  assert(row, 'no audit row for the rule');
+  assert(row.caller === 'scheduler', `caller ${row.caller}`);
+});
+
+await check('a second tick inside the window does not fire it twice', async () => {
+  let clock = '2026-12-11T08:00:00+05:30';
+  const runner = createRunner({ now: () => new Date(clock), dryRun: false, log: () => {} });
+  await runner.tick();
+  const n = drafts();
+  clock = '2026-12-11T08:00:30+05:30';
+  const out = await runner.tick();
+  const dues = out.find((r) => r.rule_id === 'biz-dues-15d');
+  assert(dues && dues.outcome === 'skipped', JSON.stringify(dues));
+  assert(drafts() === n, 'it drafted a second set');
+});
+
+console.log('\nthe owner\'s switch wins over the clock');
+await check('a switched-off rule is never run, even when it is due', async () => {
+  setRuleEnabled('biz-dues-15d', false);
+  assert(isRuleEnabled('biz-dues-15d') === false, 'the switch did not take');
+  const n = drafts();
+  const runner = createRunner({ now: at('2026-12-12T08:00:00+05:30'), dryRun: false, log: () => {} });
+  const out = await runner.tick();
+  const dues = out.find((r) => r.rule_id === 'biz-dues-15d');
+  assert(dues && dues.outcome === 'switched_off', JSON.stringify(dues));
+  assert(drafts() === n, 'a switched-off rule wrote a draft');
+  setRuleEnabled('biz-dues-15d', true);
+});
+
+console.log('\nthe interval really runs unattended');
+await check('a started runner fires the rule by itself, with no call from a test', async () => {
+  const n = runsFor('biz-dues-15d').length;
+  const runner = createRunner({ now: at('2026-12-13T08:00:00+05:30'), dryRun: true, tickMs: 60, log: () => {} });
+  const handle = runner.start();
+  await sleep(300);
+  handle.stop();
+  assert(runner.state.ticks >= 2, `only ${runner.state.ticks} tick(s)`);
+  assert(runsFor('biz-dues-15d').length > n, 'the interval never produced a run');
+});
+
+await check('every tick and run is on the record for the automation page', async () => {
+  const rows = recentRuns(10);
+  assert(rows.length > 0, 'no rule_runs rows');
+  const log = runnerLogTail(20);
+  assert(log.some((l) => l.kind === 'start'), 'no start line');
+  assert(log.some((l) => l.kind === 'stop'), 'no stop line');
+});
+
+console.log(`\n${pass} passed, ${fail} failed\n`);
+process.exit(fail ? 1 : 0);

@@ -13,6 +13,8 @@ import { inr } from '../shared/format.mjs';
 import { daysBetween } from '../shared/time.mjs';
 import * as auth from './auth.mjs';
 import * as views from './views.mjs';
+import { isRuleEnabled, listRules, recentRuns, runRule, setRuleEnabled } from '../shared/rules.mjs';
+import { lastRunByRule, runnerLogTail } from '../runner.mjs';
 
 const MAX_BODY = 1_000_000;
 
@@ -267,6 +269,46 @@ export function createWebApp() {
       return send(res, 200, views.messagesPage({
         ...page, flash, outbox: store.outboxRows(25), enquiries: store.enquiries(10), purchaseOrders: store.purchaseOrders(10),
       }));
+    }
+
+    // ---- automation ------------------------------------------------------
+    if (path === '/automation' && req.method === 'GET') {
+      const last = lastRunByRule();
+      const log = runnerLogTail(16);
+      const rules = listRules('business').filter((r) => r.kind === 'AUTO').map((r) => ({
+        id: r.id, title: r.title, schedule_text: r.schedule_text, tool: r.tool, on_clock: Boolean(r.schedule),
+        enabled: isRuleEnabled(r.id), last: last.get(r.id) || null,
+      }));
+      const runnerSeen = log.length ? log[log.length - 1].ts : null;
+      const lastStart = [...log].reverse().find((l) => l.kind === 'start');
+      const liveSeen = lastStart ? String(lastStart.line).includes('LIVE') : false;
+      return send(res, 200, views.automationPage({
+        ...page, flash, rules, runs: recentRuns(12), log,
+        mode: liveSeen ? 'live (rules act)' : 'dry run (rules write nothing)',
+        runnerSeen,
+      }));
+    }
+    if (path === '/automation/toggle' && req.method === 'POST') {
+      const id = form.get('rule_id');
+      const on = form.get('enabled') === '1';
+      setRuleEnabled(id, on);
+      return redirect(res, `/automation?ok=${q(`${id} switched ${on ? 'on' : 'off'}.`)}`);
+    }
+    if (path === '/automation/run' && req.method === 'POST') {
+      const live = form.get('mode') === 'live';
+      const due = listRules('business').filter((r) => r.kind === 'AUTO' && r.schedule && isRuleEnabled(r.id));
+      const done = [];
+      for (const rule of due) {
+        if (!live) {
+          const { recordDryRun } = await import('../shared/rules.mjs');
+          recordDryRun(rule.id, `Run by hand from the billing tool as a dry run: would call ${rule.tool}.`);
+          done.push(`${rule.id}: dry run`);
+        } else {
+          const res = await runRule(rule.id);
+          done.push(`${rule.id}: ${res.outcome}`);
+        }
+      }
+      return redirect(res, `/automation?ok=${q(done.length ? done.join(' · ') : 'No rule is due right now.')}`);
     }
 
     return send(res, 404, views.layout({ ...page, title: 'Not found', body: `<h1>No page at ${views.esc(path)}</h1>` }));

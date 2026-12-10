@@ -195,7 +195,7 @@ export async function runDue({ now = new Date(), force = false } = {}) {
   const due = RULES.filter((r) => r.kind === 'AUTO' && r.schedule && (force || matchesCron(r.schedule, now)));
   const results = [];
   for (const rule of due) {
-    const last = get('SELECT ran_at FROM rule_runs WHERE rule_id = ? ORDER BY id DESC LIMIT 1', rule.id);
+    const last = get("SELECT ran_at FROM rule_runs WHERE rule_id = ? AND outcome != 'dry_run' ORDER BY id DESC LIMIT 1", rule.id);
     if (last && !force && Date.now() - Date.parse(last.ran_at) < 50 * 60_000) {
       results.push({ rule_id: rule.id, outcome: 'skipped', detail: 'already ran within the hour' });
       continue;
@@ -203,6 +203,20 @@ export async function runDue({ now = new Date(), force = false } = {}) {
     results.push(await runRule(rule.id));
   }
   return results;
+}
+
+// A dry run is a real event worth recording: it proves the rule was due and the
+// runner saw it, and it writes nothing else. Kept apart from a real run so the
+// "already ran this hour" check does not treat it as having run.
+export function recordDryRun(id, detail) {
+  const rule = RULES.find((r) => r.id === id);
+  run('INSERT INTO rule_runs (rule_id, ran_at, outcome, detail) VALUES (?,?,?,?)',
+    id, nowIso(), 'dry_run', detail || 'Would run; dry-run is on, so nothing was written.');
+  audit.record({
+    vertical: rule?.vertical, tool: id, scope: 'AUTO', caller: 'scheduler',
+    decision: audit.DECISION.RULE_RUN, rule_id: id, code: 'DRY_RUN',
+    summary: detail || 'dry run', source: 'sangati.rules: rule_runs (SQLite)',
+  });
 }
 
 export function recentRuns(limit = 20) {

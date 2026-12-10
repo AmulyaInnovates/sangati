@@ -12,7 +12,7 @@ import { RULES, listRules, runDue, runRule, recentRuns, setRuleEnabled, isRuleEn
 import { UPSTREAMS, upstreamStatus } from '../src/shared/upstream.mjs';
 import { tableCounts, all } from '../src/shared/db.mjs';
 import { inr } from '../src/shared/format.mjs';
-import { nowHuman } from '../src/shared/time.mjs';
+import { nowHuman, nowIso } from '../src/shared/time.mjs';
 
 const argv = process.argv.slice(2);
 const cmd = argv[0];
@@ -288,6 +288,65 @@ async function main() {
       break;
     }
 
+    case 'runner': {
+      const { createRunner } = await import('../src/runner.mjs');
+      const tickSec = Number(flag('tick', 30));
+      const atClock = flag('at');
+      const now = atClock
+        ? () => { const d = new Date(); const [h, m] = String(atClock).split(':').map(Number); d.setHours(h, m, 0, 0); return d; }
+        : () => new Date();
+      const runner = createRunner({
+        vertical: flag('vertical', 'business'),
+        dryRun: !has('live'),
+        tickMs: tickSec * 1000,
+        now,
+        clockNote: atClock ? `clock set to ${atClock} for the demo, the real clock is ${nowIso()}` : null,
+      });
+      const handle = runner.start();
+      if (has('once')) { await runner.tick(); handle.stop(); break; }
+      process.on('SIGINT', () => { handle.stop(); process.exit(0); });
+      process.on('SIGTERM', () => { handle.stop(); process.exit(0); });
+      await new Promise(() => {});
+      break;
+    }
+
+    case 'token': {
+      const sub = positional()[0] || 'list';
+      const tokens = await import('../src/shared/tokens.mjs');
+      if (sub === 'create') {
+        const owner = (await import('../src/web/auth.mjs')).ownerUser();
+        const out = tokens.createToken({
+          userId: owner?.id,
+          label: flag('label', 'cli client'),
+          scopes: flag('scopes', ''),
+          ttlDays: Number(flag('ttl-days', tokens.DEFAULT_TTL_DAYS)),
+        });
+        if (!out.ok) { console.log(C.red(out.code), out.message); process.exit(1); }
+        console.log(C.bold('token for ' + out.label), C.dim(`scopes: ${out.scopes.join(', ')} · expires ${out.expires_at || 'never'}`));
+        console.log(out.token);
+        console.log(C.dim('shown once. Send it as "Authorization: Bearer <token>" to /mcp/<vertical>.'));
+        break;
+      }
+      if (sub === 'revoke') {
+        const out = tokens.revokeToken(positional()[1]);
+        console.log(JSON.stringify(out));
+        if (!out.ok) process.exit(1);
+        break;
+      }
+      console.log(JSON.stringify(tokens.listTokens(), null, 2));
+      break;
+    }
+
+    case 'http': {
+      const { startHttp } = await import('../src/http/server.mjs');
+      const started = await startHttp({ port: Number(flag('port', process.env.SANGATI_HTTP_PORT || 7790)), host: flag('host', '127.0.0.1') });
+      console.log(C.bold('MCP over HTTP on ' + started.url));
+      console.log(C.dim('  POST /auth/token   {username, password, label, scopes} -> a token, shown once'));
+      console.log(C.dim('  POST /mcp/<vertical>   Authorization: Bearer <token>'));
+      console.log(C.dim('  GET  /healthz      no token needed'));
+      break;
+    }
+
     case 'stats': {
       console.log(JSON.stringify(tableCounts(), null, 2));
       break;
@@ -331,6 +390,15 @@ ${C.bold('rules and switches')}
 ${C.bold('the billing tool')}
   sangati web [--port 7788] [--login-link]     the shop's own billing pages
   sangati web --set-password <new>             change the owner login
+
+${C.bold('automation')}
+  sangati runner [--tick 30] [--live] [--at 08:00] [--once]   the clock for the AUTO rules (dry run by default)
+  sangati rules on|off <rule_id>
+
+${C.bold('over HTTP')}
+  sangati http [--port 7790]                   the six servers over HTTP, tokens and scopes
+  sangati token create --label laptop --scopes business:R,business:D
+  sangati token list | revoke <token_id>
 
 ${C.bold('data')}
   sangati seed            reseed the demo shop
