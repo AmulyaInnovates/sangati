@@ -93,22 +93,30 @@ Eleven tools on the owner's own record store. Nothing here touches a hospital sy
 
 built: 10 real, 1 partial, 0 upstream, 0 stub.
 
-## People and relationships · sangati-people · 8 tools
+## People and relationships · sangati-people · 16 tools
 
-Eight tools on our own contact and thread store. Google Contacts needs the owner's token and is not wired.
+Contacts, dates, replies owed, promises and drafts on our own store, plus the leaves people needs. Sending always needs a yes.
 
 | scope | tool | plan | built | source | what it does / what blocks it |
 |---|---|---|---|---|---|
 | R | `read_contacts` | usable | real | sangati.people.store: ppl_people + ppl_dates (SQLite, the owner's own contact list) | Reads the owner's own contact list from our store, with phone, email, relation and who is marked important. It does not read Google Contacts; that needs the owner's OAuth token and is not wired. |
 | R | `read_birthdays_and_dates` | usable | real | sangati.people.store: ppl_people + ppl_dates (SQLite, the owner's own contact list) | Birthdays and anniversaries in the next N days, from the dates recorded against each contact. Recurring: the day and month are what count, not the year. |
-| D | `draft_birthday_message` | ours | partial | sangati.people.store: ppl_drafts (SQLite) | Writes a short birthday message for one person in Hindi or English and stores it as a draft. It is a template filled from the contact, not a learned copy of the owner's voice: that needs his sent messages, which this build does not have. |
+| D | `draft_birthday_message` | ours | real | sangati.people.store: ppl_drafts (SQLite) | Writes a short birthday message for one person in Hindi or English and stores it as a draft. It is a template filled from the contact and from what is remembered about them, not a learned copy of the owner's voice: that needs his sent messages, which this build does not have, and the result says so. |
 | R | `read_who_you_owe_a_reply` | ours | real | sangati.people.store: ppl_threads (SQLite, a thread log the owner imported) | Threads where the last word is theirs and it has been waiting longer than N days, from the thread log the owner imported. It does not read WhatsApp or Gmail itself: those need their own access, and this build does not have it. |
 | R | `read_relationship_drift` | ours | real | sangati.people.store: ppl_threads (SQLite, a thread log the owner imported) | For the contacts marked important, the last contact on record and how long it has been. A person with no thread on record is reported as unmeasured, not as drifted. |
-| D | `draft_message_to_one_person` | ours | partial | sangati.people.store: ppl_drafts (SQLite) | Writes a short message to one person about one thing and stores it as a draft. Template, not his voice, for the same reason as the birthday draft. |
+| D | `draft_message_to_one_person` | ours | real | sangati.people.store: ppl_drafts (SQLite) | Writes a short message to one person about one thing and stores it as a draft. It uses what is on file about them, the relation, the last thread and what is remembered, and it names the facts it used. A template, not his voice, for the same reason as the birthday draft. |
 | A | `send_message` | ours | real | sangati.people.store: ppl_drafts (SQLite) | Sends exactly one stored draft to exactly one person. It stops for one yes bound to those words and that number, and refuses if either changed. Delivery goes to the outbox unless WhatsApp credentials are set. |
 | A | `log_a_promise` | ours | real | sangati.people.store: ppl_promises (SQLite) | Records what was promised to whom and by when, in our own store, so it can surface later. It stops for one yes because it writes a commitment the owner will be held to. |
+| R·D | `remember_about_person` | ours | real | sangati.people.store: ppl_people + ppl_dates (SQLite, the owner's own contact list) | Keeps one thing the owner said about someone: a name they use, a child's name, what they are going through, what not to bring up. It is stored in the owner's own words against the person, never summarised and never inferred from a thread, and a draft can start from it. |
+| R | `read_promises` | ours | real | sangati.people.store: ppl_promises (SQLite) | The promises the owner made to people: who, what, when it was made, whether it is late. Nothing is drafted or sent from here. |
+| D | `draft_email` | ours | real | sangati.business.store: biz_drafts (SQLite, data/sangati.db) · through the people server | Composes an email to one address from the shop's own facts and stores it as a draft: a dues reminder from an invoice, or a plain note. Drafting sends nothing. The subject and the words are returned so the owner can read them before any send. |
+| A | `send_email` | ours | real | sangati.business.store: biz_outbox (SQLite, data/sangati.db) · through the people server | Sends exactly one stored email draft to exactly one address. It stops for one yes bound to those words and that address, and will not send if either changed after the yes. With RESEND_API_KEY set it posts to Resend; without it, it writes the exact request to the outbox and nothing leaves the machine. |
+| A | `zapier_action` | ours | real | zapier.com/mcp (their app actions, their credentials) · reached through the people server | Runs one action from a Zapier MCP server: Gmail, Slack, Sheets, HubSpot, anything the shop has connected there. The action is chosen at call time and the credentials stay on Zapier's side. It stops for one yes naming the action and its arguments. Needs ZAPIER_MCP_URL (and ZAPIER_MCP_TOKEN if the server asks for one). |
+| R | `google_read` | ours | real | Google Workspace APIs (gmail, sheets, drive, calendar, tasks, docs) · reached through the people server | Reads from the shop's own Google account: search Gmail, read a Sheets range, search Drive, list Calendar events, list Tasks, read a Doc. Needs GOOGLE_ACCESS_TOKEN with the matching read scope; without it the tool refuses and names the token. |
+| A | `google_write` | ours | real | Google Workspace APIs (gmail, sheets, drive, calendar, tasks, docs) · reached through the people server | Writes to the shop's own Google account: send one Gmail, append one row to a sheet, create one calendar event, create one task. It stops for one yes naming the exact words, row or event. Needs GOOGLE_ACCESS_TOKEN with the matching write scope. |
+| R | `fetch_page` | ours | real | the open web, fetched by this process · reached through the people server | Fetches one URL and returns its text: HTML is reduced to readable text, a PDF is passed through pdftotext when it is installed. It needs no credential, so it is the one external leaf that runs here today. What it cannot read, it says. |
 
-built: 6 real, 2 partial, 0 upstream, 0 stub.
+built: 16 real, 0 partial, 0 upstream, 0 stub.
 
 ## Everyday operations · sangati-everyday · 21 tools
 

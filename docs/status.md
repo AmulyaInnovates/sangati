@@ -120,11 +120,31 @@ how many words were read out of each file, the index, the vendor register, the
 requests with what came back, the visits, and two forms that file a document and
 add a vendor.
 
-## The other three verticals
+## The people vertical: complete
 
-People, time and health are next, in that order. Their tools already run against
-their own stores; they are being brought to the business bar one at a time, with
-their own rules, screens and tests.
+| group | tools | state |
+|---|---|---|
+| who they are | read_contacts, read_birthdays_and_dates, remember_about_person | real; the memory is the owner's own words against the person, never inferred from a thread |
+| what is owed | read_who_you_owe_a_reply, read_relationship_drift, log_a_promise, read_promises | real; drift is measured only for the people marked as mattering, and someone with no thread is unmeasured, not forgotten |
+| drafting | draft_birthday_message, draft_message_to_one_person | real; templates that name the facts they used, never a copy of his voice |
+| sending | send_message | real, and always one yes |
+| common layer | draft_email, send_email | real, from the shared module |
+| leaves | zapier_action, google_read, google_write, fetch_page | real; every one except `fetch_page` needs a key |
+
+The people rules fire on the runner: `people-replies-3d` and `people-birthday-3d`
+daily at 8am, `people-60d-silence` on Mondays. The birthday rule writes a draft and
+sends nothing; the silence rule nudges once and stops.
+
+The people page at `/people` shows who is owed a reply, the dates ahead, the
+contacts with the people who matter marked, the silence among them, the promises,
+the drafts waiting for a yes, what is remembered, and two forms that keep a memory
+and log a promise.
+
+## The other two verticals
+
+Time and health are next. Their tools already run against their own stores; they
+are being brought to the business bar one at a time, with their own rules, screens
+and tests.
 
 ## Running it
 

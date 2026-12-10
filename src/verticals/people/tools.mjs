@@ -6,6 +6,8 @@
 // needs the owner's OAuth token; it is not wired here and the tool says so.
 
 import { z } from 'zod';
+import { leavesFor } from '../../shared/leaves.mjs';
+import { commonFor } from '../../shared/common-tools.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import * as store from './store.mjs';
 import { birthdayMessage, followupMessage } from './messages.mjs';
@@ -65,8 +67,8 @@ export const peopleTools = [
     title: 'Draft a birthday message',
     scope: 'D',
     status: 'ours',
-    built: 'partial',
-    description: 'Writes a short birthday message for one person in Hindi or English and stores it as a draft. It is a template filled from the contact, not a learned copy of the owner\'s voice: that needs his sent messages, which this build does not have.',
+    built: 'real',
+    description: 'Writes a short birthday message for one person in Hindi or English and stores it as a draft. It is a template filled from the contact and from what is remembered about them, not a learned copy of the owner\'s voice: that needs his sent messages, which this build does not have, and the result says so.',
     source: store.SOURCE.drafts,
     input: {
       person: z.string().describe('Contact id, phone or exact name.'),
@@ -142,8 +144,8 @@ export const peopleTools = [
     title: 'Draft a message to one person',
     scope: 'D',
     status: 'ours',
-    built: 'partial',
-    description: 'Writes a short message to one person about one thing and stores it as a draft. Template, not his voice, for the same reason as the birthday draft.',
+    built: 'real',
+    description: "Writes a short message to one person about one thing and stores it as a draft. It uses what is on file about them, the relation, the last thread and what is remembered, and it names the facts it used. A template, not his voice, for the same reason as the birthday draft.",
     source: store.SOURCE.drafts,
     input: {
       person: z.string(),
@@ -223,13 +225,19 @@ export const peopleTools = [
       due_on: z.string().optional().describe('YYYY-MM-DD, if there is a date.'),
       note: z.string().optional(),
     },
-    approvalSpec: (args) => ({
-      action: 'log_a_promise',
-      recipient: args.person,
-      channel: 'own-store',
-      words: `Promise to ${args.person}: ${args.promise}${args.due_on ? ` (by ${args.due_on})` : ''}`,
-      payload: { person: args.person, promise: args.promise, due_on: args.due_on || null },
-    }),
+    approvalSpec: (args) => {
+      // Refuse before asking: never stop for a yes on a promise that cannot be
+      // filed because there is nobody to file it against.
+      const p = store.personById(args.person);
+      if (!p) throw new ToolError('PERSON_NOT_FOUND', `No contact matching "${args.person}". Add them first, or name the contact exactly as they are in the list.`);
+      return {
+        action: 'log_a_promise',
+        recipient: p.name,
+        channel: 'own-store',
+        words: `Promise to ${p.name}: ${args.promise}${args.due_on ? ` (by ${args.due_on})` : ''}`,
+        payload: { person: p.name, person_id: p.id, promise: args.promise, due_on: args.due_on || null },
+      };
+    },
     handler: (args) => {
       const p = store.personById(args.person);
       if (!p) throw new ToolError('PERSON_NOT_FOUND', `No contact matching "${args.person}".`);
@@ -243,12 +251,66 @@ export const peopleTools = [
     },
     summary: (a, env) => `promise to ${env?.data?.person || a.person}`,
   },
+  {
+    name: 'remember_about_person',
+    title: 'Remember something about a person',
+    scope: 'R\u00b7D',
+    status: 'ours',
+    built: 'real',
+    description: "Keeps one thing the owner said about someone: a name they use, a child's name, what they are going through, what not to bring up. It is stored in the owner's own words against the person, never summarised and never inferred from a thread, and a draft can start from it.",
+    source: store.SOURCE.contacts,
+    input: {
+      op: z.enum(['remember', 'read']).default('remember'),
+      person: z.string().optional().describe('remember: contact id, phone or exact name.'),
+      about: z.string().optional().describe("remember: the thing to keep, in the owner's words."),
+      kind: z.enum(['note', 'preference', 'family', 'work', 'health', 'caution']).default('note'),
+    },
+    handler: ({ op = 'remember', person, about, kind = 'note' }) => {
+      if (op === 'read') {
+        const rows = store.allMemory({ limit: 50 });
+        return { data: { count: rows.length, items: rows, reading: 'Only what someone wrote down. An empty list means nothing is remembered here, not that nothing is known.' } };
+      }
+      if (!person) throw new ToolError('NO_PERSON', 'remember needs the person it is about.');
+      if (!about) throw new ToolError('NOTHING_TO_REMEMBER', 'remember needs the thing to keep, in the owner\'s words.');
+      const p = store.personById(person);
+      if (!p) throw new ToolError('PERSON_NOT_FOUND', `No contact matching "${person}". Add them first; a memory with no person to hang it on would be lost.`);
+      const mem = store.rememberAbout({ personId: p.id, personName: p.name, about, kind });
+      return { data: { memory: mem, person: p.name, next: 'Kept. Nothing was sent to anyone.' } };
+    },
+    summary: (a, env) => (a.op === 'read' ? `${env?.data?.count ?? 0} remembered` : `remembered something about ${env?.data?.person || a.person}`),
+  },
+  {
+    name: 'read_promises',
+    title: 'Read the promises made',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'The promises the owner made to people: who, what, when it was made, whether it is late. Nothing is drafted or sent from here.',
+    source: store.SOURCE.promises,
+    input: { status: z.enum(['open', 'kept', 'all']).default('open') },
+    handler: ({ status = 'open' }) => {
+      const rows = store.promises({ status });
+      return {
+        data: {
+          count: rows.length, status,
+          items: rows.map((p) => ({ id: p.id, person: p.person_name, promise: p.promise, made_on: p.made_on, due_on: p.due_on, days_since_made: p.days_since_made, overdue: p.overdue })),
+          reading: 'Only promises that were written down. One made in a conversation nobody logged is not here.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} promise(s) ${a.status || 'open'}`,
+  },
+
 ];
 
 export const peopleVertical = {
   id: 'people',
   name: 'People and relationships',
   mcpName: 'sangati-people',
-  summary: 'Eight tools on our own contact and thread store. Google Contacts needs the owner\'s token and is not wired.',
-  tools: peopleTools,
+  summary: 'Contacts, dates, replies owed, promises and drafts on our own store, plus the leaves people needs. Sending always needs a yes.',
+  tools: [
+    ...peopleTools,
+    ...commonFor('people', ['draft_email', 'send_email']),
+    ...leavesFor('people', ['zapier_action', 'google_read', 'google_write', 'fetch_page']),
+  ],
 };

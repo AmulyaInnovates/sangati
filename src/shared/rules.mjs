@@ -168,9 +168,73 @@ export const RULES = [
   { id: 'health-records', vertical: 'health', kind: 'ASK', title: 'No record shared and no appointment booked without a yes', schedule: null, schedule_text: 'Records and bookings', tool: 'book_appointment', ask_note: 'No record shared, no appointment booked, without a yes.' },
 
   // ---- people ------------------------------------------------------------
-  { id: 'people-replies-3d', vertical: 'people', kind: 'AUTO', title: 'Replies owed more than 3 days, one line each', schedule: '0 8 * * *', schedule_text: 'Daily', tool: 'read_who_you_owe_a_reply', notBuilt: 'No Gmail or message history wired.' },
-  { id: 'people-birthday-3d', vertical: 'people', kind: 'AUTO', title: 'A birthday in 3 days gets a drafted message', schedule: '0 8 * * *', schedule_text: 'Birthday in 3 days', tool: 'draft_birthday_message', notBuilt: 'People API not wired.' },
-  { id: 'people-60d-silence', vertical: 'people', kind: 'AUTO', title: '60 days of silence for someone important: one nudge, then it stops', schedule: '0 9 * * 1', schedule_text: '60 days of silence', tool: 'read_relationship_drift', notBuilt: 'No "who matters" list and no contact history.' },
+  {
+    id: 'people-replies-3d', vertical: 'people', kind: 'AUTO',
+    title: 'Replies owed more than 3 days, one line each',
+    schedule: '0 8 * * *', schedule_text: 'Daily 8am', tool: 'read_who_you_owe_a_reply',
+    run: async () => {
+      const store = await import('../verticals/people/store.mjs');
+      const owed = store.threadsAwaitingReply({ olderThanDays: 3 });
+      if (!owed.length) return { outcome: 'nothing_to_do', detail: 'Nobody has been waiting more than three days for a reply on a thread on file.' };
+      return {
+        outcome: 'noticed',
+        detail: owed.map((t) => `${t.person} on ${t.channel}: ${t.waiting_days} day(s), last "${String(t.last_text || '').slice(0, 50)}"`).join('; '),
+        data: { threads: owed.map((t) => ({ thread_id: t.thread_id, person: t.person, channel: t.channel, waiting_days: t.waiting_days })) },
+      };
+    },
+  },
+  {
+    id: 'people-birthday-3d', vertical: 'people', kind: 'AUTO',
+    title: 'A birthday in 3 days gets a drafted message, never a sent one',
+    schedule: '0 8 * * *', schedule_text: 'Daily 8am', tool: 'draft_birthday_message',
+    run: async () => {
+      const store = await import('../verticals/people/store.mjs');
+      const { birthdayMessage } = await import('../verticals/people/messages.mjs');
+      const soon = store.datesAhead({ days: 3 }).filter((d) => d.kind === 'birthday');
+      if (!soon.length) return { outcome: 'nothing_to_do', detail: 'No birthday in the next three days.' };
+      const drafted = [];
+      for (const d of soon) {
+        const person = store.personById(d.person_id);
+        if (!person || !person.phone) { drafted.push(`${d.person_name}: no phone on file, so nothing was drafted`); continue; }
+        const existing = store.drafts({ limit: 50 }).find((x) => x.person_id === person.id && x.kind === 'birthday' && String(x.created_at).slice(0, 10) === new Date().toISOString().slice(0, 10));
+        if (existing) { drafted.push(`${person.name}: already drafted today`); continue; }
+        const body = birthdayMessage({ name: person.name.split(' ')[0], language: person.language || 'en', relation: person.relation, shopName: 'the shop' });
+        store.saveDraft({ personId: person.id, personName: person.name, kind: 'birthday', channel: 'whatsapp', to: person.phone, language: person.language || 'en', body, createdBy: 'rule' });
+        drafted.push(`${person.name} (${d.in_days} day(s)): draft ready`);
+      }
+      return {
+        outcome: 'drafted',
+        detail: drafted.join('; '),
+        data: { birthdays: soon.map((d) => ({ person: d.person_name, in_days: d.in_days, on: d.on })) },
+        next: 'Nothing was sent. send_message sends one draft and stops for one yes.',
+      };
+    },
+  },
+  {
+    id: 'people-60d-silence', vertical: 'people', kind: 'AUTO',
+    title: '60 days of silence for someone who matters: one nudge, then it stops',
+    schedule: '0 9 * * 1', schedule_text: 'Mondays 9am', tool: 'read_relationship_drift',
+    run: async () => {
+      const store = await import('../verticals/people/store.mjs');
+      const all = store.drift({ days: 60 });
+      const drifted = all.filter((p) => p.drifted && p.days_since !== null);
+      const unmeasured = all.filter((p) => p.days_since === null);
+      if (!drifted.length) {
+        return {
+          outcome: 'nothing_to_do',
+          detail: unmeasured.length
+            ? `Nobody who matters has been silent for 60 days on a thread on file. ${unmeasured.length} have no thread at all, so their silence is unmeasured, not long.`
+            : 'Everyone who matters has been in touch in the last 60 days.',
+        };
+      }
+      return {
+        outcome: 'noticed',
+        detail: drifted.map((p) => `${p.person} (${p.relation || 'contact'}): ${p.days_since} day(s) since ${p.last_contact}`).join('; '),
+        data: { people: drifted.map((p) => ({ person: p.person, days_since: p.days_since, last_contact: p.last_contact })) },
+        next: 'One nudge, and nothing is sent: a message to someone is always a person\'s yes.',
+      };
+    },
+  },
   { id: 'people-sending', vertical: 'people', kind: 'ASK', title: 'Sending is always a yes unless a standing rule names that person and that occasion', schedule: null, schedule_text: 'Sending', tool: 'send_message', ask_note: 'Always a yes, unless a standing rule names that person and that occasion.' },
 
   // ---- everyday ----------------------------------------------------------

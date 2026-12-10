@@ -32,15 +32,16 @@ const BIZ = VERTICALS_BY_ID.business;
 const tool = (name) => BIZ.tools.find((t) => t.name === name);
 
 console.log('\nregistry');
-await check('80 tools across six servers', () => {
-  if (totalTools() !== 80) throw new Error(`got ${totalTools()}`);
+await check('88 tools across six servers', () => {
+  if (totalTools() !== 88) throw new Error(`got ${totalTools()}`);
   // Each server carries the plan's own tools plus what it needs from the shared
   // layer: the common layer (email, form filling, registration) and the external
   // leaves that belong to that domain.
   //   business 12 plan + 4 common + 7 leaves = 23
   //   finance   4 plan + 1 forecast + 5 leaves = 10
   //   everyday  9 plan + 2 new + 3 common + 7 leaves = 21
-  const want = { business: 23, finance: 10, time: 7, health: 11, people: 8, everyday: 21 };
+  //   people    8 plan + 2 new + 2 common + 4 leaves = 16
+  const want = { business: 23, finance: 10, time: 7, health: 11, people: 16, everyday: 21 };
   for (const [id, n] of Object.entries(want)) {
     if (VERTICALS_BY_ID[id].tools.length !== n) throw new Error(`${id} has ${VERTICALS_BY_ID[id].tools.length}, plan says ${n}`);
   }

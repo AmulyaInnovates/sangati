@@ -16,6 +16,7 @@ import * as views from './views.mjs';
 import * as dv from './domain-views.mjs';
 import * as finStore from '../verticals/finance/store.mjs';
 import * as evdStore from '../verticals/everyday/store.mjs';
+import * as pplStore from '../verticals/people/store.mjs';
 import { isRuleEnabled, listRules, recentRuns, runRule, setRuleEnabled } from '../shared/rules.mjs';
 import * as approvals from '../shared/approval.mjs';
 import { ScopeSet } from '../shared/scopes.mjs';
@@ -577,6 +578,131 @@ export function createWebApp() {
         return redirect(res, `/everyday?ok=${q(`Added ${vendor.name} to the register. Nothing was sent.`)}`);
       } catch (err) {
         return redirect(res, `/everyday?err=${q(err.message)}`);
+      }
+    }
+
+
+    // ---- people ----------------------------------------------------------
+    if (path === '/people' && req.method === 'GET') {
+      const contacts = pplStore.people({ limit: 100 });
+      const dates = pplStore.datesAhead({ days: 60 });
+      const owed = pplStore.threadsAwaitingReply({ olderThanDays: 3 });
+      const drift = pplStore.drift({ days: 60 });
+      const promises = pplStore.promises({ status: 'all' });
+      const drafts = pplStore.drafts({ limit: 20 });
+      const memory = pplStore.allMemory({ limit: 50 });
+      const sections = [
+        dv.table({
+          heading: 'Replies owed',
+          note: 'Threads where the last word is someone else\'s. Nothing is sent from here: a reply is always the owner\'s own.',
+          columns: [{ label: 'Who' }, { label: 'Where' }, { label: 'Waiting', num: true }, { label: 'They said' }],
+          rows: owed.map((t) => [dv.esc(t.person), dv.esc(t.channel), String(t.waiting_days), dv.esc(String(t.last_text || '').slice(0, 90))]),
+          empty: 'Nobody has been waiting more than three days on a thread on file.',
+        }),
+        dv.table({
+          heading: 'Dates in the next 60 days',
+          columns: [{ label: 'Who' }, { label: 'What' }, { label: 'On' }, { label: 'Days', num: true }],
+          rows: dates.map((d) => [dv.esc(d.person_name), dv.esc(d.kind), dv.esc(d.on), String(d.in_days)]),
+          empty: 'No birthday or anniversary in the next 60 days.',
+        }),
+        dv.table({
+          heading: 'The contacts',
+          note: 'The people who matter are marked, and the drift below is measured only against them.',
+          columns: [{ label: 'Name' }, { label: 'Relation' }, { label: 'Phone' }, { label: 'Language' }, { label: 'Matters' }, { label: 'Last contact' }],
+          rows: contacts.map((c) => [dv.esc(c.name), dv.esc(c.relation || ''), dv.esc(c.phone || ''), dv.esc(c.language || ''),
+            c.important ? dv.tag('yes', 'paid') : dv.tag('no'), dv.esc(drift.find((d) => d.person_id === c.id)?.last_contact || '')]),
+          empty: 'No contacts on file. Import a contacts CSV with the people tools.',
+        }),
+        dv.table({
+          heading: 'Silence, for the people who matter',
+          note: 'Measured from the threads on file. Someone with no thread at all is unmeasured, not forgotten.',
+          columns: [{ label: 'Who' }, { label: 'Relation' }, { label: 'Last contact' }, { label: 'Days', num: true }],
+          rows: drift.map((d) => [dv.esc(d.person), dv.esc(d.relation || ''), d.last_contact ? dv.esc(d.last_contact) : dv.tag('no thread'), d.days_since === null ? '' : String(d.days_since)]),
+          empty: 'Nobody is marked as someone who matters.',
+        }),
+        dv.table({
+          heading: 'Promises made',
+          columns: [{ label: 'To' }, { label: 'What' }, { label: 'Made' }, { label: 'Due' }, { label: 'Status' }],
+          rows: promises.map((p2) => [dv.esc(p2.person_name), dv.esc(p2.promise), dv.esc(p2.made_on), dv.esc(p2.due_on || ''),
+            p2.overdue ? dv.tag('late', 'open') : dv.tag(p2.status)]),
+          empty: 'No promise has been written down.',
+        }),
+        dv.table({
+          heading: 'Drafts waiting for a yes',
+          note: 'A draft is words, not a message. Sending one is a separate step that stops for the owner.',
+          columns: [{ label: 'To' }, { label: 'Kind' }, { label: 'Channel' }, { label: 'Words' }, { label: 'Status' }],
+          rows: drafts.map((d) => [dv.esc(d.person_name || d.to_handle || ''), dv.esc(d.kind), dv.esc(d.channel || ''), dv.esc(String(d.body).slice(0, 90)), dv.tag(d.status)]),
+          empty: 'No draft is waiting.',
+        }),
+        dv.table({
+          heading: 'What is remembered about people',
+          note: "The owner's own words, kept against the person. Nothing here is inferred from a thread.",
+          columns: [{ label: 'About' }, { label: 'What' }, { label: 'Kind' }, { label: 'Noted' }],
+          rows: memory.map((m) => [dv.esc(m.person_name), dv.esc(m.about), dv.esc(m.kind || ''), dv.esc(m.noted_on)]),
+          empty: 'Nothing remembered yet. Use remember_about_person, or the form below.',
+        }),
+      ];
+      const forms = [
+        dv.form({
+          action: '/people/remember', title: 'Remember something about someone',
+          note: "In the owner's own words. It is kept against the person and used when a message is drafted.",
+          submit: 'Keep it',
+          fields: [
+            { name: 'person', label: 'Who', required: true, placeholder: 'Anita Gupta' },
+            { name: 'about', label: 'What to remember', required: true, placeholder: 'Her daughter is called Pari. Do not bring up the shop.' },
+            { name: 'kind', label: 'Kind', type: 'select', width: 'half', options: [
+              { value: 'note', label: 'note' }, { value: 'preference', label: 'preference' }, { value: 'family', label: 'family' },
+              { value: 'work', label: 'work' }, { value: 'health', label: 'health' }, { value: 'caution', label: 'caution' },
+            ] },
+          ],
+        }),
+        dv.form({
+          action: '/people/promise', title: 'Write down a promise',
+          note: 'What was promised, to whom, and by when. Nothing is sent.',
+          submit: 'Log the promise',
+          fields: [
+            { name: 'person', label: 'To', required: true, placeholder: 'Sunil Verma' },
+            { name: 'promise', label: 'The promise', required: true, placeholder: 'Send the new rate list by Friday' },
+            { name: 'due_on', label: 'By', type: 'date', width: 'half' },
+          ],
+        }),
+      ];
+      return send(res, 200, dv.domainPage({
+        ...page, active: '/people', title: 'People',
+        subtitle: 'Who is owed a reply, whose birthday is close, what was promised, and what is remembered. Every row comes from our own store. Nothing on this page sends anything.',
+        cardItems: [
+          { k: 'Contacts', v: String(contacts.length), sub: `${contacts.filter((c) => c.important).length} matter most` },
+          { k: 'Replies owed', v: String(owed.length), warn: owed.length > 0, sub: 'more than 3 days' },
+          { k: 'Promises open', v: String(promises.filter((p2) => p2.status === 'open').length), sub: `${promises.filter((p2) => p2.overdue).length} late` },
+          { k: 'Drafts waiting', v: String(drafts.filter((d) => d.status === 'draft').length), sub: 'need a yes to send' },
+        ],
+        sections, forms,
+        foot: 'Sending is always a yes: send_message and send_email stop for one, bound to the exact words and the exact person.',
+      }));
+    }
+    if (path === '/people/remember' && req.method === 'POST') {
+      const body = form;
+      try {
+        const person = pplStore.personById(body.get('person'));
+        if (!person) throw new Error(`No contact matching "${body.get('person')}". Add them first.`);
+        if (!String(body.get('about') || '').trim()) throw new Error('Give the thing to remember.');
+        pplStore.rememberAbout({ personId: person.id, personName: person.name, about: body.get('about'), kind: body.get('kind') || 'note' });
+        return redirect(res, `/people?ok=${q(`Kept it against ${person.name}. Nothing was sent.`)}`);
+      } catch (err) {
+        return redirect(res, `/people?err=${q(err.message)}`);
+      }
+    }
+    if (path === '/people/promise' && req.method === 'POST') {
+      const body = form;
+      try {
+        const person = pplStore.personById(body.get('person'));
+        const promise = pplStore.addPromise({
+          personName: person ? person.name : body.get('person'), personId: person ? person.id : null,
+          promise: body.get('promise'), dueOn: body.get('due_on') || null,
+        });
+        return redirect(res, `/people?ok=${q(`Wrote down the promise to ${promise.person_name}. Nothing was sent.`)}`);
+      } catch (err) {
+        return redirect(res, `/people?err=${q(err.message)}`);
       }
     }
 

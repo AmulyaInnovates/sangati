@@ -235,6 +235,22 @@ await check('adding a vendor on that page writes it to the register', async () =
   assert(getRow('SELECT count(*) AS n FROM evd_vendors').n === before + 1, 'no vendor was written');
 });
 
+await check('the people page shows who is owed a reply, the dates, the promises and what is remembered', async () => {
+  const page = await get('/people');
+  assert(page.status === 200, `got ${page.status}`);
+  for (const heading of ['Replies owed', 'Dates in the next 60 days', 'The contacts', 'Promises made', 'What is remembered about people']) {
+    assert(page.body.includes(heading), `no "${heading}"`);
+  }
+});
+
+await check('remembering something on that page keeps it against the person', async () => {
+  const page = await get('/people');
+  const before = getRow('SELECT count(*) AS n FROM ppl_memory').n;
+  const r = await post('/people/remember', { _csrf: csrfFrom(page.body), person: 'Anita Gupta', about: 'Prefers a call to a message.', kind: 'preference' });
+  assert(r.status === 303, `got ${r.status}`);
+  assert(getRow('SELECT count(*) AS n FROM ppl_memory').n === before + 1, 'nothing was kept');
+});
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 server.close();
 process.exit(fail ? 1 : 0);

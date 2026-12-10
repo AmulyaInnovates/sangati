@@ -136,6 +136,12 @@ CREATE TABLE IF NOT EXISTS ppl_promises (
   id TEXT PRIMARY KEY, person_id TEXT, person_name TEXT NOT NULL, promise TEXT NOT NULL,
   made_on TEXT NOT NULL, due_on TEXT, status TEXT NOT NULL DEFAULT 'open', note TEXT);
 
+-- What the owner remembers about a person, kept so a message can start from it
+-- instead of from nothing.
+CREATE TABLE IF NOT EXISTS ppl_memory (
+  id TEXT PRIMARY KEY, person_id TEXT, person_name TEXT NOT NULL, about TEXT NOT NULL,
+  kind TEXT, noted_on TEXT NOT NULL, source TEXT);
+
 CREATE TABLE IF NOT EXISTS ppl_drafts (
   id TEXT PRIMARY KEY, person_id TEXT, person_name TEXT, kind TEXT NOT NULL, channel TEXT,
   to_handle TEXT, language TEXT, body TEXT NOT NULL, created_at TEXT NOT NULL,

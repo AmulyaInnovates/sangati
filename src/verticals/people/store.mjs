@@ -182,3 +182,39 @@ export function importThreads({ filePath }) {
   }
   return { added };
 }
+
+// ---- what the owner remembers about someone -------------------------------
+//
+// The note is the owner's own words, kept against the person. It is never
+// summarised by a model and never inferred from a thread: it is either written
+// down here or it is not known.
+export function rememberAbout({ personId = null, personName, about, kind = 'note', source = 'owner' }) {
+  if (!String(personName || '').trim()) throw new Error('A memory needs someone it is about.');
+  if (!String(about || '').trim()) throw new Error('A memory needs something remembered.');
+  const id = newId('mem');
+  run('INSERT INTO ppl_memory (id, person_id, person_name, about, kind, noted_on, source) VALUES (?,?,?,?,?,?,?)',
+    id, personId, personName, about, kind, ymd(), source);
+  return get('SELECT * FROM ppl_memory WHERE id = ?', id);
+}
+
+export function memoryFor(personId, { limit = 20 } = {}) {
+  return all('SELECT * FROM ppl_memory WHERE person_id = ? ORDER BY noted_on DESC LIMIT ?', personId, limit);
+}
+
+export function allMemory({ limit = 50 } = {}) {
+  return all('SELECT * FROM ppl_memory ORDER BY noted_on DESC LIMIT ?', limit);
+}
+
+// One person's page: the contact, the dates, the threads, the promises and what
+// is remembered, in one read.
+export function personFile(idOrName) {
+  const p = personById(idOrName);
+  if (!p) return null;
+  return {
+    person: p,
+    dates: datesFor(p.id),
+    threads: all('SELECT * FROM ppl_threads WHERE person_id = ? ORDER BY last_at DESC', p.id),
+    promises: all('SELECT * FROM ppl_promises WHERE person_id = ? ORDER BY made_on DESC', p.id),
+    remembered: memoryFor(p.id),
+  };
+}

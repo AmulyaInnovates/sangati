@@ -45,9 +45,9 @@ stops for a yes. `state` is whether this build can run the rule or only declare 
 
 | kind | rule | when | tool | state | what happens |
 |---|---|---|---|---|---|
-| AUTO | `people-replies-3d` | Daily | `read_who_you_owe_a_reply` | declared only | not built: No Gmail or message history wired. |
-| AUTO | `people-birthday-3d` | Birthday in 3 days | `draft_birthday_message` | declared only | not built: People API not wired. |
-| AUTO | `people-60d-silence` | 60 days of silence | `read_relationship_drift` | declared only | not built: No "who matters" list and no contact history. |
+| AUTO | `people-replies-3d` | Daily 8am | `read_who_you_owe_a_reply` | runnable | Replies owed more than 3 days, one line each |
+| AUTO | `people-birthday-3d` | Daily 8am | `draft_birthday_message` | runnable | A birthday in 3 days gets a drafted message, never a sent one |
+| AUTO | `people-60d-silence` | Mondays 9am | `read_relationship_drift` | runnable | 60 days of silence for someone who matters: one nudge, then it stops |
 | ASK | `people-sending` | Sending | `send_message` | asks only | Always a yes, unless a standing rule names that person and that occasion. |
 
 ## Everyday operations
