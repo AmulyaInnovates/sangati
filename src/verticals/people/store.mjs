@@ -1,0 +1,184 @@
+// The people in the owner's life, in our own store: contacts, the dates that
+// matter, the threads where the last word is someone else's, promises made, and
+// the messages drafted to them.
+
+import { readFileSync } from 'node:fs';
+import { all, get, newId, run } from '../../shared/db.mjs';
+import { daysBetween, nowIso, ymd } from '../../shared/time.mjs';
+import { findColumn, parseCsv } from '../../shared/csv.mjs';
+
+export const SOURCE = {
+  contacts: 'sangati.people.store: ppl_people + ppl_dates (SQLite, the owner\'s own contact list)',
+  threads: 'sangati.people.store: ppl_threads (SQLite, a thread log the owner imported)',
+  promises: 'sangati.people.store: ppl_promises (SQLite)',
+  drafts: 'sangati.people.store: ppl_drafts (SQLite)',
+};
+
+export function people({ query = null, limit = 50 } = {}) {
+  const rows = all('SELECT * FROM ppl_people ORDER BY important DESC, name ASC');
+  const q = query ? String(query).toLowerCase() : null;
+  const filtered = q
+    ? rows.filter((p) => [p.name, p.phone, p.email, p.relation, p.notes].filter(Boolean).join(' ').toLowerCase().includes(q))
+    : rows;
+  return filtered.slice(0, limit);
+}
+
+export function personById(idOrName) {
+  const key = String(idOrName || '');
+  return get('SELECT * FROM ppl_people WHERE id = ? OR phone = ? OR lower(name) = lower(?)', key, key, key) || null;
+}
+
+export function datesFor(personId) {
+  return all('SELECT * FROM ppl_dates WHERE person_id = ? ORDER BY on_date', personId);
+}
+
+// Birthdays and anniversaries recur, so the day and month matter, not the year.
+export function datesAhead({ days = 30 } = {}) {
+  const today = new Date();
+  const out = [];
+  for (const d of all('SELECT * FROM ppl_dates')) {
+    const person = get('SELECT * FROM ppl_people WHERE id = ?', d.person_id);
+    if (!person) continue;
+    const [, mm, dd] = d.on_date.split('-');
+    for (const year of [today.getFullYear(), today.getFullYear() + 1]) {
+      const when = `${year}-${mm}-${dd}`;
+      const diff = daysBetween(ymd(), when);
+      if (diff >= 0 && diff <= days) {
+        out.push({ person: person.name, person_id: person.id, kind: d.kind, on: when, in_days: diff, label: d.label, phone: person.phone, language: person.language });
+        break;
+      }
+    }
+  }
+  return out.sort((a, b) => a.in_days - b.in_days);
+}
+
+export function threadsAwaitingReply({ olderThanDays = 3 } = {}) {
+  return all('SELECT * FROM ppl_threads WHERE awaiting_reply = 1 ORDER BY last_at ASC')
+    .map((t) => {
+      const person = t.person_id ? get('SELECT * FROM ppl_people WHERE id = ?', t.person_id) : null;
+      return {
+        thread_id: t.id, person: person ? person.name : '(not in contacts)', person_id: t.person_id,
+        channel: t.channel, last_from: t.last_from, last_at: t.last_at,
+        waiting_days: daysBetween(String(t.last_at).slice(0, 10)),
+        last_text: t.last_text,
+      };
+    })
+    .filter((t) => t.waiting_days >= olderThanDays)
+    .sort((a, b) => b.waiting_days - a.waiting_days);
+}
+
+export function drift({ days = 180 } = {}) {
+  const important = all('SELECT * FROM ppl_people WHERE important = 1');
+  return important.map((p) => {
+    const last = get('SELECT * FROM ppl_threads WHERE person_id = ? ORDER BY last_at DESC LIMIT 1', p.id);
+    const lastAt = last ? String(last.last_at).slice(0, 10) : null;
+    return {
+      person: p.name, person_id: p.id, relation: p.relation, phone: p.phone,
+      last_contact: lastAt, days_since: lastAt ? daysBetween(lastAt) : null,
+      drifted: lastAt ? daysBetween(lastAt) > days : true,
+      note: lastAt ? null : 'No thread on record, so the silence is unmeasured rather than long.',
+    };
+  }).sort((a, b) => (b.days_since ?? 99999) - (a.days_since ?? 99999));
+}
+
+export function promises({ status = 'open' } = {}) {
+  const rows = status === 'all'
+    ? all('SELECT * FROM ppl_promises ORDER BY made_on DESC')
+    : all('SELECT * FROM ppl_promises WHERE status = ? ORDER BY made_on DESC', status);
+  return rows.map((p) => ({ ...p, days_since_made: daysBetween(p.made_on), overdue: p.due_on ? daysBetween(p.due_on) > 0 : false }));
+}
+
+export function addPromise({ personName, personId = null, promise, dueOn = null, note = null }) {
+  if (!String(personName || '').trim()) throw new Error('A promise needs someone it was made to.');
+  if (!String(promise || '').trim()) throw new Error('A promise needs the thing promised.');
+  const id = newId('pr');
+  run('INSERT INTO ppl_promises (id, person_id, person_name, promise, made_on, due_on, status, note) VALUES (?,?,?,?,?,?,?,?)',
+    id, personId, personName, promise, ymd(), dueOn, 'open', note);
+  return get('SELECT * FROM ppl_promises WHERE id = ?', id);
+}
+
+export function saveDraft({ personId = null, personName = null, kind, channel = 'whatsapp', to = null, language = 'en', body, createdBy = 'agent' }) {
+  const id = newId('pd');
+  run('INSERT INTO ppl_drafts (id, person_id, person_name, kind, channel, to_handle, language, body, created_at, created_by, status) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    id, personId, personName, kind, channel, to, language, body, nowIso(), createdBy, 'draft');
+  return get('SELECT * FROM ppl_drafts WHERE id = ?', id);
+}
+
+export function draftById(id) { return get('SELECT * FROM ppl_drafts WHERE id = ?', id); }
+
+export function markDraftSent(id) {
+  run("UPDATE ppl_drafts SET status = 'sent' WHERE id = ?", id);
+  return draftById(id);
+}
+
+export function drafts({ limit = 20 } = {}) {
+  return all('SELECT * FROM ppl_drafts ORDER BY created_at DESC LIMIT ?', limit);
+}
+
+// A contacts CSV: name, phone, email, relation, language, important, birthday.
+export function importContacts({ filePath }) {
+  const rows = parseCsv(readFileSync(filePath, 'utf8'));
+  if (rows.length < 2) throw new Error('That file has no rows under its header.');
+  const h = rows[0];
+  const iName = findColumn(h, ['name']);
+  const iPhone = findColumn(h, ['phone', 'mobile']);
+  const iEmail = findColumn(h, ['email']);
+  const iRel = findColumn(h, ['relation', 'how known']);
+  const iLang = findColumn(h, ['language']);
+  const iImp = findColumn(h, ['important']);
+  const iBirthday = findColumn(h, ['birthday', 'date of birth', 'dob']);
+  if (iName === -1) throw new Error('The contacts file needs a name column.');
+  let added = 0;
+  let skipped = 0;
+  for (const row of rows.slice(1)) {
+    const name = String(row[iName] || '').trim();
+    if (!name) { skipped += 1; continue; }
+    if (get('SELECT id FROM ppl_people WHERE lower(name) = lower(?)', name)) { skipped += 1; continue; }
+    const id = newId('p');
+    const important = iImp !== -1 && /^(1|y|yes|true)$/i.test(String(row[iImp] || '').trim()) ? 1 : 0;
+    run('INSERT INTO ppl_people (id, name, phone, email, language, important, relation, notes, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
+      id, name,
+      iPhone !== -1 ? String(row[iPhone] || '').trim() || null : null,
+      iEmail !== -1 ? String(row[iEmail] || '').trim() || null : null,
+      iLang !== -1 ? String(row[iLang] || 'en').trim().slice(0, 2) || 'en' : 'en',
+      important,
+      iRel !== -1 ? String(row[iRel] || '').trim() || null : null, null, nowIso());
+    if (iBirthday !== -1 && row[iBirthday]) {
+      const m = /^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}))?$/.exec(String(row[iBirthday]).trim());
+      if (m) {
+        run('INSERT INTO ppl_dates (id, person_id, kind, on_date, label) VALUES (?,?,?,?,?)',
+          newId('dt'), id, 'birthday', `${m[3] || '1970'}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`, 'Birthday');
+      }
+    }
+    added += 1;
+  }
+  return { added, skipped, rows: rows.length - 1 };
+}
+
+// A thread log: who, channel, last_from (them or me), last_at, last_text.
+export function importThreads({ filePath }) {
+  const rows = parseCsv(readFileSync(filePath, 'utf8'));
+  if (rows.length < 2) throw new Error('That file has no rows under its header.');
+  const h = rows[0];
+  const iPerson = findColumn(h, ['person', 'name', 'who']);
+  const iChannel = findColumn(h, ['channel']);
+  const iFrom = findColumn(h, ['last_from', 'from', 'direction']);
+  const iAt = findColumn(h, ['last_at', 'when', 'date']);
+  const iText = findColumn(h, ['last_text', 'text', 'message']);
+  if (iPerson === -1 || iAt === -1) throw new Error('The thread log needs a person column and a date column.');
+  let added = 0;
+  for (const row of rows.slice(1)) {
+    const name = String(row[iPerson] || '').trim();
+    if (!name) continue;
+    const person = personById(name);
+    const from = String(iFrom !== -1 ? row[iFrom] : 'them').trim().toLowerCase();
+    const lastFrom = /me|owner|self/.test(from) ? 'me' : 'them';
+    run('INSERT INTO ppl_threads (id, person_id, channel, last_from, last_at, last_text, awaiting_reply, thread_ref) VALUES (?,?,?,?,?,?,?,?)',
+      newId('th'), person ? person.id : null,
+      iChannel !== -1 ? String(row[iChannel] || 'whatsapp').trim() : 'whatsapp',
+      lastFrom, String(row[iAt]).trim(), iText !== -1 ? String(row[iText] || '') : null,
+      lastFrom === 'them' ? 1 : 0, null);
+    added += 1;
+  }
+  return { added };
+}

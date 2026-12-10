@@ -1,81 +1,254 @@
-// People and relationships: 8 tools. Contacts are free from Google; who matters
-// and why is the part nobody sells, so most of this is ours to build. Two of the
-// reads are close, because Google's People API already has the data.
+// People and relationships: 8 tools, all on our own store.
+//
+// The judgment half of this vertical (who matters, who is drifting, what was
+// promised) lives in a store the owner fills from a contacts CSV and a thread log.
+// Google's People API is still the better source for raw contacts, and that path
+// needs the owner's OAuth token; it is not wired here and the tool says so.
 
 import { z } from 'zod';
-import { stubTool } from '../../shared/stub-tool.mjs';
+import { ToolError } from '../../shared/registry.mjs';
+import * as store from './store.mjs';
+import { birthdayMessage, followupMessage } from './messages.mjs';
+import { deliver } from '../../shared/transports.mjs';
+import { shop } from '../business/seed.mjs';
+import { daysBetween, ymd } from '../../shared/time.mjs';
 
 export const peopleTools = [
-  stubTool({
-    name: 'read_contacts', title: 'Read contacts', scope: 'R', status: 'usable',
-    description: 'Reads contacts from Google.',
-    input: { query: z.string().optional(), limit: z.number().int().min(1).max(500).default(50) },
-    blockedOn: 'Google\'s People API is not wired in this build. The pattern is the same proxy the time vertical uses; it needs the owner\'s OAuth token and the People scopes.',
-    plannedSource: 'Google People API MCP server (https://people.googleapis.com)',
-    wouldDo: 'List contacts with their phone numbers and email addresses.',
-  }),
-  stubTool({
-    name: 'read_birthdays_and_dates', title: 'Read birthdays and dates', scope: 'R', status: 'usable',
-    description: 'Reads birthdays and anniversaries coming up.',
+  {
+    name: 'read_contacts',
+    title: 'Read contacts',
+    scope: 'R',
+    status: 'usable',
+    built: 'real',
+    description: 'Reads the owner\'s own contact list from our store, with phone, email, relation and who is marked important. It does not read Google Contacts; that needs the owner\'s OAuth token and is not wired.',
+    source: store.SOURCE.contacts,
+    input: {
+      query: z.string().optional().describe('Search name, phone, email, relation or notes.'),
+      limit: z.number().int().min(1).max(500).default(50),
+    },
+    handler: ({ query, limit }) => {
+      const rows = store.people({ query: query || null, limit });
+      return {
+        data: {
+          count: rows.length,
+          contacts: rows.map((p) => ({ id: p.id, name: p.name, phone: p.phone, email: p.email, relation: p.relation, important: Boolean(p.important), language: p.language, dates: store.datesFor(p.id).map((d) => ({ kind: d.kind, on: d.on_date })) })),
+          source_note: 'Our own list. Google Contacts is a separate source and is not connected in this build.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} contact(s)`,
+  },
+  {
+    name: 'read_birthdays_and_dates',
+    title: 'Read birthdays and dates',
+    scope: 'R',
+    status: 'usable',
+    built: 'real',
+    description: 'Birthdays and anniversaries in the next N days, from the dates recorded against each contact. Recurring: the day and month are what count, not the year.',
+    source: store.SOURCE.contacts,
     input: { days_ahead: z.number().int().min(1).max(365).default(30) },
-    blockedOn: 'Same People API wiring as read_contacts.',
-    plannedSource: 'Google People API MCP server',
-    wouldDo: 'Who has a birthday in the next N days, with the date.',
-  }),
-  stubTool({
-    name: 'draft_birthday_message', title: 'Draft a birthday message', scope: 'D', status: 'ours',
-    description: 'Writes a birthday message for one person, in the owner\'s voice.',
-    input: { person: z.string(), language: z.enum(['hi', 'en']).default('en') },
-    blockedOn: 'Needs the owner\'s own sent messages to learn their voice. Without that it writes a card, not a message from him.',
-    plannedSource: 'Google People API plus the owner\'s own message history',
-    wouldDo: 'One short message that sounds like him, as a draft, ready for one yes.',
-  }),
-  stubTool({
-    name: 'read_who_you_owe_a_reply', title: 'Read who you owe a reply to', scope: 'R', status: 'ours',
-    description: 'Lists the threads where the last word is theirs.',
+    handler: ({ days_ahead = 30 }) => {
+      const rows = store.datesAhead({ days: days_ahead });
+      return {
+        data: {
+          days_ahead,
+          count: rows.length,
+          items: rows,
+          reading: 'Only dates someone recorded against a contact. A contact with no birthday on file is absent, not forgotten by the tool.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} date(s) in ${a.days_ahead || 30} days`,
+  },
+  {
+    name: 'draft_birthday_message',
+    title: 'Draft a birthday message',
+    scope: 'D',
+    status: 'ours',
+    built: 'partial',
+    description: 'Writes a short birthday message for one person in Hindi or English and stores it as a draft. It is a template filled from the contact, not a learned copy of the owner\'s voice: that needs his sent messages, which this build does not have.',
+    source: store.SOURCE.drafts,
+    input: {
+      person: z.string().describe('Contact id, phone or exact name.'),
+      language: z.enum(['hi', 'en']).optional(),
+      channel: z.enum(['whatsapp', 'sms']).default('whatsapp'),
+    },
+    handler: ({ person, language, channel }) => {
+      const p = store.personById(person);
+      if (!p) throw new ToolError('PERSON_NOT_FOUND', `No contact matching "${person}".`);
+      if (!p.phone) throw new ToolError('NO_PHONE', `${p.name} has no phone number on file.`);
+      const lang = language || p.language || 'en';
+      const body = birthdayMessage({ name: p.name.split(' ')[0], language: lang, relation: p.relation, shopName: shop().name });
+      const draft = store.saveDraft({ personId: p.id, personName: p.name, kind: 'birthday', channel, to: p.phone, language: lang, body });
+      return {
+        data: {
+          draft_id: draft.id, to: draft.to_handle, to_name: p.name, language: lang, body,
+          caveat: 'Template, not his voice.',
+          next: 'Nothing has been sent. send_message sends one draft, and stops for one yes.',
+        },
+      };
+    },
+    summary: (a, env) => `birthday draft for ${env?.data?.to_name || a.person}`,
+  },
+  {
+    name: 'read_who_you_owe_a_reply',
+    title: 'Read who you owe a reply to',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'Threads where the last word is theirs and it has been waiting longer than N days, from the thread log the owner imported. It does not read WhatsApp or Gmail itself: those need their own access, and this build does not have it.',
+    source: store.SOURCE.threads,
     input: { older_than_days: z.number().int().min(0).max(90).default(3) },
-    blockedOn: 'Needs Gmail and WhatsApp read access plus a rule for what counts as a thread that needs an answer. Neither is wired.',
-    plannedSource: 'Gmail MCP server and the phone message history',
-    wouldDo: 'One line per person who is waiting on a reply, with how long they have waited.',
-  }),
-  stubTool({
-    name: 'read_relationship_drift', title: 'Read who matters, last contact and drift', scope: 'R', status: 'ours',
-    description: 'Shows who matters and how long since the last real contact.',
+    handler: ({ older_than_days = 3 }) => {
+      const rows = store.threadsAwaitingReply({ olderThanDays: older_than_days });
+      return {
+        data: {
+          older_than_days,
+          count: rows.length,
+          items: rows,
+          reading: 'A thread counts only if the last message came from them. Everything else is answered or waiting on them.',
+          gap: 'The thread log is imported, not live. A message that arrived after the last import is not here yet.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} reply owed`,
+  },
+  {
+    name: 'read_relationship_drift',
+    title: 'Read who matters and how far it has drifted',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'For the contacts marked important, the last contact on record and how long it has been. A person with no thread on record is reported as unmeasured, not as drifted.',
+    source: store.SOURCE.threads,
     input: { days: z.number().int().min(30).max(730).default(180) },
-    blockedOn: 'Nothing off the shelf does this. It needs a list of who matters (the owner\'s judgment) and contact history from mail and messages.',
-    plannedSource: 'the owner\'s own "who matters" list plus Gmail and message history',
-    wouldDo: 'For the people marked important, the last contact and how far it has drifted.',
-  }),
-  stubTool({
-    name: 'draft_message_to_one_person', title: 'Draft a message to one person', scope: 'D', status: 'ours',
-    description: 'Writes a message to one person, in the owner\'s voice.',
-    input: { person: z.string(), about: z.string().optional(), channel: z.enum(['whatsapp', 'sms']).default('whatsapp') },
-    blockedOn: 'The drafting half works (see the business vertical), but the voice needs the owner\'s own messages as the reference.',
-    plannedSource: 'the owner\'s own sent messages',
-    wouldDo: 'A draft in his voice, ready for one yes.',
-  }),
-  stubTool({
-    name: 'send_message', title: 'Send it', scope: 'A', status: 'ours',
-    description: 'Sends one drafted message to one person.',
-    input: { draft_id: z.string() },
-    blockedOn: 'The send path exists in the business vertical (outbox transport, one yes bound to the words). It is not wired to a personal WhatsApp account, which has no official send API for a person.',
-    plannedSource: 'the same transport as business, pointed at the owner\'s own number',
-    wouldDo: 'Send exactly the approved words to exactly that person, once.',
-  }),
-  stubTool({
-    name: 'log_a_promise', title: 'Log a promise you made', scope: 'A', status: 'ours',
-    description: 'Records a promise made to someone, with a date.',
-    input: { person: z.string(), promise: z.string(), due_on: z.string().optional() },
-    blockedOn: 'Needs the relationship store, which is the same missing piece as read_relationship_drift.',
-    plannedSource: 'our own relationship store (not built)',
-    wouldDo: 'Record what was promised to whom and when it was due, so it can surface later.',
-  }),
+    handler: ({ days = 180 }) => {
+      const rows = store.drift({ days });
+      return {
+        data: {
+          threshold_days: days,
+          count: rows.length,
+          drifted: rows.filter((r) => r.drifted && r.last_contact).length,
+          unmeasured: rows.filter((r) => !r.last_contact).length,
+          items: rows,
+          reading: 'Drift is measured from the thread log only. A phone call leaves no record here, so a quiet thread is not proof of silence.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} important contact(s)`,
+  },
+  {
+    name: 'draft_message_to_one_person',
+    title: 'Draft a message to one person',
+    scope: 'D',
+    status: 'ours',
+    built: 'partial',
+    description: 'Writes a short message to one person about one thing and stores it as a draft. Template, not his voice, for the same reason as the birthday draft.',
+    source: store.SOURCE.drafts,
+    input: {
+      person: z.string(),
+      about: z.string().optional().describe('What the message is about, in a few words.'),
+      language: z.enum(['hi', 'en']).optional(),
+      channel: z.enum(['whatsapp', 'sms']).default('whatsapp'),
+    },
+    handler: ({ person, about, language, channel }) => {
+      const p = store.personById(person);
+      if (!p) throw new ToolError('PERSON_NOT_FOUND', `No contact matching "${person}".`);
+      if (!p.phone) throw new ToolError('NO_PHONE', `${p.name} has no phone number on file.`);
+      const lang = language || p.language || 'en';
+      const body = followupMessage({ name: p.name.split(' ')[0], language: lang, about: about || null, shopName: shop().name });
+      const draft = store.saveDraft({ personId: p.id, personName: p.name, kind: 'message', channel, to: p.phone, language: lang, body });
+      return {
+        data: {
+          draft_id: draft.id, to: draft.to_handle, to_name: p.name, language: lang, body,
+          caveat: 'Template, not his voice.',
+          next: 'Nothing has been sent. send_message sends one draft, and stops for one yes.',
+        },
+      };
+    },
+    summary: (a, env) => `draft for ${env?.data?.to_name || a.person}`,
+  },
+  {
+    name: 'send_message',
+    title: 'Send it',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Sends exactly one stored draft to exactly one person. It stops for one yes bound to those words and that number, and refuses if either changed. Delivery goes to the outbox unless WhatsApp credentials are set.',
+    source: store.SOURCE.drafts,
+    input: { draft_id: z.string().describe('A draft from draft_birthday_message or draft_message_to_one_person.') },
+    approvalSpec: (args) => {
+      const draft = store.draftById(args.draft_id);
+      if (!draft) throw new ToolError('DRAFT_NOT_FOUND', `No draft ${args.draft_id}. Draft it first; this tool will not invent words.`);
+      if (draft.status === 'sent') throw new ToolError('DRAFT_ALREADY_SENT', `Draft ${draft.id} was already sent.`);
+      if (!draft.to_handle) throw new ToolError('NO_RECIPIENT', `Draft ${draft.id} has no recipient.`);
+      return {
+        action: 'send_message', recipient: draft.to_handle, channel: draft.channel,
+        words: draft.body, payload: { draft_id: draft.id, person: draft.person_name },
+      };
+    },
+    handler: async (args, ctx) => {
+      const draft = store.draftById(args.draft_id);
+      if (!draft) throw new ToolError('DRAFT_NOT_FOUND', `No draft ${args.draft_id}.`);
+      const result = await deliver({
+        draftId: draft.id, channel: draft.channel, to: draft.to_handle, body: draft.body,
+        approvalId: ctx.approval?.approval?.id || null, meta: { kind: draft.kind, person: draft.person_name },
+      });
+      if (!result.ok) throw new ToolError(result.code || 'DELIVERY_FAILED', result.message || 'Delivery failed.');
+      store.markDraftSent(draft.id);
+      return {
+        source: `sangati.people.transport: ${result.transport}`,
+        data: {
+          message_id: result.id, transport: result.transport, status: result.status,
+          to: draft.to_handle, to_name: draft.person_name, body: draft.body,
+          note: result.transport === 'outbox'
+            ? 'Written to the outbox with the exact Cloud API payload. A personal WhatsApp account has no official send API, so this build does not post it anywhere.'
+            : 'Posted to the WhatsApp Cloud API.',
+        },
+      };
+    },
+    summary: (a, env) => `sent to ${env?.data?.to_name || '?'}`,
+  },
+  {
+    name: 'log_a_promise',
+    title: 'Log a promise you made',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Records what was promised to whom and by when, in our own store, so it can surface later. It stops for one yes because it writes a commitment the owner will be held to.',
+    source: store.SOURCE.promises,
+    input: {
+      person: z.string().describe('Contact id, phone or exact name.'),
+      promise: z.string().describe('What was promised, in plain words.'),
+      due_on: z.string().optional().describe('YYYY-MM-DD, if there is a date.'),
+      note: z.string().optional(),
+    },
+    approvalSpec: (args) => ({
+      action: 'log_a_promise',
+      recipient: args.person,
+      channel: 'own-store',
+      words: `Promise to ${args.person}: ${args.promise}${args.due_on ? ` (by ${args.due_on})` : ''}`,
+      payload: { person: args.person, promise: args.promise, due_on: args.due_on || null },
+    }),
+    handler: (args) => {
+      const p = store.personById(args.person);
+      if (!p) throw new ToolError('PERSON_NOT_FOUND', `No contact matching "${args.person}".`);
+      const row = store.addPromise({ personName: p.name, personId: p.id, promise: args.promise, dueOn: args.due_on || null, note: args.note || null });
+      return {
+        data: {
+          promise_id: row.id, person: row.person_name, promise: row.promise, made_on: row.made_on, due_on: row.due_on,
+          open_promises: store.promises({ status: 'open' }).length,
+        },
+      };
+    },
+    summary: (a, env) => `promise to ${env?.data?.person || a.person}`,
+  },
 ];
 
 export const peopleVertical = {
   id: 'people',
   name: 'People and relationships',
   mcpName: 'sangati-people',
-  summary: 'Eight tools. Contacts come from Google; the judgment about who matters is ours and is not built.',
+  summary: 'Eight tools on our own contact and thread store. Google Contacts needs the owner\'s token and is not wired.',
   tools: peopleTools,
 };

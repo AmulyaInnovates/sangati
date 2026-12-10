@@ -81,11 +81,12 @@ export function supplierRates(sku = null) {
   return sku ? all(sql, sku) : all(sql);
 }
 
-export function saveDraft({ kind, invoiceId = null, customerId = null, channel = 'whatsapp', to = null, language = 'en', body, createdBy = 'agent' }) {
+export function saveDraft({ kind, invoiceId = null, customerId = null, channel = 'whatsapp', to = null, language = 'en', body, createdBy = 'agent', payload = null }) {
   const id = newId('drf');
-  run(`INSERT INTO biz_drafts (id, kind, invoice_id, customer_id, channel, to_handle, language, body, created_at, created_by, status)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-    id, kind, invoiceId, customerId, channel, to, language, body, nowIso(), createdBy, 'draft');
+  run(`INSERT INTO biz_drafts (id, kind, invoice_id, customer_id, channel, to_handle, language, body, created_at, created_by, status, payload_json)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+    id, kind, invoiceId, customerId, channel, to, language, body, nowIso(), createdBy, 'draft',
+    payload ? JSON.stringify(payload) : null);
   return draftById(id);
 }
 

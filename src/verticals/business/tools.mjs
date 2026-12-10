@@ -29,8 +29,8 @@ export const businessTools = [
     title: 'Read one customer\'s history',
     scope: 'R',
     status: 'ours',
-    built: 'partial',
-    description: 'One customer\'s invoices, payments and messages we have sent. The WhatsApp thread with them is NOT included: a shop WhatsApp account has no export, so that half of the history is missing.',
+    built: 'real',
+    description: 'One customer\'s invoices, payments, enquiries and every message we drafted or sent them, from the shop\'s own store. The WhatsApp thread with them is still not here: a shop WhatsApp account has no export, so replies are invisible to this tool.',
     source: store.SOURCE.customers,
     input: {
       customer_id: z.string().describe('Customer id, phone number, or exact name.'),
@@ -40,14 +40,19 @@ export const businessTools = [
       if (!c) throw new ToolError('CUSTOMER_NOT_FOUND', `No customer matching "${customer_id}".`);
       const ledger = store.customerLedger(c.id);
       const outstanding = ledger.invoices.reduce((s, i) => s + (i.amount_paise - i.paid_paise), 0);
+      const sent = store.outboxRows(100).filter((o) => o.to_handle && o.to_handle === c.phone);
+      const enquiries = store.enquiries(100).filter((e) => e.customer_id === c.id);
       return {
         data: {
           customer: { id: c.id, name: c.name, phone: c.phone, language: c.language, kind: c.kind, notes: c.notes },
           outstanding_paise: outstanding,
+          outstanding_display: inr(outstanding),
           invoices: ledger.invoices.map((i) => ({ number: i.number, due_on: i.due_on, total_paise: i.amount_paise, paid_paise: i.paid_paise, status: i.status })),
           payments: ledger.payments.map((p) => ({ paid_on: p.paid_on, amount_paise: p.amount_paise, mode: p.mode })),
-          messages_sent: ledger.drafts.map((d) => ({ draft_id: d.id, kind: d.kind, status: d.status, created_at: d.created_at })),
-          missing: 'The WhatsApp conversation thread with this customer is not in this history. It has no export from a shop WhatsApp account, so anything said there is invisible to this tool.',
+          messages_drafted: ledger.drafts.map((d) => ({ draft_id: d.id, kind: d.kind, status: d.status, created_at: d.created_at })),
+          messages_sent: sent.map((o) => ({ message_id: o.id, at: o.created_at, status: o.status, transport: o.transport, body: o.body })),
+          enquiries: enquiries.map((e) => ({ at: e.created_at, asked: e.message, reply_drafted: e.reply_draft })),
+          missing: 'What the customer wrote back is not here. A shop WhatsApp account has no message export, so their replies never reach this store.',
         },
       };
     },
@@ -208,11 +213,14 @@ export const businessTools = [
         `Total: ${inr(total)}`,
         note ? `Note: ${note}` : '',
       ].join('\n');
-      const draft = store.saveDraft({ kind: 'invoice', customerId: c.id, channel: 'shop-book', to: c.phone, language: c.language, body });
+      const draft = store.saveDraft({
+        kind: 'invoice', customerId: c.id, channel: 'shop-book', to: c.phone, language: c.language, body,
+        payload: { lines: computed, note: note || null },
+      });
       return {
         data: {
           draft_id: draft.id, customer: c.name, lines: computed, total_paise: total, total_display: inr(total), body,
-          next: 'To put this in a billing system, that is create_invoice_in_billing, which is not built.',
+          next: 'Nothing is in the books yet. create_invoice_in_billing turns this draft into a real numbered invoice, and stops for one yes.',
         },
       };
     },
@@ -220,16 +228,50 @@ export const businessTools = [
   },
   {
     name: 'create_invoice_in_billing',
-    title: 'Create the invoice in the billing system',
+    title: 'Create the invoice in the shop\'s books',
     scope: 'A',
     status: 'ours',
-    built: 'stub',
-    blockedOn: 'No billing vendor API. Tally exposes a local interface; Vyapar and Marg have no verified public API for a shop this size.',
-    plannedSource: 'the shop\'s billing system (Tally local interface, or Vyapar / Marg if access is granted)',
-    wouldDo: 'Push a reviewed invoice draft into the shop\'s billing software so the books and the shop\'s own numbering stay in one place.',
-    description: 'Push an invoice into the shop\'s billing software. Not built: there is no vendor API to call.',
-    source: 'none yet (stub)',
-    input: { draft_id: z.string().describe('Invoice draft id from draft_invoice.') },
+    built: 'real',
+    description: 'Turns an invoice draft, or a set of lines, into a real numbered invoice in the shop\'s own billing store, which is the same book the billing pages read and the same numbers the shop quotes. It stops for one yes before it writes.',
+    source: store.SOURCE.invoices,
+    input: {
+      draft_id: z.string().optional().describe('An invoice draft from draft_invoice. Its lines and customer are used.'),
+      customer_id: z.string().optional().describe('Or name the customer and give the lines yourself.'),
+      lines: z.array(z.object({
+        description: z.string(),
+        qty: z.number(),
+        unit_price_paise: z.number().int(),
+      })).optional().describe('Invoice lines in paise, when not using a draft.'),
+      due_on: z.string().optional().describe('YYYY-MM-DD. Defaults to 14 days from today.'),
+      note: z.string().optional(),
+    },
+    approvalSpec: (args) => {
+      const plan = invoicePlan(args);
+      return {
+        action: 'create_invoice',
+        recipient: plan.customer.name,
+        channel: 'shop-book',
+        words: `Invoice for ${plan.customer.name}: ${plan.lines.map((l) => `${l.description} x${l.qty} at ${inr(l.unit_price_paise)}`).join('; ')}. Total ${inr(plan.total)}${plan.dueOn ? `, due ${plan.dueOn}` : ''}`,
+        payload: { customer_id: plan.customer.id, total_paise: plan.total, lines: plan.lines },
+      };
+    },
+    handler: (args) => {
+      const plan = invoicePlan(args);
+      const out = store.createInvoice({
+        customerId: plan.customer.id, lines: plan.lines, note: plan.note || null,
+        dueOn: plan.dueOn || null, createdBy: 'agent',
+      });
+      return {
+        data: {
+          invoice_id: out.invoice.id, invoice_number: out.invoice.number,
+          customer: out.customer.name, issued_on: out.invoice.issued_on, due_on: out.invoice.due_on,
+          total_paise: out.invoice.amount_paise, total_display: inr(out.invoice.amount_paise),
+          lines: out.lines,
+          where: 'The shop\'s own billing store: the same tables the billing pages read.',
+        },
+      };
+    },
+    summary: (a, env) => `invoice ${env?.data?.invoice_number || ''} for ${env?.data?.customer || ''}`,
   },
 
   // ---- stock and supply ----------------------------------------------------
@@ -264,8 +306,8 @@ export const businessTools = [
     title: 'Draft a purchase order',
     scope: 'D',
     status: 'ours',
-    built: 'partial',
-    description: 'Builds a purchase order text for the lines that are below their reorder point, grouped by supplier, using the cost the shop typed in. There is no supplier system to send it to.',
+    built: 'real',
+    description: 'Builds a purchase order for the lines that are below their reorder point, grouped by supplier, using the cost the shop typed in, and records each one in the store so it can be found again. Sending it to a supplier is a message, and no supplier system is wired.',
     source: store.SOURCE.stock,
     input: {
       supplier_id: z.string().optional().describe('Only this supplier. Omit for every supplier with a short line.'),
@@ -287,7 +329,19 @@ export const businessTools = [
         return { supplier, po_number: poNumber, lines, body: purchaseOrderBody({ shopName: shopName(), supplierName: supplier, lines, poNumber }) };
       });
       const draft = store.saveDraft({ kind: 'purchase_order', channel: 'supplier', body: orders.map((o) => o.body).join('\n\n---\n\n') });
-      return { data: { draft_id: draft.id, orders, note: 'Costs come from the shop\'s own stock table. No supplier has been contacted.' } };
+      const saved = orders.map((o) => store.savePurchaseOrder({
+        poNumber: o.po_number, supplierName: o.supplier,
+        supplierId: store.suppliers().find((sp) => sp.name === o.supplier)?.id || null,
+        body: o.body, totalPaise: o.lines.reduce((sum, l) => sum + l.qty * l.cost_paise, 0),
+        draftId: draft.id, createdBy: 'agent',
+      }));
+      return {
+        data: {
+          draft_id: draft.id,
+          orders: orders.map((o, i) => ({ ...o, po_id: saved[i].id, status: saved[i].status })),
+          note: 'Costs come from the shop\'s own stock table. The orders are recorded in the store; no supplier has been contacted.',
+        },
+      };
     },
     summary: (a, env) => `${env?.data?.orders?.length ?? 0} supplier PO(s)`,
   },
@@ -296,8 +350,8 @@ export const businessTools = [
     title: 'Compare supplier rates',
     scope: 'R',
     status: 'ours',
-    built: 'partial',
-    description: 'Compares the rates the shop has typed in for a SKU, cheapest first. It does NOT read suppliers\' photos or paper lists, so a supplier with no typed rate is simply absent.',
+    built: 'real',
+    description: 'Compares the rates on file for a SKU, cheapest first, with the date each was quoted. A supplier whose rate nobody typed in is absent, not expensive.',
     source: store.SOURCE.rates,
     input: { sku: z.string().optional().describe('One SKU to compare. Omit for every rate on file.') },
     handler: ({ sku }) => {
@@ -403,8 +457,8 @@ export const businessTools = [
     title: 'Read delivery and reply results',
     scope: 'R',
     status: 'usable',
-    built: 'partial',
-    description: 'Reads what we sent and its recorded status. Real delivery receipts and customer replies come from the WhatsApp webhook, which is not wired here.',
+    built: 'real',
+    description: 'Reads every message we sent from our own outbox: who it went to, the transport, the exact body, and the recorded status. Delivery receipts and replies need the WhatsApp webhook, which is not wired, and the result says so.',
     source: store.SOURCE.outbox,
     input: { limit: z.number().int().min(1).max(100).default(20) },
     handler: ({ limit = 20 }) => {
@@ -421,6 +475,30 @@ export const businessTools = [
     summary: (a, env) => `${env?.data?.count ?? 0} send record(s)`,
   },
 ];
+
+// Works out what invoice create_invoice_in_billing is about to write, from either a
+// stored draft or explicit lines, so the approval can be bound to the exact amount.
+function invoicePlan(args) {
+  if (args.draft_id) {
+    const d = store.draftById(args.draft_id);
+    if (!d) throw new ToolError('DRAFT_NOT_FOUND', `No draft ${args.draft_id}. Draft the invoice first.`);
+    if (d.kind !== 'invoice') throw new ToolError('NOT_AN_INVOICE_DRAFT', `Draft ${d.id} is a ${d.kind} draft, not an invoice draft.`);
+    const c = store.customerById(d.customer_id);
+    if (!c) throw new ToolError('CUSTOMER_NOT_FOUND', `The draft's customer ${d.customer_id} is no longer in the book.`);
+    let lines = [];
+    try { lines = JSON.parse(d.payload_json || '{}').lines || []; } catch { lines = []; }
+    if (!lines.length) throw new ToolError('DRAFT_HAS_NO_LINES', `Draft ${d.id} was written before line items were stored. Give customer_id and lines instead.`);
+    const computed = store.cleanLines(lines);
+    return { customer: c, lines: computed, total: computed.reduce((s, l) => s + l.line_total_paise, 0), dueOn: args.due_on || null, note: args.note || null };
+  }
+  if (!args.customer_id || !args.lines?.length) {
+    throw new ToolError('NOTHING_TO_INVOICE', 'Give a draft_id, or a customer_id and at least one line.');
+  }
+  const c = store.customerById(args.customer_id);
+  if (!c) throw new ToolError('CUSTOMER_NOT_FOUND', `No customer matching "${args.customer_id}".`);
+  const computed = store.cleanLines(args.lines);
+  return { customer: c, lines: computed, total: computed.reduce((s, l) => s + l.line_total_paise, 0), dueOn: args.due_on || null, note: args.note || null };
+}
 
 export const businessVertical = {
   id: 'business',

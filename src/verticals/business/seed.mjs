@@ -15,6 +15,7 @@ export function seedBusiness() {
   setSetting('owner_name', 'Rajesh Sharma');
   setSetting('shop_address', 'Shop 12, Sector 15 Market, Faridabad, Haryana 121007');
   setSetting('currency', 'INR');
+  setSetting('shop_upi', 'sharma.general@okhdfcbank');
   setSetting('seeded_at', stamp);
 
   const customers = [

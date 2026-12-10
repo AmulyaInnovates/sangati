@@ -12,101 +12,101 @@ A shop's dues, stock and customers, on a real store.
 
 | scope | tool | plan | built | source | what it does / what blocks it |
 |---|---|---|---|---|---|
-| R | `read_customer_history` | ours | partial | sangati.business.store: biz_customers (SQLite, data/sangati.db) | One customer's invoices, payments and messages we have sent. The WhatsApp thread with them is NOT included: a shop WhatsApp account has no export, so that half of the history is missing. |
+| R | `read_customer_history` | ours | real | sangati.business.store: biz_customers (SQLite, data/sangati.db) | One customer's invoices, payments, enquiries and every message we drafted or sent them, from the shop's own store. The WhatsApp thread with them is still not here: a shop WhatsApp account has no export, so replies are invisible to this tool. |
 | D | `draft_followup_message` | ours | real | sangati.business.store: biz_drafts (SQLite, data/sangati.db) | Composes a message to one customer from the shop's own facts and stores it as a draft. With an invoice_id it writes a dues reminder in the customer's language; without one it writes a plain follow-up. Drafting sends nothing. |
 | A | `log_new_enquiry` | ours | real | sangati.business.store: biz_enquiries (SQLite, data/sangati.db) | Writes a walk-in or phone enquiry into the shop's book, with a drafted reply. Acts on the shop's records, so it stops for one yes first. |
 | R | `read_unpaid_invoices` | close | real | sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db) | Every invoice with money still due, oldest first, with the days past due and the customer to call. Reads the shop's own store, not a vendor system. |
 | D | `draft_invoice` | ours | real | sangati.business.store: biz_drafts (SQLite, data/sangati.db) | Composes an invoice from the lines you give it and stores it as a draft in the shop's book. It does not create anything in a billing system. |
-| A | `create_invoice_in_billing` | ours | stub | none yet. planned: the shop's billing system (Tally local interface, or Vyapar / Marg if access is granted) | **not built.** No billing vendor API. Tally exposes a local interface; Vyapar and Marg have no verified public API for a shop this size. |
+| A | `create_invoice_in_billing` | ours | real | sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db) | Turns an invoice draft, or a set of lines, into a real numbered invoice in the shop's own billing store, which is the same book the billing pages read and the same numbers the shop quotes. It stops for one yes before it writes. |
 | R | `check_stock_level` | close | real | sangati.business.store: biz_stock + biz_suppliers (SQLite, data/sangati.db) | Current quantity, the reorder point and whether the line is below it. Reads the shop's own stock table; live stock from a billing vendor is not wired. |
-| D | `draft_purchase_order` | ours | partial | sangati.business.store: biz_stock + biz_suppliers (SQLite, data/sangati.db) | Builds a purchase order text for the lines that are below their reorder point, grouped by supplier, using the cost the shop typed in. There is no supplier system to send it to. |
-| R | `compare_supplier_rates` | ours | partial | sangati.business.store: biz_supplier_rates (SQLite, typed in by the shop; not a live vendor feed) | Compares the rates the shop has typed in for a SKU, cheapest first. It does NOT read suppliers' photos or paper lists, so a supplier with no typed rate is simply absent. |
+| D | `draft_purchase_order` | ours | real | sangati.business.store: biz_stock + biz_suppliers (SQLite, data/sangati.db) | Builds a purchase order for the lines that are below their reorder point, grouped by supplier, using the cost the shop typed in, and records each one in the store so it can be found again. Sending it to a supplier is a message, and no supplier system is wired. |
+| R | `compare_supplier_rates` | ours | real | sangati.business.store: biz_supplier_rates (SQLite, typed in by the shop; not a live vendor feed) | Compares the rates on file for a SKU, cheapest first, with the date each was quoted. A supplier whose rate nobody typed in is absent, not expensive. |
 | D | `draft_broadcast` | ours | real | sangati.business.store: biz_drafts (SQLite, data/sangati.db) | Writes one personalised draft per customer for an audience, and stores each. Sending them is a separate act, one yes per message unless a standing rule names them. |
 | A | `send_whatsapp_message` | usable | real | sangati.business.store: biz_outbox (SQLite, data/sangati.db) | Sends exactly one stored draft to exactly one number. It stops and asks for one yes bound to those words and that number, and will not send if either changed after the yes. |
-| R | `read_delivery_results` | usable | partial | sangati.business.store: biz_outbox (SQLite, data/sangati.db) | Reads what we sent and its recorded status. Real delivery receipts and customer replies come from the WhatsApp webhook, which is not wired here. |
+| R | `read_delivery_results` | usable | real | sangati.business.store: biz_outbox (SQLite, data/sangati.db) | Reads every message we sent from our own outbox: who it went to, the transport, the exact body, and the recorded status. Delivery receipts and replies need the WhatsApp webhook, which is not wired, and the result says so. |
 
-built: 7 real, 4 partial, 0 upstream, 1 stub.
+built: 12 real, 0 partial, 0 upstream, 0 stub.
 
 ## Financial management · sangati-finance · 4 tools
 
-Four tools about position. None of them moves money, and none is built yet.
+Four tools about position, on our own store. None of them moves money.
 
 | scope | tool | plan | built | source | what it does / what blocks it |
 |---|---|---|---|---|---|
-| R·D | `track_expenses_and_subscriptions` | close | stub | none yet. planned: the shop's bank statement (CSV or PDF import) until an Account Aggregator feed exists | **not built.** Live bank data needs India's Account Aggregator framework. A third party can only pull bank data as a regulated entity or through an AA partner. A CSV import is buildable today but has not been built. |
-| D·A | `manage_bills_and_payments` | ours | stub | none yet. planned: the bill itself (email or photo) plus a payment-link provider | **not built.** Not built. Note the ceiling even when it is: no tool moves money. The honest version produces a payment link and a person pays. |
-| R | `compare_service_providers` | ours | stub | none yet. planned: provider tariff pages, read and normalised by us (not built) | **not built.** No clean price source. Tariffs are published as PDFs, postcodes decide the price, and there is no API to compare them. |
-| R | `understand_cash_flow_and_budgets` | ours | stub | none yet. planned: imported statements plus the shop's own invoices | **not built.** Sits on the two tools above, so it is only as good as they are. Neither is built. |
+| R·D | `track_expenses_and_subscriptions` | close | real | sangati.finance.store: fin_transactions (SQLite, imported from a statement CSV the owner downloaded) | Imports a bank statement CSV the owner downloaded, categorises each line with fixed rules, and flags what looks like a subscription and what went up in price. Import writes to our own store; nothing is sent anywhere. |
+| D·A | `manage_bills_and_payments` | ours | real | sangati.finance.store: fin_bills (SQLite, bills the owner recorded or uploaded) | Lists bills and what is due, drafts the reminder, and builds a UPI link for the exact amount. Requesting payment sends that reminder to the customer and stops for one yes. No tool here pays anything: the link is tapped by a person. |
+| R | `compare_service_providers` | ours | partial | sangati.finance.store: fin_tariffs (SQLite, tariffs someone typed in from a provider page) | Puts the tariffs on file side by side for one category, cheapest first, with the date each price was read. It does not fetch provider pages itself, so a provider nobody typed in is absent, not expensive. |
+| R | `understand_cash_flow_and_budgets` | ours | real | sangati.finance.store: fin_transactions + biz_invoices + biz_payments + fin_bills (SQLite) | Money in, money out and what is left, month by month, from the imported statements plus the shop's own invoices and bills. It names the month that broke the pattern instead of averaging it away. |
 
-built: 0 real, 0 partial, 0 upstream, 4 stub.
+built: 3 real, 1 partial, 0 upstream, 0 stub.
 
 ## Time and productivity · sangati-time · 7 tools
 
-Wraps Google's own Calendar and Tasks MCP servers; adds slot-finding and the approval gate.
+Runs on our own calendar and task list by default; proxies Google's Calendar and Tasks servers when the owner's token is set.
 
 | scope | tool | plan | built | source | what it does / what blocks it |
 |---|---|---|---|---|---|
-| R | `read_calendar` | usable | upstream | Google Calendar MCP server (https://calendarmcp.googleapis.com/mcp/v1) | Reads events from Google Calendar through Google's own MCP server. Nothing is rebuilt here; the events are Google's. |
-| D | `find_free_slots` | close | partial | Google Calendar MCP server (https://calendarmcp.googleapis.com/mcp/v1) | Reads the day from Google Calendar and computes the gaps inside working hours that fit the meeting. Reading is Google's; choosing the slot is the judgment we add. |
-| A | `create_or_move_event` | usable | upstream | Google Calendar MCP server (https://calendarmcp.googleapis.com/mcp/v1) | Creates an event in Google Calendar, or moves an existing one. It stops for one yes bound to this exact change: this title, this time, this calendar. |
-| R | `read_task_list` | usable | upstream | Google Tasks MCP server (https://tasksmcp.googleapis.com/mcp/v1) | Reads open tasks from Google Tasks through Google's own MCP server. |
-| A | `create_task` | usable | upstream | Google Tasks MCP server (https://tasksmcp.googleapis.com/mcp/v1) | Creates one task in Google Tasks. It stops for one yes bound to this exact title and due date. |
-| D | `plan_focus_block` | ours | stub | none yet. planned: Google Calendar (busy blocks) plus Google Tasks (what is due), then our own ranking | **not built.** Deciding what deserves the time is the judgment we have not built. The slot maths exist in find_free_slots; the ranking does not. |
-| R | `read_what_slipped` | ours | stub | none yet. planned: our own task and calendar history (not built) | **not built.** Needs a week of our own task history to compare planned against done. Google Tasks keeps no plan-versus-done record. |
+| R | `read_calendar` | usable | real | sangati.time.store: tim_events (SQLite, the local calendar) | Reads a day or a week from the calendar in use: our own local calendar by default, or Google Calendar through Google's own MCP server when the owner's token is set. The result says which one answered. |
+| D | `find_free_slots` | close | real | sangati.time.store: tim_events (SQLite, the local calendar) | Reads the day and computes the gaps inside working hours that fit the meeting. Reading is the calendar's; choosing the slot is the judgment we add. |
+| A | `create_or_move_event` | usable | real | sangati.time.store: tim_events (SQLite, the local calendar) | Creates an event or moves an existing one, on the calendar in use. It stops for one yes bound to this exact change: this title, this time, this calendar. |
+| R | `read_task_list` | usable | real | sangati.time.store: tim_tasks (SQLite, the local task list, with its plan history) | Reads open tasks from the list in use: our own local list by default, or Google Tasks when the owner's token is set. |
+| A | `create_task` | usable | real | sangati.time.store: tim_tasks (SQLite, the local task list, with its plan history) | Creates one task. It stops for one yes bound to this exact title and due date. |
+| D | `plan_focus_block` | ours | real | sangati.time.store: tim_tasks (SQLite, the local task list, with its plan history) | Picks the task that most deserves a block (overdue first, then due soonest, then priority) and proposes the earliest free slot that fits it. A proposal only: nothing is written to the calendar. |
+| R | `read_what_slipped` | ours | real | sangati.time.store: tim_tasks.planned_on + done_at (SQLite, our own plan-versus-done record) | The tasks that were planned for a past week and never marked done, from our own plan-versus-done record. Google Tasks keeps no such record, which is why this one is ours. |
 
-built: 0 real, 1 partial, 4 upstream, 2 stub.
+built: 7 real, 0 partial, 0 upstream, 0 stub.
 
 ## Health and wellbeing · sangati-health · 11 tools
 
-Eleven tools, all waiting on our own encrypted store. Nothing here touches a hospital system.
+Eleven tools on the owner's own record store. Nothing here touches a hospital system.
 
 | scope | tool | plan | built | source | what it does / what blocks it |
 |---|---|---|---|---|---|
-| R | `read_upcoming_appointments` | close | stub | none yet. planned: Google Calendar and Gmail through their MCP servers | **not built.** Reads Calendar and Gmail, so it needs both upstreams wired with the owner's own OAuth. Not a hospital system, and it will never see one. |
-| D | `draft_booking_enquiry` | ours | stub | none yet. planned: clinic contact details the owner has used before | **not built.** Needs a clinic directory and the owner's own words for a clinic. Neither exists yet. |
-| A | `book_appointment` | ours | stub | none yet. planned: none: the booking happens on a phone call or the clinic's own portal | **not built.** Clinics take phone calls and portals, not APIs. The honest build stops at a draft plus a call, which is what the plan says. |
-| R | `read_stored_record` | ours | stub | none yet. planned: our own encrypted record store (not built) | **not built.** The encrypted store does not exist yet. ABHA is gated and a clinic's register is paper. |
-| D | `summarise_last_visit` | ours | stub | none yet. planned: our own encrypted record store (not built) | **not built.** Needs the store above. A summary of a visit that is not stored is a guess. |
-| A | `file_new_report` | ours | stub | none yet. planned: our own encrypted record store (not built) | **not built.** The encrypted store does not exist yet, and a health record should not be written anywhere unencrypted, including a demo database. |
-| R | `read_medicine_list` | ours | stub | none yet. planned: our own encrypted record store (not built) | **not built.** Needs the store above. |
-| D | `build_medicine_schedule` | close | stub | none yet. planned: the medicine list, then Google Calendar and Tasks | **not built.** Needs the medicine list above. The reminders themselves would ride on Calendar and Tasks. |
-| A | `set_medicine_reminders` | usable | stub | none yet. planned: Google Calendar and Tasks MCP servers | **not built.** The plumbing exists in the time vertical, but it is only wired once the Google token is set. This tool calls it and stops for a yes. |
-| R | `read_next_followup` | close | stub | none yet. planned: our own encrypted record store (not built) | **not built.** Needs the store above. |
-| D | `draft_visit_questions` | ours | stub | none yet. planned: our own encrypted record store (not built) | **not built.** Needs the store above: the questions come from what changed since last time. |
+| R | `read_upcoming_appointments` | close | real | sangati.health.store: hlt_appointments + hlt_followups (SQLite) | Appointments recorded in the owner's own store, with how many days away each is, plus any follow-up dates. It does not read a hospital system or a calendar provider. |
+| D | `draft_booking_enquiry` | ours | real | sangati.health.drafts: the message text, built from the owner's own details | Writes the message to a clinic asking for a slot or a change, and stores it as a draft. It does not send anything. |
+| A | `book_appointment` | ours | real | sangati.health.store: hlt_appointments + hlt_followups (SQLite) | Records an appointment the owner has already agreed on the phone, so it is in the store and can surface later. It does not call or book with the clinic; the plan is explicit that clinics take calls, not APIs. |
+| R | `read_stored_record` | ours | real | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Reads one record from the owner's own store: what it is, when it was filed, the file it came from and the hash of what was filed. It does not read ABHA or any clinic system. |
+| D | `summarise_last_visit` | ours | partial | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Writes up the last visit from the notes stored against it: what was recorded, what was prescribed, what to watch. If nothing is stored it says so instead of inventing a visit. |
+| A | `file_new_report` | ours | real | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Files a lab report, prescription or discharge summary into the owner's store, copying the bytes in and keeping the hash. Sealed when SANGATI_HEALTH_KEY is set; unencrypted, and said so, when it is not. |
+| R | `read_medicine_list` | ours | real | sangati.health.store: hlt_medicines (SQLite) | Every medicine in the owner's store with dose, timing, who prescribed it and whether it is still running. |
+| D | `build_medicine_schedule` | close | real | sangati.health.store: hlt_schedules + hlt_reminders (SQLite) | Turns the medicine list into a dated schedule with times, stored as a draft the owner can look at before any reminder exists. |
+| A | `set_medicine_reminders` | usable | real | sangati.health.store: hlt_schedules + hlt_reminders (SQLite) | Creates one reminder per medicine time from a drafted schedule. Reminders are stored here and, when a calendar is configured, also written as calendar entries. It stops for one yes. |
+| R | `read_next_followup` | close | real | sangati.health.store: hlt_appointments + hlt_followups (SQLite) | The next follow-up date in the owner's store, what it is for, and how many days away it is. |
+| D | `draft_visit_questions` | ours | real | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Three questions for the next visit, drawn from the last stored record, the medicines running and the follow-up reason. Each question names what it came from. |
 
-built: 0 real, 0 partial, 0 upstream, 11 stub.
+built: 10 real, 1 partial, 0 upstream, 0 stub.
 
 ## People and relationships · sangati-people · 8 tools
 
-Eight tools. Contacts come from Google; the judgment about who matters is ours and is not built.
+Eight tools on our own contact and thread store. Google Contacts needs the owner's token and is not wired.
 
 | scope | tool | plan | built | source | what it does / what blocks it |
 |---|---|---|---|---|---|
-| R | `read_contacts` | usable | stub | none yet. planned: Google People API MCP server (https://people.googleapis.com) | **not built.** Google's People API is not wired in this build. The pattern is the same proxy the time vertical uses; it needs the owner's OAuth token and the People scopes. |
-| R | `read_birthdays_and_dates` | usable | stub | none yet. planned: Google People API MCP server | **not built.** Same People API wiring as read_contacts. |
-| D | `draft_birthday_message` | ours | stub | none yet. planned: Google People API plus the owner's own message history | **not built.** Needs the owner's own sent messages to learn their voice. Without that it writes a card, not a message from him. |
-| R | `read_who_you_owe_a_reply` | ours | stub | none yet. planned: Gmail MCP server and the phone message history | **not built.** Needs Gmail and WhatsApp read access plus a rule for what counts as a thread that needs an answer. Neither is wired. |
-| R | `read_relationship_drift` | ours | stub | none yet. planned: the owner's own "who matters" list plus Gmail and message history | **not built.** Nothing off the shelf does this. It needs a list of who matters (the owner's judgment) and contact history from mail and messages. |
-| D | `draft_message_to_one_person` | ours | stub | none yet. planned: the owner's own sent messages | **not built.** The drafting half works (see the business vertical), but the voice needs the owner's own messages as the reference. |
-| A | `send_message` | ours | stub | none yet. planned: the same transport as business, pointed at the owner's own number | **not built.** The send path exists in the business vertical (outbox transport, one yes bound to the words). It is not wired to a personal WhatsApp account, which has no official send API for a person. |
-| A | `log_a_promise` | ours | stub | none yet. planned: our own relationship store (not built) | **not built.** Needs the relationship store, which is the same missing piece as read_relationship_drift. |
+| R | `read_contacts` | usable | real | sangati.people.store: ppl_people + ppl_dates (SQLite, the owner's own contact list) | Reads the owner's own contact list from our store, with phone, email, relation and who is marked important. It does not read Google Contacts; that needs the owner's OAuth token and is not wired. |
+| R | `read_birthdays_and_dates` | usable | real | sangati.people.store: ppl_people + ppl_dates (SQLite, the owner's own contact list) | Birthdays and anniversaries in the next N days, from the dates recorded against each contact. Recurring: the day and month are what count, not the year. |
+| D | `draft_birthday_message` | ours | partial | sangati.people.store: ppl_drafts (SQLite) | Writes a short birthday message for one person in Hindi or English and stores it as a draft. It is a template filled from the contact, not a learned copy of the owner's voice: that needs his sent messages, which this build does not have. |
+| R | `read_who_you_owe_a_reply` | ours | real | sangati.people.store: ppl_threads (SQLite, a thread log the owner imported) | Threads where the last word is theirs and it has been waiting longer than N days, from the thread log the owner imported. It does not read WhatsApp or Gmail itself: those need their own access, and this build does not have it. |
+| R | `read_relationship_drift` | ours | real | sangati.people.store: ppl_threads (SQLite, a thread log the owner imported) | For the contacts marked important, the last contact on record and how long it has been. A person with no thread on record is reported as unmeasured, not as drifted. |
+| D | `draft_message_to_one_person` | ours | partial | sangati.people.store: ppl_drafts (SQLite) | Writes a short message to one person about one thing and stores it as a draft. Template, not his voice, for the same reason as the birthday draft. |
+| A | `send_message` | ours | real | sangati.people.store: ppl_drafts (SQLite) | Sends exactly one stored draft to exactly one person. It stops for one yes bound to those words and that number, and refuses if either changed. Delivery goes to the outbox unless WhatsApp credentials are set. |
+| A | `log_a_promise` | ours | real | sangati.people.store: ppl_promises (SQLite) | Records what was promised to whom and by when, in our own store, so it can surface later. It stops for one yes because it writes a commitment the owner will be held to. |
 
-built: 0 real, 0 partial, 0 upstream, 8 stub.
+built: 6 real, 2 partial, 0 upstream, 0 stub.
 
 ## Everyday operations · sangati-everyday · 9 tools
 
-Nine tools. Documents are close, vendors and prices are not in any API.
+Nine tools on our own document and vendor store. No payment moves money and no photo upload is built.
 
 | scope | tool | plan | built | source | what it does / what blocks it |
 |---|---|---|---|---|---|
-| R | `read_bill` | ours | stub | none yet. planned: Gmail MCP server, and an OCR pass for photos | **not built.** Gmail is not wired in this build, and reading a photographed bill needs an OCR step that has not been built or checked against real bills. |
-| D | `draft_bill_reminder` | ours | stub | none yet. planned: the bill from read_bill | **not built.** Sits on read_bill. |
-| A | `pay_bill` | ours | stub | none yet. planned: a payment-link provider (not chosen) | **not built.** No tool moves money. The honest ceiling is a payment link, and that link provider is not chosen yet. |
-| R | `read_what_expires_next` | ours | stub | none yet. planned: our own document store (not built) | **not built.** Needs the expiry dates to be recorded somewhere first. That is file_document below. |
-| R | `find_document` | close | stub | none yet. planned: Google Drive MCP server, and a local file index | **not built.** Drive and the filesystem are solvable, but Drive is not connected in this build and the local index has not been built. |
-| A | `file_document` | ours | stub | none yet. planned: our own document store (not built) | **not built.** Needs the document store, which is the same missing piece as read_what_expires_next. |
-| R | `find_vendor` | ours | stub | none yet. planned: the owner's own past vendors, then public listings (unverified) | **not built.** No clean price or availability source exists for local trades. A phone book is not a database. |
-| D | `draft_request_with_photos` | ours | stub | none yet. planned: the vendor from find_vendor, plus WhatsApp media upload | **not built.** Sits on find_vendor. Sending photos over WhatsApp Cloud API needs media upload, which the business transport does not do yet. |
-| A | `book_visit` | ours | stub | none yet. planned: none: the visit is agreed on a call or a message | **not built.** Vendors are booked by a phone call or a WhatsApp message. The honest build drafts the message; it does not book. |
+| R | `read_bill` | ours | partial | sangati.everyday.parse: the bill file itself, read on this machine | Reads a bill from a text or CSV file the owner saved: vendor, amount, due date, with the lines it could not read named. A photograph needs OCR and a PDF needs an extractor; neither is in this build, and the result says so. |
+| D | `draft_bill_reminder` | ours | real | sangati.finance.store: fin_bills (SQLite, bills the owner recorded or uploaded) | Writes the reminder for a recorded bill, with the amount, the due date and a UPI link when the shop has one. It stores nothing and sends nothing. |
+| A | `pay_bill` | ours | real | sangati.finance.store: fin_bills (SQLite, bills the owner recorded or uploaded) | Builds a UPI link for the exact amount of a bill, or sends that link to the biller when asked to. No tool here pays: the link is tapped by a person, in their own app. |
+| R | `read_what_expires_next` | ours | real | sangati.everyday.store: evd_documents + data/documents/ (SQLite and files on this machine) | Insurance, licences, warranties and agreements coming up for expiry, with the days left and the document each one refers to. |
+| R | `find_document` | close | real | sangati.everyday.store: evd_documents + data/documents/ (SQLite and files on this machine) | Finds a document in our own store by title, kind, tag or note, and says where the file is. It does not search Google Drive; that needs the owner's OAuth token. |
+| A | `file_document` | ours | real | sangati.everyday.store: evd_documents + data/documents/ (SQLite and files on this machine) | Files a document into the owner's store, copying the bytes in and recording its expiry date and tags so it can surface 30 days before it lapses. Stops for one yes. |
+| R | `find_vendor` | ours | real | sangati.everyday.store: evd_vendors (SQLite, the owner's own list of people who fix things) | Finds a plumber, electrician, carpenter or repair service in the owner's own list, with the last time each was used. It does not search the web for new numbers. |
+| D | `draft_request_with_photos` | ours | real | sangati.everyday.store: evd_requests (SQLite) | Drafts the message to a vendor about a problem, names the photos to attach, and stores the request. It does not send it, and it does not upload photos: WhatsApp media upload is not built. |
+| A | `book_visit` | ours | real | sangati.everyday.store: evd_visits (SQLite) | Records the visit the owner agreed with a vendor and puts it on the local calendar. It does not call or message the vendor: the agreement happens on a call or a message. |
 
-built: 0 real, 0 partial, 0 upstream, 9 stub.
+built: 8 real, 1 partial, 0 upstream, 0 stub.

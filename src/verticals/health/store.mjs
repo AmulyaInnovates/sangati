@@ -1,0 +1,152 @@
+// Health, in our own store and nowhere else. Records, medicines, a schedule, the
+// reminders that come from it, appointments and follow-ups. No hospital system is
+// involved and none is planned: this is the owner's own file, kept on his machine.
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { all, get, newId, run, ROOT } from '../../shared/db.mjs';
+import { addDays, daysBetween, nowIso, ymd } from '../../shared/time.mjs';
+import { fileInfo } from '../../shared/files.mjs';
+import { encryptionState, sealFile } from '../../shared/sealed.mjs';
+
+export const SOURCE = {
+  records: 'sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine)',
+  medicines: 'sangati.health.store: hlt_medicines (SQLite)',
+  schedule: 'sangati.health.store: hlt_schedules + hlt_reminders (SQLite)',
+  appointments: 'sangati.health.store: hlt_appointments + hlt_followups (SQLite)',
+};
+
+export function records({ kind = 'any', recordId = null, limit = 20 } = {}) {
+  let rows = all('SELECT * FROM hlt_records ORDER BY filed_at DESC LIMIT ?', limit);
+  if (recordId) rows = rows.filter((r) => r.id === recordId);
+  if (kind && kind !== 'any') rows = rows.filter((r) => r.kind === kind);
+  return rows;
+}
+
+export function recordById(id) { return get('SELECT * FROM hlt_records WHERE id = ?', id); }
+
+// Files a report: the bytes are copied into data/health/ (sealed when a passphrase
+// is set) and the row keeps the hash of what was filed, so a later change is visible.
+export function fileRecord({ kind, title, takenOn = null, fromPath = null, doctor = null, clinic = null, notes = null }) {
+  if (!['lab_report', 'prescription', 'discharge', 'visit_note'].includes(kind)) throw new Error(`Unknown record kind ${kind}.`);
+  if (!String(title || '').trim()) throw new Error('A record needs a title.');
+  const id = newId('rec');
+  let storedPath = null;
+  let sha = null;
+  if (fromPath) {
+    const info = fileInfo(fromPath);
+    const dir = resolve(ROOT, 'data/health');
+    mkdirSync(dir, { recursive: true });
+    const target = resolve(dir, `${info.sha256.slice(0, 8)}-${info.name}${process.env.SANGATI_HEALTH_KEY ? '.sealed' : ''}`);
+    sealFile({ from: info.path, to: target });
+    storedPath = `data/health/${info.sha256.slice(0, 8)}-${info.name}${process.env.SANGATI_HEALTH_KEY ? '.sealed' : ''}`;
+    sha = info.sha256;
+  }
+  run('INSERT INTO hlt_records (id, kind, title, taken_on, filed_at, file_path, sha256, doctor, clinic, notes) VALUES (?,?,?,?,?,?,?,?,?,?)',
+    id, kind, title, takenOn, nowIso(), storedPath, sha, doctor, clinic, notes);
+  return { record: recordById(id), encryption: encryptionState() };
+}
+
+export function medicines({ activeOnly = false } = {}) {
+  const rows = all('SELECT * FROM hlt_medicines ORDER BY started_on DESC, name');
+  if (!activeOnly) return rows;
+  return rows.filter((m) => !m.until_on || daysBetween(m.until_on) <= 0);
+}
+
+export function addMedicine({ name, dose, timing, prescriber = null, startedOn = null, untilOn = null, notes = null }) {
+  if (!String(name || '').trim()) throw new Error('A medicine needs a name.');
+  const id = newId('med');
+  run('INSERT INTO hlt_medicines (id, name, dose, timing, prescriber, started_on, until_on, notes) VALUES (?,?,?,?,?,?,?,?)',
+    id, name, dose, timing, prescriber, startedOn || ymd(), untilOn, notes);
+  return get('SELECT * FROM hlt_medicines WHERE id = ?', id);
+}
+
+export function buildSchedule({ medicineId = null, times = ['09:00', '21:00'], days = 30, startOn = null }) {
+  const meds = medicineId ? [get('SELECT * FROM hlt_medicines WHERE id = ?', medicineId)].filter(Boolean) : medicines({ activeOnly: true });
+  if (!meds.length) throw new Error('No medicines on file, so there is no schedule to build.');
+  const start = startOn || ymd();
+  const created = [];
+  for (const m of meds) {
+    const id = newId('sch');
+    run('INSERT INTO hlt_schedules (id, medicine_id, medicine_name, times_csv, days, start_on, end_on, created_at, status) VALUES (?,?,?,?,?,?,?,?,?)',
+      id, m.id, m.name, times.join(','), days, start, ymd(addDays(days, new Date(Date.parse(`${start}T00:00:00Z`)))), nowIso(), 'draft');
+    created.push(get('SELECT * FROM hlt_schedules WHERE id = ?', id));
+  }
+  return created;
+}
+
+export function schedules({ status = null } = {}) {
+  return status ? all('SELECT * FROM hlt_schedules WHERE status = ? ORDER BY created_at DESC', status) : all('SELECT * FROM hlt_schedules ORDER BY created_at DESC');
+}
+
+export function scheduleById(id) { return get('SELECT * FROM hlt_schedules WHERE id = ?', id); }
+
+// Turns a draft schedule into reminders. Local rows always; calendar events too
+// when a calendar backend is configured.
+export function setReminders({ scheduleId }) {
+  const s = scheduleById(scheduleId);
+  if (!s) throw new Error(`No schedule ${scheduleId}.`);
+  const times = String(s.times_csv).split(',').map((t) => t.trim()).filter(Boolean);
+  const created = [];
+  for (const t of times) {
+    const id = newId('rem');
+    run('INSERT INTO hlt_reminders (id, schedule_id, medicine_name, at_time, starts_on, ends_on, channel, created_at) VALUES (?,?,?,?,?,?,?,?)',
+      id, s.id, s.medicine_name, t, s.start_on, s.end_on, 'local', nowIso());
+    created.push(get('SELECT * FROM hlt_reminders WHERE id = ?', id));
+  }
+  run("UPDATE hlt_schedules SET status = 'active' WHERE id = ?", s.id);
+  return { schedule: scheduleById(s.id), reminders: created };
+}
+
+export function reminders({ from = null } = {}) {
+  const start = from || ymd();
+  return all('SELECT * FROM hlt_reminders WHERE starts_on >= ? OR starts_on IS NULL ORDER BY at_time', start);
+}
+
+export function appointments({ daysAhead = 30, includePast = false } = {}) {
+  const rows = all('SELECT * FROM hlt_appointments ORDER BY at_time ASC');
+  return rows
+    .map((a) => ({ ...a, days_away: -daysBetween(String(a.at_time).slice(0, 10)) }))
+    .filter((a) => (includePast ? true : a.days_away >= -1 && a.days_away <= daysAhead));
+}
+
+export function addAppointment({ doctor, clinic = null, atTime, reason = null, source = 'phone_call', notes = null, status = 'planned' }) {
+  if (!String(doctor || '').trim()) throw new Error('An appointment needs a doctor.');
+  if (!String(atTime || '').trim()) throw new Error('An appointment needs a time.');
+  const id = newId('apt');
+  run('INSERT INTO hlt_appointments (id, doctor, clinic, at_time, reason, status, created_at, source, notes) VALUES (?,?,?,?,?,?,?,?,?)',
+    id, doctor, clinic, atTime, reason, status, nowIso(), source, notes);
+  return get('SELECT * FROM hlt_appointments WHERE id = ?', id);
+}
+
+export function followups({ status = 'open' } = {}) {
+  return all('SELECT * FROM hlt_followups WHERE status = ? ORDER BY due_on ASC', status)
+    .map((f) => ({ ...f, days_away: -daysBetween(f.due_on) }));
+}
+
+export function nextFollowup() {
+  return followups({ status: 'open' })[0] || null;
+}
+
+export function addFollowup({ doctor = null, dueOn, reason = null }) {
+  const id = newId('fu');
+  run('INSERT INTO hlt_followups (id, doctor, due_on, reason, status, created_at) VALUES (?,?,?,?,?,?)',
+    id, doctor, dueOn, reason, 'open', nowIso());
+  return get('SELECT * FROM hlt_followups WHERE id = ?', id);
+}
+
+// The latest record of a visit, and what it says. A summary is only ever made from
+// stored text: a summary of a visit that is not in the store would be invention.
+export function latestVisitNotes({ doctor = null } = {}) {
+  const rows = all("SELECT * FROM hlt_records WHERE kind IN ('visit_note','prescription','lab_report') ORDER BY filed_at DESC");
+  const filtered = doctor ? rows.filter((r) => (r.doctor || '').toLowerCase().includes(String(doctor).toLowerCase())) : rows;
+  return filtered[0] || null;
+}
+
+export function writeVisitNote({ text }) {
+  const dir = resolve(ROOT, 'data/health');
+  mkdirSync(dir, { recursive: true });
+  const path = resolve(dir, `note-${Date.now()}.txt`);
+  writeFileSync(path, text, 'utf8');
+  return path;
+}

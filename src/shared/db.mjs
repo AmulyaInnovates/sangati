@@ -99,6 +99,104 @@ CREATE TABLE IF NOT EXISTS biz_purchase_orders (
   body TEXT NOT NULL, total_paise INTEGER, status TEXT NOT NULL DEFAULT 'draft',
   draft_id TEXT, created_at TEXT NOT NULL, created_by TEXT);
 
+
+-- ---- finance: statements, bills, tariffs -----------------------------------
+CREATE TABLE IF NOT EXISTS fin_imports (
+  id TEXT PRIMARY KEY, source_file TEXT, account_label TEXT, rows_total INTEGER,
+  rows_imported INTEGER, rows_skipped INTEGER, imported_at TEXT, note TEXT);
+
+CREATE TABLE IF NOT EXISTS fin_transactions (
+  id TEXT PRIMARY KEY, posted_on TEXT NOT NULL, description TEXT NOT NULL,
+  counterparty TEXT, amount_paise INTEGER NOT NULL, direction TEXT NOT NULL,
+  balance_paise INTEGER, category TEXT, category_source TEXT, import_id TEXT,
+  created_at TEXT NOT NULL, UNIQUE(posted_on, description, amount_paise, direction));
+
+CREATE TABLE IF NOT EXISTS fin_bills (
+  id TEXT PRIMARY KEY, vendor TEXT NOT NULL, description TEXT, amount_paise INTEGER NOT NULL,
+  issued_on TEXT, due_on TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'due', source TEXT,
+  file_path TEXT, recorded_at TEXT NOT NULL, paid_on TEXT, note TEXT);
+
+CREATE TABLE IF NOT EXISTS fin_tariffs (
+  id TEXT PRIMARY KEY, category TEXT NOT NULL, provider TEXT NOT NULL, plan_name TEXT,
+  price_paise INTEGER NOT NULL, unit TEXT, city TEXT, read_on TEXT, note TEXT);
+
+-- ---- people ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS ppl_people (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT, email TEXT, language TEXT DEFAULT 'en',
+  important INTEGER NOT NULL DEFAULT 0, relation TEXT, notes TEXT, created_at TEXT);
+
+CREATE TABLE IF NOT EXISTS ppl_dates (
+  id TEXT PRIMARY KEY, person_id TEXT NOT NULL, kind TEXT NOT NULL, on_date TEXT NOT NULL, label TEXT);
+
+CREATE TABLE IF NOT EXISTS ppl_threads (
+  id TEXT PRIMARY KEY, person_id TEXT, channel TEXT NOT NULL, last_from TEXT NOT NULL,
+  last_at TEXT NOT NULL, last_text TEXT, awaiting_reply INTEGER NOT NULL DEFAULT 0, thread_ref TEXT);
+
+CREATE TABLE IF NOT EXISTS ppl_promises (
+  id TEXT PRIMARY KEY, person_id TEXT, person_name TEXT NOT NULL, promise TEXT NOT NULL,
+  made_on TEXT NOT NULL, due_on TEXT, status TEXT NOT NULL DEFAULT 'open', note TEXT);
+
+CREATE TABLE IF NOT EXISTS ppl_drafts (
+  id TEXT PRIMARY KEY, person_id TEXT, person_name TEXT, kind TEXT NOT NULL, channel TEXT,
+  to_handle TEXT, language TEXT, body TEXT NOT NULL, created_at TEXT NOT NULL,
+  created_by TEXT, status TEXT NOT NULL DEFAULT 'draft');
+
+-- ---- health ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS hlt_records (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, taken_on TEXT, filed_at TEXT NOT NULL,
+  file_path TEXT, sha256 TEXT, doctor TEXT, clinic TEXT, notes TEXT);
+
+CREATE TABLE IF NOT EXISTS hlt_medicines (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, dose TEXT, timing TEXT, prescriber TEXT,
+  started_on TEXT, until_on TEXT, notes TEXT);
+
+CREATE TABLE IF NOT EXISTS hlt_schedules (
+  id TEXT PRIMARY KEY, medicine_id TEXT, medicine_name TEXT, times_csv TEXT NOT NULL,
+  days INTEGER NOT NULL, start_on TEXT NOT NULL, end_on TEXT, created_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft');
+
+CREATE TABLE IF NOT EXISTS hlt_reminders (
+  id TEXT PRIMARY KEY, schedule_id TEXT, medicine_name TEXT, at_time TEXT NOT NULL,
+  starts_on TEXT, ends_on TEXT, channel TEXT NOT NULL DEFAULT 'local', created_at TEXT NOT NULL,
+  external_ref TEXT);
+
+CREATE TABLE IF NOT EXISTS hlt_appointments (
+  id TEXT PRIMARY KEY, doctor TEXT NOT NULL, clinic TEXT, at_time TEXT NOT NULL, reason TEXT,
+  status TEXT NOT NULL DEFAULT 'planned', created_at TEXT NOT NULL, source TEXT, notes TEXT);
+
+CREATE TABLE IF NOT EXISTS hlt_followups (
+  id TEXT PRIMARY KEY, doctor TEXT, due_on TEXT NOT NULL, reason TEXT,
+  status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL);
+
+-- ---- everyday: documents, vendors, visits ---------------------------------
+CREATE TABLE IF NOT EXISTS evd_documents (
+  id TEXT PRIMARY KEY, title TEXT NOT NULL, kind TEXT, file_path TEXT, sha256 TEXT,
+  expires_on TEXT, tags TEXT, filed_at TEXT NOT NULL, notes TEXT);
+
+CREATE TABLE IF NOT EXISTS evd_vendors (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, trade TEXT, phone TEXT, area TEXT,
+  last_used_on TEXT, rate_note TEXT, notes TEXT);
+
+CREATE TABLE IF NOT EXISTS evd_requests (
+  id TEXT PRIMARY KEY, vendor_id TEXT, vendor_name TEXT, problem TEXT NOT NULL,
+  photo_paths TEXT, drafted_body TEXT, status TEXT NOT NULL DEFAULT 'drafted',
+  created_at TEXT NOT NULL, message_id TEXT);
+
+CREATE TABLE IF NOT EXISTS evd_visits (
+  id TEXT PRIMARY KEY, vendor_id TEXT, vendor_name TEXT, when_at TEXT NOT NULL,
+  note TEXT, created_at TEXT NOT NULL);
+
+-- ---- time: the local calendar and task list -------------------------------
+CREATE TABLE IF NOT EXISTS tim_events (
+  id TEXT PRIMARY KEY, calendar_id TEXT NOT NULL DEFAULT 'local', summary TEXT NOT NULL,
+  start_at TEXT NOT NULL, end_at TEXT NOT NULL, location TEXT, attendees TEXT,
+  notes TEXT, created_at TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'local', external_id TEXT);
+
+CREATE TABLE IF NOT EXISTS tim_tasks (
+  id TEXT PRIMARY KEY, list_id TEXT NOT NULL DEFAULT 'local', title TEXT NOT NULL, notes TEXT,
+  due_on TEXT, planned_on TEXT, done_at TEXT, created_at TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT 'local', external_id TEXT, priority INTEGER NOT NULL DEFAULT 0);
+
 CREATE TABLE IF NOT EXISTS auth_users (
   id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,
   salt TEXT NOT NULL, display_name TEXT, created_at TEXT);
@@ -116,6 +214,12 @@ const db = new DatabaseSync(dbPath);
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
 db.exec(SCHEMA);
+
+// Columns added after the first build. SQLite has no IF NOT EXISTS for a column,
+// so each one is tried once and the "already there" error is ignored.
+for (const ddl of ['ALTER TABLE biz_drafts ADD COLUMN payload_json TEXT']) {
+  try { db.exec(ddl); } catch { /* already there */ }
+}
 
 export { db };
 
@@ -151,10 +255,31 @@ export function newId(prefix) {
 
 // Loaded on demand: the seed module writes through this file, so a static
 // import would be circular.
+// Every vertical seeds from the same fictional household: a kirana and stationery
+// shop in Faridabad, its owner, his money, his people and his paperwork. One call
+// so a fresh checkout has something true to read.
+const SEEDS = [
+  ['../verticals/business/seed.mjs', 'seedBusiness'],
+  ['../verticals/finance/seed.mjs', 'seedFinance'],
+  ['../verticals/people/seed.mjs', 'seedPeople'],
+  ['../verticals/health/seed.mjs', 'seedHealth'],
+  ['../verticals/everyday/seed.mjs', 'seedEveryday'],
+  ['../verticals/time/seed.mjs', 'seedTime'],
+];
+
+export async function seedAll({ force = false } = {}) {
+  if (setting('shop_name') && !force) return false;
+  const out = {};
+  for (const [path, fn] of SEEDS) {
+    const mod = await import(path);
+    out[fn] = mod[fn]();
+  }
+  return out;
+}
+
 export async function ensureSeeded() {
   if (setting('shop_name')) return false;
-  const { seedBusiness } = await import('../verticals/business/seed.mjs');
-  seedBusiness();
+  await seedAll();
   return true;
 }
 

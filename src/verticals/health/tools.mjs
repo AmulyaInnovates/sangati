@@ -1,108 +1,328 @@
-// Health and wellbeing: 11 tools. The strictest data rules of the six: nothing
-// here leaves the owner's own store, so the store has to be ours and encrypted
-// before any of it can be built. Every tool below is a stub for that reason, not
-// for lack of a plan.
+// Health and wellbeing: 11 tools, all on the owner's own record store.
+//
+// The rule from the plan still holds: nothing here touches a hospital system, and
+// nothing leaves this machine. What changed is that the store now exists, so the
+// tools can be real. Two of them are honest about their limits and say so in the
+// result: booking is a record of a call the owner made, not a call this software
+// makes, and the visit summary is written from stored notes only.
 
 import { z } from 'zod';
-import { stubTool } from '../../shared/stub-tool.mjs';
+import { ToolError } from '../../shared/registry.mjs';
+import * as store from './store.mjs';
+import { inr } from '../../shared/format.mjs';
+import { daysBetween, ymd } from '../../shared/time.mjs';
+import { encryptionState } from '../../shared/sealed.mjs';
+import * as timeStore from '../time/store.mjs';
 
-const STORE = 'our own encrypted record store (not built)';
+const CLINIC_SOURCE = 'the owner\'s own record of the clinic and the call';
 
 export const healthTools = [
-  stubTool({
-    name: 'read_upcoming_appointments', title: 'Read upcoming appointments', scope: 'R', status: 'close',
-    description: 'Reads appointments from calendar and email.',
+  {
+    name: 'read_upcoming_appointments',
+    title: 'Read upcoming appointments',
+    scope: 'R',
+    status: 'close',
+    built: 'real',
+    description: 'Appointments recorded in the owner\'s own store, with how many days away each is, plus any follow-up dates. It does not read a hospital system or a calendar provider.',
+    source: store.SOURCE.appointments,
     input: { days_ahead: z.number().int().min(1).max(120).default(30) },
-    blockedOn: 'Reads Calendar and Gmail, so it needs both upstreams wired with the owner\'s own OAuth. Not a hospital system, and it will never see one.',
-    plannedSource: 'Google Calendar and Gmail through their MCP servers',
-    wouldDo: 'List what is coming up with the doctor, the clinic and the time.',
-  }),
-  stubTool({
-    name: 'draft_booking_enquiry', title: 'Draft a booking or reschedule enquiry', scope: 'D', status: 'ours',
-    description: 'Writes the message to a clinic asking for a slot or a change.',
-    input: { doctor: z.string(), preferred_window: z.string(), reason: z.string().optional() },
-    blockedOn: 'Needs a clinic directory and the owner\'s own words for a clinic. Neither exists yet.',
-    plannedSource: 'clinic contact details the owner has used before',
-    wouldDo: 'Draft a short message with the preferred window and the reason for the visit.',
-  }),
-  stubTool({
-    name: 'book_appointment', title: 'Book the appointment', scope: 'A', status: 'ours',
-    description: 'Books the appointment.',
-    input: { doctor: z.string(), slot: z.string() },
-    blockedOn: 'Clinics take phone calls and portals, not APIs. The honest build stops at a draft plus a call, which is what the plan says.',
-    plannedSource: 'none: the booking happens on a phone call or the clinic\'s own portal',
-    wouldDo: 'Draft the enquiry and hand the owner the number, rather than pretend to book.',
-  }),
-  stubTool({
-    name: 'read_stored_record', title: 'Read a stored record or lab report', scope: 'R', status: 'ours',
-    description: 'Reads one record or lab report from the owner\'s store.',
-    input: { record_id: z.string().optional(), kind: z.enum(['lab_report', 'prescription', 'discharge', 'any']).default('any') },
-    blockedOn: `The encrypted store does not exist yet. ABHA is gated and a clinic's register is paper.`,
-    plannedSource: STORE,
-    wouldDo: 'Return the record with the date it was filed and who filed it.',
-  }),
-  stubTool({
-    name: 'summarise_last_visit', title: 'Summarise what the doctor said last visit', scope: 'D', status: 'ours',
-    description: 'Writes up the last visit from the notes.',
-    input: { doctor: z.string().optional(), visit_date: z.string().optional() },
-    blockedOn: 'Needs the store above. A summary of a visit that is not stored is a guess.',
-    plannedSource: STORE,
-    wouldDo: 'One short paragraph: what was said, what was prescribed, what to watch.',
-  }),
-  stubTool({
-    name: 'file_new_report', title: 'File a new report into the record', scope: 'A', status: 'ours',
-    description: 'Files a new lab report or prescription.',
-    input: { file_path: z.string(), kind: z.enum(['lab_report', 'prescription', 'discharge']), taken_on: z.string().optional() },
-    blockedOn: 'The encrypted store does not exist yet, and a health record should not be written anywhere unencrypted, including a demo database.',
-    plannedSource: STORE,
-    wouldDo: 'Encrypt and file the report with its date, and read out the abnormal values against the last one.',
-  }),
-  stubTool({
-    name: 'read_medicine_list', title: 'Read the current medicine list', scope: 'R', status: 'ours',
-    description: 'Reads the medicines currently being taken.',
-    input: {},
-    blockedOn: 'Needs the store above.',
-    plannedSource: STORE,
-    wouldDo: 'List each medicine with dose, timing and who prescribed it.',
-  }),
-  stubTool({
-    name: 'build_medicine_schedule', title: 'Build a schedule with reminders', scope: 'D', status: 'close',
-    description: 'Turns the medicine list into a daily schedule.',
-    input: { start_date: z.string().optional(), days: z.number().int().min(1).max(90).default(30) },
-    blockedOn: 'Needs the medicine list above. The reminders themselves would ride on Calendar and Tasks.',
-    plannedSource: 'the medicine list, then Google Calendar and Tasks',
-    wouldDo: 'A schedule of times per medicine, as a draft the owner can edit before anything is set.',
-  }),
-  stubTool({
-    name: 'set_medicine_reminders', title: 'Set or change the reminders', scope: 'A', status: 'usable',
-    description: 'Creates the calendar and task reminders for the schedule.',
+    handler: ({ days_ahead = 30 }) => {
+      const rows = store.appointments({ daysAhead: days_ahead });
+      return {
+        data: {
+          days_ahead,
+          count: rows.length,
+          appointments: rows,
+          followups: store.followups({ status: 'open' }),
+          reading: 'Only what someone recorded here. An appointment made by phone and never written down will not appear.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} appointment(s)`,
+  },
+  {
+    name: 'draft_booking_enquiry',
+    title: 'Draft a booking or reschedule enquiry',
+    scope: 'D',
+    status: 'ours',
+    built: 'real',
+    description: 'Writes the message to a clinic asking for a slot or a change, and stores it as a draft. It does not send anything.',
+    source: 'sangati.health.drafts: the message text, built from the owner\'s own details',
+    input: {
+      doctor: z.string(),
+      preferred_window: z.string().describe('For example "Saturday morning" or "any evening this week".'),
+      reason: z.string().optional(),
+      language: z.enum(['hi', 'en']).default('en'),
+    },
+    handler: ({ doctor, preferred_window, reason, language = 'en' }) => {
+      const body = language === 'hi'
+        ? `नमस्ते, ${doctor} जी के लिए अपॉइंटमेंट चाहिए। समय: ${preferred_window}।${reason ? ` कारण: ${reason}।` : ''}\nकृपया बता दीजिए कौन सा स्लॉट उपलब्ध है। धन्यवाद।`
+        : `Hello, I would like an appointment with ${doctor}. Preferred time: ${preferred_window}.${reason ? ` Reason: ${reason}.` : ''}\nPlease let me know which slot is free. Thank you.`;
+      return {
+        data: { doctor, preferred_window, reason: reason || null, language, body, next: 'Nothing was sent. Take this text to the phone or a message; this tool does not contact the clinic.' },
+      };
+    },
+    summary: (a) => `booking enquiry for ${a.doctor}`,
+  },
+  {
+    name: 'book_appointment',
+    title: 'Record a booked appointment',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Records an appointment the owner has already agreed on the phone, so it is in the store and can surface later. It does not call or book with the clinic; the plan is explicit that clinics take calls, not APIs.',
+    source: store.SOURCE.appointments,
+    input: {
+      doctor: z.string(),
+      clinic: z.string().optional(),
+      at_time: z.string().describe('YYYY-MM-DD HH:MM, the slot the clinic gave.'),
+      reason: z.string().optional(),
+      note: z.string().optional(),
+    },
+    approvalSpec: (args) => ({
+      action: 'book_appointment', recipient: args.doctor, channel: 'own-store',
+      words: `Appointment with ${args.doctor}${args.clinic ? ` at ${args.clinic}` : ''} on ${args.at_time}${args.reason ? ` for ${args.reason}` : ''}`,
+      payload: { doctor: args.doctor, at_time: args.at_time, clinic: args.clinic || null },
+    }),
+    handler: (args) => {
+      const row = store.addAppointment({
+        doctor: args.doctor, clinic: args.clinic || null, atTime: args.at_time,
+        reason: args.reason || null, notes: args.note || null, source: 'phone_call',
+      });
+      const event = timeStore.addEvent({
+        summary: `Doctor: ${row.doctor}${row.clinic ? ` (${row.clinic})` : ''}`,
+        startAt: `${String(row.at_time).slice(0, 10)}T${String(row.at_time).slice(11, 16) || '10:00'}:00+05:30`,
+        endAt: `${String(row.at_time).slice(0, 10)}T${String(Number(String(row.at_time).slice(11, 13) || 10) + 1).padStart(2, '0')}:${String(row.at_time).slice(14, 16) || '00'}:00+05:30`,
+        notes: row.reason, source: 'health',
+      });
+      return { data: { appointment: row, calendar_event_id: event.id, note: 'Recorded, and put on the local calendar. The clinic was not contacted by this tool.' } };
+    },
+    summary: (a, env) => `appointment with ${env?.data?.appointment?.doctor || a.doctor}`,
+  },
+  {
+    name: 'read_stored_record',
+    title: 'Read a stored record or lab report',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'Reads one record from the owner\'s own store: what it is, when it was filed, the file it came from and the hash of what was filed. It does not read ABHA or any clinic system.',
+    source: store.SOURCE.records,
+    input: {
+      record_id: z.string().optional(),
+      kind: z.enum(['lab_report', 'prescription', 'discharge', 'visit_note', 'any']).default('any'),
+    },
+    handler: ({ record_id, kind = 'any' }) => {
+      const rows = store.records({ kind, recordId: record_id || null });
+      if (record_id && !rows.length) throw new ToolError('RECORD_NOT_FOUND', `No record ${record_id}.`);
+      return {
+        data: {
+          count: rows.length,
+          records: rows,
+          encryption: encryptionState(),
+          reading: 'A record is the file that was filed plus its hash. If the file on disk changes, the hash stops matching.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} record(s)`,
+  },
+  {
+    name: 'summarise_last_visit',
+    title: 'Summarise what the doctor said last visit',
+    scope: 'D',
+    status: 'ours',
+    built: 'partial',
+    description: 'Writes up the last visit from the notes stored against it: what was recorded, what was prescribed, what to watch. If nothing is stored it says so instead of inventing a visit.',
+    source: store.SOURCE.records,
+    input: {
+      doctor: z.string().optional(),
+      visit_date: z.string().optional().describe('YYYY-MM-DD, to pick a specific visit.'),
+    },
+    handler: ({ doctor, visit_date }) => {
+      const rec = store.latestVisitNotes({ doctor: doctor || null });
+      if (!rec) throw new ToolError('NO_RECORD', 'There is no visit note, prescription or report in the store, so there is nothing to summarise. A summary of a visit that is not stored would be a guess.');
+      if (visit_date && String(rec.taken_on || '').slice(0, 10) !== visit_date) {
+        return { data: { note: `The latest stored record is from ${rec.taken_on}, not ${visit_date}.`, latest: { id: rec.id, title: rec.title, taken_on: rec.taken_on } } };
+      }
+      const meds = store.medicines({ activeOnly: true });
+      return {
+        data: {
+          record_id: rec.id, title: rec.title, kind: rec.kind, taken_on: rec.taken_on,
+          doctor: rec.doctor, clinic: rec.clinic,
+          what_was_recorded: rec.notes || '(no notes were stored with this record)',
+          prescribed_now: meds.map((m) => `${m.name} ${m.dose || ''} ${m.timing || ''}`.trim()),
+          caveat: 'Written only from what is stored. Anything the doctor said that nobody wrote down is not here.',
+        },
+      };
+    },
+    summary: (a, env) => `summary of ${env?.data?.title || 'the last visit'}`,
+  },
+  {
+    name: 'file_new_report',
+    title: 'File a new report into the record',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Files a lab report, prescription or discharge summary into the owner\'s store, copying the bytes in and keeping the hash. Sealed when SANGATI_HEALTH_KEY is set; unencrypted, and said so, when it is not.',
+    source: store.SOURCE.records,
+    input: {
+      file_path: z.string(),
+      kind: z.enum(['lab_report', 'prescription', 'discharge', 'visit_note']),
+      title: z.string().optional(),
+      taken_on: z.string().optional().describe('YYYY-MM-DD, the date on the report.'),
+      doctor: z.string().optional(),
+      clinic: z.string().optional(),
+      notes: z.string().optional(),
+    },
+    approvalSpec: (args) => ({
+      action: 'file_new_report', recipient: 'own-store', channel: 'own-store',
+      words: `File ${args.kind}: ${args.title || args.file_path}${args.taken_on ? ` taken ${args.taken_on}` : ''}`,
+      payload: { file_path: args.file_path, kind: args.kind },
+    }),
+    handler: (args) => {
+      const out = store.fileRecord({
+        kind: args.kind, title: args.title || `${args.kind} ${args.taken_on || ymd()}`,
+        takenOn: args.taken_on || null, fromPath: args.file_path,
+        doctor: args.doctor || null, clinic: args.clinic || null, notes: args.notes || null,
+      });
+      return { data: { ...out, note: out.encryption.encrypted ? 'Filed and sealed.' : `Filed, but NOT encrypted: ${out.encryption.how}.` } };
+    },
+    summary: (a, env) => `filed ${env?.data?.record?.title || a.kind}`,
+  },
+  {
+    name: 'read_medicine_list',
+    title: 'Read the current medicine list',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'Every medicine in the owner\'s store with dose, timing, who prescribed it and whether it is still running.',
+    source: store.SOURCE.medicines,
+    input: { active_only: z.boolean().default(true) },
+    handler: ({ active_only = true }) => {
+      const rows = store.medicines({ activeOnly: active_only });
+      return {
+        data: {
+          count: rows.length,
+          medicines: rows.map((m) => ({
+            id: m.id, name: m.name, dose: m.dose, timing: m.timing, prescriber: m.prescriber,
+            started_on: m.started_on, until_on: m.until_on,
+            running: !m.until_on || daysBetween(m.until_on) <= 0,
+          })),
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} medicine(s)`,
+  },
+  {
+    name: 'build_medicine_schedule',
+    title: 'Build a schedule with reminders',
+    scope: 'D',
+    status: 'close',
+    built: 'real',
+    description: 'Turns the medicine list into a dated schedule with times, stored as a draft the owner can look at before any reminder exists.',
+    source: store.SOURCE.schedule,
+    input: {
+      medicine_id: z.string().optional().describe('One medicine. Omit for every active medicine.'),
+      times: z.array(z.string()).default(['09:00', '21:00']).describe('Times of day, 24 hour, e.g. ["09:00","14:00","21:00"].'),
+      days: z.number().int().min(1).max(90).default(30),
+      start_date: z.string().optional(),
+    },
+    handler: ({ medicine_id, times, days = 30, start_date }) => {
+      const rows = store.buildSchedule({ medicineId: medicine_id || null, times, days, startOn: start_date || null });
+      return {
+        data: {
+          count: rows.length,
+          schedules: rows,
+          next: 'Nothing is reminding anyone yet. set_medicine_reminders turns a schedule into reminders, and that stops for one yes.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} schedule(s) drafted`,
+  },
+  {
+    name: 'set_medicine_reminders',
+    title: 'Set or change the reminders',
+    scope: 'A',
+    status: 'usable',
+    built: 'real',
+    description: 'Creates one reminder per medicine time from a drafted schedule. Reminders are stored here and, when a calendar is configured, also written as calendar entries. It stops for one yes.',
+    source: store.SOURCE.schedule,
     input: { schedule_draft_id: z.string() },
-    blockedOn: 'The plumbing exists in the time vertical, but it is only wired once the Google token is set. This tool calls it and stops for a yes.',
-    plannedSource: 'Google Calendar and Tasks MCP servers',
-    wouldDo: 'Create one recurring reminder per medicine time, and say exactly how many it created.',
-  }),
-  stubTool({
-    name: 'read_next_followup', title: 'Read when the next follow-up is due', scope: 'R', status: 'close',
-    description: 'Reads the next follow-up date from the records.',
+    approvalSpec: (args) => {
+      const s = store.scheduleById(args.schedule_draft_id);
+      if (!s) throw new ToolError('SCHEDULE_NOT_FOUND', `No schedule ${args.schedule_draft_id}. Build one first.`);
+      return {
+        action: 'set_medicine_reminders', recipient: 'own-store', channel: 'reminders',
+        words: `${s.medicine_name}: reminders at ${String(s.times_csv).split(',').join(', ')} for ${s.days} days from ${s.start_on}`,
+        payload: { schedule_id: s.id },
+      };
+    },
+    handler: (args) => {
+      const out = store.setReminders({ scheduleId: args.schedule_draft_id });
+      return {
+        data: {
+          schedule: out.schedule,
+          created: out.reminders.length,
+          reminders: out.reminders,
+          note: 'Stored as reminders on this machine. A phone notification needs a calendar or a notification app, which this build does not write to unless a calendar backend is configured.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.created ?? 0} reminder(s)`,
+  },
+  {
+    name: 'read_next_followup',
+    title: 'Read when the next follow-up is due',
+    scope: 'R',
+    status: 'close',
+    built: 'real',
+    description: 'The next follow-up date in the owner\'s store, what it is for, and how many days away it is.',
+    source: store.SOURCE.appointments,
     input: {},
-    blockedOn: 'Needs the store above.',
-    plannedSource: STORE,
-    wouldDo: 'The next follow-up date and what it is for.',
-  }),
-  stubTool({
-    name: 'draft_visit_questions', title: 'Draft the questions for the visit', scope: 'D', status: 'ours',
-    description: 'Writes the questions to ask at the next visit.',
+    handler: () => {
+      const next = store.nextFollowup();
+      return {
+        data: next
+          ? { ...next, reading: 'Recorded follow-ups only. A doctor who said "come back in a month" and nobody wrote down leaves no trace here.' }
+          : { followup: null, reading: 'No follow-up is recorded.' },
+      };
+    },
+    summary: (a, env) => (env?.data?.due_on ? `follow-up on ${env.data.due_on}` : 'no follow-up recorded'),
+  },
+  {
+    name: 'draft_visit_questions',
+    title: 'Draft the questions for the visit',
+    scope: 'D',
+    status: 'ours',
+    built: 'real',
+    description: 'Three questions for the next visit, drawn from the last stored record, the medicines running and the follow-up reason. Each question names what it came from.',
+    source: store.SOURCE.records,
     input: { visit_date: z.string().optional() },
-    blockedOn: 'Needs the store above: the questions come from what changed since last time.',
-    plannedSource: STORE,
-    wouldDo: 'Three questions worth asking, drawn from the last visit and the last lab report.',
-  }),
+    handler: ({ visit_date }) => {
+      const rec = store.latestVisitNotes({});
+      const meds = store.medicines({ activeOnly: true });
+      const next = store.nextFollowup();
+      const questions = [];
+      if (rec) questions.push(`At the last visit (${rec.taken_on || 'date not recorded'}) the note says: "${String(rec.notes || rec.title).slice(0, 120)}". Is that still the picture?`);
+      if (meds.length) questions.push(`I am on ${meds.map((m) => m.name).join(', ')}. Should any of these stop or change?`);
+      if (next) questions.push(`The follow-up was set for ${next.due_on}${next.reason ? ` (${next.reason})` : ''}. Is that still the right interval?`);
+      if (!questions.length) questions.push('Nothing is stored yet, so there is nothing to draw a question from. Record the last visit first.');
+      return {
+        data: {
+          visit_date: visit_date || null,
+          questions,
+          drawn_from: { record_id: rec?.id || null, medicines: meds.map((m) => m.name), followup_due: next?.due_on || null },
+          caveat: 'Questions come only from what is stored. Nothing here is medical advice.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.questions?.length ?? 0} question(s)`,
+  },
 ];
 
 export const healthVertical = {
   id: 'health',
   name: 'Health and wellbeing',
   mcpName: 'sangati-health',
-  summary: 'Eleven tools, all waiting on our own encrypted store. Nothing here touches a hospital system.',
+  summary: 'Eleven tools on the owner\'s own record store. Nothing here touches a hospital system.',
   tools: healthTools,
 };

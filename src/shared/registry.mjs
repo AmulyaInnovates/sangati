@@ -137,9 +137,13 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     return failure({ ...base, code: 'BAD_ARGUMENTS', message: `The arguments do not match the tool's schema: ${err.message}` });
   }
 
-  // The approval gate (rules 03 and 04).
+  // The approval gate (rules 03 and 04). A tool that carries A in its scope can
+  // still have read and draft operations; requiresApproval(args) says whether this
+  // particular call changes anything, and only a call that does stops for a yes.
   let approvalRow = null;
-  if (String(tool.scope).includes(A)) {
+  const gatesThisCall = String(tool.scope).includes(A)
+    && (typeof tool.requiresApproval === 'function' ? tool.requiresApproval(cleanArgs) : true);
+  if (gatesThisCall) {
     let spec;
     try {
       spec = tool.approvalSpec ? tool.approvalSpec(cleanArgs, ctx) : null;
