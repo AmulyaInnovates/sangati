@@ -90,6 +90,23 @@ CREATE TABLE IF NOT EXISTS audit_log (
 CREATE TABLE IF NOT EXISTS tool_switches (
   tool_key TEXT PRIMARY KEY, enabled INTEGER NOT NULL, updated_at TEXT, note TEXT);
 
+CREATE TABLE IF NOT EXISTS biz_invoice_lines (
+  id TEXT PRIMARY KEY, invoice_id TEXT NOT NULL, description TEXT NOT NULL,
+  qty REAL NOT NULL, unit_price_paise INTEGER NOT NULL, line_total_paise INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS biz_purchase_orders (
+  id TEXT PRIMARY KEY, po_number TEXT NOT NULL, supplier_id TEXT, supplier_name TEXT,
+  body TEXT NOT NULL, total_paise INTEGER, status TEXT NOT NULL DEFAULT 'draft',
+  draft_id TEXT, created_at TEXT NOT NULL, created_by TEXT);
+
+CREATE TABLE IF NOT EXISTS auth_users (
+  id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,
+  salt TEXT NOT NULL, display_name TEXT, created_at TEXT);
+
+CREATE TABLE IF NOT EXISTS web_sessions (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL, csrf TEXT NOT NULL, last_seen_at TEXT);
+
 CREATE TABLE IF NOT EXISTS rule_runs (
   id INTEGER PRIMARY KEY AUTOINCREMENT, rule_id TEXT NOT NULL, ran_at TEXT NOT NULL,
   outcome TEXT NOT NULL, detail TEXT, audit_id INTEGER);

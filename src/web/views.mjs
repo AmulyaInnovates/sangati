@@ -1,0 +1,369 @@
+// The pages. Server-rendered HTML, no framework, no client-side state beyond two
+// tiny helpers (line rows on the invoice form, and the confirm on a delete).
+// Everything is escaped on the way out.
+
+import { inr } from '../shared/format.mjs';
+
+export function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const CSS = `
+:root{
+  --paper:#fbf8f2; --card:#ffffff; --ink:#221d16; --muted:#6f6455; --line:#e4dccc;
+  --accent:#0f5c4e; --accent-soft:#e3efe9; --warn:#8a3b12; --warn-soft:#fbeade; --gold:#a8762a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:15px/1.5 -apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif;}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+header.top{border-bottom:1px solid var(--line);background:var(--card);padding:0 28px}
+.top-in{display:flex;align-items:center;gap:26px;max-width:1180px;margin:0 auto;height:62px}
+.brand{font-weight:650;letter-spacing:.01em}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:12px;letter-spacing:.02em}
+nav{display:flex;gap:18px;font-size:14px}
+nav a{color:var(--muted);padding:6px 0;border-bottom:2px solid transparent}
+nav a.on{color:var(--ink);border-bottom-color:var(--accent)}
+.top-right{margin-left:auto;display:flex;gap:14px;align-items:center;font-size:13px;color:var(--muted)}
+main{max-width:1180px;margin:0 auto;padding:26px 28px 60px}
+h1{font-size:22px;margin:0 0 4px;font-weight:650}
+h2{font-size:15px;margin:28px 0 10px;font-weight:650;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+.sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card .k{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.card .v{font-size:24px;font-weight:650;margin-top:6px;font-variant-numeric:tabular-nums}
+.card.warn{background:var(--warn-soft);border-color:#f0d3bd}
+.card.warn .v{color:var(--warn)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:#faf7f0;font-weight:600}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:#faf7f0;color:var(--muted)}
+.tag.open{background:var(--warn-soft);border-color:#f0d3bd;color:var(--warn)}
+.tag.paid{background:var(--accent-soft);border-color:#cfe3da;color:var(--accent)}
+.tag.part_paid{background:#fdf3e0;border-color:#f0e0bd;color:var(--gold)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:16px 0}
+label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:4px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;width:100%}
+input[type=number]{font-variant-numeric:tabular-nums}
+.row{display:grid;gap:12px;margin-bottom:12px}
+.row.c2{grid-template-columns:1fr 1fr}
+.row.c3{grid-template-columns:2fr 1fr 1fr}
+.row.c4{grid-template-columns:1fr 1fr 1fr 1fr}
+button{font:inherit;padding:9px 16px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;font-weight:600}
+button.ghost{background:#fff;color:var(--accent)}
+.flash{padding:10px 14px;border-radius:8px;margin-bottom:16px;font-size:14px;background:var(--accent-soft);border:1px solid #cfe3da}
+.flash.err{background:var(--warn-soft);border-color:#f0d3bd;color:var(--warn)}
+.muted{color:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.foot{margin-top:34px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:14px}
+.login{max-width:420px;margin:90px auto}
+.big{font-size:28px;font-weight:650}
+`;
+
+function nav(active) {
+  const items = [
+    ['/dashboard', 'Overview'], ['/invoices', 'Invoices'], ['/customers', 'Customers'],
+    ['/stock', 'Stock'], ['/suppliers', 'Suppliers'], ['/messages', 'Messages'],
+  ];
+  return items.map(([href, label]) => `<a href="${href}" class="${active === href ? 'on' : ''}">${label}</a>`).join('');
+}
+
+export function layout({ title, shop, user, active = '', body, flash = null }) {
+  const who = typeof user === 'string' ? user : (user?.name || '');
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} · ${esc(shop.name)}</title><style>${CSS}</style></head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand">${esc(shop.name)}<small>${esc(shop.address || '')}</small></div>
+  <nav>${nav(active)}</nav>
+  <div class="top-right"><span>${esc(who)}</span>
+    <form method="post" action="/logout" style="margin:0"><button class="ghost" style="padding:5px 10px;font-size:12px">Sign out</button></form>
+  </div>
+</div></header>
+<main>
+${flash ? `<div class="flash ${flash.err ? 'err' : ''}">${esc(flash.text)}</div>` : ''}
+${body}
+<div class="foot">Sangati billing · ${esc(shop.name)} · every number on this page comes from the shop's own SQLite book (data/sangati.db). No tool on this page moves money.</div>
+</main></body></html>`;
+}
+
+export function loginPage({ shop, error = null }) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sign in · ${esc(shop.name)}</title><style>${CSS}</style></head>
+<body><div class="login">
+  <div class="big">${esc(shop.name)}</div>
+  <p class="sub">Billing and books. One person uses this, so one login.</p>
+  ${error ? `<div class="flash err">${esc(error)}</div>` : ''}
+  <div class="panel"><form method="post" action="/login">
+    <div class="row"><div><label>Username</label><input name="username" autocomplete="username" required></div></div>
+    <div class="row"><div><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div></div>
+    <button type="submit">Sign in</button>
+  </form></div>
+</div></body></html>`;
+}
+
+export function dashboard({ shop, totals, overdue, payments, lowStock, enquiries, user }) {
+  const kpis = `<div class="cards">
+    <div class="card"><div class="k">Outstanding</div><div class="v">${inr(totals.outstanding_paise)}</div></div>
+    <div class="card warn"><div class="k">Overdue 15 days or more</div><div class="v">${inr(totals.overdue_15d_paise)}</div></div>
+    <div class="card"><div class="k">Collected this month</div><div class="v">${inr(totals.collected_this_month_paise)}</div></div>
+    <div class="card"><div class="k">Lines below reorder</div><div class="v">${lowStock.length}</div></div>
+  </div>`;
+
+  const rows = overdue.length
+    ? overdue.map((i) => `<tr>
+        <td><a href="/invoices/${esc(i.invoice_number)}">${esc(i.invoice_number)}</a></td>
+        <td>${esc(i.customer_name)}</td><td class="muted">${esc(i.description || '')}</td>
+        <td>${esc(i.due_on)}</td><td class="num">${i.days_overdue}</td>
+        <td class="num">${inr(i.amount_due_paise)}</td></tr>`).join('')
+    : `<tr><td colspan="6" class="muted">Nothing overdue. That is the good case.</td></tr>`;
+
+  const pay = payments.length
+    ? payments.map((p) => `<tr><td>${esc(p.paid_on)}</td><td>${esc(p.customer_name)}</td>
+        <td><a href="/invoices/${esc(p.invoice_number)}">${esc(p.invoice_number)}</a></td>
+        <td class="muted">${esc(p.mode || '')}</td><td class="num">${inr(p.amount_paise)}</td></tr>`).join('')
+    : `<tr><td colspan="5" class="muted">No payments recorded yet.</td></tr>`;
+
+  const stock = lowStock.length
+    ? lowStock.map((s) => `<tr><td class="mono">${esc(s.sku)}</td><td>${esc(s.name)}</td>
+        <td class="num">${s.qty_on_hand}</td><td class="num">${s.reorder_point}</td><td class="muted">${esc(s.supplier || 'unassigned')}</td></tr>`).join('')
+    : `<tr><td colspan="5" class="muted">Every line is above its reorder point.</td></tr>`;
+
+  return layout({
+    title: 'Overview', shop, user, active: '/dashboard', body: `
+    <h1>${esc(shop.name)}</h1>
+    <p class="sub">${esc(shop.owner ? `${shop.owner} · ` : '')}${esc(shop.phone || '')} · as of ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+    ${kpis}
+    <h2>Overdue invoices</h2>
+    <table><thead><tr><th>Invoice</th><th>Customer</th><th>For</th><th>Due</th><th class="num">Days</th><th class="num">Due amount</th></tr></thead><tbody>${rows}</tbody></table>
+    <h2>Recent payments</h2>
+    <table><thead><tr><th>Paid on</th><th>Customer</th><th>Invoice</th><th>Mode</th><th class="num">Amount</th></tr></thead><tbody>${pay}</tbody></table>
+    <h2>Stock to reorder</h2>
+    <table><thead><tr><th>SKU</th><th>Item</th><th class="num">On hand</th><th class="num">Reorder at</th><th>Supplier</th></tr></thead><tbody>${stock}</tbody></table>
+    <p class="sub" style="margin-top:18px">${enquiries.length} enquir${enquiries.length === 1 ? 'y' : 'ies'} logged · <a href="/messages">see messages</a></p>`,
+  });
+}
+
+export function invoicesPage({ shop, user, invoices, status, flash }) {
+  const rows = invoices.map((i) => {
+    const due = i.amount_paise - i.paid_paise;
+    return `<tr>
+      <td><a href="/invoices/${esc(i.number)}">${esc(i.number)}</a></td>
+      <td>${esc(i.customer_name)}</td><td class="muted">${esc(i.description || '')}</td>
+      <td>${esc(i.issued_on)}</td><td>${esc(i.due_on)}</td>
+      <td><span class="tag ${esc(i.status)}">${esc(i.status.replace('_', ' '))}</span></td>
+      <td class="num">${inr(i.amount_paise)}</td><td class="num">${due > 0 ? inr(due) : '·'}</td></tr>`;
+  }).join('') || `<tr><td colspan="8" class="muted">No invoices in this view.</td></tr>`;
+  const tabs = ['open', 'paid', 'all'].map((s) => `<a href="/invoices?status=${s}" class="${status === s ? 'on' : ''}" style="${status === s ? 'font-weight:650;color:var(--ink)' : ''}">${s}</a>`).join(' · ');
+  return layout({
+    title: 'Invoices', shop, user, active: '/invoices', flash, body: `
+    <h1>Invoices</h1>
+    <p class="sub">${tabs} &nbsp; <a href="/invoices/new">New invoice</a></p>
+    <table><thead><tr><th>Number</th><th>Customer</th><th>For</th><th>Issued</th><th>Due</th><th>Status</th><th class="num">Total</th><th class="num">Outstanding</th></tr></thead><tbody>${rows}</tbody></table>`,
+  });
+}
+
+export function invoicePage({ shop, user, invoice, lines, payments, flash }) {
+  const due = invoice.amount_paise - invoice.paid_paise;
+  const lineRows = lines.length
+    ? lines.map((l) => `<tr><td>${esc(l.description)}</td><td class="num">${l.qty}</td>
+        <td class="num">${inr(l.unit_price_paise)}</td><td class="num">${inr(l.line_total_paise)}</td></tr>`).join('')
+    : `<tr><td colspan="4" class="muted">No line items stored for this invoice (it came from the seed).</td></tr>`;
+  const payRows = payments.length
+    ? payments.map((p) => `<tr><td>${esc(p.paid_on)}</td><td class="muted">${esc(p.mode || '')}</td><td class="num">${inr(p.amount_paise)}</td></tr>`).join('')
+    : `<tr><td colspan="3" class="muted">Nothing paid yet.</td></tr>`;
+  return layout({
+    title: invoice.number, shop, user, active: '/invoices', flash, body: `
+    <h1>${esc(invoice.number)} <span class="tag ${esc(invoice.status)}">${esc(invoice.status.replace('_', ' '))}</span></h1>
+    <p class="sub"><a href="/customers/${esc(invoice.customer_id)}">${esc(invoice.customer_name)}</a> · issued ${esc(invoice.issued_on)} · due ${esc(invoice.due_on)}</p>
+    <div class="cards" style="grid-template-columns:repeat(3,1fr)">
+      <div class="card"><div class="k">Invoice total</div><div class="v">${inr(invoice.amount_paise)}</div></div>
+      <div class="card"><div class="k">Paid</div><div class="v">${inr(invoice.paid_paise)}</div></div>
+      <div class="card ${due > 0 ? 'warn' : ''}"><div class="k">Outstanding</div><div class="v">${inr(due)}</div></div>
+    </div>
+    <h2>Lines</h2>
+    <table><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>${lineRows}</tbody></table>
+    <h2>Payments</h2>
+    <table><thead><tr><th>Paid on</th><th>Mode</th><th class="num">Amount</th></tr></thead><tbody>${payRows}</tbody></table>
+    ${due > 0 ? `<div class="panel"><h2 style="margin-top:0">Record a payment</h2>
+      <form method="post" action="/invoices/${esc(invoice.number)}/payments">
+        <input type="hidden" name="_csrf" value="${esc(user.csrf)}">
+        <div class="row c3">
+          <div><label>Amount (₹)</label><input name="amount" type="number" step="0.01" min="0.01" value="${(due / 100).toFixed(2)}" required></div>
+          <div><label>Paid on</label><input name="paid_on" type="date" value="${new Date().toISOString().slice(0, 10)}"></div>
+          <div><label>Mode</label><select name="mode"><option>cash</option><option>upi</option><option>bank transfer</option><option>cheque</option></select></div>
+        </div>
+        <button type="submit">Record payment</button>
+      </form></div>` : `<p class="sub">This invoice is settled.</p>`}`,
+  });
+}
+
+export function newInvoicePage({ shop, user, customers, flash }) {
+  const opts = customers.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}${c.phone ? ` · ${esc(c.phone)}` : ''}</option>`).join('');
+  const lineRow = (n) => `<div class="row c3" data-line="${n}">
+      <div><label>Description</label><input name="description_${n}" placeholder="Monthly ration, December"></div>
+      <div><label>Qty</label><input name="qty_${n}" type="number" step="0.5" min="0" value="${n === 1 ? 1 : ''}"></div>
+      <div><label>Rate (₹)</label><input name="price_${n}" type="number" step="0.01" min="0" placeholder="0.00"></div>
+    </div>`;
+  return layout({
+    title: 'New invoice', shop, user, active: '/invoices', flash, body: `
+    <h1>New invoice</h1>
+    <p class="sub">Writes a real invoice into the shop's book with the next number in the series. Nothing is sent to anyone.</p>
+    <div class="panel"><form method="post" action="/invoices">
+      <input type="hidden" name="_csrf" value="${esc(user.csrf)}">
+      <div class="row c2">
+        <div><label>Customer</label><select name="customer_id" required>${opts}</select></div>
+        <div><label>Due in days</label><input name="due_days" type="number" min="0" max="180" value="14"></div>
+      </div>
+      ${lineRow(1)}${lineRow(2)}${lineRow(3)}
+      <div class="row"><div><label>Note</label><input name="note" placeholder="Optional, goes on the invoice"></div></div>
+      <button type="submit">Create invoice</button>
+    </form></div>`,
+  });
+}
+
+export function customersPage({ shop, user, rows, flash }) {
+  const body = rows.map((c) => `<tr>
+      <td><a href="/customers/${esc(c.id)}">${esc(c.name)}</a></td>
+      <td class="mono">${esc(c.phone || '·')}</td><td class="muted">${esc(c.kind || '')}</td>
+      <td class="muted">${esc(c.notes || '')}</td>
+      <td class="num">${c.outstanding_paise > 0 ? inr(c.outstanding_paise) : '·'}</td>
+      <td class="num">${c.open_invoices}</td></tr>`).join('');
+  return layout({
+    title: 'Customers', shop, user, active: '/customers', flash, body: `
+    <h1>Customers</h1>
+    <p class="sub">${rows.length} on the book.</p>
+    <table><thead><tr><th>Name</th><th>Phone</th><th>Kind</th><th>Note</th><th class="num">Outstanding</th><th class="num">Open invoices</th></tr></thead><tbody>${body}</tbody></table>
+    <div class="panel"><h2 style="margin-top:0">Add a customer</h2>
+      <form method="post" action="/customers">
+        <input type="hidden" name="_csrf" value="${esc(user.csrf)}">
+        <div class="row c4">
+          <div><label>Name</label><input name="name" required></div>
+          <div><label>Phone</label><input name="phone" placeholder="+91..."></div>
+          <div><label>Language</label><select name="language"><option value="hi">Hindi</option><option value="en">English</option></select></div>
+          <div><label>Kind</label><select name="kind"><option>regular</option><option>wholesale</option><option>contractor</option></select></div>
+        </div>
+        <div class="row"><div><label>Note</label><input name="notes"></div></div>
+        <button type="submit">Add customer</button>
+      </form></div>`,
+  });
+}
+
+export function customerPage({ shop, user, customer, invoices, payments, drafts, flash }) {
+  const inv = invoices.map((i) => `<tr><td><a href="/invoices/${esc(i.number)}">${esc(i.number)}</a></td>
+      <td>${esc(i.due_on)}</td><td><span class="tag ${esc(i.status)}">${esc(i.status.replace('_', ' '))}</span></td>
+      <td class="num">${inr(i.amount_paise)}</td><td class="num">${inr(i.amount_paise - i.paid_paise)}</td></tr>`).join('')
+    || `<tr><td colspan="5" class="muted">No invoices.</td></tr>`;
+  const pay = payments.map((p) => `<tr><td>${esc(p.paid_on)}</td><td class="muted">${esc(p.mode || '')}</td><td class="num">${inr(p.amount_paise)}</td></tr>`).join('')
+    || `<tr><td colspan="3" class="muted">No payments.</td></tr>`;
+  const msgs = drafts.map((d) => `<tr><td>${esc(d.created_at)}</td><td>${esc(d.kind)}</td><td>${esc(d.status)}</td>
+      <td class="mono" style="white-space:pre-wrap">${esc(String(d.body).slice(0, 160))}</td></tr>`).join('')
+    || `<tr><td colspan="4" class="muted">No messages drafted or sent to this customer.</td></tr>`;
+  return layout({
+    title: customer.name, shop, user, active: '/customers', flash, body: `
+    <h1>${esc(customer.name)}</h1>
+    <p class="sub">${esc(customer.phone || 'no phone')} · ${esc(customer.kind || '')} · ${esc(customer.notes || '')}</p>
+    <h2>Invoices</h2>
+    <table><thead><tr><th>Number</th><th>Due</th><th>Status</th><th class="num">Total</th><th class="num">Outstanding</th></tr></thead><tbody>${inv}</tbody></table>
+    <h2>Payments</h2>
+    <table><thead><tr><th>Paid on</th><th>Mode</th><th class="num">Amount</th></tr></thead><tbody>${pay}</tbody></table>
+    <h2>Messages</h2>
+    <table><thead><tr><th>Created</th><th>Kind</th><th>Status</th><th>Body</th></tr></thead><tbody>${msgs}</tbody></table>`,
+  });
+}
+
+export function stockPage({ shop, user, rows, flash }) {
+  const body = rows.map((s) => `<tr>
+      <td class="mono">${esc(s.sku)}</td><td>${esc(s.name)}</td>
+      <td class="num">${s.qty_on_hand} ${esc(s.unit || '')}</td><td class="num">${s.reorder_point}</td>
+      <td>${s.below_reorder ? '<span class="tag open">reorder</span>' : '<span class="tag paid">ok</span>'}</td>
+      <td class="num">${inr(s.cost_paise || 0)}</td><td class="muted">${esc(s.supplier || 'unassigned')}</td>
+      <td><form method="post" action="/stock/${esc(s.sku)}/qty" style="display:flex;gap:6px;margin:0">
+        <input type="hidden" name="_csrf" value="${esc(user.csrf)}">
+        <input name="qty" type="number" step="0.5" min="0" value="${s.qty_on_hand}" style="width:90px">
+        <button class="ghost" style="padding:5px 10px">Set</button></form></td></tr>`).join('');
+  return layout({
+    title: 'Stock', shop, user, active: '/stock', flash, body: `
+    <h1>Stock</h1>
+    <p class="sub">Quantities as the shop last counted them. Nothing here reads a vendor system.</p>
+    <table><thead><tr><th>SKU</th><th>Item</th><th class="num">On hand</th><th class="num">Reorder at</th><th>State</th><th class="num">Cost</th><th>Supplier</th><th></th></tr></thead><tbody>${body}</tbody></table>
+    <div class="panel"><h2 style="margin-top:0">Add a stock line</h2>
+      <form method="post" action="/stock">
+        <input type="hidden" name="_csrf" value="${esc(user.csrf)}">
+        <div class="row c4">
+          <div><label>SKU</label><input name="sku" required></div>
+          <div><label>Name</label><input name="name" required></div>
+          <div><label>Qty</label><input name="qty" type="number" step="0.5" min="0" value="0"></div>
+          <div><label>Reorder at</label><input name="reorder_point" type="number" step="0.5" min="0" value="0"></div>
+        </div>
+        <div class="row c2">
+          <div><label>Unit</label><input name="unit" value="piece"></div>
+          <div><label>Cost (₹)</label><input name="cost" type="number" step="0.01" min="0" value="0"></div>
+        </div>
+        <button type="submit">Add line</button>
+      </form></div>`,
+  });
+}
+
+export function suppliersPage({ shop, user, suppliers, rates, flash }) {
+  const sup = suppliers.map((s) => `<tr><td>${esc(s.name)}</td><td class="mono">${esc(s.phone || '·')}</td>
+      <td class="muted">${esc(s.notes || '')}</td></tr>`).join('');
+  const rateRows = rates.map((r) => `<tr><td class="mono">${esc(r.sku)}</td><td>${esc(r.supplier)}</td>
+      <td class="num">${inr(r.rate_paise)}</td><td class="muted">${esc(r.quoted_on || '')}</td></tr>`).join('');
+  const supOpts = suppliers.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  return layout({
+    title: 'Suppliers', shop, user, active: '/suppliers', flash, body: `
+    <h1>Suppliers</h1>
+    <p class="sub">Rates here are what someone typed in from a quote. A supplier with no rate is unknown, not expensive.</p>
+    <table><thead><tr><th>Supplier</th><th>Phone</th><th>Note</th></tr></thead><tbody>${sup}</tbody></table>
+    <h2>Rates on file</h2>
+    <table><thead><tr><th>SKU</th><th>Supplier</th><th class="num">Rate</th><th>Quoted</th></tr></thead><tbody>${rateRows || '<tr><td colspan="4" class="muted">No rates yet.</td></tr>'}</tbody></table>
+    <div class="panel"><h2 style="margin-top:0">Record a quoted rate</h2>
+      <form method="post" action="/suppliers/rates">
+        <input type="hidden" name="_csrf" value="${esc(user.csrf)}">
+        <div class="row c4">
+          <div><label>Supplier</label><select name="supplier_id" required>${supOpts}</select></div>
+          <div><label>SKU</label><input name="sku" required placeholder="RICE-5"></div>
+          <div><label>Rate (₹)</label><input name="rate" type="number" step="0.01" min="0.01" required></div>
+          <div><label>Quoted on</label><input name="quoted_on" type="date" value="${new Date().toISOString().slice(0, 10)}"></div>
+        </div>
+        <button type="submit">Save rate</button>
+      </form></div>
+    <div class="panel"><h2 style="margin-top:0">Add a supplier</h2>
+      <form method="post" action="/suppliers">
+        <input type="hidden" name="_csrf" value="${esc(user.csrf)}">
+        <div class="row c3"><div><label>Name</label><input name="name" required></div>
+        <div><label>Phone</label><input name="phone"></div>
+        <div><label>Note</label><input name="notes"></div></div>
+        <button type="submit">Add supplier</button>
+      </form></div>`,
+  });
+}
+
+export function messagesPage({ shop, user, outbox, enquiries, purchaseOrders }) {
+  const out = outbox.map((o) => `<tr><td>${esc(o.created_at)}</td><td class="mono">${esc(o.to_handle || '')}</td>
+      <td>${esc(o.transport)}</td><td><span class="tag">${esc(o.status)}</span></td>
+      <td class="mono" style="white-space:pre-wrap">${esc(String(o.body || '').slice(0, 220))}</td></tr>`).join('')
+    || `<tr><td colspan="5" class="muted">Nothing has been sent yet.</td></tr>`;
+  const enq = enquiries.map((e) => `<tr><td>${esc(e.created_at)}</td><td>${esc(e.customer_name)}</td>
+      <td class="muted">${esc(e.message)}</td><td class="mono" style="white-space:pre-wrap">${esc(String(e.reply_draft || '').slice(0, 160))}</td></tr>`).join('')
+    || `<tr><td colspan="4" class="muted">No enquiries logged.</td></tr>`;
+  const po = purchaseOrders.map((p) => `<tr><td class="mono">${esc(p.po_number)}</td><td>${esc(p.supplier_name)}</td>
+      <td class="num">${inr(p.total_paise || 0)}</td><td><span class="tag">${esc(p.status)}</span></td><td class="muted">${esc(p.created_at)}</td></tr>`).join('')
+    || `<tr><td colspan="5" class="muted">No purchase orders drafted.</td></tr>`;
+  return layout({
+    title: 'Messages', shop, user, active: '/messages', body: `
+    <h1>Messages</h1>
+    <p class="sub">What the tools drafted, what went to the outbox, and the purchase orders waiting to be sent.</p>
+    <h2>Sent or queued</h2>
+    <table><thead><tr><th>Created</th><th>To</th><th>Transport</th><th>Status</th><th>Body</th></tr></thead><tbody>${out}</tbody></table>
+    <h2>Enquiries</h2>
+    <table><thead><tr><th>When</th><th>Who</th><th>Asked</th><th>Reply drafted</th></tr></thead><tbody>${enq}</tbody></table>
+    <h2>Purchase orders</h2>
+    <table><thead><tr><th>PO</th><th>Supplier</th><th class="num">Estimate</th><th>Status</th><th>Drafted</th></tr></thead><tbody>${po}</tbody></table>`,
+  });
+}

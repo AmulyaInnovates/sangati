@@ -4,13 +4,17 @@
   "private": true,
   "description": "Sangati's MCP tree: six vertical servers, R/D/A scopes, a bound approval gate and an audit log. Business vertical runs on a real SQLite store.",
   "type": "module",
-  "engines": { "node": ">=22.5.0" },
-  "bin": { "sangati": "./bin/sangati.mjs" },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "bin": {
+    "sangati": "./bin/sangati.mjs"
+  },
   "scripts": {
     "seed": "node --disable-warning=ExperimentalWarning bin/sangati.mjs seed",
     "demo": "node --disable-warning=ExperimentalWarning demo/demo-business.mjs",
     "demo:cli": "bash demo/demo-cli.sh",
-    "test": "node --disable-warning=ExperimentalWarning test/smoke.mjs",
+    "test": "node --disable-warning=ExperimentalWarning test/smoke.mjs && node --disable-warning=ExperimentalWarning test/web.mjs",
     "registry": "node --disable-warning=ExperimentalWarning bin/sangati.mjs registry",
     "rules": "node --disable-warning=ExperimentalWarning bin/sangati.mjs rules list",
     "audit": "node --disable-warning=ExperimentalWarning bin/sangati.mjs audit --last 12",
@@ -20,7 +24,8 @@
     "serve:time": "node --disable-warning=ExperimentalWarning src/servers/time.mjs",
     "serve:health": "node --disable-warning=ExperimentalWarning src/servers/health.mjs",
     "serve:people": "node --disable-warning=ExperimentalWarning src/servers/people.mjs",
-    "serve:everyday": "node --disable-warning=ExperimentalWarning src/servers/everyday.mjs"
+    "serve:everyday": "node --disable-warning=ExperimentalWarning src/servers/everyday.mjs",
+    "web": "node --disable-warning=ExperimentalWarning bin/sangati.mjs web"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2"

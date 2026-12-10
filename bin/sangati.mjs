@@ -264,6 +264,30 @@ async function main() {
       break;
     }
 
+    case 'web': {
+      const { startWeb } = await import('../src/web/server.mjs');
+      const auth = await import('../src/web/auth.mjs');
+      if (has('set-password')) {
+        const pw = flag('set-password');
+        const owner = auth.ownerUser();
+        if (!owner) { console.error('No owner login yet. Start the web tool once first.'); process.exit(1); }
+        const { hashPassword } = auth;
+        const { salt, hash } = hashPassword(String(pw));
+        const { run } = await import('../src/shared/db.mjs');
+        run('UPDATE auth_users SET password_hash = ?, salt = ? WHERE id = ?', hash, salt, owner.id);
+        console.log(C.green(`password changed for ${owner.username}`));
+        break;
+      }
+      const port = Number(flag('port', process.env.SANGATI_WEB_PORT || 7788));
+      const started = await startWeb({ port, host: flag('host', process.env.SANGATI_WEB_HOST || '127.0.0.1') });
+      if (has('login-link')) {
+        console.log(C.bold('open this once to sign in:'));
+        console.log(`  ${started.url}/login/link?token=${auth.loginToken()}`);
+        console.log(C.dim('the link dies in 10 minutes'));
+      }
+      break;
+    }
+
     case 'stats': {
       console.log(JSON.stringify(tableCounts(), null, 2));
       break;
@@ -303,6 +327,10 @@ ${C.bold('rules and switches')}
   sangati rules run-due [--force]
   sangati rules off biz-dues-15d
   sangati switch business/send_whatsapp_message off
+
+${C.bold('the billing tool')}
+  sangati web [--port 7788] [--login-link]     the shop's own billing pages
+  sangati web --set-password <new>             change the owner login
 
 ${C.bold('data')}
   sangati seed            reseed the demo shop

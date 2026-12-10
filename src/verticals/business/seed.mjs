@@ -45,6 +45,10 @@ export function seedBusiness() {
     const status = paid >= amount ? 'paid' : paid > 0 ? 'part_paid' : 'open';
     run('INSERT INTO biz_invoices (id, number, customer_id, description, issued_on, due_on, amount_paise, paid_paise, status) VALUES (?,?,?,?,?,?,?,?,?)',
       id, number, cust, desc, d(issued), d(due), amount, paid, status);
+    // One stored line per seeded invoice, so the invoice page and the draft tools
+    // have something to show. Invoices created in the billing tool carry real lines.
+    run('INSERT INTO biz_invoice_lines (id, invoice_id, description, qty, unit_price_paise, line_total_paise) VALUES (?,?,?,?,?,?)',
+      `il_${id}`, id, desc, 1, amount, amount);
     if (paid > 0) {
       run('INSERT INTO biz_payments (id, invoice_id, paid_on, amount_paise, mode) VALUES (?,?,?,?,?)',
         `p_${id}`, id, d(due + 2), paid, paid === amount ? 'upi' : 'cash');
@@ -88,7 +92,7 @@ export function seedBusiness() {
 }
 
 export function reseed() {
-  for (const t of ['biz_payments', 'biz_invoices', 'biz_customers', 'biz_suppliers', 'biz_stock', 'biz_supplier_rates', 'biz_enquiries', 'biz_drafts', 'biz_outbox']) {
+  for (const t of ['biz_invoice_lines', 'biz_payments', 'biz_invoices', 'biz_customers', 'biz_suppliers', 'biz_stock', 'biz_supplier_rates', 'biz_enquiries', 'biz_drafts', 'biz_outbox']) {
     run(`DELETE FROM ${t}`);
   }
   run("DELETE FROM settings WHERE key IN ('shop_name','shop_phone','owner_name','shop_address','currency','seeded_at')");

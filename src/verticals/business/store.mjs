@@ -1,7 +1,7 @@
 // Reads and writes over the shop's own tables. The only place that knows SQL.
 
-import { all, get, newId, run } from '../../shared/db.mjs';
-import { daysBetween, nowIso } from '../../shared/time.mjs';
+import { all, get, newId, run, tx } from '../../shared/db.mjs';
+import { addDays, daysBetween, nowIso, ymd } from '../../shared/time.mjs';
 
 export const SOURCE = {
   invoices: 'sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db)',
@@ -108,4 +108,173 @@ export function recordEnquiry({ customerId = null, customerName, message, source
 
 export function outboxRows(limit = 20) {
   return all('SELECT * FROM biz_outbox ORDER BY created_at DESC LIMIT ?', limit);
+}
+
+// ---- writes: the shop's own books -----------------------------------------
+// The web billing tool and the MCP tools call these same functions, so a page and
+// a tool can never disagree about what an invoice is. Amounts stay in paise.
+
+export function nextInvoiceNumber() {
+  let max = 2400;
+  for (const r of all('SELECT number FROM biz_invoices')) {
+    const m = /^INV-(\d+)$/.exec(r.number || '');
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return `INV-${max + 1}`;
+}
+
+export function cleanLines(lines) {
+  const clean = (lines || []).map((l) => ({
+    description: String(l.description ?? '').trim(),
+    qty: Number(l.qty),
+    unit_price_paise: Math.round(Number(l.unit_price_paise)),
+  }));
+  if (!clean.length) throw new Error('An invoice needs at least one line.');
+  for (const l of clean) {
+    if (!l.description) throw new Error('Every invoice line needs a description.');
+    if (!(l.qty > 0)) throw new Error(`Line "${l.description}" has no quantity.`);
+    if (!(l.unit_price_paise > 0)) throw new Error(`Line "${l.description}" has no price.`);
+  }
+  return clean.map((l) => ({ ...l, line_total_paise: Math.round(l.qty * l.unit_price_paise) }));
+}
+
+export function addCustomer({ name, phone = null, language = 'en', kind = 'regular', notes = null }) {
+  const clean = String(name ?? '').trim();
+  if (!clean) throw new Error('A customer needs a name.');
+  const id = newId('c');
+  run('INSERT INTO biz_customers (id, name, phone, language, kind, notes, created_at) VALUES (?,?,?,?,?,?,?)',
+    id, clean, phone || null, language, kind, notes, nowIso());
+  return get('SELECT * FROM biz_customers WHERE id = ?', id);
+}
+
+// Creates a real invoice in the shop's book. Nothing leaves the machine, but the
+// book changes, which is why the MCP tool that calls this is an act.
+export function createInvoice({ customerId, lines, note = null, issuedOn = null, dueOn = null, createdBy = 'owner' }) {
+  const c = customerById(customerId);
+  if (!c) throw new Error(`No customer matching "${customerId}".`);
+  const computed = cleanLines(lines);
+  const total = computed.reduce((s, l) => s + l.line_total_paise, 0);
+  const issued = issuedOn || ymd();
+  const due = dueOn || ymd(addDays(14));
+  const number = nextInvoiceNumber();
+  const id = newId('i');
+  tx(() => {
+    run('INSERT INTO biz_invoices (id, number, customer_id, description, issued_on, due_on, amount_paise, paid_paise, status) VALUES (?,?,?,?,?,?,?,0,?)',
+      id, number, c.id, note || computed.map((l) => l.description).join(', '), issued, due, total, 'open');
+    for (const l of computed) {
+      run('INSERT INTO biz_invoice_lines (id, invoice_id, description, qty, unit_price_paise, line_total_paise) VALUES (?,?,?,?,?,?)',
+        newId('il'), id, l.description, l.qty, l.unit_price_paise, l.line_total_paise);
+    }
+  });
+  return { invoice: get('SELECT * FROM biz_invoices WHERE id = ?', id), lines: computed, customer: c };
+}
+
+export function invoiceLines(invoiceId) {
+  return all('SELECT * FROM biz_invoice_lines WHERE invoice_id = ? ORDER BY rowid', invoiceId);
+}
+
+export function recordPayment({ invoiceId, amountPaise, mode = 'cash', paidOn = null, note = null }) {
+  const inv = get('SELECT * FROM biz_invoices WHERE id = ? OR number = ?', invoiceId, invoiceId);
+  if (!inv) throw new Error(`No invoice ${invoiceId}.`);
+  const amount = Math.round(Number(amountPaise));
+  if (!(amount > 0)) throw new Error('A payment has to be more than zero.');
+  const due = inv.amount_paise - inv.paid_paise;
+  if (amount > due) throw new Error(`That is more than what is due (${due} paise outstanding). Record the exact amount, or fix the invoice.`);
+  const paid = inv.paid_paise + amount;
+  const status = paid >= inv.amount_paise ? 'paid' : 'part_paid';
+  tx(() => {
+    run('INSERT INTO biz_payments (id, invoice_id, paid_on, amount_paise, mode) VALUES (?,?,?,?,?)',
+      newId('p'), inv.id, paidOn || ymd(), amount, mode);
+    run('UPDATE biz_invoices SET paid_paise = ?, status = ? WHERE id = ?', paid, status, inv.id);
+  });
+  return { invoice: get('SELECT * FROM biz_invoices WHERE id = ?', inv.id), amount_paise: amount, status };
+}
+
+export function addStockLine({ sku, name, unit = 'piece', qty = 0, reorderPoint = 0, costPaise = 0, supplierId = null }) {
+  const cleanSku = String(sku ?? '').trim().toUpperCase();
+  if (!cleanSku) throw new Error('A stock line needs a SKU.');
+  if (!String(name ?? '').trim()) throw new Error('A stock line needs a name.');
+  run('INSERT INTO biz_stock (id, sku, name, unit, qty, reorder_point, cost_paise, supplier_id) VALUES (?,?,?,?,?,?,?,?)',
+    newId('k'), cleanSku, String(name).trim(), unit, Number(qty) || 0, Number(reorderPoint) || 0, Math.round(Number(costPaise) || 0), supplierId || null);
+  return get('SELECT * FROM biz_stock WHERE sku = ?', cleanSku);
+}
+
+export function setStockQty({ sku, qty }) {
+  const row = get('SELECT * FROM biz_stock WHERE sku = ?', String(sku || '').toUpperCase());
+  if (!row) throw new Error(`No stock line ${sku}.`);
+  const n = Number(qty);
+  if (!(n >= 0)) throw new Error('Stock cannot be negative.');
+  run('UPDATE biz_stock SET qty = ? WHERE sku = ?', n, row.sku);
+  return get('SELECT * FROM biz_stock WHERE sku = ?', row.sku);
+}
+
+export function suppliers() {
+  return all('SELECT * FROM biz_suppliers ORDER BY name');
+}
+
+export function addSupplier({ name, phone = null, notes = null }) {
+  const clean = String(name ?? '').trim();
+  if (!clean) throw new Error('A supplier needs a name.');
+  const id = newId('s');
+  run('INSERT INTO biz_suppliers (id, name, phone, notes) VALUES (?,?,?,?)', id, clean, phone || null, notes || null);
+  return get('SELECT * FROM biz_suppliers WHERE id = ?', id);
+}
+
+export function setSupplierRate({ supplierId, sku, ratePaise, quotedOn = null }) {
+  const sup = get('SELECT * FROM biz_suppliers WHERE id = ? OR name = ?', supplierId, supplierId);
+  if (!sup) throw new Error(`No supplier ${supplierId}.`);
+  const cleanSku = String(sku || '').trim().toUpperCase();
+  if (!get('SELECT sku FROM biz_stock WHERE sku = ?', cleanSku)) throw new Error(`No stock line ${cleanSku}.`);
+  const rate = Math.round(Number(ratePaise));
+  if (!(rate > 0)) throw new Error('A rate has to be more than zero.');
+  run(`INSERT INTO biz_supplier_rates (supplier_id, sku, rate_paise, quoted_on) VALUES (?,?,?,?)
+       ON CONFLICT(supplier_id, sku) DO UPDATE SET rate_paise = excluded.rate_paise, quoted_on = excluded.quoted_on`,
+    sup.id, cleanSku, rate, quotedOn || ymd());
+  return get('SELECT * FROM biz_supplier_rates WHERE supplier_id = ? AND sku = ?', sup.id, cleanSku);
+}
+
+export function savePurchaseOrder({ poNumber, supplierId, supplierName, body, totalPaise, draftId = null, createdBy = 'agent' }) {
+  const id = newId('po');
+  run(`INSERT INTO biz_purchase_orders (id, po_number, supplier_id, supplier_name, body, total_paise, status, draft_id, created_at, created_by)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+    id, poNumber, supplierId || null, supplierName, body, Math.round(Number(totalPaise) || 0), 'draft', draftId, nowIso(), createdBy);
+  return get('SELECT * FROM biz_purchase_orders WHERE id = ?', id);
+}
+
+export function purchaseOrders(limit = 20) {
+  return all('SELECT * FROM biz_purchase_orders ORDER BY created_at DESC LIMIT ?', limit);
+}
+
+export function allInvoices({ status = 'all', limit = 100 } = {}) {
+  const rows = status === 'all'
+    ? all(`SELECT i.*, c.name AS customer_name, c.phone FROM biz_invoices i JOIN biz_customers c ON c.id = i.customer_id ORDER BY i.due_on DESC LIMIT ?`, limit)
+    : all(`SELECT i.*, c.name AS customer_name, c.phone FROM biz_invoices i JOIN biz_customers c ON c.id = i.customer_id WHERE i.status = ? ORDER BY i.due_on DESC LIMIT ?`, status, limit);
+  return rows;
+}
+
+export function recentPayments(limit = 10) {
+  return all(`SELECT p.*, i.number AS invoice_number, c.name AS customer_name
+              FROM biz_payments p JOIN biz_invoices i ON i.id = p.invoice_id
+              JOIN biz_customers c ON c.id = i.customer_id ORDER BY p.paid_on DESC, p.rowid DESC LIMIT ?`, limit);
+}
+
+export function enquiries(limit = 20) {
+  return all('SELECT * FROM biz_enquiries ORDER BY created_at DESC LIMIT ?', limit);
+}
+
+export function shopTotals() {
+  const invoices = all('SELECT amount_paise, paid_paise, status, due_on FROM biz_invoices');
+  let outstanding = 0;
+  let overdue15 = 0;
+  for (const i of invoices) {
+    const due = i.amount_paise - i.paid_paise;
+    if (due <= 0) continue;
+    outstanding += due;
+    if (daysBetween(i.due_on) >= 15) overdue15 += due;
+  }
+  const month = ymd().slice(0, 7);
+  const collected = all('SELECT amount_paise, paid_on FROM biz_payments')
+    .filter((p) => String(p.paid_on).slice(0, 7) === month)
+    .reduce((s, p) => s + p.amount_paise, 0);
+  return { outstanding_paise: outstanding, overdue_15d_paise: overdue15, collected_this_month_paise: collected };
 }

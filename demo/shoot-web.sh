@@ -1,0 +1,38 @@
+#!/bin/bash
+# Screenshots of the real billing tool, taken from the running server.
+# Starts the server on a spare port, signs in with a short-lived link, captures
+# each page with headless Chrome, and stops the server.
+set -u
+cd "$(dirname "$0")/.."
+PORT=${PORT:-7791}
+OUT=${OUT:-demo/shots}
+mkdir -p "$OUT"
+PROFILE=$(mktemp -d)
+
+SANGATI_WEB_PASSWORD=${SANGATI_WEB_PASSWORD:-sharma-demo} \
+  node --disable-warning=ExperimentalWarning bin/sangati.mjs web --port "$PORT" --login-link > /tmp/sangati-web.log 2>&1 &
+SRV=$!
+trap 'kill $SRV 2>/dev/null; rm -rf "$PROFILE"' EXIT
+sleep 3
+
+LINK=$(grep -o "http://127.0.0.1:$PORT/login/link?token=[A-Za-z0-9._-]*" /tmp/sangati-web.log | head -1)
+if [ -z "$LINK" ]; then echo "no login link; see /tmp/sangati-web.log"; exit 1; fi
+
+shot() {
+  local name="$1" url="$2" size="$3"
+  google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
+    --force-device-scale-factor=1.5 --user-data-dir="$PROFILE" \
+    --window-size="$size" --screenshot="$OUT/$name.png" "$url" >/dev/null 2>&1
+  local bytes
+  bytes=$(stat -c%s "$OUT/$name.png" 2>/dev/null || echo 0)
+  echo "$name  ${size}  ${bytes} bytes"
+}
+
+shot 01-dashboard "$LINK" 1280,1180
+shot 02-invoices "http://127.0.0.1:$PORT/invoices?status=all" 1280,1000
+shot 03-invoice "http://127.0.0.1:$PORT/invoices/INV-2413" 1280,1000
+shot 04-new-invoice "http://127.0.0.1:$PORT/invoices/new" 1280,860
+shot 05-customers "http://127.0.0.1:$PORT/customers" 1280,1000
+shot 06-stock "http://127.0.0.1:$PORT/stock" 1280,1050
+shot 07-suppliers "http://127.0.0.1:$PORT/suppliers" 1280,1100
+shot 08-messages "http://127.0.0.1:$PORT/messages" 1280,900

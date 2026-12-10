@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+// Checks for the billing tool. It runs the real HTTP server against a throwaway
+// SQLite file, so a test run never touches the demo shop's book.
+//
+//   node test/web.mjs
+
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dir = mkdtempSync(join(tmpdir(), 'sangati-web-'));
+process.env.SANGATI_DB = join(dir, 'test.db');
+process.env.SANGATI_WEB_PASSWORD = 'test-password';
+process.env.SANGATI_LOG_DIR = join(dir, 'logs');
+
+const { startWeb } = await import('../src/web/server.mjs');
+const { all, get: getRow } = await import('../src/shared/db.mjs');
+
+const quiet = { log: () => {} };
+const { server, url } = await startWeb({ port: 0, ...quiet });
+const port = server.address().port;
+const base = `http://127.0.0.1:${port}`;
+
+let pass = 0;
+let fail = 0;
+async function check(name, fn) {
+  try {
+    await fn();
+    pass += 1;
+    console.log(`  ok    ${name}`);
+  } catch (err) {
+    fail += 1;
+    console.log(`  FAIL  ${name} -> ${err.message}`);
+  }
+}
+function assert(cond, msg) { if (!cond) throw new Error(msg); }
+
+let cookie = '';
+async function get(path) {
+  const res = await fetch(base + path, { redirect: 'manual', headers: cookie ? { cookie } : {} });
+  return { status: res.status, headers: res.headers, body: await res.text() };
+}
+async function post(path, fields, { withCookie = true } = {}) {
+  const res = await fetch(base + path, {
+    method: 'POST', redirect: 'manual',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', ...(withCookie && cookie ? { cookie } : {}) },
+    body: new URLSearchParams(fields).toString(),
+  });
+  return { status: res.status, headers: res.headers, body: await res.text() };
+}
+function setCookieFrom(res) {
+  const raw = res.headers.get('set-cookie');
+  assert(raw, 'no set-cookie header');
+  return raw.split(';')[0];
+}
+function csrfFrom(html) {
+  const m = /name="_csrf" value="([a-f0-9]+)"/.exec(html);
+  assert(m, 'no csrf token in the page');
+  return m[1];
+}
+
+console.log('\nbilling tool: login');
+await check('the dashboard is closed without a session', async () => {
+  const r = await get('/dashboard');
+  assert(r.status === 303 && r.headers.get('location') === '/login', `got ${r.status}`);
+});
+await check('a wrong password is refused', async () => {
+  const r = await post('/login', { username: 'rajesh', password: 'nope' }, { withCookie: false });
+  assert(r.status === 401, `got ${r.status}`);
+});
+await check('the right password opens a session', async () => {
+  const r = await post('/login', { username: 'rajesh', password: 'test-password' }, { withCookie: false });
+  assert(r.status === 303, `got ${r.status}`);
+  cookie = setCookieFrom(r);
+  assert(cookie.startsWith('sangati_sid='), cookie);
+});
+await check('a signed sign-in link also opens a session', async () => {
+  const auth = await import('../src/web/auth.mjs');
+  const r = await get(`/login/link?token=${auth.loginToken()}`);
+  assert(r.status === 303 && r.headers.get('location') === '/dashboard', `got ${r.status}`);
+});
+await check('a forged sign-in link is refused', async () => {
+  const r = await get('/login/link?token=abc.def');
+  assert(r.status === 403, `got ${r.status}`);
+});
+
+console.log('\nbilling tool: the book');
+const dash = await get('/dashboard');
+await check('the dashboard shows the seeded dues', async () => {
+  assert(dash.status === 200, `got ${dash.status}`);
+  assert(dash.body.includes('Outstanding'), 'no outstanding card');
+  assert(/₹36,850/.test(dash.body), 'expected the seeded outstanding total on the page');
+  assert(dash.body.includes('INV-2411'), 'no overdue invoice on the dashboard');
+});
+
+const invPage = await get('/invoices/new');
+let csrf = csrfFrom(invPage.body);
+const customer = all('SELECT * FROM biz_customers ORDER BY id LIMIT 1')[0];
+
+const created = await post('/invoices', {
+  _csrf: csrf, customer_id: customer.id, due_days: '10', note: 'Bulk order 121',
+  description_1: 'Rice 5kg', qty_1: '3', price_1: '420',
+  description_2: 'Sugar 1kg', qty_2: '10', price_2: '52',
+});
+await check('an invoice created on the page is written to the store', async () => {
+  assert(created.status === 303, `got ${created.status}`);
+  const loc = created.headers.get('location');
+  assert(/^\/invoices\/INV-\d+/.test(loc), loc);
+  const number = loc.split('?')[0].split('/').pop();
+  const row = getRow('SELECT * FROM biz_invoices WHERE number = ?', number);
+  assert(row, 'no invoice row');
+  assert(row.amount_paise === 3 * 42000 + 10 * 5200, `amount ${row.amount_paise}`);
+  const lines = all('SELECT * FROM biz_invoice_lines WHERE invoice_id = ?', row.id);
+  assert(lines.length === 2, `${lines.length} lines`);
+});
+
+const number = getRow('SELECT number FROM biz_invoices ORDER BY rowid DESC LIMIT 1').number;
+const detail = await get(`/invoices/${number}`);
+await check('the invoice page shows the lines and the amount due', async () => {
+  assert(detail.status === 200, `got ${detail.status}`);
+  assert(detail.body.includes('Rice 5kg'), 'no line item');
+  assert(detail.body.includes('1,780.00'), 'total missing');
+});
+csrf = csrfFrom(detail.body);
+const paid = await post(`/invoices/${number}/payments`, { _csrf: csrf, amount: '1780.00', mode: 'upi', paid_on: '2026-12-11' });
+await check('a payment recorded on the page settles the invoice', async () => {
+  assert(paid.status === 303, `got ${paid.status}`);
+  const row = getRow('SELECT * FROM biz_invoices WHERE number = ?', number);
+  assert(row.paid_paise === 178000 && row.status === 'paid', `${row.paid_paise} ${row.status}`);
+  const payments = all('SELECT * FROM biz_payments WHERE invoice_id = ?', row.id);
+  assert(payments.length === 1 && payments[0].mode === 'upi', 'payment row missing');
+});
+await check('overpaying is refused and the invoice is untouched', async () => {
+  const row = getRow('SELECT * FROM biz_invoices WHERE number = ?', number);
+  const r = await post(`/invoices/${number}/payments`, { _csrf: csrf, amount: '10.00', mode: 'cash' });
+  assert(r.status === 303, `got ${r.status}`);
+  assert(String(r.headers.get('location')).includes('err='), 'no error flash');
+  const after = getRow('SELECT * FROM biz_invoices WHERE number = ?', number);
+  assert(after.paid_paise === row.paid_paise, 'a refused payment changed the row');
+});
+
+const stockPage = await get('/stock');
+await check('a stock count can be corrected from the page', async () => {
+  const r = await post('/stock/RICE-5/qty', { _csrf: csrfFrom(stockPage.body), qty: '11' });
+  assert(r.status === 303, `got ${r.status}`);
+  const row = getRow('SELECT qty FROM biz_stock WHERE sku = ?', 'RICE-5');
+  assert(row.qty === 11, `qty ${row.qty}`);
+});
+await check('a form without the csrf token is refused', async () => {
+  const r = await post('/stock/RICE-5/qty', { qty: '99' });
+  assert(r.status === 403, `got ${r.status}`);
+  const row = getRow('SELECT qty FROM biz_stock WHERE sku = ?', 'RICE-5');
+  assert(row.qty === 11, 'the refused form still changed the row');
+});
+await check('suppliers and rates are on the page and can be added', async () => {
+  const page = await get('/suppliers');
+  assert(page.body.includes('Gupta Wholesale'), 'no seeded supplier');
+  const r = await post('/suppliers/rates', { _csrf: csrfFrom(page.body), supplier_id: 's2', sku: 'TEA-250', rate: '139.50', quoted_on: '2026-12-11' });
+  assert(r.status === 303, `got ${r.status}`);
+  const rate = getRow('SELECT * FROM biz_supplier_rates WHERE supplier_id = ? AND sku = ?', 's2', 'TEA-250');
+  assert(rate && rate.rate_paise === 13950, 'rate not saved');
+});
+
+console.log(`\n${pass} passed, ${fail} failed\n`);
+server.close();
+process.exit(fail ? 1 : 0);
