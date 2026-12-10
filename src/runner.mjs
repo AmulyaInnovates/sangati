@@ -44,7 +44,7 @@ function hhmm(d) {
 }
 
 export function createRunner({
-  vertical = 'business',
+  vertical = null,
   dryRun = true,
   tickMs = 30_000,
   now = () => new Date(),
@@ -106,7 +106,7 @@ export function createRunner({
   }
 
   function start() {
-    say(`runner started for ${vertical}: every ${Math.round(tickMs / 1000)}s, ${dryRun ? 'dry run (nothing will be written)' : 'LIVE (rules will act)'}${clockNote ? `, ${clockNote}` : ''}`, 'start');
+    say(`runner started for ${vertical || 'every vertical'}: every ${Math.round(tickMs / 1000)}s, ${dryRun ? 'dry run (nothing will be written)' : 'LIVE (rules will act)'}${clockNote ? `, ${clockNote}` : ''}`, 'start');
     let busy = false;
     const timer = setInterval(() => {
       if (busy) return;

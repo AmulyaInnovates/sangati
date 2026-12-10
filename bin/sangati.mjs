@@ -296,7 +296,7 @@ async function main() {
         ? () => { const d = new Date(); const [h, m] = String(atClock).split(':').map(Number); d.setHours(h, m, 0, 0); return d; }
         : () => new Date();
       const runner = createRunner({
-        vertical: flag('vertical', 'business'),
+        vertical: flag('vertical', 'all') === 'all' ? null : flag('vertical'),
         dryRun: !has('live'),
         tickMs: tickSec * 1000,
         now,

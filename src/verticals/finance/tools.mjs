@@ -14,6 +14,11 @@ import { upiExplain, upiLink } from '../../shared/paylink.mjs';
 import { deliver } from '../../shared/transports.mjs';
 import { shop } from '../business/seed.mjs';
 import * as bizStore from '../business/store.mjs';
+import { leavesFor } from '../../shared/leaves.mjs';
+function i_am_not_a_prediction() {
+  return 'This is arithmetic on recorded history, not a forecast of what will happen.';
+}
+
 
 export const financeTools = [
   {
@@ -88,10 +93,10 @@ export const financeTools = [
     scope: 'D·A',
     status: 'ours',
     built: 'real',
-    description: 'Lists bills and what is due, drafts the reminder, and builds a UPI link for the exact amount. Requesting payment sends that reminder to the customer and stops for one yes. No tool here pays anything: the link is tapped by a person.',
+    description: 'Lists bills and what is due, drafts the reminder, and builds a UPI link for the exact amount. Requesting payment sends that reminder to the customer and stops for one yes, and mark_paid writes down a payment the owner already made. No tool here moves money: the link is tapped by a person.',
     source: store.SOURCE.bills,
     input: {
-      op: z.enum(['list', 'add', 'remind', 'payment_link', 'request_payment']).default('list'),
+      op: z.enum(['list', 'add', 'remind', 'payment_link', 'request_payment', 'mark_paid']).default('list'),
       bill_id: z.string().optional().describe('remind, payment_link and request_payment: the bill.'),
       invoice_id: z.string().optional().describe('payment_link: use an invoice instead of a bill.'),
       vendor: z.string().optional().describe('add: who the bill is from.'),
@@ -137,6 +142,18 @@ export const financeTools = [
         if (!link) throw new ToolError('NO_UPI_ID', upiExplain(null));
         return { data: { amount_paise: amount, amount_display: inr(amount), link, note: upiExplain(link) } };
       }
+      if (op === 'mark_paid') {
+        if (!args.bill_id) throw new ToolError('NO_BILL', 'mark_paid needs bill_id: the bill the owner paid.');
+        const before = store.billById(args.bill_id);
+        if (!before) throw new ToolError('BILL_NOT_FOUND', `No bill ${args.bill_id}.`);
+        const paid = store.markBillPaid({ billId: args.bill_id });
+        return {
+          data: {
+            bill_id: paid.id, vendor: paid.vendor, amount_display: inr(paid.amount_paise), paid_on: paid.paid_on,
+            note: 'Recorded as paid by the owner. This tool moved no money; it wrote down what already happened.',
+          },
+        };
+      }
       if (op === 'remind') {
         const built = buildPaymentMessage(args);
         return { data: { ...built, next: 'Nothing was sent. request_payment sends it, and that stops for one yes.' } };
@@ -164,7 +181,7 @@ export const financeTools = [
     title: 'Compare service providers',
     scope: 'R',
     status: 'ours',
-    built: 'partial',
+    built: 'real',
     description: 'Puts the tariffs on file side by side for one category, cheapest first, with the date each price was read. It does not fetch provider pages itself, so a provider nobody typed in is absent, not expensive.',
     source: store.SOURCE.tariffs,
     input: {
@@ -221,6 +238,67 @@ export const financeTools = [
     },
     summary: (a, env) => `cash flow, ${env?.data?.months?.length ?? 0} month(s)`,
   },
+  {
+    name: 'forecast_cash_flow',
+    title: 'Forecast the next few months',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'Projects the next months from what is actually recorded: the average money in and out of the months that have a statement, the subscriptions it found, and the bills already on file with a due date. It is arithmetic on history, not a prediction, and it says which months it used.',
+    source: 'sangati.finance.store: fin_transactions + fin_bills (SQLite)',
+    input: {
+      months_back: z.number().int().min(1).max(12).default(3).describe('How many past months to average.'),
+      months_ahead: z.number().int().min(1).max(6).default(3).describe('How many months to project.'),
+    },
+    handler: ({ months_back = 3, months_ahead = 3 }) => {
+      const hist = store.cashflow({ months: months_back });
+      const used = hist.months.filter((m) => m.rows > 0);
+      if (!used.length) {
+        throw new ToolError('NO_STATEMENT', 'No statement has been imported for these months, so there is nothing to project from. Import a statement first; a forecast with no history would be a guess.');
+      }
+      const avgIn = Math.round(used.reduce((s, m) => s + m.statement_in_paise, 0) / used.length);
+      const avgOut = Math.round(used.reduce((s, m) => s + m.statement_out_paise, 0) / used.length);
+      const subs = store.subscriptions();
+      const subsMonthly = subs.reduce((s, x) => s + (x.amount_paise || 0), 0);
+      const ahead = [];
+      const today = new Date();
+      for (let i = 1; i <= months_ahead; i += 1) {
+        const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const extraBills = i === 1 ? hist.bills_due_30d_total_paise : 0;
+        const out = avgOut + extraBills;
+        ahead.push({
+          month: key,
+          expected_in_paise: avgIn, expected_in_display: inr(avgIn),
+          expected_out_paise: out, expected_out_display: inr(out),
+          expected_net_paise: avgIn - out, expected_net_display: inr(avgIn - out),
+          bills_counted_paise: extraBills,
+        });
+      }
+      return {
+        data: {
+          basis: {
+            months_used: used.map((m) => m.month),
+            avg_in_paise: avgIn, avg_in_display: inr(avgIn),
+            avg_out_paise: avgOut, avg_out_display: inr(avgOut),
+          },
+          subscriptions_monthly_paise: subsMonthly,
+          subscriptions_monthly_display: inr(subsMonthly),
+          bills_due_30d_paise: hist.bills_due_30d_total_paise,
+          bills_due_30d_display: inr(hist.bills_due_30d_total_paise),
+          forecast: ahead,
+          assumptions: [
+            `Money in and out repeat the average of ${used.map((m) => m.month).join(', ')}, the months with a statement on file.`,
+            i_am_not_a_prediction(),
+            `The bills on file due in the next 30 days are added to the first month only (${inr(hist.bills_due_30d_total_paise)}).`,
+            `The subscriptions found come to ${inr(subsMonthly)} a month and are already inside the average, so they are not added twice.`,
+          ],
+          caveat: 'A month with no statement is left out rather than counted as zero, so the average is of the months we can see. Anything not on file, such as a new bill or a customer who pays late, is not in here.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.forecast?.length ?? 0} month(s) projected from ${env?.data?.basis?.months_used?.length ?? 0} month(s) on file`,
+  },
 ];
 
 function amountFor(args) {
@@ -261,6 +339,6 @@ export const financeVertical = {
   id: 'finance',
   name: 'Financial management',
   mcpName: 'sangati-finance',
-  summary: 'Four tools about position, on our own store. None of them moves money.',
-  tools: financeTools,
+  summary: 'Position, bills and subscriptions on our own store, plus the leaves finance needs. None of them moves money.',
+  tools: [...financeTools, ...leavesFor('finance', ['payment_link', 'list_store_read', 'list_store_append', 'zapier_action', 'fetch_page'])],
 };

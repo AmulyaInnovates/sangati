@@ -66,13 +66,47 @@ per rule per 45 minutes, per-rule switch, every tick and run on the record.
 The gate: an act stops with `APPROVAL_REQUIRED` bound to the exact words and the
 exact recipient; the owner's yes is recorded, expires, and cannot be replayed.
 
-## The other five verticals: parked, as instructed
+## Which server reaches which outside service
 
-Their tools run against their own stores. The registry reports 62 tools in the
-tree: 57 real, 5 partial, 0 stubs. The partials name their gap in their own
-result: a photographed bill needs OCR, a live provider quote needs the provider,
-two message drafts need a fuller phone book, a delivery receipt needs the Cloud
-API. They are not finished to the business bar; they start next.
+The leaves live once, in `src/shared/leaves.mjs`, and each server takes the ones
+that belong to it. Every one of them refuses with `NOT_CONFIGURED` naming the
+missing credential, and none of them invents a result.
+
+| server | leaves it carries |
+|---|---|
+| business | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page |
+| finance | zapier_action, payment_link, list_store_read, list_store_append, fetch_page |
+| everyday | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page |
+| people | zapier_action, google_read, google_write, send_email (Resend), fetch_page |
+| time | zapier_action, google_read, google_write, fetch_page |
+| health | zapier_action, fetch_page |
+
+Health carries no sharing leaf on purpose: its rule is that nothing leaves the
+store without a yes, and the fewest doors is the surest way to keep it.
+
+## The finance vertical: complete
+
+| group | tools | state |
+|---|---|---|
+| the statement | track_expenses_and_subscriptions (import, categorise, subscriptions, transactions, summary) | real |
+| bills | manage_bills_and_payments (list, add, remind, payment_link, request_payment, mark_paid) | real; request_payment stops for one yes |
+| the view | understand_cash_flow_and_budgets, forecast_cash_flow | real; the forecast is arithmetic on the months on file and says so |
+| providers | compare_service_providers | real; only the tariffs someone typed in, each with the date it was read |
+| leaves | zapier_action, payment_link, list_store_read, list_store_append, fetch_page | real; every one except `fetch_page` needs a key |
+
+The finance rules fire on the runner: `fin-statement` monthly, `fin-bill-due-3d`
+and `fin-renewal-7d` daily. No finance tool moves money. `mark_paid` writes down a
+payment the owner already made and says so in its result.
+
+The finance page at `/finance` reads through the same tools: bills due,
+subscriptions found, this month line by line, cash flow with the next three
+months marked projected, the tariffs on file, and a form that records a bill.
+
+## The other four verticals
+
+Everyday, people, time and health are next, in that order. Their tools already run
+against their own stores; they are being brought to the business bar one at a
+time, with their own rules, screens and tests.
 
 ## Running it
 

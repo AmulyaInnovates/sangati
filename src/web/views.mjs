@@ -68,7 +68,8 @@ function nav(active) {
   const items = [
     ['/dashboard', 'Overview'], ['/invoices', 'Invoices'], ['/customers', 'Customers'],
     ['/stock', 'Stock'], ['/suppliers', 'Suppliers'], ['/messages', 'Messages'], ['/automation', 'Automation'],
-    ['/connectors', 'Connectors'],
+    ['/connectors', 'Connectors'], ['/finance', 'Finance'], ['/everyday', 'Everyday'], ['/people', 'People'],
+    ['/time', 'Time'], ['/health', 'Health'],
   ];
   return items.map(([href, label]) => `<a href="${href}" class="${active === href ? 'on' : ''}">${label}</a>`).join('');
 }

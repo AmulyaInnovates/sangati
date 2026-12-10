@@ -13,6 +13,8 @@ import { inr } from '../shared/format.mjs';
 import { daysBetween } from '../shared/time.mjs';
 import * as auth from './auth.mjs';
 import * as views from './views.mjs';
+import * as dv from './domain-views.mjs';
+import * as finStore from '../verticals/finance/store.mjs';
 import { isRuleEnabled, listRules, recentRuns, runRule, setRuleEnabled } from '../shared/rules.mjs';
 import * as approvals from '../shared/approval.mjs';
 import { ScopeSet } from '../shared/scopes.mjs';
@@ -364,6 +366,102 @@ export function createWebApp() {
         }
       }
       return redirect(res, `/automation?ok=${q(done.length ? done.join(' · ') : 'No rule is due right now.')}`);
+    }
+
+
+    // ---- finance ---------------------------------------------------------
+    if (path === '/finance' && req.method === 'GET') {
+      const G = new ScopeSet(['finance:R', 'finance:D', 'finance:A']);
+      const fin = VERTICALS_BY_ID.finance;
+      const callFin = (name, args = {}) => dispatch({ vertical: fin, tool: fin.tools.find((t) => t.name === name), args, grants: G, caller: 'web:finance' });
+      const bills = await callFin('manage_bills_and_payments', { op: 'list', status: 'due' });
+      const subs = await callFin('track_expenses_and_subscriptions', { op: 'subscriptions' });
+      const txn = await callFin('track_expenses_and_subscriptions', { op: 'transactions' });
+      const flow = await callFin('understand_cash_flow_and_budgets', { months: 6 });
+      const forecast = await callFin('forecast_cash_flow', { months_back: 3, months_ahead: 3 }).catch((e) => ({ error: { message: e.message } }));
+      let tariffs = { data: { tariffs: [] } };
+      try { tariffs = await callFin('compare_service_providers', {}); } catch (e) { tariffs = { data: { tariffs: [], note: e.message } }; }
+      const nextMonth = forecast.data?.forecast?.[0];
+      const dueTotal = bills.data.items.reduce((s, b) => s + b.amount_paise, 0);
+      const sections = [
+        dv.table({
+          heading: 'Bills due',
+          note: 'Recorded bills only. Nothing on this page pays anything: a payment link is a link a person taps.',
+          columns: [{ label: 'Vendor' }, { label: 'For' }, { label: 'Due' }, { label: 'Days', num: true }, { label: 'Amount', num: true }],
+          rows: bills.data.items.map((b) => [dv.esc(b.vendor), dv.esc(b.description || ''), dv.esc(b.due_on),
+            b.days_to_due < 0 ? dv.tag(`${Math.abs(b.days_to_due)} late`, 'open') : String(b.days_to_due), dv.money(b.amount_paise)]),
+          empty: 'No bill is on file. Add one below, or read one from a file in Everyday.',
+        }),
+        dv.table({
+          heading: 'Subscriptions found in the statement',
+          note: 'A counterparty charged in two or more months at a similar amount. A single charge is never called a subscription.',
+          columns: [{ label: 'Who' }, { label: 'Category' }, { label: 'Months', num: true }, { label: 'Last paid' }, { label: 'Amount', num: true }, { label: 'Price' }],
+          rows: subs.data.subscriptions.map((x) => [dv.esc(x.counterparty), dv.esc(x.category), String(x.months.length), dv.esc(x.last_paid_on), dv.money(x.amount_paise),
+            x.price_rise ? dv.tag(`up ${dv.money(x.price_rise_paise)}`, 'open') : dv.tag('steady')]),
+          empty: 'No statement imported yet. Import one with the finance tools, then this fills in.',
+        }),
+        dv.table({
+          heading: 'This month, line by line',
+          columns: [{ label: 'Date' }, { label: 'What' }, { label: 'Category' }, { label: 'Out', num: true }, { label: 'In', num: true }],
+          rows: txn.data.items.map((t) => [dv.esc(t.posted_on), dv.esc(t.description), t.category === 'Uncategorised' ? dv.tag('Uncategorised') : dv.esc(t.category), t.direction === 'out' ? dv.esc(t.amount_display) : '', t.direction === 'in' ? dv.esc(t.amount_display) : '']),
+          empty: 'Nothing on file for this month.',
+        }),
+        dv.table({
+          heading: 'Cash flow, and the next three months',
+          note: forecast.error ? forecast.error.message : (forecast.data?.caveat || ''),
+          columns: [{ label: 'Month' }, { label: 'In', num: true }, { label: 'Out', num: true }, { label: 'Net', num: true }, { label: '' }],
+          rows: [
+            ...flow.data.months.map((m) => [dv.esc(m.month), dv.esc(m.in_display), dv.esc(m.out_display), dv.esc(m.net_display), dv.tag('on file')]),
+            ...(forecast.data?.forecast || []).map((f) => [dv.esc(f.month), dv.esc(f.expected_in_display), dv.esc(f.expected_out_display), dv.esc(f.expected_net_display), dv.tag('projected', 'part_paid')]),
+          ],
+          empty: 'No months on file.',
+        }),
+        dv.table({
+          heading: 'Provider tariffs on file',
+          note: tariffs.data?.caveat || tariffs.data?.note || '',
+          columns: [{ label: 'Category' }, { label: 'Provider' }, { label: 'Plan' }, { label: 'City' }, { label: 'Read on' }, { label: 'Price', num: true }],
+          rows: (tariffs.data?.tariffs || []).map((t) => [dv.esc(t.category), dv.esc(t.provider), dv.esc(t.plan), dv.esc(t.city || ''), dv.esc(t.read_on), dv.esc(t.price_display)]),
+          empty: 'No tariff typed in. This page will not invent a price.',
+        }),
+      ];
+      const forms = [dv.form({
+        action: '/finance/bill',
+        title: 'Record a bill',
+        note: 'A bill is a record of what is owed. Recording it pays nothing.',
+        submit: 'Record the bill',
+        fields: [
+          { name: 'vendor', label: 'Vendor', required: true, placeholder: 'BSES Electricity' },
+          { name: 'description', label: 'For', width: 'half', placeholder: 'November bill' },
+          { name: 'amount', label: 'Amount (₹)', type: 'number', step: '0.01', width: 'half', required: true, placeholder: '1870.00' },
+          { name: 'due_on', label: 'Due on', type: 'date', width: 'half', required: true },
+        ],
+      })];
+      return send(res, 200, dv.domainPage({
+        ...page, active: '/finance', title: 'Finance',
+        subtitle: 'What the statements say, what is owed, and what the next months look like. Every number comes from the shop\'s own SQLite book. No tool on this page moves money.',
+        cardItems: [
+          { k: 'Bills due', v: dv.money(dueTotal), sub: `${bills.data.items.length} bill(s)` },
+          { k: 'Subscriptions', v: dv.money(subs.data.subscriptions.reduce((s, x) => s + x.amount_paise, 0)), sub: `${subs.data.subscriptions.length} found` },
+          { k: 'Next month, projected', v: nextMonth ? nextMonth.expected_net_display : '-', sub: 'arithmetic on history' },
+          { k: 'This month out', v: flow.data.months.at(-1)?.out_display || '-', sub: 'statement rows only' },
+        ],
+        sections, forms,
+        foot: 'Prices and amounts are what someone typed in or what a statement said, with the date attached. A provider nobody typed in is absent, not expensive.',
+      }));
+    }
+    if (path === '/finance/bill' && req.method === 'POST') {
+      const body = form; // already read for the token check; reading the stream twice would hang
+      try {
+        const rupees = Number(body.get('amount'));
+        if (!(rupees > 0)) throw new Error('Give the amount in rupees, for example 1870.00.');
+        const bill = finStore.addBill({
+          vendor: body.get('vendor'), description: body.get('description') || null,
+          amountPaise: Math.round(rupees * 100), dueOn: body.get('due_on'), source: 'typed',
+        });
+        return redirect(res, `/finance?ok=${q(`Recorded the ${bill.vendor} bill for ${inr(bill.amount_paise)}. Nothing was paid.`)}`);
+      } catch (err) {
+        return redirect(res, `/finance?err=${q(err.message)}`);
+      }
     }
 
     return send(res, 404, views.layout({ ...page, title: 'Not found', body: `<h1>No page at ${views.esc(path)}</h1>` }));

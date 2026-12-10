@@ -94,9 +94,65 @@ export const RULES = [
   },
 
   // ---- finance -----------------------------------------------------------
-  { id: 'fin-statement', vertical: 'finance', kind: 'AUTO', title: 'Statement imported, categorised, new subscriptions and price rises flagged', schedule: '0 9 1 * *', schedule_text: 'Monthly', tool: 'track_expenses_and_subscriptions', notBuilt: 'No statement import and no bank feed.' },
-  { id: 'fin-bill-due-3d', vertical: 'finance', kind: 'AUTO', title: 'Bill due in 3 days: the amount, the bill and a drafted payment link', schedule: '0 9 * * *', schedule_text: 'Bill due in 3 days', tool: 'manage_bills_and_payments', notBuilt: 'Bills are not read anywhere yet.' },
-  { id: 'fin-renewal-7d', vertical: 'finance', kind: 'AUTO', title: 'Renewal in 7 days: keep or cancel, one question, one tap', schedule: '0 9 * * *', schedule_text: 'Renewal in 7 days', tool: 'manage_bills_and_payments', notBuilt: 'No renewal dates are recorded yet.' },
+  {
+    id: 'fin-statement', vertical: 'finance', kind: 'AUTO',
+    title: 'What the statements say: spending by category, subscriptions, price rises',
+    schedule: '0 9 1 * *', schedule_text: 'Monthly', tool: 'track_expenses_and_subscriptions',
+    run: async () => {
+      const store = await import('../verticals/finance/store.mjs');
+      const subs = store.subscriptions();
+      const rises = subs.filter((x) => x.price_rise);
+      const cats = store.spendByCategory({ months: 1 });
+      const top = cats.slice(0, 3).map((c) => `${c.category} ${(c.total_paise / 100).toFixed(0)}`);
+      if (!cats.length && !subs.length) return { outcome: 'nothing_to_do', detail: 'No statement has been imported yet, so there is nothing to summarise.' };
+      return {
+        outcome: 'summarised',
+        detail: `${subs.length} subscription(s), ${rises.length} price rise(s); top this month: ${top.join(', ') || 'nothing yet'}`,
+        data: { subscriptions: subs.length, price_rises: rises.map((r) => ({ counterparty: r.counterparty, rise_paise: r.price_rise_paise })), top_categories: top },
+      };
+    },
+  },
+  {
+    id: 'fin-bill-due-3d', vertical: 'finance', kind: 'AUTO',
+    title: 'A bill due within 3 days, with the amount and the day',
+    schedule: '0 9 * * *', schedule_text: 'Daily 9am', tool: 'manage_bills_and_payments',
+    run: async () => {
+      const store = await import('../verticals/finance/store.mjs');
+      const soon = store.bills({ status: 'due' }).filter((b) => b.days_to_due <= 3);
+      if (!soon.length) return { outcome: 'nothing_to_do', detail: 'No bill is due in the next 3 days.' };
+      const line = (b) => (b.days_to_due < 0
+        ? `${b.vendor} ${(b.amount_paise / 100).toFixed(0)} was due ${b.due_on} (${Math.abs(b.days_to_due)} day(s) late)`
+        : `${b.vendor} ${(b.amount_paise / 100).toFixed(0)} due ${b.due_on} (${b.days_to_due} day(s))`);
+      return {
+        outcome: 'noticed',
+        detail: soon.map(line).join('; '),
+        data: { bills: soon.map((b) => ({ id: b.id, vendor: b.vendor, amount_paise: b.amount_paise, due_on: b.due_on, days_to_due: b.days_to_due })) },
+      };
+    },
+  },
+  {
+    id: 'fin-renewal-7d', vertical: 'finance', kind: 'AUTO',
+    title: 'A subscription that renews within 7 days: keep or cancel',
+    schedule: '0 9 * * *', schedule_text: 'Daily 9am', tool: 'manage_bills_and_payments',
+    run: async () => {
+      const store = await import('../verticals/finance/store.mjs');
+      const soon = [];
+      for (const s of store.subscriptions()) {
+        const last = Date.parse(s.last_paid_on);
+        if (!Number.isFinite(last)) continue;
+        const next = new Date(last);
+        next.setMonth(next.getMonth() + 1);
+        const days = Math.round((next.getTime() - Date.now()) / 86_400_000);
+        if (days >= 0 && days <= 7) soon.push({ counterparty: s.counterparty, next_on: next.toISOString().slice(0, 10), days, amount_paise: s.amount_paise });
+      }
+      if (!soon.length) return { outcome: 'nothing_to_do', detail: 'No subscription renews in the next 7 days.' };
+      return {
+        outcome: 'noticed',
+        detail: soon.map((s) => `${s.counterparty} renews ${s.next_on} (${s.days} day(s)) at ${(s.amount_paise / 100).toFixed(0)}`).join('; '),
+        data: { renewals: soon },
+      };
+    },
+  },
   { id: 'fin-payments', vertical: 'finance', kind: 'ASK', title: 'Payments are never automatic', schedule: null, schedule_text: 'Payments', tool: 'manage_bills_and_payments', ask_note: 'The tool produces a link. A person pays.' },
 
   // ---- time --------------------------------------------------------------

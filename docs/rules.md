@@ -18,9 +18,9 @@ stops for a yes. `state` is whether this build can run the rule or only declare 
 
 | kind | rule | when | tool | state | what happens |
 |---|---|---|---|---|---|
-| AUTO | `fin-statement` | Monthly | `track_expenses_and_subscriptions` | declared only | not built: No statement import and no bank feed. |
-| AUTO | `fin-bill-due-3d` | Bill due in 3 days | `manage_bills_and_payments` | declared only | not built: Bills are not read anywhere yet. |
-| AUTO | `fin-renewal-7d` | Renewal in 7 days | `manage_bills_and_payments` | declared only | not built: No renewal dates are recorded yet. |
+| AUTO | `fin-statement` | Monthly | `track_expenses_and_subscriptions` | runnable | What the statements say: spending by category, subscriptions, price rises |
+| AUTO | `fin-bill-due-3d` | Daily 9am | `manage_bills_and_payments` | runnable | A bill due within 3 days, with the amount and the day |
+| AUTO | `fin-renewal-7d` | Daily 9am | `manage_bills_and_payments` | runnable | A subscription that renews within 7 days: keep or cancel |
 | ASK | `fin-payments` | Payments | `manage_bills_and_payments` | asks only | The tool produces a link. A person pays. |
 
 ## Time and productivity

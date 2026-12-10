@@ -197,6 +197,28 @@ await check('the switch on that page turns a rule off for real', async () => {
   assert(isRuleEnabled('biz-dues-15d') === false, 'the switch did not take');
 });
 
+await check('the finance page shows the bills, the subscriptions and the forecast from the store', async () => {
+  const page = await get('/finance');
+  assert(page.status === 200, `got ${page.status}`);
+  for (const heading of ['Bills due', 'Subscriptions found in the statement', 'Cash flow, and the next three months', 'Provider tariffs on file']) {
+    assert(page.body.includes(heading), `no "${heading}"`);
+  }
+  assert(page.body.includes('projected'), 'the forecast rows are not marked as projected');
+});
+
+await check('recording a bill on that page writes it to the finance store', async () => {
+  const page = await get('/finance');
+  const before = getRow('SELECT count(*) AS n FROM fin_bills').n;
+  const r = await post('/finance/bill', {
+    _csrf: csrfFrom(page.body), vendor: 'Test Water Board', description: 'Quarter', amount: '412.50',
+    due_on: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+  });
+  assert(r.status === 303, `got ${r.status}`);
+  assert(getRow('SELECT count(*) AS n FROM fin_bills').n === before + 1, 'no bill was written');
+  const row = getRow("SELECT * FROM fin_bills WHERE vendor = 'Test Water Board'");
+  assert(row.amount_paise === 41250, `amount ${row.amount_paise}`);
+});
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 server.close();
 process.exit(fail ? 1 : 0);

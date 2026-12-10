@@ -129,7 +129,9 @@ await check('a started runner fires the rule by itself, with no call from a test
 await check('every tick and run is on the record for the automation page', async () => {
   const rows = recentRuns(10);
   assert(rows.length > 0, 'no rule_runs rows');
-  const log = runnerLogTail(20);
+  // The page shows a short tail; this reads enough of the log to find the start
+  // and stop lines even when several rules fired after them.
+  const log = runnerLogTail(400);
   assert(log.some((l) => l.kind === 'start'), 'no start line');
   assert(log.some((l) => l.kind === 'stop'), 'no stop line');
 });
