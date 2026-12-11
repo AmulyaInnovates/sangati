@@ -759,18 +759,16 @@ async function paintGate() {
   if (!box || !sec) return;
   if (!lic || !lic.key || !(lic.covers || []).length) { sec.style.display = 'none'; return; }
   const rows = [];
-  // documents is included with any licence while its price is undecided, so its
-  // approvals belong on the same page as the priced areas'.
-  const areasToCheck = [...new Set([...(lic.covers || []), 'documents'])];
-  for (const area of areasToCheck) {
-    try {
-      const res = await fetch('/api/v1/' + area + '/approvals', { headers: { authorization: 'Bearer ' + lic.key, accept: 'application/json' } });
-      if (!res.ok) continue;
+  // One call for the whole account, not one per area on this key: an approval
+  // from health has to appear even when this key only names finance.
+  try {
+    const res = await fetch('/api/v1/approvals', { headers: { authorization: 'Bearer ' + lic.key, accept: 'application/json' } });
+    if (res.ok) {
       const body = await res.json();
-      for (const a of body.approvals || []) rows.push({ area, ...a });
-      for (const a of body.decided || []) rows.push({ area, ...a, answered: true });
-    } catch (e) {}
-  }
+      for (const a of body.approvals || []) rows.push({ area: a.area, ...a });
+      for (const a of body.decided || []) rows.push({ area: a.area, ...a, answered: true });
+    }
+  } catch (e) {}
   if (!rows.length) { sec.style.display = 'none'; box.innerHTML = ''; return; }
   sec.style.display = '';
   // Pending first, then what was already answered with its outcome, so the same
@@ -802,7 +800,7 @@ async function paintGate() {
       if (!token) { if (out) out.textContent = 'Sign in again to decide.'; return; }
       btn.disabled = true;
       try {
-        const res = await fetch('/api/v1/' + btn.dataset.area + '/approvals', {
+        const res = await fetch('/api/v1/approvals', {
           method: 'POST',
           headers: { 'content-type': 'application/json', authorization: 'Bearer ' + lic.key, 'x-owner-session': token },
           body: JSON.stringify({ approval_id: btn.dataset.decide, decision: btn.dataset.decision }),
