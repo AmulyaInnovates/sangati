@@ -798,8 +798,10 @@ async function paintGate() {
         if (out) out.textContent = res.ok
           ? (btn.dataset.decision === 'approved' ? 'You said yes. The agent can run it once.' : 'You said no. Nothing ran.')
           : (body.message || 'That did not go through.');
+        // A decided approval is not waiting on anything, so the buttons go.
+        if (res.ok && btn.parentElement) btn.parentElement.remove();
       } catch (e) { if (out) out.textContent = 'That did not go through.'; }
-      btn.disabled = false;
+      if (btn.isConnected) btn.disabled = false;
     });
   });
 }
