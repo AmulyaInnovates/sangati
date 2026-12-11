@@ -41,7 +41,7 @@ export function addEvent({ summary, startAt, endAt, location = null, attendees =
 
 export function moveEvent({ id, startAt, endAt, summary = null }) {
   const ev = eventById(id);
-  if (!ev) throw new Error(`No event ${id}.`);
+  if (!ev) throw new ToolError('NO_EVENT', `No event ${id}. Nothing was moved.`);
   run('UPDATE tim_events SET start_at = ?, end_at = ?, summary = COALESCE(?, summary) WHERE id = ?', startAt, endAt, summary, id);
   return eventById(id);
 }

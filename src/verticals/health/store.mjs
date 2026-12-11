@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { all, get, newId, run, ROOT } from '../../shared/db.mjs';
+import { ToolError } from '../../shared/tool-error.mjs';
 import { addDays, daysBetween, nowIso, ymd } from '../../shared/time.mjs';
 import { fileInfo } from '../../shared/files.mjs';
 import { encryptionState, openBytes, sealFile } from '../../shared/sealed.mjs';

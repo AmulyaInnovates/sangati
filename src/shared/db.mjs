@@ -535,18 +535,47 @@ export function snapshot() {
   return buf;
 }
 
+// One call, one transaction. A handler that writes two rows writes both or
+// neither, and a refusal in the middle of a write leaves the book as it was.
+// A handler that calls tx() itself nests, and the nested call becomes a
+// savepoint rather than a second BEGIN, which SQLite would refuse.
+let txDepth = 0;
+
 export function tx(fn) {
   const handle = currentBook().db;
+  if (txDepth > 0) {
+    const name = `sp_${txDepth}`;
+    txDepth += 1;
+    handle.exec(`SAVEPOINT ${name}`);
+    try {
+      const out = fn();
+      handle.exec(`RELEASE ${name}`);
+      return out;
+    } catch (err) {
+      try { handle.exec(`ROLLBACK TO ${name}`); handle.exec(`RELEASE ${name}`); } catch { /* already gone */ }
+      throw err;
+    } finally {
+      txDepth -= 1;
+    }
+  }
   handle.exec('BEGIN');
+  txDepth = 1;
   try {
     const out = fn();
     handle.exec('COMMIT');
     return out;
   } catch (err) {
-    handle.exec('ROLLBACK');
+    try { handle.exec('ROLLBACK'); } catch { /* already rolled back */ }
     throw err;
+  } finally {
+    txDepth = 0;
   }
 }
+
+// True while a transaction is open on this book. A handler that has to write
+// across an await asks first, because a SQLite transaction cannot be held open
+// across one safely.
+export const inTx = () => txDepth > 0;
 
 export function setting(key, fallback = null) {
   const row = get('SELECT value FROM settings WHERE key = ?', key);

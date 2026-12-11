@@ -129,13 +129,25 @@ export const everydayTools = [
       photo_base64: z.string().optional().describe('The picture itself, base64, so the row can always be shown against the paper it came from.'),
       photo_mime: z.string().optional().describe('image/jpeg, image/png or image/webp. Defaults to image/jpeg.'),
     },
-    approvalSpec: (args) => ({
-      action: 'file_bill_from_photo',
-      recipient: args.vendor || 'the book',
-      channel: 'bills',
-      words: `File the bill from ${args.vendor || 'a photo'}: ${inr(args.grand_total_paise || 0)}${args.bill_number ? `, bill ${args.bill_number}` : ''}.`,
-      payload: { vendor: args.vendor, total: args.grand_total_paise, bill_number: args.bill_number || null },
-    }),
+    approvalSpec: async (args) => {
+      // The arithmetic is checked here, before the yes: a bill that does not add
+      // up is refused by the same function the write uses, and a picture with
+      // nowhere to live is refused before the owner is asked.
+      const check = store.checkBillMath(args);
+      if (!check.ok) throw new ToolError('BILL_DOES_NOT_ADD_UP', `${check.problems.join('; ')}. Nothing was stored.`);
+      if (!String(args.vendor || '').trim()) throw new ToolError('NO_VENDOR', 'A bill needs the shop it came from. Nothing was stored.');
+      if (args.photo_base64) {
+        const { filesAvailable } = await import('../../shared/file-store.mjs');
+        if (!filesAvailable()) throw new ToolError('NO_FILE_STORE', 'No file store is configured on this deployment, so the picture has nowhere to be kept. Nothing was stored.');
+      }
+      return {
+        action: 'file_bill_from_photo',
+        recipient: args.vendor || 'the book',
+        channel: 'bills',
+        words: `File the bill from ${args.vendor || 'a photo'}: ${inr(args.grand_total_paise || 0)}${args.bill_number ? `, bill ${args.bill_number}` : ''}.`,
+        payload: { vendor: args.vendor, total: args.grand_total_paise, bill_number: args.bill_number || null },
+      };
+    },
     handler: async (args, ctx) => {
       let fileId = null;
       if (args.photo_base64) {
@@ -311,11 +323,18 @@ export const everydayTools = [
       tags: z.string().optional().describe('Comma separated.'),
       notes: z.string().optional(),
     },
-    approvalSpec: (args) => ({
-      action: 'file_document', recipient: 'own-store', channel: 'own-store',
-      words: `File "${args.title}"${args.expires_on ? ` expiring ${args.expires_on}` : ''}`,
-      payload: { file_path: args.file_path, title: args.title },
-    }),
+    approvalSpec: async (args) => {
+      // The path is checked before the yes: a file that is not there cannot be
+      // filed, and the owner should not be asked to approve that.
+      const { fileInfo } = await import('../../shared/files.mjs');
+      fileInfo(args.file_path);
+      if (args.expires_on && !/^\d{4}-\d{2}-\d{2}$/.test(args.expires_on)) throw new ToolError('BAD_DATE', 'An expiry date has to be YYYY-MM-DD. Nothing was filed.');
+      return {
+        action: 'file_document', recipient: 'own-store', channel: 'own-store',
+        words: `File "${args.title}"${args.expires_on ? ` expiring ${args.expires_on}` : ''}`,
+        payload: { file_path: args.file_path, title: args.title },
+      };
+    },
     handler: (args) => {
       const doc = store.fileDocument({ title: args.title, kind: args.kind || null, fromPath: args.file_path, expiresOn: args.expires_on || null, tags: args.tags || null, notes: args.notes || null });
       return { data: { document: doc, note: 'Filed. It will surface 30 days before its expiry date.' } };

@@ -87,25 +87,31 @@ export function recentDecided(vertical = null, limit = 5) {
   return rows;
 }
 
-// Which approvals may be decided from a chat. Everyday actions yes; anything
-// that sends a message to another person or moves money no. That line is the
-// whole reason a chat yes is allowed at all: the cost of a wrong yes has to be
-// something the person can shrug off.
-const MESSAGING_CHANNELS = new Set(['whatsapp', 'email', 'sms', 'outbox']);
-// Only what moves money. Recording that a payment already happened, or making a
-// link for someone else to pay, moves nothing, so those can be decided in a chat
-// like any other small task.
-const MONEY = /(^|_)(pay|pay_emi|transfer|refund|withdraw|checkout|upi|request_payment)(_|$)/i;
+// Which approvals may be decided from a chat, and which need the owner's tap.
+//
+// A yes given in a chat is the model reporting what the person said: nothing in
+// it proves the person typed it. So it is only good enough for a write into the
+// owner's own book, and the list of those is in chat-tier.mjs. It is classified
+// by tool and action, never by the approval's channel, because the same action
+// arrives with different channels.
+import { decideWhere } from './chat-tier.mjs';
+
+// True when deciding this one in a chat would let something leave the account.
+export function leavesTheAccount(row) {
+  return decideWhere({ vertical: row && row.vertical, tool: row && row.tool, action: row && row.action }).where === 'page';
+}
 
 export function chatDecidable(row) {
   if (!row) return { ok: false, code: 'APPROVAL_NOT_FOUND', message: 'No such approval.' };
-  if (MESSAGING_CHANNELS.has(String(row.channel || '').toLowerCase())) {
-    return { ok: false, code: 'PAGE_REQUIRED', message: `That one sends a message on ${row.channel}, so the yes has to come from the signed-in page, not from a chat.` };
+  const where = decideWhere({ vertical: row.vertical, tool: row.tool, action: row.action });
+  if (where.where === 'page') {
+    return {
+      ok: false,
+      code: 'PAGE_REQUIRED',
+      message: `${row.tool} (${row.action}) needs the owner's own tap on the signed-in account page, not a yes in a chat, because ${where.why}. Approval ${row.id} is still waiting at https://sangati-mcp.vercel.app/account, and nothing ran.`,
+    };
   }
-  if (MONEY.test(String(row.action || '')) || MONEY.test(String(row.tool || ''))) {
-    return { ok: false, code: 'PAGE_REQUIRED', message: `That one moves money (${row.action}), so the yes has to come from the signed-in page, not from a chat.` };
-  }
-  return { ok: true };
+  return { ok: true, why: where.why };
 }
 
 export function decide(id, decision, { by = 'owner', note = null, via = 'page', words = null, claimedBy = null } = {}) {

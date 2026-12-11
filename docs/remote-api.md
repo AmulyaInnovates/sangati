@@ -51,8 +51,20 @@ The response is the same envelope the MCP surface returns: `tool`, `vertical`,
 
 An `A` tool (one that acts) stops and returns `APPROVAL_REQUIRED` with the exact
 words and recipient it is bound to. It runs only when called again with the
-approval token the owner's side issued. `gate_pending_approvals` and
-`gate_decide` are the owner's half and are reachable over MCP with `gate:read`.
+approval token the owner's side issued. The result says which yes it needs:
+`decidable_in_chat` and `decide_where`.
+
+- `decide_where: "chat or page"` is a write into the owner's own book. Over MCP,
+  `gate_decide` can decide it with `gate:chat`, and the tool then runs.
+- `decide_where: "page"` is anything that leaves the account, reaches a person,
+  writes through a connected account, or moves money. `gate_decide` refuses it
+  over MCP with `PAGE_REQUIRED`, names the approval id, and says the owner has to
+  tap it on the signed-in account page. The approval stays waiting and nothing
+  runs. `POST /api/v1/<area>/approvals` is the page's path and needs a Clerk
+  session in `x-owner-session` as well as the licence key.
+
+The tier is decided by the tool and the action, in `src/shared/chat-tier.mjs`,
+never by the approval's channel or recipient.
 
 ## What is true of the hosted surface
 

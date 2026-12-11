@@ -167,11 +167,26 @@ the exact words, the payload, the binding hash, `created_at`, `expires_at` and a
 status. It is single use, it expires (30 minutes by default), and it is bound to
 the words it was created with.
 
-- **The owner says yes** through `gate_decide` (needs `gate:owner`, which an agent
-  connection never holds), or through the console, or with
-  `sangati approve <approval_id>` on the same machine.
-- **The agent says yes to itself**: impossible. The agent's grants include
-  `gate:read` at most, so it can list what is waiting and nothing more.
+- **The owner says yes** in one of two places, and which one is decided by what
+  the action does, not by where it was raised:
+
+  | tier | what it is | where the yes comes from |
+  | --- | --- | --- |
+  | 1 | a write into the owner's own book: a document filed, a customer added, a bill recorded, a syllabus kept, a local task or block | `gate_decide` over MCP (`gate:chat`), or the console |
+  | 2 | anything that leaves the account, reaches a person, writes through a connected account, or moves money: sending WhatsApp or email, Google or Zapier or a list write, a payment link, a payment request, a clinic booking | the signed-in account page only, where a Clerk session proves a person was there |
+
+  The list of tier 1 actions is `src/shared/chat-tier.mjs`, one entry per action
+  with the reason beside it, and it is an allow list: anything not on it needs the
+  page. It is keyed on the tool and the action, never on the channel, because the
+  same send arrives as `whatsapp` on one approval and `shop-book` on another, and
+  never on configuration, because `time calendar move` and `tasks add` write to
+  Google when a token is set and are local when it is not.
+- **A refusal says where to go**: `PAGE_REQUIRED` names the approval id and the
+  page, so an agent can tell the person what to tap. The approval is still
+  waiting, and nothing ran.
+- **The agent says yes to itself**: only for tier 1. Over MCP a connection holds
+  `gate:chat` and `gate:read`, never `gate:owner`, so tier 2 cannot be decided by
+  the key the agent already holds.
 - **The words changed after the yes**: `APPROVAL_MISMATCH`, nothing runs.
 - **The token was used already**: `APPROVAL_ALREADY_USED`.
 - **The token expired**: `APPROVAL_EXPIRED`.

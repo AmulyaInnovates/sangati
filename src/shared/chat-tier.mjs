@@ -1,0 +1,136 @@
+// Which yes a request needs: one said in the chat, or the owner's own tap.
+//
+// An agent holds a licence key and can call gate_decide over MCP. So the question
+// "can this be approved from the chat?" is really "what can an agent approve by
+// itself?", and the answer has to be narrow:
+//
+//   tier 1  a write into the owner's own book. It is on the page, undoable, and
+//           nothing leaves the account. A yes in the chat is enough, because a
+//           wrong one costs something the person can shrug off.
+//   tier 2  everything else. It needs the owner's own tap on the signed-in page,
+//           where a session proves a person was there.
+//
+// This is an ALLOW LIST and the default is deny. Three things it deliberately
+// does not do, each because it would let a real outbound act through:
+//
+//   it does not classify by channel   the same send arrives as "whatsapp" on one
+//                                     approval and "shop-book" on another, because
+//                                     the channel comes from the draft
+//   it does not classify by recipient a clinic booking records "own-store" and a
+//                                     recipient of "VERIFY" while booking outside
+//   it does not classify by regex     everyday bills.pay is send_payment_link,
+//                                     which a /pay/ pattern does not match
+//
+// It also does not look at configuration. time calendar move and tasks add write
+// to Google when a token is set and are local when it is not: the code path
+// exists, so they are page-only either way.
+//
+// A new action, a renamed one, or one that grows an outbound path is safe by
+// construction: it is not on the list, so it needs the page.
+
+// Tier 1. [vertical, tool, action, why it is local]. '*' matches anything.
+const CHAT = [
+  // Documents the owner asked for, filed in their own store.
+  ['*', 'documents', '*', 'it makes and files a document in the owner\'s own store'],
+  // The shop's own book.
+  ['business', 'customers', '*', 'it writes a row in the shop\'s own book'],
+  ['business', 'stock', '*', 'it writes a row in the shop\'s own book'],
+  ['business', 'invoices', 'create', 'it writes a row in the shop\'s own book'],
+  ['business', 'invoices', 'draft_reminder', 'it writes a draft and sends nothing'],
+  ['business', 'invoices', 'mark_paid', 'it records money already received'],
+  // Money the owner records, not money that moves.
+  ['finance', 'bills', 'add', 'it records a bill owed, and pays nothing'],
+  ['finance', 'bills', 'add_credit_note', 'it records a credit note in the book'],
+  ['finance', 'bills', 'mark_paid', 'it records a payment the owner already made'],
+  ['finance', 'gst', '*', 'it records tax rows in the book'],
+  ['finance', 'savings', '*', 'it records a goal or a set-aside in the book'],
+  ['finance', 'loans', 'add_loan', 'it records a loan in the book'],
+  ['finance', 'receivables', 'record_receivable', 'it records what is owed in the book'],
+  ['finance', 'receivables', 'make_ageing_sheet', 'it makes and files a sheet in the owner\'s own store'],
+  // Time. Note what is NOT here: calendar move and tasks add reach Google when a
+  // token is set, so they need the page whether or not one is.
+  ['time', 'blocks', '*', 'it protects a block in the owner\'s own week plan'],
+  // Health records kept in the book. book_appointment is not here: it books at a
+  // clinic, which is an act outside.
+  ['health', 'family', '*', 'it writes a family row in the book'],
+  ['health', 'records', '*', 'it files a report in the owner\'s own record'],
+  ['health', 'claims', '*', 'it logs a claim in the book'],
+  ['health', 'vaccines', '*', 'it records a vaccination in the book'],
+  ['health', 'symptoms', '*', 'it records a symptom in the book'],
+  ['health', 'medicines', '*', 'it records a medicine or a dose in the book'],
+  ['health', 'appointments', 'followup', 'it records a follow-up in the book'],
+  // The house.
+  ['everyday', 'renewals', '*', 'it writes a row in the owner\'s own list'],
+  ['everyday', 'subscriptions', '*', 'it writes a row in the owner\'s own list'],
+  ['everyday', 'notices', '*', 'it writes a row in the owner\'s own list'],
+  ['everyday', 'parcels', '*', 'it writes a row in the owner\'s own list'],
+  ['everyday', 'household_list', '*', 'it writes a row in the owner\'s own list'],
+  ['everyday', 'vendors', 'add_vendor', 'it adds a name to the owner\'s own list'],
+  ['everyday', 'vendors', 'set_rate', 'it writes a rate the owner typed in'],
+  // Study.
+  ['education', 'syllabus', '*', 'it stores the words in the owner\'s own store'],
+  ['education', 'papers', '*', 'it stores a paper or a mark in the owner\'s own store'],
+  ['education', 'exams', '*', 'it writes an exam or its work in the owner\'s own book'],
+  // Words in a box until someone sends them.
+  ['*', 'connect', 'draft_email', 'it drafts an email and sends nothing'],
+  ['*', 'messages', 'draft', 'it writes a draft and sends nothing'],
+];
+
+// Tier 2 that is worth naming, so a refusal says why. Anything not in CHAT is
+// tier 2 whether or not it is named here; this list is for the message.
+const PAGE = [
+  ['*', 'messages', 'send_whatsapp_message', 'it sends a message to another person'],
+  ['*', 'messages', 'send_email', 'it sends an email to another person'],
+  ['*', 'messages', 'send', 'it sends a message to another person'],
+  ['*', 'connect', 'send_email', 'it sends an email to another person'],
+  ['*', 'connect', 'google_write', 'it writes through a connected Google account'],
+  ['*', 'connect', 'zapier', 'it runs an action in another app'],
+  ['*', 'connect', 'list_append', 'it writes into a list held somewhere else'],
+  ['*', 'connect', 'fill_form', 'it fills a form on another site'],
+  ['*', 'connect', 'payment_link', 'it makes a payment link'],
+  ['*', 'connect', 'fetch_page', 'it reaches a page outside this book'],
+  ['finance', 'bills', 'request_payment', 'it sends a payment request'],
+  ['finance', 'bills', 'payment_link', 'it makes a payment link'],
+  ['finance', 'loans', 'pay_emi', 'it moves money'],
+  ['business', 'invoices', 'payment_link', 'it makes a payment link'],
+  ['everyday', 'bills', 'send_payment_link', 'it sends a payment link over WhatsApp'],
+  ['everyday', 'bills', 'pay', 'it moves money'],
+  ['everyday', 'vendors', 'request', 'it sends a request to a vendor'],
+  ['everyday', 'vendors', 'book_visit', 'it books a visit with someone outside'],
+  ['health', 'appointments', 'book_appointment', 'it books an appointment at a clinic'],
+  // These three reach the owner's Google account when a token is set, and the
+  // code path exists whether or not one is. So they are page-only always: a yes
+  // must not change meaning because a token appeared after it was given.
+  ['time', 'calendar', 'create_event', 'it writes to Google Calendar when a token is set'],
+  ['time', 'calendar', 'move_event', 'it writes to Google Calendar when a token is set'],
+  ['time', 'calendar', 'focus', 'it moves a block on Google Calendar when a token is set'],
+  ['time', 'tasks', 'add', 'it writes to Google Tasks when a token is set'],
+  ['time', 'tasks', 'create_task', 'it writes to Google Tasks when a token is set'],
+  ['time', 'tasks', 'complete', 'it writes to Google Tasks when a token is set'],
+];
+
+const matches = (rule, vertical, tool, action) => {
+  if (rule[0] !== '*' && rule[0] !== vertical) return false;
+  if (rule[1] !== '*' && rule[1] !== tool) return false;
+  return rule[2] === '*' || rule[2] === action;
+};
+
+// Where this one can be decided, and one sentence saying why.
+export function decideWhere({ vertical = '', tool = '', action = '' } = {}) {
+  const v = String(vertical);
+  const t = String(tool);
+  const a = String(action);
+  for (const rule of CHAT) {
+    if (matches(rule, v, t, a)) return { where: 'chat', why: rule[3] };
+  }
+  for (const rule of PAGE) {
+    if (matches(rule, v, t, a)) return { where: 'page', why: rule[3] };
+  }
+  return { where: 'page', why: 'it is not on the list of local writes this build lets a chat approve' };
+}
+
+export const CHAT_RULES = CHAT;
+export const PAGE_RULES = PAGE;
+// Is this exact tool and action named by a rule? Used by the test that fails when
+// a new action appears that nobody has placed.
+export const isListed = ({ vertical, tool, action }) => [...CHAT, ...PAGE].some((r) => matches(r, vertical, tool, action));

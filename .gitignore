@@ -1,7 +1,7 @@
 node_modules/
-data/*.db
-data/*.db-wal
-data/*.db-shm
+data/**/*.db
+data/**/*.db-wal
+data/**/*.db-shm
 outbox/*
 !outbox/.gitkeep
 logs/*

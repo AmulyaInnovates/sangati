@@ -7,6 +7,7 @@
 
 import pg from 'pg';
 import { durableUrl } from './book-store.mjs';
+import { ToolError } from './tool-error.mjs';
 
 let pool = null;
 function poolFor(url) {
@@ -35,7 +36,7 @@ export function filesAvailable() { return !!durableUrl(); }
 
 export async function putFile({ account, name, mime, bytes }) {
   const url = durableUrl();
-  if (!url) throw new Error('No file store configured: set DATABASE_URL.');
+  if (!url) throw new ToolError('NO_FILE_STORE', 'No file store is configured on this deployment: there is nowhere to keep a made file, so no download link can be handed back.');
   const id = 'f_' + Math.random().toString(16).slice(2, 12);
   const client = await poolFor(url).connect();
   try {

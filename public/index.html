@@ -315,7 +315,7 @@
 
   <div class="proof">
     <div class="cell"><p class="v">52</p><p class="k">tools · 207 actions</p></div>
-    <div class="cell"><p class="v">6</p><p class="k">areas</p></div>
+    <div class="cell"><p class="v">7</p><p class="k">areas</p></div>
     <div class="cell"><p class="v">1</p><p class="k">approval, one act</p></div>
     <div class="cell"><p class="v">₹99</p><p class="k">an area, a month</p></div>
     <p class="cap">Seven areas of your life on one SQLite file on your own machine. The documents live inside them.</p>
@@ -427,7 +427,7 @@
     <div class="halftone" aria-hidden="true"></div>
     <div class="wrap">
       <p>Nothing is written, sent or paid without one yes.</p>
-      <p class="src">Bound to the exact words and the exact number. Change one word and it asks again.</p>
+      <p class="src">Bound to the exact words and the exact number. Change one word and it asks again. A row in your own book can be approved in the chat. Anything that sends to someone, leaves for another service, or moves money needs your own tap on this page.</p>
     </div>
   </section>
 
@@ -695,10 +695,18 @@ function hasSessionHint() {
 // The button and the confirmation both say preview, because that is what this
 // is: no card, no charge, no payment provider. It ends on a real signed key for
 // exactly the areas picked, so the dashboard it lands on is the real one.
-const AREA_ORDER = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
+// The order the preview keys were signed in: read from the key file itself, so a
+// seventh area cannot be left out of the page's map the way Education was.
+let AREA_ORDER = ['business', 'finance', 'time', 'health', 'people', 'everyday', 'education'];
 let previewKeys = null;
 
 async function previewKeyFor(ids) {
+  // The key file names every combination; the first key's own area list is the
+  // order, and the areas in it are the areas the page can offer.
+  if (previewKeys && Object.keys(previewKeys).length) {
+    const longest = Object.keys(previewKeys).sort((a, b) => b.split('+').length - a.split('+').length)[0];
+    if (longest) AREA_ORDER = longest.split('+');
+  }
   if (!previewKeys) {
     const r = await fetch('/demo-keys.json', { cache: 'force-cache' });
     if (!r.ok) return null;

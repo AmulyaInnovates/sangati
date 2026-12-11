@@ -133,13 +133,21 @@ export const timeTools = [
       attendees: z.array(z.string()).optional(),
       location: z.string().optional(),
     },
-    approvalSpec: (args) => ({
+    approvalSpec: (args) => {
+      if (args.event_id && !useGoogle() && !store.eventById(args.event_id)) {
+        throw new ToolError('NO_EVENT', `No event ${args.event_id} to move. Nothing was moved.`);
+      }
+      if (!/^\d{4}-\d{2}-\d{2}T/.test(String(args.start || '')) || !/^\d{4}-\d{2}-\d{2}T/.test(String(args.end || ''))) {
+        throw new ToolError('BAD_TIME', 'A start and an end are needed, each as an ISO time like 2026-12-12T16:00:00+05:30. Nothing was written.');
+      }
+      return {
       action: args.event_id ? 'move_event' : 'create_event',
       recipient: `calendar:${args.calendar_id || 'primary'}`,
       channel: useGoogle() ? 'google-calendar' : 'local-calendar',
       words: `${args.event_id ? 'Move' : 'Create'}: "${args.summary}" ${args.start} -> ${args.end}${args.attendees?.length ? ` with ${args.attendees.join(', ')}` : ''}`,
       payload: { summary: args.summary, start: args.start, end: args.end, calendar_id: args.calendar_id, event_id: args.event_id || null },
-    }),
+      };
+    },
     handler: async (args) => {
       const cal = args.calendar_id || 'primary';
       if (useGoogle()) {

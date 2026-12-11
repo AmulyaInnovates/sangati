@@ -23,14 +23,20 @@ const page = readFileSync(new URL('../public/index.html', import.meta.url), 'utf
 
 console.log('the page against the catalogue');
 
-await check('the proof strip carries the real totals', () => {
+check('the proof strip carries the real totals', () => {
   const m = /<p class="v">(\d+)<\/p><p class="k">tools · (\d+) actions<\/p>/.exec(page);
   assert(m, 'the proof strip was not found');
   assert(Number(m[1]) === TOTAL_TOOLS, `page says ${m[1]} tools, catalogue has ${TOTAL_TOOLS}`);
   assert(Number(m[2]) === TOTAL_ACTIONS, `page says ${m[2]} actions, catalogue has ${TOTAL_ACTIONS}`);
 });
 
-await check('every area row carries that area\'s real counts', () => {
+check('the proof strip counts the areas it actually has', () => {
+  const m = /<p class="v">(\d+)<\/p><p class="k">areas<\/p>/.exec(page);
+  assert(m, 'the areas cell was not found');
+  assert(Number(m[1]) === CATALOGUE.length, `page says ${m[1]} areas, catalogue has ${CATALOGUE.length}`);
+});
+
+check('every area row carries that area\'s real counts', () => {
   const rows = [...page.matchAll(/<span class="name">([^<]+)<\/span><span class="docs">[^<]*<\/span><span class="count">(\d+) tools · (\d+) actions<\/span>/g)]
     .map((m) => ({ name: m[1].toLowerCase(), tools: Number(m[2]), actions: Number(m[3]) }));
   assert(rows.length === CATALOGUE.length, `page lists ${rows.length} areas, catalogue has ${CATALOGUE.length}`);
@@ -91,6 +97,25 @@ await check('every catalogue entry is a real tool with real ops, and nothing is 
   // And the other way: nothing in the tree that the catalogue does not count.
   const counted = CATALOGUE.reduce((n, a) => n + a.tools, 0);
   assert(counted === listed.size, `catalogue counts ${counted} tools, the tree has ${listed.size}`);
+});
+
+
+check('the preview key file covers every area and every combination', async () => {
+  const { readFileSync } = await import('node:fs');
+  const file = JSON.parse(readFileSync(new URL('../public/demo-keys.json', import.meta.url), 'utf8'));
+  const keys = file.keys || {};
+  const areas = CATALOGUE.map((a) => a.id);
+  const want = (1 << areas.length) - 1;
+  assert(Object.keys(keys).length === want, `${Object.keys(keys).length} keys, ${want} combinations`);
+  for (const id of areas) assert(keys[id], `no key for ${id} alone`);
+  for (let mask = 1; mask < (1 << areas.length); mask += 1) {
+    const combo = areas.filter((_, i) => mask & (1 << i)).join('+');
+    assert(keys[combo], `no key for ${combo}`);
+  }
+  // And the page can name them: its AREA_ORDER must hold every area.
+  const order = /let AREA_ORDER = \[([^\]]+)\]/.exec(page);
+  assert(order, 'the page has no AREA_ORDER');
+  for (const id of areas) assert(order[1].includes(`'${id}'`), `the page's AREA_ORDER has no ${id}`);
 });
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

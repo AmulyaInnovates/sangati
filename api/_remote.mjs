@@ -17,6 +17,7 @@ import { VERTICALS_BY_ID } from '../src/shared/verticals.mjs';
 import { ensureSeeded } from '../src/shared/db.mjs';
 import { ScopeSet } from '../src/shared/scopes.mjs';
 import { withBook } from '../src/shared/book-store.mjs';
+import * as RATE from '../src/shared/rate-limit.mjs';
 
 // The seven areas a key can be issued for, in the order the page lists them.
 // Documents are not an area: each area carries the file tools that belong to its
@@ -27,42 +28,29 @@ export const PRICED_AREAS = AREAS;
 // ---- the two limits -------------------------------------------------------
 //
 // A rate limit per licence key and per address, sized so a normal agent working a
-// book never notices it and a loop does. Counters live in the instance, so the
-// limit is per instance rather than global: that is stated here rather than
-// implied, and it is enough to stop a loop, which is what it is for.
-const WINDOW_MS = 60_000;
-const PER_KEY = 600;   // ten a second sustained, which no conversation needs
-const PER_IP = 240;    // a client with no key at all gets less room
-const buckets = new Map();
-
-function bump(id, limit) {
-  const now = Date.now();
-  const b = buckets.get(id);
-  if (!b || now - b.start >= WINDOW_MS) {
-    buckets.set(id, { start: now, count: 1 });
-    if (buckets.size > 5000) for (const [k, v] of buckets) if (now - v.start >= WINDOW_MS) buckets.delete(k);
-    return { ok: true, left: limit - 1, retry: 0 };
-  }
-  b.count += 1;
-  if (b.count > limit) return { ok: false, left: 0, retry: Math.ceil((WINDOW_MS - (now - b.start)) / 1000) };
-  return { ok: true, left: limit - b.count, retry: 0 };
-}
+// book never notices it and a loop does. The counters live in the same Postgres
+// the book is snapshotted to, so the limit holds across instances and cold
+// starts; with no database configured (a clone on a laptop) they live in the
+// instance and the response says so. See src/shared/rate-limit.mjs.
+const PER_KEY = RATE.PER_KEY;
+const PER_IP = RATE.PER_IP;
 
 function clientIp(req) {
   const f = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   return f || String(req.socket && req.socket.remoteAddress || 'unknown');
 }
 
-// Returns null when the request may proceed, or the response to send instead.
-export function limited(req, res, key) {
+// Returns null when the request may proceed, or true once it has answered 429.
+export async function limited(req, res, key) {
   const ip = clientIp(req);
-  const byIp = bump(`ip:${ip}`, PER_IP);
-  const byKey = key ? bump(`key:${key.slice(-24)}`, PER_KEY) : { ok: true, retry: 0 };
+  const byIp = await RATE.limitedBy(`ip:${ip}`, PER_IP);
+  const byKey = key ? await RATE.limitedBy(RATE.keyBucket(key), PER_KEY) : { ok: true, mode: byIp.mode, retry: 0 };
   const hit = !byIp.ok ? byIp : (!byKey.ok ? byKey : null);
   if (!hit) return null;
   res.setHeader('retry-after', String(Math.max(1, hit.retry)));
   res.setHeader('x-ratelimit-limit', String(key ? PER_KEY : PER_IP));
   res.setHeader('x-ratelimit-remaining', '0');
+  res.setHeader('x-ratelimit-where', byIp.mode);
   res.status(429).json({
     error: 'RATE_LIMITED',
     message: `Too many requests in a minute. Wait ${Math.max(1, hit.retry)} second(s) and try again. Nothing ran.`,

@@ -467,7 +467,12 @@ export const everydayExtraTools = [
       action: z.string().optional().describe('What was done about it.'),
       on: z.string().optional().describe('YYYY-MM-DD. Defaults to today.'),
     },
-    approvalSpec: (a) => ({ action: 'close_notice', recipient: 'your notices', channel: 'own-store', words: `Close the notice "${a.notice}"${a.action ? `: ${a.action}` : ''}.`, payload: { notice: a.notice } }),
+    approvalSpec: (a) => {
+      const row = extra.noticeByRef(a.notice);
+      if (!row) throw new ToolError('NO_NOTICE', `No notice "${a.notice}". Nothing was changed.`);
+      if (a.on && !/^\d{4}-\d{2}-\d{2}$/.test(a.on)) throw new ToolError('BAD_DATE', 'A date has to be YYYY-MM-DD. Nothing was changed.');
+      return { action: 'close_notice', recipient: 'your notices', channel: 'own-store', words: `Close the notice "${row.title}"${a.action ? `: ${a.action}` : ''}.`, payload: { notice: row.id } };
+    },
     handler: (a) => ({ data: { notice: extra.closeNotice({ ref: a.notice, action: a.action || null, on: a.on || null }) } }),
     summary: (a) => `notice "${a.notice}" closed`,
   },
@@ -480,7 +485,12 @@ export const everydayExtraTools = [
       parcel: z.string().describe('What the parcel is, or the id.'),
       on: z.string().optional().describe('YYYY-MM-DD it arrived. Defaults to today.'),
     },
-    approvalSpec: (a) => ({ action: 'receive_parcel', recipient: 'your parcels', channel: 'own-store', words: `Mark "${a.parcel}" received.`, payload: { parcel: a.parcel } }),
+    approvalSpec: (a) => {
+      const row = extra.parcelByRef(a.parcel);
+      if (!row) throw new ToolError('NO_PARCEL', `No parcel "${a.parcel}". Nothing was changed.`);
+      if (a.on && !/^\d{4}-\d{2}-\d{2}$/.test(a.on)) throw new ToolError('BAD_DATE', 'A date has to be YYYY-MM-DD. Nothing was changed.');
+      return { action: 'receive_parcel', recipient: 'your parcels', channel: 'own-store', words: `Mark "${row.item}" received.`, payload: { parcel: row.id } };
+    },
     handler: (a) => ({ data: { parcel: extra.receiveParcel({ ref: a.parcel, on: a.on || null }) } }),
     summary: (a) => `"${a.parcel}" received`,
   },
@@ -495,7 +505,13 @@ export const everydayExtraTools = [
       amount_paise: z.number().int().min(0).optional(),
       notes: z.string().optional(),
     },
-    approvalSpec: (a) => ({ action: 'edit_renewal', recipient: 'your renewals', channel: 'own-store', words: `Change ${a.renewal}${a.due_on ? ` to ${a.due_on}` : ''}${a.amount_paise !== undefined ? `, ${inr(a.amount_paise)}` : ''}.`, payload: { renewal: a.renewal } }),
+    approvalSpec: (a) => {
+      const row = extra.renewalByRef(a.renewal);
+      if (!row) throw new ToolError('NO_RENEWAL', `No renewal "${a.renewal}". Nothing was changed.`);
+      if (a.due_on && !/^\d{4}-\d{2}-\d{2}$/.test(a.due_on)) throw new ToolError('BAD_DATE', 'A new date has to be YYYY-MM-DD. Nothing was changed.');
+      if (!a.due_on && a.amount_paise === undefined && !a.notes) throw new ToolError('NOTHING_TO_CHANGE', 'Nothing was given to change: a date, an amount or a note. Nothing was changed.');
+      return { action: 'edit_renewal', recipient: 'your renewals', channel: 'own-store', words: `Change ${row.what}${a.due_on ? ` to ${a.due_on}` : ''}${a.amount_paise !== undefined ? `, ${inr(a.amount_paise)}` : ''}.`, payload: { renewal: row.id } };
+    },
     handler: (a) => ({ data: { renewal: extra.editRenewal({ ref: a.renewal, dueOn: a.due_on || null, amountPaise: a.amount_paise ?? null, notes: a.notes ?? null }) } }),
     summary: (a) => `${a.renewal} changed`,
   },

@@ -12,7 +12,10 @@ import { z } from 'zod';
 import { ToolError } from '../shared/registry.mjs';
 import { nowIso, ymd, addDays } from '../shared/time.mjs';
 import { inr } from '../shared/format.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { putFile } from '../shared/file-store.mjs';
+import { ROOT } from '../shared/db.mjs';
 import { openLink } from '../shared/signed-link.mjs';
 import { all } from '../shared/db.mjs';
 // Loaded on use: a document library that fails to load must break these tools
@@ -44,8 +47,37 @@ function slug(s) {
   return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 }
 
+// A deployment with no file store still made the file. It goes to the local
+// documents folder and the answer says where, instead of throwing after the
+// owner already said yes.
+function keepLocally(name, bytes) {
+  try {
+    const dir = join(ROOT, 'data', 'documents');
+    mkdirSync(dir, { recursive: true });
+    const path = join(dir, `${Date.now()}-${name}`);
+    writeFileSync(path, bytes);
+    return path;
+  } catch (err) {
+    process.stderr.write(`[sangati-docs] could not keep ${name}: ${err && err.message}\n`);
+    return null;
+  }
+}
+
 async function save(ctx, name, mime, bytes) {
-  const saved = await putFile({ account: ctx.account, name, mime, bytes });
+  let saved;
+  try {
+    saved = await putFile({ account: ctx.account, name, mime, bytes });
+  } catch (err) {
+    if (!(err && err.code === 'NO_FILE_STORE')) throw err;
+    const kept = keepLocally(name, bytes);
+    return {
+      id: null, name, mime, byte_size: bytes.length, link: null, open_link: null,
+      stored: kept,
+      note: kept
+        ? `No file store is configured on this deployment, so there is no download link. The file was made and kept at ${kept}.`
+        : 'No file store is configured on this deployment and the file could not be kept here either. Nothing was handed back.',
+    };
+  }
   // Two links on purpose. `link` is the gated one the page uses: it needs the
   // licence key. `open_link` is the same file behind a token that lasts fifteen
   // minutes, because the person in a chat has no key to send.
@@ -62,17 +94,13 @@ async function save(ctx, name, mime, bytes) {
 // for a chat window; a deployment without one still has the paper on disk and says
 // where, instead of failing after the yes was given.
 async function saveOrFile(ctx, name, bytes, filed) {
-  try {
-    return await save(ctx, name, 'application/pdf', bytes);
-  } catch (err) {
-    if (!/No file store configured/.test(String(err.message || ''))) throw err;
-    return {
-      id: null, name, mime: 'application/pdf', byte_size: bytes.length,
-      link: null, open_link: null,
-      stored: filed.file_path,
-      note: `No file store is configured on this deployment, so there is no download link. The file was written and filed in this area at ${filed.file_path}.`,
-    };
-  }
+  const out = await save(ctx, name, 'application/pdf', bytes);
+  if (out.id) return out;
+  return {
+    ...out,
+    stored: filed.file_path || out.stored,
+    note: `No file store is configured on this deployment, so there is no download link. The file was written and filed in this area at ${filed.file_path}.`,
+  };
 }
 
 function outstanding(limit = 40) {
@@ -100,7 +128,11 @@ function latestPayment() {
     ORDER BY p.paid_on DESC LIMIT 1`)[0] || null;
 }
 
-const maker = ({ name, title, description, input, words, build }) => ({
+// A maker may look at the book before it asks for a yes: `look` runs inside the
+// approval spec, so a call naming an invoice or a payment that is not there
+// refuses before the owner is asked, and the answer is handed to `build` on ctx
+// so the same work is not done twice.
+const maker = ({ name, title, description, input, words, look, build }) => ({
   name,
   title,
   scope: 'A',
@@ -109,9 +141,11 @@ const maker = ({ name, title, description, input, words, build }) => ({
   description,
   source: SOURCE,
   input,
-  approvalSpec: (args) => ({
-    action: name, recipient: 'your document store', channel: 'file', words: words(args), payload: { args },
-  }),
+  approvalSpec: async (args, ctx) => {
+    const prepared = look ? await look(args, ctx) : null;
+    if (ctx) ctx.prepared = prepared;
+    return { action: name, recipient: 'your document store', channel: 'file', words: words(args), payload: { args } };
+  },
   handler: async (args, ctx) => build(args, ctx),
 });
 
@@ -127,8 +161,13 @@ const business = [
       gst_rate_pct: z.number().min(0).max(28).optional().describe('The GST rate on this bill, when the owner knows it: 5, 12, 18 or 28. Omit it and no tax line is printed.'),
     },
     words: (a) => `Make the invoice ${a.invoice_id} to hand to the customer.`,
+    look: (a) => {
+      const inv = invoiceById(a.invoice_id);
+      if (!inv) throw new ToolError('INVOICE_NOT_FOUND', `No invoice ${a.invoice_id}. Nothing was made.`);
+      return inv;
+    },
     build: async (args, ctx) => {
-      const inv = invoiceById(args.invoice_id);
+      const inv = (ctx && ctx.prepared) || invoiceById(args.invoice_id);
       if (!inv) throw new ToolError('INVOICE_NOT_FOUND', `No invoice ${args.invoice_id}.`);
       const { invoicePdf } = await gen();
       const shop = shopMeta();
@@ -169,8 +208,13 @@ const business = [
       valid_days: z.number().int().min(1).max(180).optional().describe('How many days the quote holds. Default 15.'),
     },
     words: (a) => `Make a quotation for ${a.invoice_id}${a.valid_days ? ` valid ${a.valid_days} days` : ''}.`,
+    look: (a) => {
+      const inv = invoiceById(a.invoice_id);
+      if (!inv) throw new ToolError('INVOICE_NOT_FOUND', `No invoice ${a.invoice_id}. Nothing was made.`);
+      return inv;
+    },
     build: async (args, ctx) => {
-      const inv = invoiceById(args.invoice_id);
+      const inv = (ctx && ctx.prepared) || invoiceById(args.invoice_id);
       if (!inv) throw new ToolError('INVOICE_NOT_FOUND', `No invoice ${args.invoice_id}.`);
       const days = args.valid_days || 15;
       const validUntil = ymd(addDays(days, new Date(`${String(inv.issued_on).slice(0, 10)}T00:00:00Z`)));
@@ -192,8 +236,13 @@ const business = [
     description: 'A receipt the shop gives the customer who paid: who paid, how much in figures and in words, what it was for, the date and a serial. Writes a file, so it stops for one yes.',
     input: { payment_id: z.string().optional().describe('The payment to receipt. Omit for the most recent.') },
     words: (a) => `Make a receipt${a.payment_id ? ` for payment ${a.payment_id}` : ' for the latest payment'}.`,
+    look: (a) => {
+      const payment = a.payment_id ? paymentById(a.payment_id) : latestPayment();
+      if (!payment) throw new ToolError('PAYMENT_NOT_FOUND', 'No payment to receipt on this book. Nothing was made.');
+      return payment;
+    },
     build: async (args, ctx) => {
-      const payment = args.payment_id ? paymentById(args.payment_id) : latestPayment();
+      const payment = (ctx && ctx.prepared) || (args.payment_id ? paymentById(args.payment_id) : latestPayment());
       if (!payment) throw new ToolError('PAYMENT_NOT_FOUND', 'No payment to receipt on this book.');
       const { receiptPdf, rupeesInWords } = await gen();
       const bytes = await receiptPdf({
@@ -252,8 +301,13 @@ const business = [
       delivered_on: z.string().optional().describe('YYYY-MM-DD. Defaults to today.'),
     },
     words: (a) => `Make the delivery challan for ${a.invoice_id}${a.carried_by ? ` carried by ${a.carried_by}` : ''}.`,
+    look: (a) => {
+      const inv = invoiceById(a.invoice_id);
+      if (!inv) throw new ToolError('INVOICE_NOT_FOUND', `No invoice ${a.invoice_id}. Nothing was made.`);
+      return inv;
+    },
     build: async (args, ctx) => {
-      const inv = invoiceById(args.invoice_id);
+      const inv = (ctx && ctx.prepared) || invoiceById(args.invoice_id);
       if (!inv) throw new ToolError('INVOICE_NOT_FOUND', `No invoice ${args.invoice_id}.`);
       const { sheetPdf } = await gen();
       const day = args.delivered_on || ymd();
@@ -316,9 +370,15 @@ const finance = [
     description: 'The month\'s GST as a page a CA can read: output tax, input tax, the net, and the rows each figure came from. Built only from the GST rows in the book, and it says on the page that it is not a filed return. Writes a file, so it stops for one yes.',
     input: { month: z.string().optional().describe('YYYY-MM. Defaults to this month.') },
     words: (a) => `Make the GST summary sheet${a.month ? ` for ${a.month}` : ' for this month'}.`,
+    look: async (a) => {
+      const extra = await import('../verticals/finance/extras.mjs');
+      const out = extra.gstReturn({ month: a.month || null });
+      if (!out.entries.length) throw new ToolError('NOTHING_TO_MAKE', `No GST rows for ${out.month}, so there is no summary to make. Record the tax on the bills first.`);
+      return out;
+    },
     build: async (args, ctx) => {
       const extra = await import('../verticals/finance/extras.mjs');
-      const out = extra.gstReturn({ month: args.month || null });
+      const out = (ctx && ctx.prepared) || extra.gstReturn({ month: args.month || null });
       if (!out.entries.length) throw new ToolError('NOTHING_TO_MAKE', `No GST rows for ${out.month}, so there is no summary to make. Record the tax on the bills first.`);
       const { sheetPdf } = await gen();
       const rows = out.entries.map((r) => [r.against || '—', r.kind === 'output' ? 'Output' : 'Input', `${(r.rate_bps / 100).toFixed(2)}%`, inr(r.taxable_paise), inr(r.tax_paise)]);
@@ -423,12 +483,22 @@ const health = [
     description: 'The current medicines as one sheet for a visit: name, dose, when it is taken, who prescribed it and until when. It prints what the record says and never adds a medicine or a dose. Writes a file, so it stops for one yes.',
     input: { member: z.string().optional() },
     words: (a) => `Make the medicine sheet${a.member ? ` for ${a.member}` : ''}.`,
+    look: async (a) => {
+      const store = await import('../verticals/health/store.mjs');
+      const extra = await import('../verticals/health/extras.mjs');
+      const member = a.member ? extra.memberByRef(a.member) : null;
+      if (a.member && !member) throw new ToolError('MEMBER_NOT_FOUND', `No family member matching "${a.member}". Nothing was made.`);
+      const meds = store.medicines({ activeOnly: true }).filter((m) => (m.member_id || null) === (member ? member.id : null));
+      if (!meds.length) throw new ToolError('NOTHING_TO_MAKE', 'No medicine is running for that person, so there is no sheet to make. Nothing was made.');
+      return { member, meds };
+    },
     build: async (args, ctx) => {
       const store = await import('../verticals/health/store.mjs');
       const extra = await import('../verticals/health/extras.mjs');
-      const member = args.member ? extra.memberByRef(args.member) : null;
+      const prepared = (ctx && ctx.prepared) || null;
+      const member = prepared ? prepared.member : (args.member ? extra.memberByRef(args.member) : null);
       if (args.member && !member) throw new ToolError('MEMBER_NOT_FOUND', `No family member matching "${args.member}".`);
-      const meds = store.medicines({ activeOnly: true }).filter((m) => (m.member_id || null) === (member ? member.id : null));
+      const meds = prepared ? prepared.meds : store.medicines({ activeOnly: true }).filter((m) => (m.member_id || null) === (member ? member.id : null));
       if (!meds.length) throw new ToolError('NOTHING_TO_MAKE', 'No medicine is running for that person, so there is no sheet to make.');
       const { sheetPdf } = await gen();
       const bytes = await sheetPdf({

@@ -350,9 +350,10 @@ await check('a parcel can be marked received with its day', async () => {
 
 await check('a renewal date can be changed, and a bad date is refused', async () => {
   await write('add_renewal', { what: 'Test bike insurance', due_on: day(20) });
-  let bad = await call('edit_renewal', { renewal: 'Test bike insurance', due_on: '20-12-2026' });
-  approvals.decide(bad.approval.id, 'approved', { by: 'test-owner' });
-  bad = await call('edit_renewal', { renewal: 'Test bike insurance', due_on: '20-12-2026', approval_token: bad.approval.id });
+  // A date that cannot be read is refused before the owner is asked: no approval
+  // is minted for a call that cannot run.
+  const bad = await call('edit_renewal', { renewal: 'Test bike insurance', due_on: '20-12-2026' });
+  assert(bad.status !== 'approval_required', 'a bad date must not ask for a yes');
   assert(/YYYY-MM-DD/.test(bad.error?.message || ''), `${bad.status} ${bad.error?.message || ''}`);
   let out = await call('edit_renewal', { renewal: 'Test bike insurance', due_on: day(45) });
   approvals.decide(out.approval.id, 'approved', { by: 'test-owner' });

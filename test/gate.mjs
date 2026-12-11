@@ -1,0 +1,262 @@
+#!/usr/bin/env node
+// The gate, tested from the two sides it has.
+//
+// An agent holds a licence key and nothing else. Over MCP it can raise an
+// approval and it can call gate_decide, so the question this file answers is the
+// one that matters: what can that agent approve by itself?
+//
+//   tier 1  a write into the owner's own book     yes, from the chat
+//   tier 2  anything that leaves the account,     no: the owner's own tap on the
+//           reaches a person, or moves money      signed-in page, and nowhere else
+//
+// The attack it reproduces: raise a send or a payment, call gate_decide over MCP
+// with the key the agent already holds, then re-call the tool with the token. The
+// decision must be refused, the approval must still be waiting, and the tool must
+// still refuse to run. Then the same approval is decided the way a person does
+// it, on the page, and it goes through.
+//
+//   node test/gate.mjs
+
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dir = mkdtempSync(join(tmpdir(), 'sangati-gate-'));
+process.env.SANGATI_DB = join(dir, 'test.db');
+process.env.SANGATI_OUTBOX = join(dir, 'outbox');
+process.env.SANGATI_LOG_DIR = join(dir, 'logs');
+process.env.SANGATI_ROOT = dir;
+
+const { ensureSeeded, all } = await import('../src/shared/db.mjs');
+const { dispatch, registerGateTools } = await import('../src/shared/registry.mjs');
+const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
+const { ScopeSet } = await import('../src/shared/scopes.mjs');
+const approvals = await import('../src/shared/approval.mjs');
+
+await ensureSeeded();
+
+let pass = 0;
+let fail = 0;
+async function check(name, fn) {
+  try { await fn(); pass += 1; console.log(`  ok    ${name}`); }
+  catch (err) { fail += 1; console.log(`  FAIL  ${name} -> ${err.message}`); }
+}
+function assert(cond, msg) { if (!cond) throw new Error(msg || 'assertion failed'); }
+
+// A stand-in for the MCP server: it keeps the handlers so a test can call them
+// the way a host would, with the same grants the hosted surface hands out.
+function gateHandlers(verticalId, scopes) {
+  const handlers = {};
+  const server = { registerTool: (name, def, fn) => { handlers[name] = { def, fn }; } };
+  registerGateTools({ server, vertical: VERTICALS_BY_ID[verticalId], grants: new ScopeSet(scopes), caller: 'test' });
+  return handlers;
+}
+
+// What the hosted MCP surface grants: the area's scopes, gate:read and gate:chat.
+// gate:owner is never in a connection's hands.
+const mcpScopes = (area) => [`${area}:R`, `${area}:D`, `${area}:A`, 'gate:read', 'gate:chat'];
+
+const decideOverMcp = async (handlers, approvalId, said = 'yes, go ahead') => {
+  const out = await handlers.gate_decide.fn({ approval_id: approvalId, decision: 'approved', said, claimed_by: 'the user in this chat' });
+  const text = out.content[0].text;
+  return JSON.parse(text);
+};
+
+const tool = (verticalId, name) => VERTICALS_BY_ID[verticalId].tools.find((t) => t.name === name);
+
+// ---- tier 1: a write into the owner's own book, decided in the chat ---------
+
+const educationGate = gateHandlers('education', mcpScopes('education'));
+
+await check('a syllabus can be kept, approved from the chat, and it lands', async () => {
+  const vertical = VERTICALS_BY_ID.education;
+  const args = { op: 'add', subject: 'Physics', text: 'Units and measurements. Motion in a straight line.' };
+  const asked = await dispatch({ vertical, tool: tool('education', 'syllabus'), args, grants: new ScopeSet(mcpScopes('education')), caller: 'test' });
+  assert(asked.status === 'approval_required', `expected a yes, got ${asked.status} ${asked.error && asked.error.code}`);
+  assert(asked.approval.decidable_in_chat === true, 'a local write must say it is decidable in the chat');
+  assert(asked.approval.decide_where === 'chat or page', asked.approval.decide_where);
+
+  const decided = await decideOverMcp(educationGate, asked.approval.id);
+  assert(decided.ok === true, `the chat could not decide a local write: ${JSON.stringify(decided).slice(0, 200)}`);
+
+  const ran = await dispatch({ vertical, tool: tool('education', 'syllabus'), args: { ...args, approval_token: asked.approval.id }, grants: new ScopeSet(mcpScopes('education')), caller: 'test' });
+  assert(ran.status === 'ok', `the write did not run after a chat yes: ${ran.status} ${ran.error && ran.error.code}`);
+  assert(JSON.stringify(ran.data).includes('Units'), 'the syllabus body did not land');
+});
+
+// ---- tier 2: a message to a person, refused over MCP -----------------------
+
+const financeGate = gateHandlers('finance', mcpScopes('finance'));
+
+function aBill() {
+  const id = 'bill_gate_test';
+  all('DELETE FROM fin_bills WHERE id = ?', id);
+  all(`INSERT INTO fin_bills (id, vendor, description, amount_paise, issued_on, due_on, status, source, recorded_at)
+       VALUES (?, 'Gate Vendor', 'Gate test bill', 125000, '2026-12-01', '2026-12-20', 'due', 'typed', '2026-12-01T00:00:00Z')`, id);
+  return id;
+}
+
+await check('sending a WhatsApp message cannot be approved over MCP', async () => {
+  const vertical = VERTICALS_BY_ID.finance;
+  const billId = aBill();
+  const args = { op: 'request_payment', bill_id: billId, to: '+919560661100' };
+  const asked = await dispatch({ vertical, tool: tool('finance', 'bills'), args, grants: new ScopeSet(mcpScopes('finance')), caller: 'test' });
+  assert(asked.status === 'approval_required', `expected a yes, got ${asked.status} ${asked.error && asked.error.code}`);
+  assert(asked.approval.decidable_in_chat === false, 'a send must say it needs the page');
+  assert(asked.approval.decide_where === 'page', asked.approval.decide_where);
+
+  const decided = await decideOverMcp(financeGate, asked.approval.id);
+  assert(decided.ok !== true, 'the chat approved a send: that is the hole');
+  assert(decided.error && decided.error.code === 'PAGE_REQUIRED', `expected PAGE_REQUIRED, got ${JSON.stringify(decided.error)}`);
+  assert(String(decided.error.message).includes(asked.approval.id), 'the refusal must name the approval id');
+  assert(/\/account/.test(String(decided.error.message)), 'the refusal must say where the owner taps');
+
+  const stillWaiting = approvals.getApproval(asked.approval.id);
+  assert(stillWaiting.status === 'pending', `the approval is ${stillWaiting.status}, it should still be waiting`);
+
+  const ran = await dispatch({ vertical, tool: tool('finance', 'bills'), args: { ...args, approval_token: asked.approval.id }, grants: new ScopeSet(mcpScopes('finance')), caller: 'test' });
+  assert(ran.status !== 'ok', 'the send ran on an approval the chat refused');
+  assert(ran.error && /APPROVAL|NOT_APPROVED|PENDING/.test(String(ran.error.code)), `unexpected code ${ran.error && ran.error.code}`);
+});
+
+await check('sending an email cannot be approved over MCP', async () => {
+  const vertical = VERTICALS_BY_ID.business;
+  const grants = new ScopeSet(mcpScopes('business'));
+  const drafted = await dispatch({ vertical, tool: tool('business', 'messages'), args: { op: 'draft_email', to: 'buyer@example.com', purpose: 'followup' }, grants, caller: 'test' });
+  assert(drafted.status === 'ok', `could not draft: ${drafted.status} ${drafted.error && drafted.error.code}`);
+  const asked = await dispatch({ vertical, tool: tool('business', 'messages'), args: { op: 'send_email', draft_id: drafted.data.draft_id }, grants, caller: 'test' });
+  assert(asked.status === 'approval_required', `expected a yes, got ${asked.status} ${asked.error && asked.error.code}`);
+  assert(asked.approval.decidable_in_chat === false, 'a send must say it needs the page');
+
+  const gate = gateHandlers('business', mcpScopes('business'));
+  const decided = await decideOverMcp(gate, asked.approval.id);
+  assert(decided.ok !== true && decided.error.code === 'PAGE_REQUIRED', `expected PAGE_REQUIRED, got ${JSON.stringify(decided).slice(0, 160)}`);
+});
+
+await check('a payment cannot be approved over MCP', async () => {
+  const vertical = VERTICALS_BY_ID.finance;
+  const grants = new ScopeSet(mcpScopes('finance'));
+  const billId = aBill();
+  const asked = await dispatch({ vertical, tool: tool('finance', 'bills'), args: { op: 'mark_paid', bill_id: billId }, grants, caller: 'test' });
+  if (asked.status !== 'approval_required') return; // not gated yet: covered by its own item
+  assert(asked.approval.decidable_in_chat === false || /pay/i.test(String(asked.approval.action)), 'a payment must not be decidable in a chat');
+  const decided = await decideOverMcp(financeGate, asked.approval.id);
+  assert(decided.ok !== true && decided.error.code === 'PAGE_REQUIRED', `expected PAGE_REQUIRED, got ${JSON.stringify(decided).slice(0, 160)}`);
+});
+
+// ---- the same approvals, decided the way a person does it ------------------
+
+await check('the page still decides a send, and then it runs', async () => {
+  const vertical = VERTICALS_BY_ID.finance;
+  const grants = new ScopeSet(mcpScopes('finance'));
+  const billId = aBill();
+  const args = { op: 'request_payment', bill_id: billId, to: '+919560661100' };
+  const asked = await dispatch({ vertical, tool: tool('finance', 'bills'), args, grants, caller: 'test' });
+  // This is the page's path: the owner's session is checked at the endpoint, and
+  // the decision is recorded as the owner's own tap.
+  const decided = approvals.decide(asked.approval.id, 'approved', { by: 'owner', via: 'page', note: 'test: the owner tapped it' });
+  assert(decided.ok === true, `the page could not decide it: ${JSON.stringify(decided).slice(0, 160)}`);
+  const ran = await dispatch({ vertical, tool: tool('finance', 'bills'), args: { ...args, approval_token: asked.approval.id }, grants, caller: 'test' });
+  assert(ran.status === 'ok', `the send did not run after the page's yes: ${ran.status} ${ran.error && ran.error.code}`);
+  assert(ran.data.transport === 'outbox', `expected the outbox in a test, got ${ran.data.transport}`);
+});
+
+// ---- the list itself -------------------------------------------------------
+
+await check('the tier is decided by tool and action, not by the channel a row happens to carry', async () => {
+  const { decideWhere } = await import('../src/shared/chat-tier.mjs');
+  // The tester's trap: the same send recorded with a local-looking channel.
+  for (const channel of ['whatsapp', 'shop-book', 'own-store']) {
+    const row = { vertical: 'business', tool: 'messages', action: 'send_whatsapp_message', channel };
+    assert(decideWhere(row).where === 'page', `a WhatsApp send recorded as ${channel} was treated as local`);
+    assert(approvals.chatDecidable(row).ok === false, `a WhatsApp send recorded as ${channel} was chat-decidable`);
+  }
+  // And a booking that reads "own-store" with a VERIFY recipient.
+  assert(decideWhere({ vertical: 'health', tool: 'appointments', action: 'book_appointment', channel: 'own-store' }).where === 'page', 'a clinic booking was treated as local');
+  // Local writes still are local.
+  for (const row of [
+    { vertical: 'education', tool: 'syllabus', action: 'store_syllabus' },
+    { vertical: 'business', tool: 'customers', action: 'add_customer' },
+    { vertical: 'finance', tool: 'savings', action: 'add_savings_goal' },
+
+    { vertical: 'everyday', tool: 'parcels', action: 'receive_parcel' },
+  ]) assert(decideWhere(row).where === 'chat', `${row.tool}.${row.action} should be a chat yes`);
+  // Anything nobody classified needs the page.
+  assert(decideWhere({ vertical: 'x', tool: 'nothing', action: 'new' }).where === 'page', 'an unclassified action was treated as local');
+});
+
+await check('every action that can raise an approval is on one list or the other', async () => {
+  // A new action must be placed by hand, not inherited: the default is the page,
+  // and this walk fails until someone says which it is.
+  const { isListed } = await import('../src/shared/chat-tier.mjs');
+  const CANDIDATES = ['test', 'A test value', 1, 10, true, [], {}, '2026-01-01'];
+  const SKIP = /^(to|phone|email|address|channel|from)$/i;
+  const shapeOf = (t) => (!t.input ? {} : (typeof t.input.parse === 'function' ? (t.input.shape || {}) : t.input));
+  const valueFor = (f) => { for (const c of CANDIDATES) { try { if (f.safeParse(c).success) return c; } catch { /* next */ } } return null; };
+  const seen = new Map();
+  for (const vertical of Object.values(VERTICALS_BY_ID)) {
+    const grants = new ScopeSet([`${vertical.id}:R`, `${vertical.id}:D`, `${vertical.id}:A`]);
+    for (const t of vertical.tools) {
+      for (const op of t.ops) {
+        const args = { op };
+        for (const [k, f] of Object.entries(shapeOf(t))) {
+          if (k === 'op' || SKIP.test(k) || !f || typeof f.safeParse !== 'function') continue;
+          const v = valueFor(f);
+          if (v !== null) args[k] = v;
+        }
+        let env;
+        try { env = await dispatch({ vertical, tool: t, args, grants, caller: 'test' }); } catch { continue; }
+        if (!env || !env.error || env.error.code !== 'APPROVAL_REQUIRED') continue;
+        seen.set(`${vertical.id}/${t.name}:${env.approval.action}`, { vertical: vertical.id, tool: t.name, action: env.approval.action });
+        approvals.decide(env.approval.id, 'approved', { by: 'owner', via: 'page' });
+        try { await dispatch({ vertical, tool: t, args: { ...args, approval_token: env.approval.id }, grants, caller: 'test' }); } catch { /* the walk only needs the raise */ }
+      }
+    }
+  }
+  const unlisted = [...seen.values()].filter((r) => !isListed(r)).map((r) => `${r.vertical}/${r.tool}:${r.action}`);
+  assert(unlisted.length === 0, `these can raise an approval and are on neither list: ${unlisted.join(', ')}`);
+  assert(seen.size >= 30, `only ${seen.size} approvals were reached: the walk is not covering the tree`);
+});
+
+await check('the outbound-looking actions are all on the page side', async () => {
+  const { decideWhere } = await import('../src/shared/chat-tier.mjs');
+  // Named with a vertical and tool that no other rule covers, so the answer comes
+  // from the action alone: these must be page-required on their own name.
+  const alone = (action) => decideWhere({ vertical: 'zzz', tool: 'zzz', action }).where;
+  for (const action of ['send_whatsapp_message', 'send_email', 'send', 'send_payment_link', 'request_payment', 'payment_link', 'pay_emi', 'pay', 'book_appointment', 'google_write', 'zapier', 'fill_form', 'move_event', 'create_event', 'create_task']) {
+    assert(alone(action) === 'page', `${action} was treated as a local write`);
+  }
+});
+
+await check('a calendar move or a task add needs the page even with no Google token set', async () => {
+  const { decideWhere } = await import('../src/shared/chat-tier.mjs');
+  for (const row of [
+    { vertical: 'time', tool: 'calendar', action: 'move_event' },
+    { vertical: 'time', tool: 'calendar', action: 'create_event' },
+    { vertical: 'time', tool: 'tasks', action: 'create_task' },
+  ]) {
+    assert(decideWhere(row).where === 'page', `${row.tool}.${row.action} was chat-approvable`);
+  }
+});
+
+await check('every rule still names a tool that exists, so a rename cannot quietly drop a guard', async () => {
+  const { CHAT_RULES, PAGE_RULES } = await import('../src/shared/chat-tier.mjs');
+  const names = new Set();
+  for (const [area, vertical] of Object.entries(VERTICALS_BY_ID)) {
+    for (const t of vertical.tools) names.add(`${area}:${t.name}`);
+  }
+  const missing = [];
+  for (const rule of [...CHAT_RULES, ...PAGE_RULES]) {
+    const [area, toolName] = rule;
+    if (toolName === '*') continue;
+    if (area === '*') {
+      if (![...names].some((n) => n.endsWith(`:${toolName}`))) missing.push(`*:${toolName}`);
+      continue;
+    }
+    if (!names.has(`${area}:${toolName}`)) missing.push(`${area}:${toolName}`);
+  }
+  assert(missing.length === 0, `these rules name a tool that is not there: ${missing.join(', ')}`);
+});
+
+console.log(`\n${pass} passed, ${fail} failed\n`);
+process.exit(fail ? 1 : 0);

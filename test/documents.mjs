@@ -2,7 +2,7 @@
 // numbers, and a PPTX that is a zip whose slides carry the same numbers.
 import { statementPdf, reviewPptx } from '../src/documents/generate.mjs';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -28,6 +28,16 @@ ok('the PPTX is a zip', pptx.subarray(0, 2).toString() === 'PK', pptx.subarray(0
 const xml = execFileSync('unzip', ['-p', join(dir, 's.pptx'), 'ppt/slides/slide2.xml'], { encoding: 'utf8' });
 ok('slide 2 carries the total', xml.includes('13,050.00'));
 ok('slide 2 carries a customer', xml.includes('Anjali Traders'));
+
+
+// The image-size advisory under pptxgenjs is only reachable if a caller's image
+// reaches the deck builder. It cannot: the one image the deck embeds is the logo
+// that ships in the repo. This holds that shut.
+const generateSrc = readFileSync(new URL('../src/documents/generate.mjs', import.meta.url), 'utf8');
+const addImageCalls = [...generateSrc.matchAll(/addImage\(\{([^}]*)\}/g)].map((m) => m[1]);
+ok('the deck takes no image from a caller',
+  addImageCalls.length > 0 && addImageCalls.every((args) => args.includes('LOGO_URI')),
+  `${addImageCalls.length} addImage call(s), not all with the bundled logo`);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -391,7 +391,7 @@ export function mergedTools(area, all) {
           ? hit.inner.requiresApproval(withInnerOp(args || {}, hit.innerOp))
           : true;
       },
-      approvalSpec: (args, ctx) => {
+      approvalSpec: async (args, ctx) => {
         const { inner, innerOp } = pick(args);
         return inner.approvalSpec(parseInner(inner, withInnerOp(args, innerOp)), ctx);
       },

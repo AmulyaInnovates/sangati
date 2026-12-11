@@ -19,7 +19,7 @@ import * as audit from './audit.mjs';
 import * as approvals from './approval.mjs';
 import { approvalRequired, denied, failure, ok, STATUS, stub } from './envelope.mjs';
 import { nowIso } from './time.mjs';
-import { dbLabel } from './db.mjs';
+import { dbLabel, tx } from './db.mjs';
 import { syncNote } from '../connectors/importer.mjs';
 import { fireTriggered } from './rules.mjs';
 import { badArguments } from './arg-error.mjs';
@@ -31,6 +31,13 @@ export function describeForClient(tool) {
   const label = tool.scope.split(/[·+]/).map((s) => `${s} ${SCOPE_LABEL[s]}`).join(' + ');
   const built = tool.built === 'stub' ? ' NOT BUILT YET: this call returns a stub result, not data.' : '';
   return `[${label}] ${tool.description}${built}`;
+}
+
+const isAsyncHandler = (tool) => Boolean(tool.handler && tool.handler.constructor && tool.handler.constructor.name === 'AsyncFunction');
+
+function runHandler(tool, args, ctx) {
+  if (isAsyncHandler(tool)) return tool.handler(args, ctx);
+  return tx(() => tool.handler(args, ctx));
 }
 
 function annotationsFor(tool) {
@@ -180,7 +187,9 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
   if (gatesThisCall) {
     let spec;
     try {
-      spec = tool.approvalSpec ? tool.approvalSpec(cleanArgs, ctx) : null;
+      // A spec may look at the book before it asks (a named invoice that is not
+      // there must refuse before the owner is asked), so it may be async.
+      spec = tool.approvalSpec ? await tool.approvalSpec(cleanArgs, ctx) : null;
     } catch (err) {
       const code = err instanceof ToolError ? err.code : 'APPROVAL_SPEC_FAILED';
       record({ decision: audit.DECISION.ERROR, code, summary: err.message });
@@ -219,6 +228,11 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
           id: created.id, tool: tool.name, action: spec.action, recipient: spec.recipient,
           channel: spec.channel, words: spec.words, amount_paise: spec.amountPaise ?? null,
           created_at: created.created_at, expires_at: created.expires_at,
+          // Which yes this needs, said before anyone tries: a write into the
+          // owner's own book can be decided in the chat, anything that leaves the
+          // account or moves money needs the owner's own tap on the page.
+          decidable_in_chat: approvals.chatDecidable({ vertical: vertical.id, tool: tool.name, action: spec.action }).ok,
+          decide_where: approvals.chatDecidable({ vertical: vertical.id, tool: tool.name, action: spec.action }).ok ? 'chat or page' : 'page',
           binding, single_use: true,
           next: `Call ${tool.name} again with approval_token="${created.id}" once the owner approves.`,
         },
@@ -234,9 +248,12 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     }
   }
 
-  // Run it.
+  // Run it. A synchronous handler runs inside one transaction, so a call that
+  // writes two rows either writes both or writes neither. An async handler (a
+  // document build) cannot hold a SQLite transaction across an await, so it owns
+  // its own writes and must use tx() itself for the rows it changes.
   try {
-    const out = (await tool.handler(cleanArgs, ctx)) || {};
+    const out = (await runHandler(tool, cleanArgs, ctx)) || {};
     const data = out.data !== undefined ? out.data : out;
     const source = out.source || tool.source;
     const env = ok({ ...base, source, data, extra: { built: tool.built, plan_status: tool.status, ...(out.extra || {}) } });
@@ -303,13 +320,16 @@ export function registerGateTools({ server, vertical, grants, caller = 'owner-co
     const rows = approvals.pending(vertical.id).map((r) => ({
       id: r.id, tool: r.tool, action: r.action, recipient: r.recipient, channel: r.channel,
       words: r.words, created_at: r.created_at, expires_at: r.expires_at,
+      // Which yes this one needs: one said in the chat, or the owner's own tap.
+      decidable_in_chat: approvals.chatDecidable(r).ok,
+      decide_where: approvals.chatDecidable(r).ok ? 'chat or page' : 'page',
     }));
     return { content: [{ type: 'text', text: JSON.stringify({ ok: true, status: 'ok', count: rows.length, approvals: rows, source: `sangati.gate:gate_approvals (SQLite ${dbLabel})`, timestamp: nowIso() }, null, 2) }] };
   });
 
   server.registerTool('gate_decide', {
     title: 'Approve or deny one request',
-    description: "[A act] The owner's yes or no for one approval id, taken in the conversation. Everyday actions can be decided here. Anything that sends a message to another person or moves money is refused here and has to be decided on the signed-in page: a chat yes is the model's report of what the person said, and nobody can prove it was their typing. The words the person used are recorded with the decision, and so is the claim of who said them.",
+    description: "[A act] The owner's yes or no for one approval id, taken in the conversation. This tool reaches only the first of two tiers. Tier 1, decidable here: writes into the owner's own book, such as a paper stored, a syllabus kept, a row added, a local event or task. They are visible on the page, undoable, and nothing leaves the account. Tier 2, refused here with PAGE_REQUIRED: anything that reaches another person or another service, or moves money. That is sending WhatsApp or email, writing to Google or Zapier, a payment, a refund or a payment request. Tier 2 needs the owner's own tap on the signed-in account page, because a chat yes is the model's report of what the person said and nothing proves they typed it. The refusal names the approval id and the page, so the agent can tell the person what to tap. The words the person used are recorded with the decision, and so is the claim of who said them.",
     inputSchema: {
       approval_id: z.string().describe('The approval id from a gate_pending_approvals row or an APPROVAL_REQUIRED result.'),
       decision: z.enum(['approved', 'denied']).describe('approved or denied'),

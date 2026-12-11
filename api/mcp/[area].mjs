@@ -26,7 +26,7 @@ export default guard(async (req, res) => {
     res.status(auth.status).json(auth.body);
     return;
   }
-  if (limited(req, res, keyFrom(req))) return;
+  if (await limited(req, res, keyFrom(req))) return;
   if (req.method !== 'POST') {
     // Stateless streamable HTTP: no server-initiated stream and no session to delete.
     res.setHeader('allow', 'POST, OPTIONS');

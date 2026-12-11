@@ -188,8 +188,20 @@ export function stopSubscription({ ref, on = null, reason = null }) {
   return get('SELECT * FROM evd_subscriptions WHERE id = ?', row.id);
 }
 
+export function noticeByRef(ref) {
+  return get('SELECT * FROM evd_notices WHERE id = ? OR lower(title) = lower(?)', String(ref), String(ref)) || null;
+}
+
+export function parcelByRef(ref) {
+  return get('SELECT * FROM evd_deliveries WHERE id = ? OR lower(item) = lower(?)', String(ref), String(ref)) || null;
+}
+
+export function renewalByRef(ref) {
+  return get('SELECT * FROM evd_renewals WHERE id = ? OR lower(what) = lower(?)', String(ref), String(ref)) || null;
+}
+
 export function closeNotice({ ref, action = null, on = null }) {
-  const row = get('SELECT * FROM evd_notices WHERE id = ? OR lower(title) = lower(?)', String(ref), String(ref)) || null;
+  const row = noticeByRef(ref);
   if (!row) throw new Error(`No notice "${ref}". Nothing was changed.`);
   run('UPDATE evd_notices SET status = ?, action = ?, action_by = ? WHERE id = ?',
     'done', action || row.action, row.action_by || on || ymd(), row.id);
@@ -197,7 +209,7 @@ export function closeNotice({ ref, action = null, on = null }) {
 }
 
 export function receiveParcel({ ref, on = null }) {
-  const row = get('SELECT * FROM evd_deliveries WHERE id = ? OR lower(item) = lower(?)', String(ref), String(ref)) || null;
+  const row = parcelByRef(ref);
   if (!row) throw new Error(`No parcel "${ref}". Nothing was changed.`);
   run('UPDATE evd_deliveries SET status = ?, notes = ? WHERE id = ?',
     'delivered', [row.notes, `Received ${on || ymd()}`].filter(Boolean).join(' · '), row.id);
@@ -205,7 +217,7 @@ export function receiveParcel({ ref, on = null }) {
 }
 
 export function editRenewal({ ref, dueOn = null, amountPaise = null, notes = null }) {
-  const row = get('SELECT * FROM evd_renewals WHERE id = ? OR lower(what) = lower(?)', String(ref), String(ref)) || null;
+  const row = renewalByRef(ref);
   if (!row) throw new Error(`No renewal "${ref}". Nothing was changed.`);
   if (dueOn && !/^\d{4}-\d{2}-\d{2}$/.test(dueOn)) throw new Error('A new date has to be YYYY-MM-DD. Nothing was changed.');
   run('UPDATE evd_renewals SET due_on = ?, amount_paise = ?, notes = ? WHERE id = ?',

@@ -25,7 +25,7 @@ export function buildServer(verticalId, { caller = 'mcp-client', grants: givenGr
     {
       instructions: [
         `${vertical.name} vertical of the Sangati MCP tree.`,
-        `Every tool is marked R (read), D (draft) or A (act). An A tool stops and returns APPROVAL_REQUIRED with the exact words and recipient it is bound to; call it again with approval_token once the owner approves.`,
+        `Every tool is marked R (read), D (draft) or A (act). An A tool stops and returns APPROVAL_REQUIRED with the exact words and recipient it is bound to; call it again with approval_token once the owner approves. The result says which yes it needs: decidable_in_chat true means a write into the owner's own book, which gate_decide can decide here; false means it leaves the account, reaches a person or moves money, and only the owner's own tap on the signed-in account page can decide it (gate_decide answers PAGE_REQUIRED and the approval stays waiting).`,
         `Every result carries source and timestamp. A tool that cannot reach its source refuses by name (NOT_CONFIGURED, NOT_FOUND) and says what is missing; no tool invents data.`,
       ].join(' '),
     },

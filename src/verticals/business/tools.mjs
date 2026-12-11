@@ -343,6 +343,14 @@ export const businessTools = [
       const sku = String(args.sku || '').trim().toUpperCase();
       if (!sku) throw new ToolError('NO_SKU', 'A stock line needs a SKU.');
       if (!String(args.name || '').trim()) throw new ToolError('NO_NAME', 'A stock line needs a name.');
+      // Look before asking: a yes for a line that is already there, or for a
+      // supplier nobody typed in, would be spent on a call that cannot run.
+      if (store.stockRows().some((r) => r.sku === sku)) {
+        throw new ToolError('STOCK_EXISTS', `The book already has a line for ${sku}. Use set_stock_qty to change what is on hand.`);
+      }
+      if (args.supplier && !store.suppliers().some((x) => x.name.toLowerCase() === String(args.supplier).toLowerCase())) {
+        throw new ToolError('SUPPLIER_NOT_FOUND', `No supplier named "${args.supplier}" in the book. Add them on the suppliers page first, or leave the supplier out.`);
+      }
       return {
         action: 'add_stock_line',
         recipient: 'own-store',

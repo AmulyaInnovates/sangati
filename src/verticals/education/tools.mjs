@@ -49,15 +49,20 @@ export const educationTools = [
       path: z.string().optional().describe('Path to the syllabus file on this machine: text, CSV or PDF.'),
       topics: z.array(z.string()).optional().describe('The topics, when they are already separated out.'),
     },
-    approvalSpec: (args) => ({
-      action: 'store_syllabus',
-      recipient: 'your documents',
-      channel: 'own-store',
-      words: `Keep the ${args.subject}${args.class_name ? ` (${args.class_name})` : ''} syllabus.`,
-      payload: { subject: args.subject, class_name: args.class_name || null },
-    }),
-    handler: (args) => {
-      const { body, sourcePath } = textFrom({ text: args.text, path: args.path, what: 'syllabus' });
+    // Read what was given before asking for a yes: a syllabus with no words in it
+    // must refuse here, not after the owner has approved a call that cannot run.
+    approvalSpec: (args, ctx) => {
+      if (ctx) ctx.prechecked = textFrom({ text: args.text, path: args.path, what: 'syllabus' });
+      return {
+        action: 'store_syllabus',
+        recipient: 'your documents',
+        channel: 'own-store',
+        words: `Keep the ${args.subject}${args.class_name ? ` (${args.class_name})` : ''} syllabus.`,
+        payload: { subject: args.subject, class_name: args.class_name || null },
+      };
+    },
+    handler: (args, ctx) => {
+      const { body, sourcePath } = (ctx && ctx.prechecked) || textFrom({ text: args.text, path: args.path, what: 'syllabus' });
       const row = study.addSyllabus({
         subject: args.subject, className: args.class_name || null, title: args.title || null,
         body, sourcePath, topics: args.topics || null,
@@ -130,15 +135,18 @@ export const educationTools = [
       path: z.string().optional().describe('Path to the paper file on this machine: text, CSV or PDF.'),
       topics: z.array(z.string()).optional().describe('The topics the paper covered.'),
     },
-    approvalSpec: (args) => ({
-      action: 'store_paper',
-      recipient: 'your documents',
-      channel: 'own-store',
-      words: `Keep the paper "${args.title}" for ${args.subject}${args.year ? `, ${args.year}` : ''}.`,
-      payload: { subject: args.subject, title: args.title, year: args.year ?? null },
-    }),
-    handler: (args) => {
-      const { body, sourcePath } = textFrom({ text: args.text, path: args.path, what: 'paper' });
+    approvalSpec: (args, ctx) => {
+      if (ctx) ctx.prechecked = textFrom({ text: args.text, path: args.path, what: 'paper' });
+      return {
+        action: 'store_paper',
+        recipient: 'your documents',
+        channel: 'own-store',
+        words: `Keep the paper "${args.title}" for ${args.subject}${args.year ? `, ${args.year}` : ''}.`,
+        payload: { subject: args.subject, title: args.title, year: args.year ?? null },
+      };
+    },
+    handler: (args, ctx) => {
+      const { body, sourcePath } = (ctx && ctx.prechecked) || textFrom({ text: args.text, path: args.path, what: 'paper' });
       const row = study.addPaper({
         subject: args.subject, className: args.class_name || null, year: args.year ?? null,
         examOn: args.exam_on || null, title: args.title, body, sourcePath, topics: args.topics || null,
@@ -227,13 +235,24 @@ export const educationTools = [
         due_on: z.string().optional().describe('YYYY-MM-DD it has to be done by. Must not be after the exam.'),
       })).default([]).describe('The work due before the exam.'),
     },
-    approvalSpec: (args) => ({
+    approvalSpec: (args) => {
+      // The date is checked here so a wrong one refuses before the yes.
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(args.on || '')) || Number.isNaN(Date.parse(String(args.on)))) {
+        throw new ToolError('BAD_DATE', `An exam needs its date as YYYY-MM-DD, not "${args.on}". Nothing was written.`);
+      }
+      for (const w of Array.isArray(args.work) ? args.work : []) {
+        if (w && w.due_on && String(w.due_on) > String(args.on)) {
+          throw new ToolError('WORK_AFTER_EXAM', `"${w.what}" is due ${w.due_on}, after the exam on ${args.on}. Nothing was written.`);
+        }
+      }
+      return {
       action: 'add_exam',
       recipient: 'your calendar',
       channel: 'own-store',
       words: `Put the ${args.subject} exam on ${args.on} in the calendar${Array.isArray(args.work) && args.work.length ? `, with ${args.work.length} piece(s) of work before it` : ''}.`,
       payload: { subject: args.subject, on: args.on, work: Array.isArray(args.work) ? args.work.length : 0 },
-    }),
+      };
+    },
     handler: (args) => {
       const out = study.addExam({
         subject: args.subject, className: args.class_name || null, title: args.title || null,
@@ -265,13 +284,20 @@ export const educationTools = [
       what: z.string(),
       due_on: z.string().optional().describe('YYYY-MM-DD it has to be done by. Must not be after the exam.'),
     },
-    approvalSpec: (args) => ({
-      action: 'add_exam_work',
-      recipient: 'your task list',
-      channel: 'own-store',
-      words: `Add "${args.what}"${args.due_on ? ` due ${args.due_on}` : ''} before that exam.`,
-      payload: { exam_id: args.exam_id, what: args.what, due_on: args.due_on || null },
-    }),
+    approvalSpec: (args) => {
+      const exam = study.examById(args.exam_id);
+      if (!exam) throw new ToolError('NO_EXAM', `No exam ${args.exam_id}. Nothing was written.`);
+      if (args.due_on && String(args.due_on) > String(exam.on_date)) {
+        throw new ToolError('WORK_AFTER_EXAM', `That is due ${args.due_on}, after the exam on ${exam.on_date}. Nothing was written.`);
+      }
+      return {
+        action: 'add_exam_work',
+        recipient: 'your task list',
+        channel: 'own-store',
+        words: `Add "${args.what}"${args.due_on ? ` due ${args.due_on}` : ''} before that exam.`,
+        payload: { exam_id: args.exam_id, what: args.what, due_on: args.due_on || null },
+      };
+    },
     handler: (args) => {
       const exam = study.examById(args.exam_id);
       if (!exam) throw new ToolError('NO_EXAM', `No exam ${args.exam_id}. Nothing was written.`);
@@ -372,11 +398,14 @@ export const educationTools = [
       from: z.string().optional().describe('YYYY-MM-DD to plan from. Defaults to today.'),
       skip_weekends: z.boolean().default(false),
     },
-    approvalSpec: (args) => ({
-      action: 'plan_revision', recipient: 'your week', channel: 'own-store',
-      words: `Plan the revision for that exam over the days that are left${args.from ? ` from ${args.from}` : ''}.`,
-      payload: { exam_id: args.exam_id },
-    }),
+    approvalSpec: (args) => {
+      if (!study.examById(args.exam_id)) throw new ToolError('NO_EXAM', `No exam ${args.exam_id}. Nothing was planned.`);
+      return {
+        action: 'plan_revision', recipient: 'your week', channel: 'own-store',
+        words: `Plan the revision for that exam over the days that are left${args.from ? ` from ${args.from}` : ''}.`,
+        payload: { exam_id: args.exam_id },
+      };
+    },
     handler: (args) => {
       const out = study.planBackwards({ examId: args.exam_id, from: args.from || null, skipWeekends: Boolean(args.skip_weekends) });
       return {
@@ -401,11 +430,15 @@ export const educationTools = [
       done: z.boolean().default(true),
       note: z.string().optional().describe('What happened: "half of it", "moved to Sunday".'),
     },
-    approvalSpec: (args) => ({
-      action: 'mark_revised', recipient: 'your task list', channel: 'own-store',
-      words: `${args.done === false ? 'Put back as not revised' : 'Mark as revised'}${args.note ? `: "${args.note}"` : ''}.`,
-      payload: { work_id: args.work_id },
-    }),
+    approvalSpec: (args) => {
+      const row = study.workById(args.work_id);
+      if (!row) throw new ToolError('NO_WORK', `No piece of work ${args.work_id}. Nothing was written.`);
+      return {
+        action: 'mark_revised', recipient: 'your task list', channel: 'own-store',
+        words: `Mark "${row.what}" ${args.done === false ? 'not revised' : 'revised'}${args.note ? `: ${args.note}` : ''}.`,
+        payload: { work_id: args.work_id, done: args.done !== false },
+      };
+    },
     handler: (args) => {
       const row = study.markRevised({ workId: args.work_id, done: args.done !== false, note: args.note || null });
       return { data: { work: row, done: Boolean(row.done_at), note: row.task_notes || null } };

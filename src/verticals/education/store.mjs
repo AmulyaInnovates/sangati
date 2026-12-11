@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { all, get, newId, run, ROOT } from '../../shared/db.mjs';
+import { ToolError } from '../../shared/tool-error.mjs';
 import { addDays, daysBetween, nowIso, ymd } from '../../shared/time.mjs';
 import * as timeStore from '../time/store.mjs';
 
@@ -33,7 +34,7 @@ function listOf(topics) {
 
 function subjectOf(subject) {
   const s = String(subject || '').trim();
-  if (!s) throw new Error('This needs a subject: the subject the syllabus or the paper belongs to.');
+  if (!s) throw new ToolError('NO_SUBJECT', 'This needs a subject: the subject the syllabus or the paper belongs to.');
   return s;
 }
 
@@ -42,7 +43,7 @@ function subjectOf(subject) {
 export function addSyllabus({ subject, className = null, title = null, body, sourcePath = null, topics = null }) {
   const subj = subjectOf(subject);
   const text = String(body || '').trim();
-  if (!text) throw new Error('A syllabus needs its words: the units and topics as they were given. Nothing was stored.');
+  if (!text) throw new ToolError('NO_WORDS', 'A syllabus needs its words: the units and topics as they were given. Nothing was stored.');
   const id = newId('syl');
   run('INSERT INTO edu_syllabus (id, subject, class_name, title, source_path, body, topics, added_on, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
     id, subj, className || null, title || null, sourcePath || null, text, listOf(topics).join(', '), ymd(), nowIso());
@@ -69,9 +70,9 @@ export function syllabusOnFile() {
 export function addPaper({ subject, className = null, year = null, examOn = null, title, body = null, sourcePath = null, topics = null }) {
   const subj = subjectOf(subject);
   const name = String(title || '').trim();
-  if (!name) throw new Error('A paper needs a title, so it can be found again. Nothing was stored.');
+  if (!name) throw new ToolError('NO_TITLE', 'A paper needs a title, so it can be found again. Nothing was stored.');
   const text = body ? String(body) : null;
-  if (!text && !sourcePath) throw new Error('A paper needs its words, or the path to the file it is in. Nothing was stored.');
+  if (!text && !sourcePath) throw new ToolError('NO_WORDS', 'A paper needs its words, or the path to the file it is in. Nothing was stored.');
   const id = newId('ppr');
   run('INSERT INTO edu_papers (id, subject, class_name, year, exam_on, title, source_path, body, topics, added_on, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
     id, subj, className || null, year ?? null, examOn || null, name, sourcePath || null, text,
@@ -92,7 +93,7 @@ export function papersOnFile({ subject = null, className = null, year = null } =
 // hit is left out rather than listed as a weak match.
 export function matchPapers({ topic, subject = null } = {}) {
   const q = String(topic || '').trim();
-  if (!q) throw new Error('Matching needs a topic to look for.');
+  if (!q) throw new ToolError('NO_TOPIC', 'Matching needs a topic to look for.');
   const needle = q.toLowerCase();
   const rows = all('SELECT * FROM edu_papers ORDER BY COALESCE(exam_on, added_on) DESC')
     .filter((r) => !subject || String(r.subject).toLowerCase() === String(subject).trim().toLowerCase());
@@ -125,11 +126,11 @@ export function examById(id) { return get('SELECT * FROM edu_exams WHERE id = ?'
 
 export function addWork({ examId, what, dueOn = null }) {
   const exam = examById(examId);
-  if (!exam) throw new Error(`No exam ${examId}. Nothing was written.`);
+  if (!exam) throw new ToolError('NO_EXAM', `No exam ${examId}. Nothing was written.`);
   const title = String(what || '').trim();
-  if (!title) throw new Error('The work needs a name: what has to be done before the exam. Nothing was written.');
+  if (!title) throw new ToolError('NO_WORK', 'The work needs a name: what has to be done before the exam. Nothing was written.');
   if (dueOn && String(dueOn) > String(exam.on_date)) {
-    throw new Error(`That work is due ${dueOn}, which is after the exam on ${exam.on_date}. Work before an exam has to be due before it. Nothing was written.`);
+    throw new ToolError('WORK_AFTER_EXAM', `That work is due ${dueOn}, which is after the exam on ${exam.on_date}. Work before an exam has to be due before it. Nothing was written.`);
   }
   // The task carries the exam's subject so the week plan reads as a list of work,
   // and its planned day is the day it is due: that is the day it should show.
@@ -149,7 +150,7 @@ export function addWork({ examId, what, dueOn = null }) {
 export function addExam({ subject, className = null, title = null, onDate, startTime = '09:00', durationMinutes = 180, work = [] }) {
   const subj = subjectOf(subject);
   const day = String(onDate || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error('An exam needs its date as YYYY-MM-DD. Nothing was written.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new ToolError('BAD_DATE', 'An exam needs its date as YYYY-MM-DD. Nothing was written.');
   const summary = String(title || '').trim() || `Exam: ${subj}${className ? ` · ${className}` : ''}`;
   const start = `${day}T${String(startTime || '09:00')}:00+05:30`;
   const end = `${day}T${endOf(startTime, durationMinutes)}:00+05:30`;
@@ -191,10 +192,10 @@ export function addMark({ subject, paperId = null, title = null, scored, outOf, 
   const s1 = Number(scored);
   const o1 = Number(outOf);
   if (!Number.isFinite(s1) || !Number.isFinite(o1) || o1 <= 0) {
-    throw new Error('A mark needs the score and what it was out of, both numbers, and the total has to be more than zero. Nothing was stored.');
+    throw new ToolError('BAD_MARK', 'A mark needs the score and what it was out of, both numbers, and the total has to be more than zero. Nothing was stored.');
   }
   if (s1 < 0 || s1 > o1) {
-    throw new Error(`A score of ${s1} out of ${o1} does not fit: the score has to be between zero and the total. Nothing was stored.`);
+    throw new ToolError('BAD_MARK', `A score of ${s1} out of ${o1} does not fit: the score has to be between zero and the total. Nothing was stored.`);
   }
   const id = newId('mrk');
   run('INSERT INTO edu_marks (id, subject, paper_id, title, scored, out_of, on_date, created_at) VALUES (?,?,?,?,?,?,?,?)',
@@ -239,10 +240,12 @@ function workRow(id) {
     FROM edu_exam_work w LEFT JOIN tim_tasks t ON t.id = w.task_id WHERE w.id = ?`, String(id)) || null;
 }
 
+export function workById(id) { return workRow(id); }
+
 export function markRevised({ workId, done = true, note = null }) {
   const row = workRow(workId);
-  if (!row) throw new Error(`No piece of work ${workId}. Nothing was written.`);
-  if (!row.task_id) throw new Error('That work has no task behind it, so there is nothing to mark. Nothing was written.');
+  if (!row) throw new ToolError('NO_WORK', `No piece of work ${workId}. Nothing was written.`);
+  if (!row.task_id) throw new ToolError('NO_WORK', 'That work has no task behind it, so there is nothing to mark. Nothing was written.');
   const at = done ? nowIso() : null;
   const notes = note ? `${row.task_notes ? `${row.task_notes} ` : ''}${done ? 'Revised' : 'Not done'}: ${String(note).trim()}` : row.task_notes;
   run('UPDATE tim_tasks SET done_at = ?, notes = ? WHERE id = ?', at, notes || null, row.task_id);
@@ -277,7 +280,7 @@ export function revisedWork({ examId }) {
 // syllabus did not put there.
 export function planBackwards({ examId, from = null, skipWeekends = false }) {
   const exam = examById(examId);
-  if (!exam) throw new Error(`No exam ${examId}. Nothing was planned.`);
+  if (!exam) throw new ToolError('NO_EXAM', `No exam ${examId}. Nothing was planned.`);
   const start = from || ymd();
   const work = revisedWork({ examId }).filter((w) => !w.done);
   let items = work.map((w) => ({ work_id: w.id, what: w.what }));
@@ -286,7 +289,7 @@ export function planBackwards({ examId, from = null, skipWeekends = false }) {
     const syl = syllabusFor({ subject: exam.subject, className: exam.class_name });
     const topics = syl && syl.topics ? String(syl.topics).split(',').map((t) => t.trim()).filter(Boolean) : [];
     if (!topics.length) {
-      throw new Error('There is no work left to plan for this exam, and no syllabus with topics to plan from. Nothing was written: this build does not invent what to revise.');
+      throw new ToolError('NOTHING_TO_PLAN', 'There is no work left to plan for this exam, and no syllabus with topics to plan from. Nothing was written: this build does not invent what to revise.');
     }
     items = topics.map((t) => ({ work_id: null, what: `Revise ${t}` }));
     source = 'the topics named in the syllabus on file';
@@ -299,7 +302,7 @@ export function planBackwards({ examId, from = null, skipWeekends = false }) {
     cursor = ymd(addDays(1, new Date(`${cursor}T00:00:00Z`)));
   }
   if (!days.length) {
-    throw new Error(`The exam is on ${exam.on_date} and there is no day left between ${start} and then to plan into. Nothing was written.`);
+    throw new ToolError('NO_DAYS', `The exam is on ${exam.on_date} and there is no day left between ${start} and then to plan into. Nothing was written.`);
   }
   // Latest work first, so the last days hold the things due last.
   const ordered = [...items];
@@ -344,7 +347,7 @@ export function planBackwards({ examId, from = null, skipWeekends = false }) {
 // sheet comes out as a real file without a second maker in this area.
 export function revisionSheet({ examId }) {
   const exam = examById(examId);
-  if (!exam) throw new Error(`No exam ${examId}. Nothing was built.`);
+  if (!exam) throw new ToolError('NO_EXAM', `No exam ${examId}. Nothing was built.`);
   const work = revisedWork({ examId });
   const slipped = slippedWork({ examId });
   const syl = syllabusFor({ subject: exam.subject, className: exam.class_name });
@@ -379,7 +382,7 @@ export function revisionSheet({ examId }) {
     blocks.push({ type: 'paragraph', text: `${trend.papers} paper(s), average ${trend.average}%, ${trend.direction === 'not enough marks to say' ? 'too few marks to say which way it is going' : `${trend.direction} by ${Math.abs(trend.change)} points from the first to the last`}.` });
   }
   if (!blocks.length) {
-    throw new Error('There is nothing on file for this exam yet: no work, no syllabus, no marks. Nothing was built.');
+    throw new ToolError('NOTHING_ON_FILE', 'There is nothing on file for this exam yet: no work, no syllabus, no marks. Nothing was built.');
   }
   return {
     kind: 'revision_sheet',

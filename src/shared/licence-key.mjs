@@ -16,6 +16,7 @@
 // Closing that needs the check to reach a server.
 
 import { createPublicKey, sign as cryptoSign, verify as cryptoVerify } from 'node:crypto';
+import { keyIdOf, revocationFor } from './revocations.mjs';
 
 export const PREFIX = 'sgl1';
 
@@ -48,7 +49,7 @@ export function signingInput(payloadB64u) {
 
 // Split, check the signature, then read the claims. Anything malformed is a
 // refusal with a reason, never a throw.
-export function verifyToken(token, { now = new Date() } = {}) {
+export function verifyToken(token, { now = new Date(), revoked = null } = {}) {
   const raw = String(token || '').trim();
   if (!raw) return { ok: false, reason: 'no key' };
   const parts = raw.split('.');
@@ -70,7 +71,19 @@ export function verifyToken(token, { now = new Date() } = {}) {
   if (!Number.isFinite(exp)) return { ok: false, reason: 'the key has no usable expiry' };
   if (exp <= now.getTime()) return { ok: false, reason: 'the key expired', payload };
   if (payload.status !== 'active') return { ok: false, reason: `the key is ${payload.status}`, payload };
-  return { ok: true, reason: null, payload };
+  // A key that verifies is still not usable once it has been called back. The
+  // list is in revocations.mjs; `revoked` lets a test put an entry in front of
+  // this check without editing it.
+  const kid = keyIdOf(payloadB64u);
+  const called = revocationFor({ kid, payload, now, list: revoked || undefined });
+  if (called) {
+    const when = called.not_after ? ` It stopped working at ${called.not_after}.` : '';
+    return {
+      ok: false, payload, key_id: kid, revoked: true,
+      reason: `the key was called back${called.reason ? ` (${called.reason})` : ''}.${when}`,
+    };
+  }
+  return { ok: true, reason: null, payload, key_id: kid };
 }
 
 // Used by the issuer, which is the only caller that has the private key.

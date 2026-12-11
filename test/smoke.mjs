@@ -175,10 +175,10 @@ await check('a stock line and a count go through the gate, and the level reads b
   const added = await dispatch({ vertical: BIZ, tool: tool('add_stock_line'), args: { ...line, approval_token: asked.approval.id }, grants: BIZG(), caller: 'test' });
   assert(added.status === 'ok', `${added.status} ${added.error?.code || ''}`);
   assert(added.data.qty_on_hand === 12, String(added.data.qty_on_hand));
-  const again = await dispatch({ vertical: BIZ, tool: tool('add_stock_line'), args: line, grants: BIZG(), caller: 'test' });
-  assert(again.status === 'approval_required', `${again.status}`);
-  approvals.decide(again.approval.id, 'approved');
-  const dupe = await dispatch({ vertical: BIZ, tool: tool('add_stock_line'), args: { ...line, approval_token: again.approval.id }, grants: BIZG(), caller: 'test' });
+  // The same SKU again is refused before the owner is asked: the line is already
+  // there, so there is nothing a yes could do.
+  const dupe = await dispatch({ vertical: BIZ, tool: tool('add_stock_line'), args: line, grants: BIZG(), caller: 'test' });
+  assert(dupe.status !== 'approval_required', 'a duplicate SKU must not ask for a yes');
   assert(dupe.error?.code === 'STOCK_EXISTS', `${dupe.error?.code}`);
   const count = await dispatch({ vertical: BIZ, tool: tool('set_stock_qty'), args: { sku: sku.toLowerCase(), qty: 40 }, grants: BIZG(), caller: 'test' });
   assert(count.status === 'approval_required', `${count.status} ${count.error?.code || ''}`);

@@ -11,7 +11,7 @@ export default guard(async (req, res) => {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   if (tooBig(req, res)) return;
-  if (limited(req, res, keyFrom(req))) return;
+  if (await limited(req, res, keyFrom(req))) return;
   if (req.method !== 'POST') {
     res.setHeader('allow', 'POST, OPTIONS');
     res.status(405).json({ error: 'METHOD_NOT_ALLOWED', message: 'Run a tool with POST and a JSON body of arguments.' });
