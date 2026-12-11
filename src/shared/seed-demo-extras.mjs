@@ -71,16 +71,32 @@ export function seedDemoExtras() {
 
   // Two more lab reports, so a comparison has two to compare.
   const report = (id, title, takenOn, notes) => {
-    if (has('hlt_records', id)) return;
+    if (has('hlt_records', id)) {
+      // Keep a demo report's numbers in the shape the reader parses, one per
+      // line, so compare and trend have something to compare.
+      run('UPDATE hlt_records SET notes = ? WHERE id = ?', notes, id);
+      return;
+    }
     run(`INSERT INTO hlt_records (id, kind, title, taken_on, filed_at, file_path, sha256, doctor, clinic, notes)
          VALUES (?,?,?,?,?,?,?,?,?,?)`,
       id, 'lab_report', title, takenOn, now, null, null, 'Dr Harpreet Kaur', 'City Diagnostics', notes);
     rows.push(`report ${title}`);
   };
-  report('rec_demo_lipid_aug', 'Lipid profile', soon(-120),
-    'Total cholesterol 214 mg/dL (borderline high). LDL 138 mg/dL (high). HDL 46 mg/dL. Triglycerides 152 mg/dL. HbA1c 7.6% (high).');
-  report('rec_demo_lipid_nov', 'Lipid profile', soon(-18),
-    'Total cholesterol 196 mg/dL. LDL 121 mg/dL (high). HDL 49 mg/dL. Triglycerides 138 mg/dL. HbA1c 7.4% (high).');
+  // One value per line, in the shape the reader parses: "HbA1c 7.4 % (4.0-5.6)".
+  report('rec_demo_lipid_aug', 'Lipid profile', soon(-120), [
+    'HbA1c 7.6 % (4.0-5.6)',
+    'LDL 138 mg/dL (50-100)',
+    'Total cholesterol 214 mg/dL (125-200)',
+    'HDL 46 mg/dL (40-60)',
+    'Triglycerides 152 mg/dL (50-150)',
+  ].join('\n'));
+  report('rec_demo_lipid_nov', 'Lipid profile', soon(-18), [
+    'HbA1c 7.4 % (4.0-5.6)',
+    'LDL 121 mg/dL (50-100)',
+    'Total cholesterol 196 mg/dL (125-200)',
+    'HDL 49 mg/dL (40-60)',
+    'Triglycerides 138 mg/dL (50-150)',
+  ].join('\n'));
 
   const vendor = (id, name, trade, phone, area) => {
     if (has('evd_vendors', id)) return;
