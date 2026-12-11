@@ -16,6 +16,7 @@ import { verifyToken, areasOf } from '../../src/shared/licence-key.mjs';
 import { listFor } from '../../src/shared/licence.mjs';
 import { verifySession } from '../_clerk.mjs';
 import { pending, pendingForAccount, decide, getApproval, recentDecided } from '../../src/shared/approval.mjs';
+import { sentenceFor, outcomeFor } from '../../src/shared/approval-sentence.mjs';
 
 const INCLUDED_ALWAYS = [];
 
@@ -49,12 +50,19 @@ export default guard(async (req, res) => {
   const account = check.payload.account || 'buyer';
   const areas = areasOfAccount(account, areasOf(check.payload));
 
-  const shape = (r) => ({
-    id: r.id, area: r.vertical, tool: r.tool, action: r.action, recipient: r.recipient, channel: r.channel,
-    words: r.words, created_at: r.created_at, expires_at: r.expires_at,
-    status: r.status, decided_at: r.decided_at || null, decided_by: r.decided_by || null,
-    decided_via: r.decided_via || null, decided_words: r.decided_words || null, claimed_by: r.claimed_by || null,
-  });
+  // The record plus the two things a person reads: a sentence and why it
+  // stopped. Both are derived from this row only; nothing is added to it.
+  const shape = (r) => {
+    const said = sentenceFor(r);
+    return {
+      id: r.id, area: r.vertical, tool: r.tool, action: r.action, recipient: r.recipient, channel: r.channel,
+      words: r.words, created_at: r.created_at, expires_at: r.expires_at,
+      status: r.status, decided_at: r.decided_at || null, decided_by: r.decided_by || null,
+      decided_via: r.decided_via || null, decided_words: r.decided_words || null, claimed_by: r.claimed_by || null,
+      sentence: said.sentence, why: said.why, expired: said.expired, page_required: said.page_required,
+      outcome: outcomeFor(r),
+    };
+  };
 
   if (req.method === 'GET') {
     // Every approval this account owns, whatever key raised it. A key that names

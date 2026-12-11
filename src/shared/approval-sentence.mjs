@@ -1,0 +1,103 @@
+// What an approval reads like to the person who has to answer it.
+//
+// The record already holds everything needed: the words the tool bound the yes
+// to, the recipient, the channel and the action name. This turns those into a
+// sentence a person would say and one line saying why it stopped, without adding
+// a single fact the record does not have. Where the bound words are already a
+// sentence they are used exactly as they are, because that is the text the yes
+// is bound to and showing anything else would be showing a different approval.
+
+const MESSAGE_CHANNELS = new Set(['email', 'whatsapp', 'sms', 'outbox', 'message']);
+const MONEY_ACTION = /(^|_)(pay|pay_emi|transfer|refund|withdraw|checkout|upi|request_payment)(_|$)/;
+
+// Only for a record whose words are not a sentence. It names the action and the
+// recipient the record itself carries; it never adds an amount or a date.
+const VERBS = {
+  make_visit_summary: 'Make the visit summary',
+  make_invoice: 'Make the invoice',
+  make_quote: 'Make the quotation',
+  make_receipt: 'Make the receipt',
+  make_statement: 'Make the statement',
+  make_review_deck: 'Make the review deck',
+  make_challan: 'Make the delivery challan',
+  make_claim_pack: 'Make the claim pack',
+  send_email: 'Send the email',
+  send_whatsapp: 'Send the WhatsApp message',
+  file_bill_from_photo: 'File the bill from the photo',
+  add_delivery: 'Add the delivery',
+  add_list_item: 'Add the list item',
+  add_renewal: 'Add the renewal',
+  add_notice: 'Add the notice',
+  add_parcel: 'Add the parcel',
+  add_loan: 'Add the loan',
+  add_goal: 'Add the goal',
+  pay_emi: 'Pay the EMI',
+  raise_invoice: 'Raise the invoice',
+};
+
+function looksLikeASentence(text) {
+  const t = String(text || '').trim();
+  if (t.length < 8) return false;
+  if (!t.includes(' ')) return false;
+  if (/_/.test(t)) return false;
+  return /^[A-Z]/.test(t);
+}
+
+function humaniseAction(action) {
+  const key = String(action || '');
+  if (VERBS[key]) return VERBS[key];
+  const words = key.replace(/_/g, ' ').trim();
+  if (!words) return 'Do this';
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export function sentenceFor(row) {
+  const action = row && row.action;
+  const recipient = String((row && row.recipient) || '').trim();
+  const words = String((row && row.words) || '').trim();
+
+  let sentence;
+  if (looksLikeASentence(words)) sentence = words;
+  else {
+    const verb = humaniseAction(action);
+    sentence = recipient && !/^(your|the)\b/i.test(recipient)
+      ? `${verb} for ${recipient}.`
+      : `${verb}.`;
+  }
+  if (!/[.!?]$/.test(sentence)) sentence += '.';
+
+  const channel = String((row && row.channel) || '').toLowerCase();
+  const isMoney = MONEY_ACTION.test(String(action || ''));
+  let why;
+  if (isMoney) why = 'This one moves money, so it needs your yes on this page.';
+  else if (MESSAGE_CHANNELS.has(channel)) why = 'This one goes out as a message, so it needs your yes on this page.';
+  else if (channel === 'file' || /document/.test(String((row && row.tool) || ''))) why = 'A document in your own records. Nothing leaves your account.';
+  else why = 'A change to your own book. Nothing leaves your account.';
+
+  const now = Date.now();
+  const expires = row && row.expires_at ? Date.parse(row.expires_at) : NaN;
+  const expired = Number.isFinite(expires) ? expires <= now : false;
+
+  return { sentence, why, expired, page_required: isMoney || MESSAGE_CHANNELS.has(channel) };
+}
+
+// One line about what happened, for a decision already made. The bound sentence
+// is quoted rather than bent into another sentence, so the page shows the same
+// words the yes was given to.
+export function outcomeFor(row) {
+  const status = String((row && row.status) || '');
+  const via = String((row && row.decided_via) || '');
+  const words = String((row && row.decided_words) || '').trim();
+  const sentence = sentenceFor(row).sentence;
+  const how = via === 'host-chat' ? ' in the chat' : via === 'host-page' ? ' on this page' : '';
+  if (status === 'denied') return { sentence: `You said no${how}: ${sentence}`, after: 'Nothing was written.' };
+  if (status === 'approved') {
+    return {
+      sentence: `You said yes${how}: ${sentence}`,
+      after: row && row.used_at ? 'It ran once.' : 'It has not run yet.',
+      words: words || null,
+    };
+  }
+  if (status === 'expired') return { sentence: `${sentence} expired before anyone answered.`, after: 'Nothing ran.' };
+  return { sentence, after: '' };
+}

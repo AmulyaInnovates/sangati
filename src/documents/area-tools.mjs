@@ -369,7 +369,7 @@ const health = [
       member: z.string().optional().describe('Whose summary. Leave it out for the owner.'),
       months: z.number().int().min(1).max(24).default(4),
     },
-    words: (a) => `Make the visit summary${a.member ? ` for ${a.member}` : ''} covering ${a.months || 4} month(s).`,
+    words: (a) => `Make the visit summary${a.member ? ` for ${a.member}` : ''} covering ${a.months || 4} ${(a.months || 4) === 1 ? 'month' : 'months'}.`,
     build: async (args, ctx) => {
       const extra = await import('../verticals/health/extras.mjs');
       const member = args.member ? extra.memberByRef(args.member) : null;

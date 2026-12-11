@@ -324,7 +324,7 @@ export const financeExtraTools = [
       return {
         data: {
           goal: { ...goal, target_display: inr(goal.target_paise), saved_display: inr(goal.saved_paise), left_display: inr(goal.left_paise) },
-          progress: `${goal.percent}% there, ${inr(goal.left_paise)} to go${goal.months_left_at_plan ? `, about ${goal.months_left_at_plan} month(s) at the plan` : ''}.`,
+          progress: `${goal.percent}% there, ${inr(goal.left_paise)} to go${goal.months_left_at_plan ? `, about ${goal.months_left_at_plan} ${goal.months_left_at_plan === 1 ? 'month' : 'months'} at the plan` : ''}.`,
         },
       };
     },

@@ -246,6 +246,8 @@
   .a-conn .vis{padding:.8rem .8rem;font-size:.54rem;line-height:1.75;letter-spacing:-.005em}
   .a-conn .vis .ln{white-space:pre-wrap;overflow-wrap:anywhere;padding-left:1.15em;text-indent:-1.15em}
   .a-conn.lapsed .vis{opacity:.45}
+  .a-conn .s{font-size:1.06rem;line-height:1.4;margin:0}
+  .a-conn .why{color:var(--mut);font-size:.88rem;margin:.35rem 0 0}
   .a-copy{margin:.6rem 0 0;border:1px solid var(--ink);background:transparent;color:var(--ink);
           font-family:var(--sans);font-size:.84rem;font-weight:700;letter-spacing:-.01em;
           padding:.5rem .8rem;cursor:pointer}
@@ -310,7 +312,7 @@
     <p class="a-num">Where to paste the key</p>
     <div id="conn"></div>
     <p class="a-fine" id="copysaid" aria-live="polite"></p>
-    <p class="a-fine" id="licline">The licence is checked on every act. A lapsed licence stops the tool, not the book.</p>
+    <p class="a-fine" id="licline">Your key is checked every time something runs. A lapsed key stops the tool, not your book.</p>
   </section>
 
   <p class="colophon">Sangati &middot; one book, one yes</p>
@@ -330,6 +332,21 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 let DATA = null;
 const picked = new Set();
 
+// An expiry a person can read at a glance: "at 2:15 am", "tomorrow at 9:00 am",
+// "on 14 Dec at 6:30 pm". Never a raw ISO string.
+function shortWhen(iso) {
+  const t = Date.parse(iso || '');
+  if (!Number.isFinite(t)) return 'soon';
+  const d = new Date(t);
+  const now = new Date();
+  const clock = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const sameDay = d.toDateString() === now.toDateString();
+  const tomorrow = new Date(now.getTime() + 86400000).toDateString() === d.toDateString();
+  if (sameDay) return 'at ' + clock;
+  if (tomorrow) return 'tomorrow at ' + clock;
+  return 'on ' + d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' at ' + clock;
+}
+
 function dayLabel(iso) {
   if (!iso) return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso));
@@ -340,7 +357,7 @@ function dayLabel(iso) {
 function notice(kind, detail) {
   const box = document.getElementById('app');
   const line = kind === 'tied'
-    ? 'This licence key is tied to a Sangati account. Use Sign in above, and it will open here.'
+    ? 'This key is tied to a Sangati account. Sign in above and it will open here.'
     : kind === 'not-signed-in'
       ? 'You are not signed in. Use Sign in above to see your account.'
       : 'Your account could not be loaded, so nothing is shown rather than a guess. Try again in a moment.';
@@ -383,10 +400,12 @@ function render() {
   document.getElementById('keysec').style.display = lic && lic.key ? '' : 'none';
   paintGate();
   document.getElementById('keypanel').innerHTML = lic && lic.key
-    ? '<div class="vis" id="keyvis">' + esc(lic.key).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
+    ? '<button class="a-copy" type="button" id="copykey">copy my key</button>' +
+      '<p class="a-fine" id="keysaid" aria-live="polite"></p>' +
+      '<div class="vis" id="keyvis">' + esc(lic.key).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
       '<p class="a-fine" style="margin-top:.5rem">Unlocks ' +
         (lic.covers || []).map((id) => '<b>' + esc(short({ id })) + '</b>').join(', ') +
-        ' \u00b7 expires ' + esc(lic.expires || 'with the licence') + '. ' +
+        ' \u00b7 expires ' + esc(lic.expires || 'when the key ends') + '. ' +
         (lic.signed_to_user
           ? 'Signed to this account.'
           : 'Filed under this account in this browser. It is not signed to your user id yet: a real purchase issues a key signed to your account.') +
@@ -404,8 +423,8 @@ function render() {
           '<p class="hd"><b>' + esc(short(a)) + '</b><span class="tl">hosted \u00b7 no install</span></p>' +
           '<div class="vis">' + esc(a.entry.text).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
           '<button class="a-copy" type="button" data-copy="' + esc(a.id) + '">copy the entry</button>' +
-          '<p class="a-fine" style="margin-top:.7rem">Paste it into a host that takes MCP servers over http. ' +
-          'The key is the licence: it is what lets this area run, and it is the only thing to keep private. ' +
+          '<p class="a-fine" style="margin-top:.7rem">Paste it into the app that asked for a connection. ' +
+          'The key is what lets this area run, and it is the only thing to keep private. ' +
           'Reads and writes both come from the book on the server, and a write is kept: it is saved to the ' +
           'database before the answer goes back, so it survives a restart, a new instance and a redeploy.</p>' +
           (unpub && local
@@ -422,9 +441,11 @@ function render() {
   document.querySelectorAll('[data-copy]').forEach((btn) => {
     btn.addEventListener('click', () => copyEntry(btn.dataset.copy));
   });
+  const ck = document.getElementById('copykey');
+  if (ck) ck.addEventListener('click', () => copyKey());
 
   document.getElementById('licline').textContent =
-    'The licence is checked on every act, next to the scope check. A lapsed licence stops the tool, not the book.';
+    'Your key is checked every time something runs. A lapsed key stops the tool, not your book.';
 
   renderStored();
   window.__a.ready = true;
@@ -439,8 +460,11 @@ function renderStored() {
   if (!box || !sec) return;
   const st = DATA.stored;
   if (!DATA.signed_in || !st) { sec.style.display = 'none'; return; }
+  // Counts in the words a person uses: "6 customers", not a table name, and
+  // "1 appointment", never "1 appointments".
+  const plural = (c) => (c.count === 1 && String(c.label).endsWith('s') ? String(c.label).slice(0, -1) : c.label);
   const counts = (st.counts || []).map((c) =>
-    '<span style="display:inline-block;margin:0 .9rem .4rem 0">' + c.count + ' ' + esc(c.label) + '</span>').join('');
+    '<span style="display:inline-block;margin:0 .9rem .4rem 0">' + c.count + ' ' + esc(plural(c)) + '</span>').join('');
   const files = (st.files || []).map((f) =>
     '<div class="a-row"><span class="nm">' + esc(f.name) + '</span>' +
     '<span class="tl">' + Math.max(1, Math.round((f.byte_size || 0) / 1024)) + ' KB</span>' +
@@ -473,18 +497,15 @@ function legacyCopy(text) {
 
 const entryText = (id) => ((DATA.areas || []).find((a) => a.id === id) || {}).entry?.text || null;
 
-async function copyEntry(id) {
-  const text = entryText(id);
-  const btn = document.querySelector('[data-copy="' + id + '"]');
-  if (!text) { if (btn) btn.textContent = 'nothing to copy'; return false; }
+async function writeAndVerify(text) {
   let wrote = false;
   try { await navigator.clipboard.writeText(text); wrote = true; }
   catch (e) { wrote = legacyCopy(text); }
   let ok = wrote; let verified = null;
   if (wrote) {
-    // A browser that will not answer a clipboard read can hang the promise
-    // rather than refuse it, so the read is given a short window and then
-    // treated as unverified. It must never leave the button stuck.
+    // A browser that will not answer a clipboard read can hang the promise rather
+    // than refuse it, so the read is given a short window and then treated as
+    // unverified. It must never leave a button stuck.
     try {
       const back = await Promise.race([
         navigator.clipboard.readText(),
@@ -494,6 +515,14 @@ async function copyEntry(id) {
       ok = verified;
     } catch (e) { verified = null; }
   }
+  return { ok, verified };
+}
+
+async function copyEntry(id) {
+  const text = entryText(id);
+  const btn = document.querySelector('[data-copy="' + id + '"]');
+  if (!text) { if (btn) btn.textContent = 'nothing to copy'; return false; }
+  const { ok, verified } = await writeAndVerify(text);
   if (btn) {
     btn.textContent = ok ? 'copied' : 'copy failed, select the text above';
     btn.classList.toggle('done', ok);
@@ -506,8 +535,22 @@ async function copyEntry(id) {
   return ok;
 }
 
+// The key itself, which is the one thing this page exists to hand over.
+async function copyKey() {
+  const key = DATA && DATA.licence && DATA.licence.key;
+  const btn = document.getElementById('copykey');
+  const said = document.getElementById('keysaid');
+  if (!key) { if (said) said.textContent = 'There is no key to copy yet.'; return false; }
+  const { ok, verified } = await writeAndVerify(key);
+  if (btn) { btn.textContent = ok ? 'copied' : 'copy failed, select the key below'; btn.classList.toggle('done', ok); }
+  window.__a.copiedKey = ok ? key : null;
+  window.__a.keyVerified = verified;
+  if (said) said.textContent = ok ? 'Your key is on your clipboard. Paste it where the app asks for it.' : 'The copy did not work. Select the key below and copy it by hand.';
+  return ok;
+}
+
 window.__a = {
-  ready: false, copied: null, copiedId: null, verified: null,
+  ready: false, copied: null, copiedId: null, verified: null, copiedKey: null, keyVerified: null,
   data: () => DATA,
   expected() { return (DATA.areas || []).map((a) => ({ id: a.id, text: a.entry.text })); },
 };
@@ -537,9 +580,9 @@ if (new URLSearchParams(location.search).has('key')) {
 
 function keyForm(why) {
   const box = document.getElementById('app');
-  box.innerHTML = '<section class="a-sec"><p class="a-num">Your licence</p>' +
+  box.innerHTML = '<section class="a-sec"><p class="a-num">Your key</p>' +
     (why ? '<p class="a-fine" style="margin-top:.8rem">That key could not be used: ' + esc(why) + '</p>' : '') +
-    '<p class="a-fine" style="margin-top:.8rem">Paste the licence key from your purchase. It stays in this browser.</p>' +
+    '<p class="a-fine" style="margin-top:.8rem">Paste the key from your purchase. It stays in this browser.</p>' +
     '<form class="a-key" id="keyform"><input id="keyin" name="key" autocomplete="off" spellcheck="false" placeholder="sgl1.…">' +
     '<button class="a-btn" type="submit">use this key</button></form></section>';
   document.getElementById('keyform').addEventListener('submit', (e) => {
@@ -643,7 +686,7 @@ function paintWho(payload) {
     el.innerHTML = 'Signed in as <b>' + esc(shown) + '</b>';
     return;
   }
-  el.textContent = 'Not signed in. Sign in above to tie a licence key to your account.';
+  el.textContent = 'Not signed in. Sign in above to tie your key to your account.';
 }
 
 function demoLine() {
@@ -651,7 +694,7 @@ function demoLine() {
   app.querySelectorAll('.a-demo').forEach((n) => n.remove());
   const p = document.createElement('p');
   p.className = 'a-demo';
-  p.textContent = 'Preview licence. No payment was taken and no card was used. '
+  p.textContent = 'Preview key. No payment was taken and no card was used. '
     + 'This key was signed in advance so you can see what the dashboard looks like.'
     + (DATA.package_published === false
       ? ' The npm package is not up yet, so the local npx alternative below will not install today. The hosted entry works now.'
@@ -728,23 +771,28 @@ async function paintGate() {
       for (const a of body.decided || []) rows.push({ area: a.area, ...a, answered: true });
     }
   } catch (e) {}
-  if (!rows.length) { sec.style.display = 'none'; box.innerHTML = ''; return; }
+  // An approval that expired is not waiting on anyone: it is dropped from the
+  // list rather than sitting there inviting a yes that can no longer be given.
+  const waiting = rows.filter((a) => a.answered || !a.expired);
+  if (!waiting.length) { sec.style.display = 'none'; box.innerHTML = ''; return; }
   sec.style.display = '';
-  // Pending first, then what was already answered with its outcome, so the same
-  // request is never listed twice as if it were still waiting.
-  rows.sort((x, y) => Number(!!x.answered) - Number(!!y.answered));
-  const outcome = (a) => (a.status === 'used' ? 'You said yes, and the agent ran it once.'
-    : a.status === 'approved' ? 'You said yes. The agent can run it once.'
-    : a.status === 'denied' ? 'You said no. Nothing ran.'
-    : 'Answered.');
-  box.innerHTML = rows.map((a) => (
+  const areaName = (id) => String(id || '').replace(/^./, (c) => c.toUpperCase());
+  const said = (a) => a.sentence || a.words || a.action || a.tool || 'This one';
+  const why = (a) => a.why || '';
+  const after = (a) => (a.outcome && a.outcome.sentence
+    ? a.outcome.sentence + (a.outcome.after ? ' ' + a.outcome.after : '')
+    : a.status === 'approved' ? 'You said yes. The agent can run it once.' : 'Answered.');
+  // Waiting first, then what was already answered, so the same request is never
+  // listed twice as if it were still waiting.
+  waiting.sort((x, y) => Number(!!x.answered) - Number(!!y.answered));
+  box.innerHTML = waiting.map((a) => (
     '<div class="a-conn">' +
-      '<p class="hd"><b>' + esc(a.action || a.tool) + '</b><span class="tl">' + esc(a.area) + ' \u00b7 ' + esc(a.channel || '') + '</span></p>' +
-      '<div class="vis">' + esc(a.words || '') + '</div>' +
-      '<p class="a-fine" style="margin-top:.5rem">Bound to ' + esc(a.recipient || 'this action') +
-        ' \u00b7 ' + (a.answered ? 'answered' : 'expires ' + esc(a.expires_at || 'soon')) + '</p>' +
+      '<p class="s">' + esc(said(a)) + '</p>' +
+      (why(a) ? '<p class="why">' + esc(why(a)) + '</p>' : '') +
+      '<p class="a-fine" style="margin-top:.5rem">' + esc(areaName(a.area)) +
+        ' \u00b7 ' + (a.answered ? 'answered' : 'expires ' + esc(shortWhen(a.expires_at))) + '</p>' +
       (a.answered
-        ? '<p class="a-fine" style="margin-top:.5rem">' + esc(outcome(a)) + '</p>'
+        ? '<p class="a-fine" style="margin-top:.5rem">' + esc(after(a)) + '</p>'
         : '<div style="display:flex;gap:.6rem;margin-top:.7rem">' +
             '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="approved">yes, do it</button>' +
             '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="denied">no</button>' +
@@ -793,7 +841,7 @@ function heldLine(payload) {
   const app = document.getElementById('app');
   const p = document.createElement('p');
   p.className = 'a-fine';
-  p.textContent = 'This licence is filed under your account. It is not signed to your user id: '
+  p.textContent = 'This key is filed under your account. It is not signed to your user id: '
     + 'signing needs the private key, which never sits on the server. A real purchase issues a key '
     + 'signed to your account, and this page checks that signature.';
   app.appendChild(p);

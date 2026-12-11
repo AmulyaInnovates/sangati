@@ -239,7 +239,7 @@ export const financeTools = [
         },
       };
     },
-    summary: (a, env) => `cash flow, ${env?.data?.months?.length ?? 0} month(s)`,
+    summary: (a, env) => `cash flow, ${env?.data?.months?.length ?? 0} ${(env?.data?.months?.length ?? 0) === 1 ? 'month' : 'months'}`,
   },
   {
     name: 'forecast_cash_flow',
@@ -300,7 +300,7 @@ export const financeTools = [
         },
       };
     },
-    summary: (a, env) => `${env?.data?.forecast?.length ?? 0} month(s) projected from ${env?.data?.basis?.months_used?.length ?? 0} month(s) on file`,
+    summary: (a, env) => `${env?.data?.forecast?.length ?? 0} ${(env?.data?.forecast?.length ?? 0) === 1 ? 'month' : 'months'} projected from ${env?.data?.basis?.months_used?.length ?? 0} ${(env?.data?.basis?.months_used?.length ?? 0) === 1 ? 'month' : 'months'} on file`,
   },
 ];
 
