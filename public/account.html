@@ -30,9 +30,15 @@
   .logo svg{display:block;width:100%;height:auto}
   .top{display:flex;align-items:center;justify-content:space-between;gap:.9rem;padding:1.7rem 0 0}
   .top .logo{width:clamp(104px,29vw,140px);flex:0 0 auto}
-  .auth{display:flex;align-items:center;gap:.5rem;min-width:0;justify-content:flex-end}
+  .auth{display:flex;align-items:center;gap:.5rem;min-width:0;justify-content:flex-end;flex-wrap:wrap}
+  /* The whole address is shown. On a narrow phone it drops to its own line under
+     the button instead of being cut to "amulya2010gupta@gmail...". */
   .authwho{font-family:var(--mono);font-size:.58rem;letter-spacing:.03em;color:var(--mut);
-           max-width:8.5rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+           order:2;flex:1 0 100%;text-align:right;line-height:1.35;overflow-wrap:anywhere}
+  @media (min-width:30rem){
+    .auth{flex-wrap:nowrap}
+    .authwho{order:0;flex:0 1 auto;white-space:nowrap}
+  }
   .authbtn{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;
            border:1px solid var(--ink);background:transparent;color:var(--ink);padding:.5rem .62rem;
            cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.1}
@@ -634,8 +640,10 @@ function paintWho(payload) {
   const u = payload.user;
   if (u) {
     const shown = (clerk && clerk.user && clerk.user.primaryEmailAddress && clerk.user.primaryEmailAddress.emailAddress) || u.id;
-    el.innerHTML = 'Signed in as <b>' + esc(shown) + '</b>' +
-      (payload.key_tied ? ' \u00b7 this key is tied to that account' : ' \u00b7 this key is not tied to an account');
+    // One line, and only who is signed in. How the key stands to the account is
+    // said once, in the fine print under the book (see heldLine), so the two
+    // lines never state the same fact twice or read as a warning.
+    el.innerHTML = 'Signed in as <b>' + esc(shown) + '</b>';
     return;
   }
   el.textContent = 'Not signed in. Sign in above to tie a licence key to your account.';
