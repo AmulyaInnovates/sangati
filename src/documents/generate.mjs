@@ -10,10 +10,15 @@ import { createRequire } from 'node:module';
 // metrics pdfkit reads at run time) inside the function bundle. A require() at
 // run time is invisible to it, and the first cold start failed on exactly that.
 import PDFDocument from 'pdfkit';
-// pptxgenjs is loaded through its CommonJS entry: its ESM entry is a .js file in a
-// package with no "type", and the host's loader refused it at cold start. A literal
-// require is still visible to the host's file tracer, unlike a computed one.
-const PptxGenJS = createRequire(import.meta.url)('pptxgenjs');
+// pptxgenjs is loaded on use, through its CommonJS entry: its ESM entry is a .js
+// file in a package with no "type", and the host's loader refused it. Loading it
+// here rather than at import means a PDF never depends on the deck library.
+const requireCjs = createRequire(import.meta.url);
+let PptxCtor = null;
+function pptxgen() {
+  if (!PptxCtor) PptxCtor = requireCjs('pptxgenjs');
+  return PptxCtor;
+}
 
 // The site's own logo, rendered once from its own SVG by tools/build-doc-logo.mjs.
 const LOGO = readFileSync(new URL('./assets/sangati-logo.png', import.meta.url));
@@ -70,6 +75,7 @@ export function statementPdf({ shop = 'The shop', asOf = new Date().toISOString(
 
 // A short deck: the number, the rows behind it, and what to do next.
 export async function reviewPptx({ shop = 'The shop', asOf = new Date().toISOString().slice(0, 10), rows = [], next = [] }) {
+  const PptxGenJS = pptxgen();
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_16x9';
   const total = rows.reduce((n, r) => n + Number(r.due_paise || 0), 0);
