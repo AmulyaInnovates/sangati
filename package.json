@@ -1,8 +1,8 @@
 {
   "name": "sangati-mcp",
   "version": "0.1.0",
-  "private": true,
   "description": "Sangati's MCP tree: six vertical servers, R/D/A scopes, a bound approval gate and an audit log. Business vertical runs on a real SQLite store.",
+  "license": "UNLICENSED",
   "type": "module",
   "engines": {
     "node": ">=22.13.0"
@@ -10,6 +10,12 @@
   "bin": {
     "sangati": "./bin/sangati.mjs"
   },
+  "files": [
+    "bin/",
+    "src/",
+    "docs/",
+    "README.md"
+  ],
   "scripts": {
     "seed": "node --disable-warning=ExperimentalWarning bin/sangati.mjs seed",
     "demo": "node --disable-warning=ExperimentalWarning demo/demo-business.mjs",

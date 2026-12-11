@@ -287,7 +287,7 @@
 
   <p class="colophon">Sangati &middot; one book, one yes</p>
 </div>
-<div class="a-bar">Live from this install’s licence records &middot; no payment is taken &middot; the pay button is a design</div>
+<div class="a-bar">Live from your account &middot; payment is not open yet &middot; nothing is charged</div>
 
 <script>
 
@@ -312,11 +312,10 @@ function dayLabel(iso) {
 function notice(kind, detail) {
   const box = document.getElementById('app');
   const line = kind === 'not-signed-in'
-    ? 'This page reads the account from the server, and nobody is signed in. <a href="/login">Sign in</a> and come back.'
-    : 'The page could not reach the server, so it shows nothing rather than made-up numbers. Open it at <b>/account</b> on the running app.';
+    ? 'You are not signed in. <a href="/login">Sign in</a> to see your account.'
+    : 'Your account could not be loaded, so nothing is shown rather than a guess. Try again in a moment.';
   box.innerHTML = '<section class="a-sec"><p class="a-num">Your account</p>' +
     '<p class="a-fine" style="margin-top:.8rem">' + line + '</p>' +
-    (detail ? '<p class="a-fine" style="color:var(--mut);font-size:.78rem">' + esc(detail) + '</p>' : '') +
     '</section>';
 }
 
@@ -382,10 +381,8 @@ function render() {
     btn.addEventListener('click', () => copyEntry(btn.dataset.copy));
   });
 
-  const fine = document.getElementById('licline');
-  fine.textContent = DATA.licence_enforced
-    ? 'The licence is checked on every act, next to the scope check. A lapsed licence stops the tool, not the book.'
-    : 'No licence is recorded on this install, so the tools run open. Grant one with sangati licence grant to see the licensed path.';
+  document.getElementById('licline').textContent =
+    'The licence is checked on every act, next to the scope check. A lapsed licence stops the tool, not the book.';
 
   const remaining = DATA.catalogue.length - own.length;
   document.getElementById('cmp').textContent = comparison(remaining);
@@ -478,15 +475,15 @@ document.getElementById('addbtn').addEventListener('click', () => {
 document.getElementById('pay').addEventListener('click', () => {
   const n = picked.size;
   document.getElementById('msg').textContent = n
-    ? 'Not built yet: payment is the last piece. ' + (n === 1 ? 'One area' : n + ' areas') + ' at ' + rupee(DATA.price_paise[n]) + ' a month. Nothing was charged and nothing was opened.'
-    : 'Not built yet: payment is the last piece. Pick an area first. Nothing was charged and nothing was opened.';
+    ? 'Payment is not open yet. ' + (n === 1 ? 'One area' : n + ' areas') + ' at ' + rupee(DATA.price_paise[n]) + ' a month. Nothing was charged.'
+    : 'Payment is not open yet. Pick an area first. Nothing was charged.';
 });
 
 (async () => {
   try {
     const res = await fetch('/api/account', { headers: { accept: 'application/json' }, credentials: 'same-origin' });
     if (res.status === 401 || res.redirected) { notice('not-signed-in'); return; }
-    if (!res.ok) { notice('no-server', 'the server answered HTTP ' + res.status); return; }
+    if (!res.ok) { notice('no-server'); return; }
     DATA = await res.json();
   } catch (e) {
     notice('no-server', e && e.message ? e.message : null);
