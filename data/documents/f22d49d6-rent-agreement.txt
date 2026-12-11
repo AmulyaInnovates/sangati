@@ -1,6 +1,0 @@
-Shop rent agreement
-Landlord: Sharma Properties, Sector 15
-Tenant: Sharma General Store
-Monthly rent: Rs. 18,000
-Term: eleven months, renewed by mutual consent
-Renewal clause: the tenant must give one month's notice before vacating.

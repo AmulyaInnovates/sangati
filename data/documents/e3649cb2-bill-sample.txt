@@ -1,7 +1,0 @@
-Acme Diagnostics, Sector 15, Faridabad
-Bill date: 08/12/2026
-Due date: 22/12/2026
-Patient: Rajesh Sharma
-Test: HbA1c, lipid profile
-Total: Rs. 1,850.00
-Please pay by the due date.
