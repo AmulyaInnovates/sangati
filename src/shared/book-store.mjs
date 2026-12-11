@@ -16,9 +16,22 @@
 //                        than a handful of buyers write at the same moment
 
 import pg from 'pg';
+import { gzipSync, gunzipSync } from 'node:zlib';
 
 const LOCK_KEY = 91_357_100;
+const LOCK_WAIT_MS = 6000;
 const TABLE = 'book_snapshot';
+
+// The lock is taken with try_*, never with a blocking lock. A blocking lock plus a
+// function that dies holding it is how the whole API goes quiet: the dead session
+// keeps the lock and every later request waits forever. With try_*, a held lock
+// answers "busy, ask again" in a few seconds instead.
+export class BookBusy extends Error {
+  constructor(waited) {
+    super(`The book is being written by another request; gave up after ${waited}ms. Ask again.`);
+    this.code = 'BOOK_BUSY';
+  }
+}
 
 export function durableUrl(env = process.env) {
   return env.SANGATI_DB_URL || env.DATABASE_URL || env.POSTGRES_URL || null;
@@ -56,13 +69,22 @@ export async function withBook(fn) {
   const client = await poolFor(url).connect();
   let locked = false;
   try {
-    await client.query('SELECT pg_advisory_lock($1)', [LOCK_KEY]);
-    locked = true;
+    // A zombie session (function killed mid-write) must not be able to hold the
+    // book forever, so every client carries its own limits.
+    await client.query("SET statement_timeout = 9000");
+    await client.query("SET idle_in_transaction_session_timeout = 9000");
+    const deadline = Date.now() + LOCK_WAIT_MS;
+    for (;;) {
+      const got = await client.query('SELECT pg_try_advisory_lock($1) AS got', [LOCK_KEY]);
+      if (got.rows[0].got) { locked = true; break; }
+      if (Date.now() > deadline) throw new BookBusy(LOCK_WAIT_MS);
+      await new Promise((r) => setTimeout(r, 120));
+    }
     await ensureTable(client);
     const { rows } = await client.query(`SELECT version, bytes FROM ${TABLE} WHERE id = 1`);
     const remote = rows[0] || null;
     if (remote && remote.bytes && Number(remote.version) !== db.version()) {
-      db.reloadFrom(Buffer.from(remote.bytes, 'base64'));
+      db.reloadFrom(gunzipSync(Buffer.from(remote.bytes, 'base64')));
       db.setVersion(remote.version);
     } else if (!remote) {
       db.setVersion(0);
@@ -76,7 +98,7 @@ export async function withBook(fn) {
       await client.query(
         `INSERT INTO ${TABLE} (id, version, bytes, updated_at) VALUES (1, $1, $2, now())
          ON CONFLICT (id) DO UPDATE SET version = excluded.version, bytes = excluded.bytes, updated_at = now()`,
-        [next, bytes.toString('base64')],
+        [next, gzipSync(bytes, { level: 6 }).toString('base64')],
       );
       db.setVersion(next);
     }

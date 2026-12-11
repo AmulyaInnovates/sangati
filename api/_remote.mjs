@@ -126,8 +126,12 @@ export function guard(handler) {
       res.end(Buffer.concat(out.chunks));
     } catch (err) {
       process.stderr.write(`[sangati-remote] ${req.method} ${req.url} failed: ${err && err.stack || err}\n`);
+      const busy = err && err.code === 'BOOK_BUSY';
       if (!res.headersSent) {
-        res.status(500).json({ error: 'SERVER_ERROR', message: String(err && err.message || err).slice(0, 200) });
+        res.status(busy ? 503 : 500).json({
+          error: busy ? 'BOOK_BUSY' : 'SERVER_ERROR',
+          message: String(err && err.message || err).slice(0, 200),
+        });
       } else {
         try { res.end(); } catch {}
       }
