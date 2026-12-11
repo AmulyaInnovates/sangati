@@ -2,10 +2,10 @@
 // surface returns. Same scopes, same licence check, same approval gate, same
 // source and timestamp on the result.
 
-import { authorise, cors, ready, verticalFor } from '../../_remote.mjs';
+import { authorise, cors, guard, ready, verticalFor } from '../../_remote.mjs';
 import { dispatch } from '../../../src/shared/registry.mjs';
 
-export default async function handler(req, res) {
+export default guard(async (req, res) => {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   if (req.method !== 'POST') {
@@ -31,4 +31,4 @@ export default async function handler(req, res) {
     log: (m) => process.stderr.write(`[sangati-api] ${m}\n`),
   });
   res.status(200).json(envelope);
-}
+});

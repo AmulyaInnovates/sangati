@@ -8,12 +8,12 @@
 // Stateless: every POST carries its own request, so any instance can answer it.
 
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { authorise, cors, ready, refusal } from '../_remote.mjs';
+import { authorise, cors, guard, ready } from '../_remote.mjs';
 import { buildServer } from '../../src/servers/factory.mjs';
 
 export const config = { api: { bodyParser: false } };
 
-export default async function handler(req, res) {
+export default guard(async (req, res) => {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
 
@@ -44,4 +44,4 @@ export default async function handler(req, res) {
   // either way, from the stream or from this argument.
   const parsed = req.body && typeof req.body === 'object' ? req.body : undefined;
   await transport.handleRequest(req, res, parsed);
-}
+});

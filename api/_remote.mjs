@@ -74,3 +74,20 @@ export async function ready() {
 export function verticalFor(area) {
   return VERTICALS_BY_ID[area] || null;
 }
+
+// A crash answers with what happened instead of the host's generic page. The
+// message is short and never carries a key.
+export function guard(handler) {
+  return async function guarded(req, res) {
+    try {
+      await handler(req, res);
+    } catch (err) {
+      process.stderr.write(`[sangati-remote] ${req.method} ${req.url} failed: ${err && err.stack || err}\n`);
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'SERVER_ERROR', message: String(err && err.message || err).slice(0, 200) });
+      } else {
+        try { res.end(); } catch {}
+      }
+    }
+  };
+}

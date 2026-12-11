@@ -262,6 +262,9 @@ CREATE TABLE IF NOT EXISTS licence_rows (
 const db = new DatabaseSync(dbPath);
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
+// Two requests can land in one serverless instance at the same moment. Wait for
+// the lock instead of failing the invocation.
+db.exec('PRAGMA busy_timeout = 5000;');
 db.exec(SCHEMA);
 
 // Columns added after the first build. SQLite has no IF NOT EXISTS for a column,
