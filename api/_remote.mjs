@@ -18,10 +18,11 @@ import { ensureSeeded } from '../src/shared/db.mjs';
 import { ScopeSet } from '../src/shared/scopes.mjs';
 import { withBook } from '../src/shared/book-store.mjs';
 
-// The six priced areas, and documents, which is live but not on the price list
-// until the seventh-area price is decided.
-export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
-export const PRICED_AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
+// The seven areas a key can be issued for, in the order the page lists them.
+// Documents are not an area: each area carries the file tools that belong to its
+// own rows.
+export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday', 'education'];
+export const PRICED_AREAS = AREAS;
 
 export function cors(res) {
   res.setHeader('access-control-allow-origin', '*');
