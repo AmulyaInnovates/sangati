@@ -22,6 +22,7 @@ import { nowIso } from './time.mjs';
 import { dbLabel } from './db.mjs';
 import { syncNote } from '../connectors/importer.mjs';
 import { fireTriggered } from './rules.mjs';
+import { badArguments } from './arg-error.mjs';
 import * as licence from './licence.mjs';
 
 export { ToolError } from './tool-error.mjs';
@@ -153,8 +154,17 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
   try {
     cleanArgs = parseArgs(tool, rawArgs);
   } catch (err) {
-    record({ decision: audit.DECISION.ERROR, code: 'BAD_ARGUMENTS', summary: err.message.slice(0, 200) });
-    return failure({ ...base, code: 'BAD_ARGUMENTS', message: `The arguments do not match the tool's schema: ${err.message}` });
+    // One sentence naming the field and the type, then the machine detail.
+    const shaped = badArguments(err, {
+      tool: tool.name,
+      // For a merged tool the useful list is the actions it takes; for a plain
+      // tool it is its fields.
+      fields: Array.isArray(tool.ops) && tool.ops.length
+        ? tool.ops
+        : (tool.input && typeof tool.input.parse !== 'function' ? Object.keys(tool.input) : []),
+    });
+    record({ decision: audit.DECISION.ERROR, code: 'BAD_ARGUMENTS', summary: shaped.message.slice(0, 200) });
+    return failure({ ...base, code: 'BAD_ARGUMENTS', message: shaped.message, extra: shaped.extra });
   }
 
   // The approval gate (rules 03 and 04). A tool that carries A in its scope can

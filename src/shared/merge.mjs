@@ -12,6 +12,7 @@
 
 import { z } from 'zod';
 import { ToolError } from './tool-error.mjs';
+import { badArguments } from './arg-error.mjs';
 
 export const GROUPS = {
   business: [
@@ -297,7 +298,9 @@ export function mergedTools(area, all) {
         return inner.schema.parse(args);
       } catch (err) {
         if (err instanceof ToolError) throw err;
-        throw new ToolError('BAD_ARGUMENTS', `The arguments do not match ${inner.name}: ${err.message}`);
+        // The action's own schema said no: name the field it wanted, in words,
+        // and list the fields this action takes after that.
+        throw badArguments(err, { tool: `${inner.name} (${g.name} op ${actionOf(args) || '?'})`, fields: Object.keys(inner.input || {}) });
       }
     };
     const scopes = new Set(ops.map(([, t]) => String(t.scope)));
