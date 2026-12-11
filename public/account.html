@@ -705,13 +705,17 @@ async function loadAccount() {
   if (payload.demo) demoLine();
 }
 
-// Says who holds this licence, and says plainly what is not true of it: the key
-// is filed under the account here, but it is not signed to the user id, because
-// signing needs the private key and that key never sits on the server.
+// Says plainly what is not true of this licence: the key is filed under the
+// account here, but it is not signed to the user id, because signing needs the
+// private key and that key never sits on the server.
+//
+// The holder is the person already named on the line above, so the address is
+// not repeated: the page says who is signed in once, and says the caveat once.
 function heldLine(payload) {
   const shown = (clerk && clerk.user && clerk.user.primaryEmailAddress && clerk.user.primaryEmailAddress.emailAddress) || payload.user.id;
   const acct = document.querySelector('.a-acct');
-  if (acct) acct.innerHTML = 'Held by <b>' + esc(shown) + '</b>';
+  const same = payload.user && payload.user.email && shown === payload.user.email;
+  if (acct) acct.innerHTML = same ? '' : 'Held by <b>' + esc(shown) + '</b>';
   const app = document.getElementById('app');
   const p = document.createElement('p');
   p.className = 'a-fine';
