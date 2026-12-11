@@ -29,7 +29,16 @@ export const PUBLIC_KEY = createPublicKey({
   type: 'spki',
 });
 
-export const KEY_FIELDS = ['v', 'account', 'area', 'status', 'price_paise', 'issued_at', 'exp'];
+export const KEY_FIELDS = ['v', 'account', 'status', 'price_paise', 'issued_at', 'exp'];
+
+// A key names its areas one of two ways: `area` for the single-area keys the
+// CLI has always issued, or `areas` for a key that covers several at once.
+export function areasOf(payload) {
+  if (!payload || typeof payload !== 'object') return [];
+  if (Array.isArray(payload.areas) && payload.areas.length) return payload.areas.map(String);
+  if (payload.area) return [String(payload.area)];
+  return [];
+}
 
 const b64u = (buf) => Buffer.from(buf).toString('base64url');
 
@@ -56,6 +65,7 @@ export function verifyToken(token, { now = new Date() } = {}) {
   for (const f of KEY_FIELDS) {
     if (!(f in payload)) return { ok: false, reason: `the key is missing ${f}` };
   }
+  if (!areasOf(payload).length) return { ok: false, reason: 'the key names no area' };
   const exp = Date.parse(payload.exp);
   if (!Number.isFinite(exp)) return { ok: false, reason: 'the key has no usable expiry' };
   if (exp <= now.getTime()) return { ok: false, reason: 'the key expired', payload };

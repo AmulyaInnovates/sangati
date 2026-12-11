@@ -17,7 +17,7 @@ import { createPrivateKey } from 'node:crypto';
 import { resolve } from 'node:path';
 import { all, dbPath, get, newId, ROOT, run } from './db.mjs';
 import { nowIso } from './time.mjs';
-import { signPayload, verifyToken } from './licence-key.mjs';
+import { areasOf, signPayload, verifyToken } from './licence-key.mjs';
 
 export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
 
@@ -165,13 +165,14 @@ export function checkFor(area) {
       message: `${area} is not licensed on this account (${check.reason}). Buy the area, then ask again. Nothing ran.`,
     };
   }
-  if (check.payload.area !== area) {
+  const licensed = areasOf(check.payload);
+  if (!licensed.includes(area)) {
     return {
       enforced: true,
       ok: false,
       row: null,
       reason: 'wrong area',
-      message: `This licence key is for ${check.payload.area}, not ${area}. Nothing ran.`,
+      message: `This licence key is for ${licensed.join(', ')}, not ${area}. Nothing ran.`,
     };
   }
   return { enforced: true, ok: true, row: null, payload: check.payload, message: null, reason: null };

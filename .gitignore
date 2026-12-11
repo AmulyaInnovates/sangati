@@ -28,3 +28,4 @@ demo/video/out/*/concat.txt
 # never ship or commit the issuer key
 keys/
 *.pem
+.vercel

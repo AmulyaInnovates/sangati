@@ -24,8 +24,15 @@
   .wrap{max-width:34rem;margin:0 auto;padding:0 1.3rem}
   .logo{display:block;color:var(--ink)}
   .logo svg{display:block;width:100%;height:auto}
-  .top{padding:1.7rem 0 0}
-  .top .logo{width:clamp(120px,32vw,140px)}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:.9rem;padding:1.7rem 0 0}
+  .top .logo{width:clamp(104px,29vw,140px);flex:0 0 auto}
+  .auth{display:flex;align-items:center;gap:.5rem;min-width:0;justify-content:flex-end}
+  .authwho{font-family:var(--mono);font-size:.58rem;letter-spacing:.03em;color:var(--mut);
+           max-width:8.5rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .authbtn{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;
+           border:1px solid var(--ink);background:transparent;color:var(--ink);padding:.5rem .62rem;
+           cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.1}
+  .authbtn:hover{background:var(--acc)}
   .kicker{margin:2.4rem 0 0;font-family:var(--mono);font-size:.66rem;letter-spacing:.2em;
           text-transform:uppercase;color:var(--mut)}
   .kbar{display:block;height:7px;width:0;background:var(--acc);margin:0 0 .9rem;
@@ -129,6 +136,16 @@
   .rows .count{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
   .rows input{position:absolute;opacity:0;width:0;height:0}
   .hint{margin:1.1rem 0 0;font-size:.9rem;color:var(--mut)}
+  .paybox{margin:1.4rem 0 0;border:1px solid var(--ink);border-left:9px solid var(--acc);
+          padding:1.1rem 1rem 1.2rem;background:var(--paper)}
+  .paylab{margin:0;font-family:var(--mono);font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+  .payline{margin:.55rem 0 0;font-weight:700;font-size:1.05rem;line-height:1.3}
+  .payfine{margin:.55rem 0 0;font-size:.9rem;line-height:1.45;color:var(--mut)}
+  .payrow{margin:1.1rem 0 0}
+  .paycancel{margin:.8rem 0 0;border:0;background:transparent;color:var(--mut);font-family:var(--mono);
+             font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;padding:0}
+  .paymsg{margin:.8rem 0 0;font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;
+          text-transform:uppercase;color:var(--mut)}
   .pick{margin:1.2rem 0 0;font-size:2.1rem;line-height:1.02;font-weight:700;letter-spacing:-.045em;
         transition:transform .25s ease}
   .pick.pop{transform:scale(1.035)}
@@ -194,6 +211,7 @@
 
   <header class="top">
     <span class="logo" role="img" aria-label="Sangati"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-230.00 -238.00 1223.00 476.00"><g  fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(227.9 -52.0) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg></span>
+    <div class="auth" id="auth"><a class="authbtn" href="/account">Sign in</a></div>
   </header>
 
   <p class="kicker"><span class="kbar" aria-hidden="true"></span>For one person's book</p>
@@ -272,6 +290,16 @@
     <p class="hint">Tap an area to leave it out.</p>
     <p class="pick" id="pick">₹499</p>
     <p class="pick-meta" id="pickmeta">a month · 6 of six areas · 100 tools</p>
+    <p><button class="cta pay" id="paybtn" type="button">pay · preview</button></p>
+    <div class="paybox" id="paybox" hidden>
+      <p class="paylab">Preview payment</p>
+      <p class="payline" id="paywhat"></p>
+      <p class="payfine">This is a preview. Nothing is charged and no card details are taken. It issues a real
+        signed key for the areas you picked, so the dashboard you land on is the real one.</p>
+      <p class="payrow"><button class="cta" id="paygo" type="button">confirm · nothing is charged</button></p>
+      <p><button class="paycancel" id="payno" type="button">cancel</button></p>
+      <p class="paymsg" id="paymsg"></p>
+    </div>
   </section>
 
   <section class="band">
@@ -464,6 +492,124 @@
       await wait(1200);
     }
   };
+
+// ---- who is signed in -------------------------------------------------
+// The button opens Clerk's own sign-in. The page shows what Clerk reports for
+// this browser; the server never takes the page's word for it, and checks the
+// session token itself before it trusts a user id.
+const CLERK_PUBLISHABLE_KEY = 'pk_test_YW11c2luZy13YXNwLTI5NDguY2xlcmsuYWNjb3VudHMuZGV2JA';
+const CLERK_JS = 'https://amusing-wasp-2948.clerk.accounts.dev/npm/@clerk/clerk-js@5/dist/clerk.browser.js';
+let clerk = null;
+
+function paintAuth() {
+  const box = document.getElementById('auth');
+  if (!box) return;
+  if (!clerk || !clerk.user) {
+    box.innerHTML = '<button class="authbtn" id="signin" type="button">Sign in</button>';
+    const b = document.getElementById('signin');
+    if (b) b.addEventListener('click', () => {
+      if (clerk) { clerk.openSignIn({}); return; }
+      location.href = '/account';
+    });
+    return;
+  }
+  const mail = (clerk.user.primaryEmailAddress && clerk.user.primaryEmailAddress.emailAddress) || clerk.user.id;
+  box.innerHTML = '<span class="authwho" id="authwho"></span>' +
+    '<button class="authbtn" id="signout" type="button">Sign out</button>';
+  document.getElementById('authwho').textContent = mail;
+  document.getElementById('signout').addEventListener('click', async () => {
+    try { await clerk.signOut(); } catch (e) {}
+    location.reload();
+  });
+}
+
+async function tokenIfAny() {
+  try {
+    if (clerk && clerk.session) return await clerk.session.getToken();
+  } catch (e) {}
+  return null;
+}
+
+function loadClerk() {
+  const s = document.createElement('script');
+  s.src = CLERK_JS;
+  s.async = true;
+  s.crossOrigin = 'anonymous';
+  s.type = 'text/javascript';
+  // The bundle builds its instance from this attribute, so it has to be on the
+  // tag before the script runs.
+  s.setAttribute('data-clerk-publishable-key', CLERK_PUBLISHABLE_KEY);
+  s.addEventListener('load', async () => {
+    try {
+      clerk = window.Clerk;
+      await clerk.load();
+    } catch (e) { clerk = null; }
+    paintAuth();
+    if (typeof window.__onAuth === 'function') window.__onAuth();
+  });
+  s.addEventListener('error', () => { paintAuth(); if (typeof window.__onAuth === 'function') window.__onAuth(); });
+  document.head.appendChild(s);
+}
+
+// ---- the preview purchase --------------------------------------------
+// The button and the confirmation both say preview, because that is what this
+// is: no card, no charge, no payment provider. It ends on a real signed key for
+// exactly the areas picked, so the dashboard it lands on is the real one.
+const AREA_ORDER = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
+let previewKeys = null;
+
+async function previewKeyFor(ids) {
+  if (!previewKeys) {
+    const r = await fetch('/demo-keys.json', { cache: 'force-cache' });
+    if (!r.ok) return null;
+    previewKeys = (await r.json()).keys || {};
+  }
+  return previewKeys[AREA_ORDER.filter((a) => ids.includes(a)).join('+')] || null;
+}
+
+const pickedAreas = () => Array.prototype.slice
+  .call(document.querySelectorAll('#ledger input'))
+  .filter((i) => i.checked).map((i) => i.dataset.id);
+
+function openPreview() {
+  const ids = pickedAreas();
+  const msg = document.getElementById('paymsg');
+  if (!ids.length) { if (msg) msg.textContent = 'pick at least one area first'; return; }
+  document.getElementById('paywhat').textContent = ids.length + (ids.length === 1 ? ' area' : ' areas') +
+    ' · ' + document.getElementById('pick').textContent + ' a month';
+  document.getElementById('paybox').hidden = false;
+  document.getElementById('paybtn').hidden = true;
+  document.getElementById('paybox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function confirmPreview() {
+  const ids = pickedAreas();
+  const box = document.getElementById('paybox');
+  const key = await previewKeyFor(ids);
+  if (!key) {
+    document.getElementById('paymsg').textContent = 'that combination could not be prepared · nothing was charged';
+    return;
+  }
+  box.innerHTML = '<p class="paylab">Payment done · preview</p>' +
+    '<p class="payline">Nothing was charged. No card was taken.</p>' +
+    '<p class="payfine">Opening the dashboard for ' + ids.length + (ids.length === 1 ? ' area' : ' areas') + '.</p>';
+  setTimeout(() => { location.href = '/account?key=' + encodeURIComponent(key); }, 1100);
+}
+
+(function wirePay() {
+  const btn = document.getElementById('paybtn');
+  const go = document.getElementById('paygo');
+  const no = document.getElementById('payno');
+  if (btn) btn.addEventListener('click', openPreview);
+  if (go) go.addEventListener('click', confirmPreview);
+  if (no) no.addEventListener('click', () => {
+    document.getElementById('paybox').hidden = true;
+    document.getElementById('paybtn').hidden = false;
+  });
+  if (typeof paintPick === 'function') paintPick();
+})();
+
+loadClerk();
 </script>
 </body>
 </html>

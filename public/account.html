@@ -28,8 +28,15 @@
   .wrap{max-width:34rem;margin:0 auto;padding:0 1.3rem}
   .logo{display:block;color:var(--ink)}
   .logo svg{display:block;width:100%;height:auto}
-  .top{padding:1.7rem 0 0}
-  .top .logo{width:clamp(120px,32vw,140px)}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:.9rem;padding:1.7rem 0 0}
+  .top .logo{width:clamp(104px,29vw,140px);flex:0 0 auto}
+  .auth{display:flex;align-items:center;gap:.5rem;min-width:0;justify-content:flex-end}
+  .authwho{font-family:var(--mono);font-size:.58rem;letter-spacing:.03em;color:var(--mut);
+           max-width:8.5rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .authbtn{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;
+           border:1px solid var(--ink);background:transparent;color:var(--ink);padding:.5rem .62rem;
+           cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.1}
+  .authbtn:hover{background:var(--acc)}
   .kicker{margin:2.4rem 0 0;font-family:var(--mono);font-size:.66rem;letter-spacing:.2em;
           text-transform:uppercase;color:var(--mut)}
   .kbar{display:block;height:7px;width:0;background:var(--acc);margin:0 0 .9rem;
@@ -195,6 +202,10 @@
   h1{margin:.6rem 0 0;font-size:clamp(48px,12.3vw,76px);line-height:.94;font-weight:800;
      letter-spacing:-1.5px;margin-left:-.14em}
   h1 .acc{color:var(--acc)}
+  .a-who{margin:.7rem 0 0;font-family:var(--mono);font-size:.66rem;letter-spacing:.03em;color:var(--mut)}
+  .a-who b{color:var(--ink);font-weight:700}
+  .a-demo{margin:1.3rem 0 0;border:1px solid var(--ink);border-left:9px solid var(--acc);padding:.85rem .9rem;
+          font-size:.92rem;line-height:1.45;background:var(--paper)}
   .a-acct{margin:1.1rem 0 0;font-family:var(--mono);font-size:.72rem;letter-spacing:.02em;color:var(--mut)}
   .a-acct b{color:var(--ink);font-weight:700}
   .a-sum{margin:.5rem 0 0;font-size:1.02rem;line-height:1.45;display:flex;flex-wrap:wrap;column-gap:0}
@@ -219,6 +230,8 @@
   .a-conn .hd b{font-size:1rem;font-weight:700;letter-spacing:-.01em}
   .a-conn .hd .tl{margin-left:auto;font-family:var(--mono);font-size:.6rem;letter-spacing:.09em;
                   text-transform:uppercase;color:var(--mut)}
+  .a-conn .flag{margin:.2rem 0 .55rem;border-left:3px solid var(--acc);padding-left:.55rem;
+                  font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
   .a-conn .vis{padding:.8rem .8rem;font-size:.54rem;line-height:1.75;letter-spacing:-.005em}
   .a-conn .vis .ln{white-space:pre-wrap;overflow-wrap:anywhere;padding-left:1.15em;text-indent:-1.15em}
   .a-conn.lapsed .vis{opacity:.45}
@@ -258,10 +271,11 @@
 
 <div class="grain"></div>
 <div class="wrap">
-  <div class="top"><span class="logo"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-230.00 -238.00 1223.00 476.00"><g  fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(227.9 -52.0) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg></span></div>
+  <div class="top"><span class="logo"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-230.00 -238.00 1223.00 476.00"><g  fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(227.9 -52.0) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg></span><div class="auth" id="auth"><a class="authbtn" href="/account">Sign in</a></div></div>
 
   <p class="kicker">Your account</p>
   <h1>Your <span class="acc">book.</span></h1>
+  <p class="a-who" id="who"></p>
   <p class="a-acct"></p>
   <p class="a-sum" id="sum"></p>
   <div id="app"></div>
@@ -315,9 +329,11 @@ function dayLabel(iso) {
 
 function notice(kind, detail) {
   const box = document.getElementById('app');
-  const line = kind === 'not-signed-in'
-    ? 'You are not signed in. <a href="/login">Sign in</a> to see your account.'
-    : 'Your account could not be loaded, so nothing is shown rather than a guess. Try again in a moment.';
+  const line = kind === 'tied'
+    ? 'This licence key is tied to a Sangati account. Use Sign in above, and it will open here.'
+    : kind === 'not-signed-in'
+      ? 'You are not signed in. Use Sign in above to see your account.'
+      : 'Your account could not be loaded, so nothing is shown rather than a guess. Try again in a moment.';
   box.innerHTML = '<section class="a-sec"><p class="a-num">Your account</p>' +
     '<p class="a-fine" style="margin-top:.8rem">' + line + '</p>' +
     '</section>';
@@ -372,10 +388,13 @@ function render() {
   document.getElementById('conn').innerHTML = own.length
     ? own.map((a) => {
         const lapsed = a.status !== 'active';
+        const unpub = a.entry && a.entry.published === false;
         return '<div class="a-conn' + (lapsed ? ' lapsed' : '') + '">' +
           '<p class="hd"><b>' + esc(short(a)) + '</b><span class="tl">' + esc(a.id) + '.mjs</span></p>' +
+          (unpub ? '<p class="flag">Not published yet \u00b7 this command fails today</p>' : '') +
           '<div class="vis">' + esc(a.entry.text).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
-          '<button class="a-copy" type="button" data-copy="' + esc(a.id) + '">copy the entry</button>' +
+          '<button class="a-copy" type="button" data-copy="' + esc(a.id) + '">' +
+          (unpub ? 'copy the entry \u00b7 not on npm yet' : 'copy the entry') + '</button>' +
           (lapsed ? '<p class="a-refuse">' + esc(a.refusal || 'This area is not active, so it refuses. Nothing ran.') + '</p>' : '') +
           '</div>';
       }).join('')
@@ -454,7 +473,8 @@ async function copyEntry(id) {
       ok = verified;
     } catch (e) { verified = null; }
   }
-  btn.textContent = ok ? 'copied' : 'copy failed';
+  const unpub = DATA && DATA.package_published === false;
+  btn.textContent = ok ? (unpub ? 'copied \u00b7 not on npm yet' : 'copied') : 'copy failed';
   btn.classList.toggle('done', ok);
   window.__a.copied = ok ? text : null;
   window.__a.copiedId = ok ? id : null;
@@ -476,12 +496,38 @@ document.getElementById('addbtn').addEventListener('click', () => {
   document.getElementById('addbtn').hidden = true;
   document.getElementById('pickwrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
-document.getElementById('pay').addEventListener('click', () => {
+// The same preview as the landing page: no card, no charge, and it ends on a
+// real signed key for the areas this account would own afterwards.
+let payArmed = false;
+document.getElementById('pay').addEventListener('click', async () => {
   const n = picked.size;
-  document.getElementById('msg').textContent = n
-    ? 'Payment is not open yet. ' + (n === 1 ? 'One area' : n + ' areas') + ' at ' + rupee(DATA.price_paise[n]) + ' a month. Nothing was charged.'
-    : 'Payment is not open yet. Pick an area first. Nothing was charged.';
+  const msg = document.getElementById('msg');
+  if (!n) { msg.textContent = 'Pick an area first. Nothing was charged.'; return; }
+  if (!payArmed) {
+    payArmed = true;
+    document.getElementById('pay').textContent = 'confirm \u00b7 nothing is charged';
+    msg.textContent = 'Preview payment. Nothing is charged and no card is taken.';
+    return;
+  }
+  const ids = Array.from(new Set([...pickedIds(), ...picked]));
+  const key = await previewKeyFor(ids);
+  if (!key) { msg.textContent = 'That combination could not be prepared. Nothing was charged.'; return; }
+  msg.textContent = 'Payment done \u00b7 preview. Nothing was charged. Opening the dashboard.';
+  setTimeout(() => { location.href = '/account?key=' + encodeURIComponent(key); }, 1000);
 });
+
+const AREA_ORDER = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
+let previewKeys = null;
+async function previewKeyFor(ids) {
+  if (!previewKeys) {
+    try {
+      const r = await fetch('/demo-keys.json', { cache: 'force-cache' });
+      if (!r.ok) return null;
+      previewKeys = (await r.json()).keys || {};
+    } catch (e) { return null; }
+  }
+  return previewKeys[AREA_ORDER.filter((a) => ids.includes(a)).join('+')] || null;
+}
 
 const KEY = (new URLSearchParams(location.search).get('key') || localStorage.getItem('sangati_key') || '').trim();
 if (KEY) { try { localStorage.setItem('sangati_key', KEY); } catch (e) {} }
@@ -500,10 +546,98 @@ function keyForm(why) {
   });
 }
 
-(async () => {
+
+// ---- who is signed in -------------------------------------------------
+// The button opens Clerk's own sign-in. The page shows what Clerk reports for
+// this browser; the server never takes the page's word for it, and checks the
+// session token itself before it trusts a user id.
+const CLERK_PUBLISHABLE_KEY = 'pk_test_YW11c2luZy13YXNwLTI5NDguY2xlcmsuYWNjb3VudHMuZGV2JA';
+const CLERK_JS = 'https://amusing-wasp-2948.clerk.accounts.dev/npm/@clerk/clerk-js@5/dist/clerk.browser.js';
+let clerk = null;
+
+function paintAuth() {
+  const box = document.getElementById('auth');
+  if (!box) return;
+  if (!clerk || !clerk.user) {
+    box.innerHTML = '<button class="authbtn" id="signin" type="button">Sign in</button>';
+    const b = document.getElementById('signin');
+    if (b) b.addEventListener('click', () => {
+      if (clerk) { clerk.openSignIn({}); return; }
+      location.href = '/account';
+    });
+    return;
+  }
+  const mail = (clerk.user.primaryEmailAddress && clerk.user.primaryEmailAddress.emailAddress) || clerk.user.id;
+  box.innerHTML = '<span class="authwho" id="authwho"></span>' +
+    '<button class="authbtn" id="signout" type="button">Sign out</button>';
+  document.getElementById('authwho').textContent = mail;
+  document.getElementById('signout').addEventListener('click', async () => {
+    try { await clerk.signOut(); } catch (e) {}
+    location.reload();
+  });
+}
+
+async function tokenIfAny() {
+  try {
+    if (clerk && clerk.session) return await clerk.session.getToken();
+  } catch (e) {}
+  return null;
+}
+
+function loadClerk() {
+  const s = document.createElement('script');
+  s.src = CLERK_JS;
+  s.async = true;
+  s.crossOrigin = 'anonymous';
+  s.type = 'text/javascript';
+  // The bundle builds its instance from this attribute, so it has to be on the
+  // tag before the script runs.
+  s.setAttribute('data-clerk-publishable-key', CLERK_PUBLISHABLE_KEY);
+  s.addEventListener('load', async () => {
+    try {
+      clerk = window.Clerk;
+      await clerk.load();
+    } catch (e) { clerk = null; }
+    paintAuth();
+    if (typeof window.__onAuth === 'function') window.__onAuth();
+  });
+  s.addEventListener('error', () => { paintAuth(); if (typeof window.__onAuth === 'function') window.__onAuth(); });
+  document.head.appendChild(s);
+}
+
+function paintWho(payload) {
+  const el = document.getElementById('who');
+  if (!el) return;
+  const u = payload.user;
+  if (u) {
+    const shown = (clerk && clerk.user && clerk.user.primaryEmailAddress && clerk.user.primaryEmailAddress.emailAddress) || u.id;
+    el.innerHTML = 'Signed in as <b>' + esc(shown) + '</b>' +
+      (payload.key_tied ? ' \u00b7 this key is tied to that account' : ' \u00b7 this key is not tied to an account');
+    return;
+  }
+  el.textContent = 'Not signed in. Sign in above to tie a licence key to your account.';
+}
+
+function demoLine() {
+  const app = document.getElementById('app');
+  app.querySelectorAll('.a-demo').forEach((n) => n.remove());
+  const p = document.createElement('p');
+  p.className = 'a-demo';
+  p.textContent = 'Preview licence. No payment was taken and no card was used. '
+    + 'This key was signed in advance so you can see what the dashboard looks like.'
+    + (DATA.package_published === false
+      ? ' The package is not on npm yet, so these connect entries will not install today.'
+      : '');
+  app.prepend(p);
+}
+
+async function loadAccount() {
+  const token = await tokenIfAny();
+  const headers = { accept: 'application/json' };
+  if (token) headers.authorization = 'Bearer ' + token;
   let payload = null;
   try {
-    const res = await fetch('/api/account?key=' + encodeURIComponent(KEY), { headers: { accept: 'application/json' } });
+    const res = await fetch('/api/account?key=' + encodeURIComponent(KEY), { headers });
     if (!res.ok) { notice('no-server'); return; }
     payload = await res.json();
   } catch (e) {
@@ -511,14 +645,21 @@ function keyForm(why) {
     return;
   }
   DATA = payload;
+  paintWho(payload);
   if (!payload.signed_in) {
+    if (payload.key_tied && !payload.user) { notice('tied'); return; }
     if (payload.reason && payload.reason !== 'no key') { keyForm(payload.reason); return; }
     render();
     keyForm(null);
     return;
   }
   render();
-})();
+  if (payload.demo) demoLine();
+}
+
+loadAccount();
+window.__onAuth = () => loadAccount();
+loadClerk();
 
 
 </script>
