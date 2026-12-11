@@ -269,6 +269,9 @@ export function mergedTools(area, all) {
     // A tool that carries one action does not need to be told which one.
     const onlyOp = ops.length === 1 ? ops[0][0] : null;
     const inputShape = { op: onlyOp ? z.enum([onlyOp]).optional() : z.enum(ops.map(([op]) => op)) };
+    // A tool whose actions each have their own op needs a second name for it.
+    const needsSubOp = ops.some(([, inner]) => Array.isArray(opValues(inner.input?.op)));
+    if (needsSubOp) inputShape.sub_op = z.string().optional().describe('When the action itself has actions (google_read: gmail_search, sheets_read, ...), name it here.');
     for (const [, inner] of ops) {
       for (const [field, type] of Object.entries(inner.input || {})) {
         if (field === 'op' || field in inputShape) continue;
@@ -285,7 +288,14 @@ export function mergedTools(area, all) {
     // tool's own schema then runs, so its defaults and its required fields are
     // exactly what they were before the merge: a loose outer schema must not
     // change what a handler receives.
-    const withInnerOp = (args, innerOp) => (innerOp ? { ...args, op: innerOp } : args);
+    // Some inner tools carry their own op (google_read with gmail_search). When
+    // the merged op's name is not one of those, the caller names it in sub_op,
+    // because `op` is already taken by the action on the merged tool.
+    const withInnerOp = (args, innerOp) => {
+      if (innerOp) return { ...args, op: innerOp };
+      if (args && args.sub_op) return { ...args, op: String(args.sub_op) };
+      return args;
+    };
     // The action's own schema decides what its fields mean. A field that is
     // missing or wrong is the caller's mistake, so it comes back as BAD_ARGUMENTS
     // with the schema's own message, not as a server error.

@@ -35,9 +35,12 @@ function missing(vars, what) {
   // The message has to be a next step, not a dead end: what to connect, and
   // where that connection is made.
   const where = {
-    GOOGLE_ACCESS_TOKEN: 'a Google account connected at https://sangati-mcp.vercel.app/account (or GOOGLE_ACCESS_TOKEN set on the server)',
-    NOTION_TOKEN: 'a Notion workspace connected at https://sangati-mcp.vercel.app/account (or NOTION_TOKEN set on the server)',
-    AIRTABLE_TOKEN: 'an Airtable base connected at https://sangati-mcp.vercel.app/account (or AIRTABLE_TOKEN set on the server)',
+    // Only what exists is named here. Connecting a buyer's own Google, Notion or
+    // Airtable account is not built yet: that needs an OAuth client per provider,
+    // which this build does not carry. So the message says what is true today.
+    GOOGLE_ACCESS_TOKEN: 'a Google token set on the server as GOOGLE_ACCESS_TOKEN. Connecting a Google account to a licence is not built yet, so there is no connect step on the account page',
+    NOTION_TOKEN: 'a Notion integration token set on the server as NOTION_TOKEN. Connecting a Notion workspace to a licence is not built yet',
+    AIRTABLE_TOKEN: 'an Airtable token set on the server as AIRTABLE_TOKEN. Connecting an Airtable base to a licence is not built yet',
     ZAPIER_MCP_URL: 'a Zapier MCP server URL set on the server as ZAPIER_MCP_URL',
     RAZORPAY_KEY_ID: 'a Razorpay key set on the server (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET)',
   };
