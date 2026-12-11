@@ -712,10 +712,9 @@ async function loadAccount() {
 // The holder is the person already named on the line above, so the address is
 // not repeated: the page says who is signed in once, and says the caveat once.
 function heldLine(payload) {
-  const shown = (clerk && clerk.user && clerk.user.primaryEmailAddress && clerk.user.primaryEmailAddress.emailAddress) || payload.user.id;
-  const acct = document.querySelector('.a-acct');
-  const same = payload.user && payload.user.email && shown === payload.user.email;
-  if (acct) acct.innerHTML = same ? '' : 'Held by <b>' + esc(shown) + '</b>';
+  // No holder line: this path only runs for a key filed in this browser under the
+  // signed-in account, so the holder is the address already named above. The
+  // licence line above keeps the account id the key carries.
   const app = document.getElementById('app');
   const p = document.createElement('p');
   p.className = 'a-fine';
