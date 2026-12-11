@@ -13,4 +13,8 @@ demo/walkthrough/book.db*
 demo/walkthrough/outbox/
 demo/walkthrough/logs/
 demo/walkthrough/health/
+demo/terminal/book.db*
+demo/terminal/outbox/
+demo/terminal/logs/
+demo/terminal/health/
 data/health/

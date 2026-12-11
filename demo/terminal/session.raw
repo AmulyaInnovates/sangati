@@ -1,0 +1,139 @@
+Script started on 2026-12-11 09:05:38+05:30 [<not executed on terminal>]
+A new shop links the Sangati MCP server to its agent, over stdio.
+  node src/servers/business.mjs · scopes business:R,D,A
+  book demo/terminal/book.db · 0 customers, 0 invoices
+
+1. The handshake, then what the server offers this connection.
+--> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVe
+   rsion":"2025-06-18","capabilities":{},"clientInfo":{"name":"sangati
+   -terminal","version":"1.0.0"}}}
+!   [sangati-business] listening on stdio · 26 tools + 3 gate tools ·
+    of 100 in the tree
+<-- {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{
+   "listChanged":true}},"serverInfo":{"name":"sangati-business","versi
+   on":"0.1.0"},"instructions":"Business and entrepreneurship vertical
+   of the Sangati MCP tree. Every tool is
+… 292 bytes elided …
+NOT_CONFIGURED, NOT_FOUND) and says what is missing; no tool
+   invents data."},"jsonrpc":"2.0","id":1}
+   protocol 2025-06-18 · sangati-business 0.1.0
+--> {"jsonrpc":"2.0","method":"notifications/initialized"}
+--> {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+<-- {"result":{"tools":[{"name":"read_customer_history","title":"Read
+   one customer's history","description":"[R read] One customer's
+   invoices, payments, enquiries and every message we drafted or sent
+   them, from the shop's own store. The WhatsAp
+… 29102 bytes elided …
+int":true,"idempotentHint":false},"execution":{"taskSupport":"forbi
+   dden"}}]},"jsonrpc":"2.0","id":2}
+   29 tools: 26 business, 3 gate
+
+
+2. The agent adds a customer. The tool is scope A: it stops, bound
+  to the exact words.
+--> {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add
+   _customer","arguments":{"name":"Ramesh
+   Yadav","phone":"+919000000011","language":"hi"}}}
+<-- result id 3 · content[0].text, decoded and verbatim
+{"tool":"add_customer","vertical":"business","scope":"A","status":"
+   approval_required","ok":false,"source":"sangati.business.store:
+   biz_customers (SQLite,
+   demo/terminal/book.db)","timestamp":"2026-12-11T09:05:38+05:30","er
+   ror":{"code":"APPROVAL_REQUIRED","message":"This tool acts. It
+   stopped before doing anything and asked for one yes, bound to these
+   exact words and this exact recipient. It expires at
+   2026-12-11T09:35:38+05:30."},"approval":{"id":"apr_217f924d","tool"
+   :"add_customer","action":"add_customer","recipient":"Ramesh
+   Yadav","channel":"shop-book","words":"Add customer Ramesh Yadav
+   (+919000000011), hi,
+   regular","amount_paise":null,"created_at":"2026-12-11T09:05:38+05:3
+   0","expires_at":"2026-12-11T09:35:38+05:30","binding":"2b12a910462e
+   06ea5e9fdc9feb94a7a925a5b62dc886e90cc1eb1779ab4c0d80","single_use":
+   true,"next":"Call add_customer again with
+   approval_token=\"apr_217f924d\" once the owner approves."}}
+
+
+3. The agent cannot approve its own request. The owner says yes, in
+  this terminal.
+
+$ node bin/sangati.mjs approve apr_217f924d
+  owner approved apr_217f924d at 2026-12-11T09:05:39+05:30
+--> {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"add
+   _customer","arguments":{"name":"Ramesh
+   Yadav","phone":"+919000000011","language":"hi","approval_token":"ap
+   r_217f924d"}}}
+<-- result id 4 · content[0].text, decoded and verbatim
+{"tool":"add_customer","vertical":"business","scope":"A","status":"
+   ok","ok":true,"source":"sangati.business.store: biz_customers
+   (SQLite,
+   demo/terminal/book.db)","timestamp":"2026-12-11T09:05:39+05:30","da
+   ta":{"customer_id":"c_eaad808b","name":"Ramesh
+   Yadav","phone":"+919000000011","language":"hi","kind":"regular","wh
+   ere":"The shop's own book: the same table the customers page
+   reads.","next":"An invoice for them can be written now with
+   create_invoice_in_billing."},"built":"real","plan_status":"ours","s
+   ync":{"sources":[],"last_sync_at":null,"note":"The book is ours.
+   Nothing has been imported: every row on it was entered here."}}
+
+
+4. An invoice for 2 bags at 380: the same gate, and the owner says
+  yes.
+--> {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"cre
+   ate_invoice_in_billing","arguments":{"customer_id":"Ramesh
+   Yadav","lines":[{"description":"Bags","qty":2,"unit_price_paise":38
+   000}]}}}
+<-- result id 5 · content[0].text, decoded and verbatim
+{"tool":"create_invoice_in_billing","vertical":"business","scope":"
+   A","status":"approval_required","ok":false,"source":"sangati.busine
+   ss.store: biz_invoices + biz_payments + biz_customers (SQLite,
+   demo/terminal/book.db)","timestamp":"2026-12-11T09:05:39+05:30","er
+   ror":{"code":"APPROVAL_REQUIRED","message":"This tool acts. It
+   stopped before doing anything and asked for one yes, bound to these
+   exact words and this exact recipient. It expires at
+   2026-12-11T09:35:39+05:30."},"approval":{"id":"apr_bdda4aec","tool"
+   :"create_invoice_in_billing","action":"create_invoice","recipient":
+   "Ramesh Yadav","channel":"shop-book","words":"Invoice for Ramesh
+   Yadav: Bags x2 at ₹380.00. Total
+   ₹760.00","amount_paise":null,"created_at":"2026-12-11T09:05:39+05:3
+   0","expires_at":"2026-12-11T09:35:39+05:30","binding":"0f2d7c52f777
+   d3c7790094f9ae9c7b8efca00f9de8c3649a1dd743398c40050f","single_use":
+   true,"next":"Call create_invoice_in_billing again with
+   approval_token=\"apr_bdda4aec\" once the owner approves."}}
+
+$ node bin/sangati.mjs approve apr_bdda4aec
+  owner approved apr_bdda4aec at 2026-12-11T09:05:39+05:30
+
+
+5. It writes, and the book reads back.
+--> {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"cre
+   ate_invoice_in_billing","arguments":{"customer_id":"Ramesh
+   Yadav","lines":[{"description":"Bags","qty":2,"unit_price_paise":38
+   000}],"approval_token":"apr_bdda4aec"}}}
+<-- result id 6 · content[0].text, decoded and verbatim
+{"tool":"create_invoice_in_billing","vertical":"business","scope":"
+   A","status":"ok","ok":true,"source":"sangati.business.store:
+   biz_invoices + biz_payments + biz_customers (SQLite,
+   demo/terminal/book.db)","timestamp":"2026-12-11T09:05:39+05:30","da
+   ta":{"invoice_id":"i_3e1274d2","invoice_number":"INV-2401","custome
+   r":"Ramesh
+   Yadav","issued_on":"2026-12-11","due_on":"2026-12-25","total_paise"
+   :76000,"total_display":"₹760.00","lines":[{"description":"Bags","qt
+   y":2,"unit_price_pai
+… 284 bytes elided …
+--> {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"rea
+   d_unpaid_invoices","arguments":{"min_days_overdue":0}}}
+<-- result id 7 · content[0].text, decoded and verbatim
+{"tool":"read_unpaid_invoices","vertical":"business","scope":"R","s
+   tatus":"ok","ok":true,"source":"sangati.business.store:
+   biz_invoices + biz_payments + biz_customers (SQLite,
+   demo/terminal/book.db)","timestamp":"2026-12-11T09:05:39+05:30","da
+   ta":{"as_of":"2026-12-11","count":1,"total_due_paise":76000,"total_
+   due_display":"₹760.00","items":[{"invoice_id":"i_3e1274d2","invoice
+   _number":"INV-2401","customer_id":"c_eaad808b","customer_name":
+… 547 bytes elided …
+
+1 customer, 1 invoice, 2 approvals decided, 7 audit rows. Nothing
+  was sent.
+Every frame above came off the pipe in this run.
+
+Script done on 2026-12-11 09:05:39+05:30 [COMMAND_EXIT_CODE="0"]

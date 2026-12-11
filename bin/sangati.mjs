@@ -27,15 +27,19 @@ function flag(name, fallback = null) {
 function has(name) { return rest.includes(`--${name}`); }
 function positional() { return rest.filter((a, i) => !a.startsWith('--') && !(i > 0 && rest[i - 1].startsWith('--') && !rest[i - 1].includes('='))); }
 
+// Colour, off when NO_COLOR is set (https://no-color.org) or the output is a pipe,
+// so a captured or redirected run is plain text.
+const COLOUR = !process.env.NO_COLOR && process.stdout.isTTY === true;
+const paint = (code) => (s) => (COLOUR ? `\x1b[${code}m${s}\x1b[0m` : String(s));
 const C = {
-  dim: (s) => `\x1b[2m${s}\x1b[0m`,
-  bold: (s) => `\x1b[1m${s}\x1b[0m`,
-  green: (s) => `\x1b[32m${s}\x1b[0m`,
-  yellow: (s) => `\x1b[33m${s}\x1b[0m`,
-  red: (s) => `\x1b[31m${s}\x1b[0m`,
-  cyan: (s) => `\x1b[36m${s}\x1b[0m`,
-  magenta: (s) => `\x1b[35m${s}\x1b[0m`,
-  grey: (s) => `\x1b[90m${s}\x1b[0m`,
+  dim: paint(2),
+  bold: paint(1),
+  green: paint(32),
+  yellow: paint(33),
+  red: paint(31),
+  cyan: paint(36),
+  magenta: paint(35),
+  grey: paint(90),
 };
 
 function scopeColour(scope) {
