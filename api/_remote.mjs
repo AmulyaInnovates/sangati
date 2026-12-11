@@ -109,7 +109,22 @@ function buffered(res) {
     flushHeaders() {},
     on() { return shim; },
     once() { return shim; },
+    off() { return shim; },
+    addListener() { return shim; },
+    removeListener() { return shim; },
+    prependListener() { return shim; },
+    listenerCount() { return 0; },
     emit() { return false; },
+    // The MCP transport treats the response as a Node stream and can destroy it
+    // when a client goes away. The shim has to answer those calls.
+    destroy() { out.ended = true; },
+    setTimeout() { return shim; },
+    cork() {},
+    uncork() {},
+    get writableEnded() { return out.ended; },
+    get finished() { return out.ended; },
+    writable: true,
+    socket: {},
   };
   return { shim, out };
 }
