@@ -482,8 +482,14 @@ async function copyEntry(id) {
   catch (e) { wrote = legacyCopy(text); }
   let ok = wrote; let verified = null;
   if (wrote) {
+    // A browser that will not answer a clipboard read can hang the promise
+    // rather than refuse it, so the read is given a short window and then
+    // treated as unverified. It must never leave the button stuck.
     try {
-      const back = await navigator.clipboard.readText();
+      const back = await Promise.race([
+        navigator.clipboard.readText(),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('read timed out')), 800)),
+      ]);
       verified = (back === text);
       ok = verified;
     } catch (e) { verified = null; }
