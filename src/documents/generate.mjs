@@ -28,8 +28,9 @@ export function statementPdf({ shop = 'The shop', asOf = new Date().toISOString(
     doc.on('error', reject);
 
     // Logo first, the same asset the site's header uses, at its own aspect ratio.
-    doc.image(LOGO, 48, 44, { height: 26 });
-    doc.y = 96;
+    // The header logo is the one he asked to be bigger; the footer stays small.
+    doc.image(LOGO, 48, 40, { height: 35 });
+    doc.y = 104;
     doc.fontSize(20).fillColor(INK).text(shop);
     doc.moveDown(0.2).fontSize(11).fillColor(MUTED).text(`Outstanding, as of ${asOf}`);
     doc.moveDown(1).fillColor(INK).fontSize(12);
@@ -79,7 +80,7 @@ export async function reviewPptx({ shop = 'The shop', asOf = new Date().toISOStr
   };
 
   const cover = pptx.addSlide();
-  cover.addImage({ data: LOGO_URI, x: 0.55, y: 0.35, w: 1.5, h: 0.58 });
+  cover.addImage({ data: LOGO_URI, x: 0.55, y: 0.3, w: 2.0, h: 0.78 });
   footer(cover);
   cover.addText(shop, { x: 0.6, y: 2.0, w: 9, h: 0.8, fontSize: 34, bold: true, color: '1A1A1A' });
   cover.addText(`Month in review · ${asOf}`, { x: 0.6, y: 2.9, w: 9, h: 0.5, fontSize: 16, color: '666666' });
