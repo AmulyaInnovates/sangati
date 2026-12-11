@@ -291,6 +291,11 @@
   <p class="a-sum" id="sum"></p>
   <div id="app"></div>
 
+  <section class="a-sec" id="keysec">
+    <p class="a-num">Your key</p>
+    <div id="keypanel"></div>
+  </section>
+
   <section class="a-sec">
     <p class="a-num">01 &middot; What you own</p>
     <div id="own"></div>
@@ -395,6 +400,20 @@ function render() {
           '<span class="d">' + esc(when) + '</span></span></div>';
       }).join('')
     : '<p class="a-fine" style="margin-top:0">Nothing yet. An area is one line here once it is bought.</p>';
+
+  const lic = DATA.licence;
+  document.getElementById('keysec').style.display = lic && lic.key ? '' : 'none';
+  document.getElementById('keypanel').innerHTML = lic && lic.key
+    ? '<p class="a-kick">your key</p>' +
+      '<div class="vis" id="keyvis">' + esc(lic.key).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
+      '<p class="a-fine" style="margin-top:.5rem">Unlocks ' +
+        (lic.covers || []).map((id) => '<b>' + esc(short({ id })) + '</b>').join(', ') +
+        ' \u00b7 expires ' + esc(lic.expires || 'with the licence') + '. ' +
+        (lic.signed_to_user
+          ? 'Signed to this account.'
+          : 'Filed under this account in this browser. It is not signed to your user id yet: a real purchase issues a key signed to your account.') +
+      '</p>'
+    : '';
 
   document.getElementById('conn').innerHTML = own.length
     ? own.map((a) => {

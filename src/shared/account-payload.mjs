@@ -125,6 +125,15 @@ export function accountPayload(key, { now = new Date(), user = null } = {}) {
     signed_in: true,
     reason: null,
     account: { id: p.account, name: null },
+    // The buyer's own key, once, in one place: what it is, what it unlocks and
+    // when it stops. The same token the connect entries carry.
+    licence: {
+      key: raw,
+      covers: ids,
+      expires: areas.map((a) => a.renews_at).sort().slice(-1)[0] || null,
+      filed_under: me ? (me.email || me.id) : null,
+      signed_to_user: !!tied,
+    },
     areas,
     summary: {
       areas: areas.length,
