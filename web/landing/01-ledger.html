@@ -32,100 +32,172 @@
   .logo{display:block;color:var(--blue)}
   .logo svg{display:block;width:100%;height:auto}
 
-  .page{max-width:60rem;margin:0 auto;padding:0 1.4rem}
-  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:1.4rem;
-       padding:2.1rem 0 1rem;border-bottom:1px solid var(--blue)}
-  .top .logo{width:clamp(190px,44vw,198px)}
-  .meta{margin:0;font-family:var(--mono);font-size:.62rem;line-height:1.95;letter-spacing:.1em;
-        text-transform:uppercase;text-align:right;opacity:.65}
-  .hero{padding:3.6rem 0 2.9rem;max-width:46rem}
-  .tag{display:flex;align-items:center;gap:.6rem;margin:0 0 1.4rem;font-family:var(--mono);
-       font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;opacity:.9}
-  .tag .sq{display:block;width:.6rem;height:.6rem;background:var(--green)}
-  h1{margin:0;font-size:clamp(2.05rem,6.2vw,3.45rem);line-height:1.0;letter-spacing:-.042em;font-weight:700}
-  .deck{margin:1.5rem 0 0;max-width:33rem;font-size:1rem;line-height:1.7;opacity:.92}
-  .deck b{font-weight:700}
-  .problem{border-top:1px solid var(--blue);padding:2.4rem 0 2.6rem;display:grid;gap:1.15rem}
-  .problem .label{margin:0;font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;
-                  text-transform:uppercase;opacity:.6}
-  .problem .q{margin:0;max-width:37rem;font-size:clamp(1.24rem,3.2vw,1.72rem);line-height:1.3;
-              letter-spacing:-.026em;font-weight:700}
-  .problem .body{margin:0;max-width:33rem;font-size:.95rem;line-height:1.72;opacity:.86}
-  .pick{padding:0}
-  .pick-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
-             padding-top:2.4rem;border-top:1px solid var(--blue)}
-  .allbtn{border:1px solid var(--blue);padding:.5rem .8rem;font-family:var(--mono);font-size:.6rem;
-          letter-spacing:.14em;text-transform:uppercase}
-  .allbtn:hover{background:var(--green);border-color:var(--green)}
-  .hint{margin:.85rem 0 1.8rem;font-size:.92rem;line-height:1.6;opacity:.8;max-width:31rem}
-  .rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--blue)}
-  .rows li{border-bottom:1px solid var(--hair)}
-  .rows label{display:grid;grid-template-columns:2rem 1fr auto 1.1rem;
-              grid-template-areas:"n name count box" "n line line box";
-              gap:.15rem 1rem;padding:1.35rem 0;cursor:pointer;align-items:start}
-  .rows .n{grid-area:n;font-family:var(--mono);font-size:.64rem;padding-top:.45rem;opacity:.55}
-  .rows .name{grid-area:name;font-size:1.18rem;font-weight:700;letter-spacing:-.012em}
-  .rows .count{grid-area:count;font-family:var(--mono);font-size:.64rem;padding-top:.55rem;opacity:.65}
-  .rows .line{grid-area:line;font-size:.9rem;line-height:1.58;opacity:.82;max-width:33rem}
-  .rows input{grid-area:box;appearance:none;-webkit-appearance:none;width:1.05rem;height:1.05rem;
-              margin:.4rem 0 0;border:1px solid var(--blue);background:transparent;cursor:pointer;position:relative}
-  .rows input:checked{background:var(--green);border-color:var(--blue)}
-  .rows input:checked::after{content:"";position:absolute;inset:3px;border:1px solid var(--blue)}
-  .rows input:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
-  .rows li:has(input:not(:checked)) .name,.rows li:has(input:not(:checked)) .line,
-  .rows li:has(input:not(:checked)) .count{opacity:.4}
-  .sum{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.5rem 1.5rem;
-       margin:1.8rem 0 0;border:1px solid var(--blue);border-left:6px solid var(--green);padding:1.15rem 1.2rem}
-  .sum-row{display:flex;gap:1.3rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase}
-  .sum-row b{font-weight:700}
-  .sum .areas{margin:0;flex:1 1 100%;font-size:.85rem;opacity:.8}
-  .sheet{margin:1.3rem 0 0;border:1px solid var(--hair2)}
-  .sheet-head{display:flex;justify-content:space-between;gap:1rem;padding:.65rem .9rem;
-              border-bottom:1px solid var(--hair2);font-family:var(--mono);font-size:.6rem;
-              letter-spacing:.14em;text-transform:uppercase}
-  .sheet pre{padding:1rem .9rem;font-size:.7rem;line-height:1.7;max-height:20rem;overflow:auto;
-             white-space:pre-wrap;overflow-wrap:anywhere}
-  .promise{margin:2.8rem 0 0;background:var(--green);color:var(--blue);padding:1.9rem 1.4rem 2rem}
-  .promise p{margin:0;max-width:40rem;font-size:1.2rem;line-height:1.4;letter-spacing:-.024em;font-weight:700}
-  .promise p em{font-style:normal;border-bottom:2px solid var(--blue)}
-  .promise .src{margin:1rem 0 0;max-width:none;font-family:var(--mono);font-size:.58rem;letter-spacing:.18em;
-                text-transform:uppercase;font-weight:400;opacity:.8}
-  .steps{padding:3rem 0 0}
-  .steps ol{list-style:none;margin:1.4rem 0 0;padding:0;border-top:1px solid var(--blue)}
-  .steps li{display:grid;grid-template-columns:2.2rem 1fr;gap:.9rem;padding:1.4rem 0;
-            border-bottom:1px solid var(--hair)}
-  .steps .num{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;padding-top:.3rem;opacity:.55}
-  .steps h3{margin:0 0 .3rem;font-size:.98rem;font-weight:700;letter-spacing:-.008em}
-  .steps p{margin:0;max-width:30rem;font-size:.9rem;line-height:1.62;opacity:.85}
-  .limits{padding:3rem 0 0}
-  .limits dl{margin:1.4rem 0 0;border-top:1px solid var(--blue)}
-  .limits dl>div{padding:1.2rem 0;border-bottom:1px solid var(--hair)}
-  .limits dt{font-size:.95rem;font-weight:700}
-  .limits dd{margin:.2rem 0 0;max-width:33rem;font-size:.9rem;line-height:1.62;opacity:.85}
-  .dev{margin:3.2rem 0 0;background:var(--blue);color:var(--cream);padding:2.4rem 1.5rem 2.5rem}
-  .dev h2{color:var(--green)}
-  .dev .facts{margin:1rem 0 0;font-family:var(--mono);font-size:.66rem;line-height:1.95}
-  .dev .note{margin:.7rem 0 0;max-width:42rem;font-size:.83rem;line-height:1.62;opacity:.85}
-  .dev pre{margin:1.3rem 0 0;border:1px solid rgba(251,251,204,.35);padding:1rem .9rem;
-           font-size:.7rem;line-height:1.7;color:var(--cream);max-height:26rem;overflow:auto;
-           white-space:pre-wrap;overflow-wrap:anywhere}
-  .colophon{margin:1.7rem 0 0}
-  .logo-stacked{width:clamp(152px,32vw,166px);color:var(--cream)}
-  @media(max-width:39.9rem){
-    .sheet pre,.cfg pre,.cfgwrap pre{font-size:.54rem;line-height:1.7}
-    .dev pre{font-size:.46rem;line-height:1.7;padding:.8rem .5rem}
-    .meta{display:none}
-    h1 br{display:none}
+  /* PLACEHOLDER PALETTE: soot and sand. Four values, one place. Not a decision. */
+  :root{
+    --paper:#E8DCC8; --ink:#1A1A1A; --acc:#A8763E; --mut:#857C6C;
+    --hair:rgba(26,26,26,.15); --hair2:rgba(26,26,26,.42);
   }
-  @media(min-width:52rem){
-    .steps ol{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--blue)}
-    .steps li{grid-template-columns:1fr;gap:.55rem;padding:1.4rem 1.6rem 1.5rem 0;
-              border-bottom:0;border-right:1px solid var(--hair)}
-    .steps li:last-child{border-right:0;padding-right:0}
-    .limits dl>div{display:grid;grid-template-columns:13rem 1fr;gap:1.6rem;align-items:start}
-    .dev pre{max-height:none;overflow:visible}
-    .limits dd{margin:0}
-    .hero{padding:4.4rem 0 3.2rem}
+  body{background:var(--paper);color:var(--ink);font-size:16.5px;line-height:1.55}
+  .logo{color:var(--ink)}
+  .page{max-width:60rem;margin:0 auto;padding:0 1.15rem}
+  .label{font-family:var(--mono);font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;
+         color:var(--mut);margin:0}
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:1.2rem;
+       padding:1.5rem 0 .9rem;border-bottom:1px solid var(--hair2)}
+  .top .logo{width:clamp(150px,42vw,186px)}
+  .meta{margin:0;font-family:var(--mono);font-size:.54rem;line-height:1.85;letter-spacing:.1em;
+        text-transform:uppercase;text-align:right;color:var(--mut)}
+  .hero{padding:2rem 0 0}
+  .tag{display:flex;align-items:center;gap:.55rem;margin:0 0 1rem;font-family:var(--mono);
+       font-size:.56rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+  .tag .sq{display:block;width:.5rem;height:.5rem;background:var(--acc)}
+  h1{margin:0;font-size:clamp(1.95rem,7.4vw,3.2rem);line-height:1.03;letter-spacing:-.04em;font-weight:700}
+  .deck{margin:.8rem 0 1.5rem;font-size:1rem;line-height:1.5;max-width:24rem}
+  figure{margin:0}
+  .fig{margin:0}
+  .frame{border:1px solid var(--ink);background:var(--paper)}
+  .bar{display:flex;justify-content:space-between;gap:.8rem;padding:.45rem .65rem;
+       border-bottom:1px solid var(--hair2);font-family:var(--mono);font-size:.5rem;
+       letter-spacing:.13em;text-transform:uppercase;color:var(--mut)}
+  .chat{padding:.85rem .65rem .9rem;display:grid;gap:.6rem}
+  .chat.tight{padding:.6rem .65rem .7rem;gap:.3rem}
+  .msg{margin:0;font-size:.92rem;line-height:1.45}
+  .who{display:block;font-family:var(--mono);font-size:.46rem;letter-spacing:.16em;
+       text-transform:uppercase;color:var(--mut);margin-bottom:.1rem}
+  .call{display:grid;grid-template-columns:1fr auto;gap:.3rem .6rem;align-items:baseline;
+        border-left:2px solid var(--hair2);padding:.1rem 0 .1rem .5rem;
+        font-family:var(--mono);font-size:.56rem;line-height:1.45}
+  .call code{font-family:var(--mono);overflow-wrap:anywhere}
+  .call span{color:var(--mut);text-align:right}
+  .card{border:1px solid var(--ink);border-left:5px solid var(--acc);padding:.6rem .6rem .55rem}
+  .card-h{display:flex;flex-wrap:wrap;gap:.15rem .6rem;justify-content:space-between;
+          font-family:var(--mono);font-size:.48rem;letter-spacing:.1em;text-transform:uppercase;
+          padding-bottom:.45rem;border-bottom:1px solid var(--hair)}
+  .card-h span{color:var(--mut)}
+  .words{margin:.55rem 0 .55rem;font-size:.84rem;line-height:1.5}
+  .words.small{font-size:.8rem;margin:.45rem 0}
+  .card-f{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;align-items:center;
+          border-top:1px solid var(--hair);padding-top:.5rem;
+          font-family:var(--mono);font-size:.48rem;letter-spacing:.09em;text-transform:uppercase;
+          color:var(--mut)}
+  .btns{display:flex;gap:.35rem;align-items:center}
+  .yes{background:var(--ink);color:var(--paper);padding:.3rem .55rem;letter-spacing:.11em;font-weight:700}
+  .no{padding:.3rem .45rem;border:1px solid var(--hair2)}
+  .receipt{margin:0;display:flex;flex-wrap:wrap;gap:.45rem;align-items:baseline;
+           font-family:var(--mono);font-size:.52rem;line-height:1.45;letter-spacing:.03em}
+  .receipt .ok{border-bottom:2px solid var(--acc);letter-spacing:.12em;text-transform:uppercase}
+  .receipt.off{color:var(--mut)}
+  figcaption{margin:.45rem 0 0;font-family:var(--mono);font-size:.48rem;letter-spacing:.12em;
+             text-transform:uppercase;color:var(--mut)}
+  .problem{padding:2.4rem 0 0}
+  .problem .q{margin:.5rem 0 1.1rem;font-size:clamp(1.3rem,4.6vw,1.7rem);line-height:1.2;
+              letter-spacing:-.03em;font-weight:700;max-width:22rem}
+  .scatter{display:grid;gap:.7rem}
+  .scraps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+  .scraps li{border:1px solid var(--hair2);padding:.45rem .45rem .5rem}
+  .scraps li:nth-child(1){transform:rotate(-.7deg)}
+  .scraps li:nth-child(2){transform:rotate(.5deg)}
+  .scraps li:nth-child(4){transform:rotate(.6deg)}
+  .scraps li:nth-child(5){grid-column:1 / -1;transform:rotate(-.4deg)}
+  .scraps .k{display:block;font-family:var(--mono);font-size:.44rem;letter-spacing:.13em;
+             text-transform:uppercase;color:var(--mut);margin-bottom:.15rem}
+  .scraps b{display:block;font-size:.76rem;line-height:1.25;letter-spacing:-.01em}
+  .scraps .s{display:block;font-family:var(--mono);font-size:.48rem;color:var(--mut);margin-top:.1rem}
+  .arrow{display:flex;align-items:center;gap:.55rem}
+  .arrow .rule{flex:1;height:0;border-top:2px solid var(--acc)}
+  .arrow .lbl{font-family:var(--mono);font-size:.48rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+  .one{border:1px solid var(--ink);padding:.65rem}
+  .one .db{display:block;font-family:var(--mono);font-size:.62rem;letter-spacing:.05em;font-weight:700}
+  .ticks{list-style:none;margin:.45rem 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr 1fr;
+         gap:.2rem .45rem;font-family:var(--mono);font-size:.46rem;letter-spacing:.1em;
+         text-transform:uppercase;color:var(--mut)}
+  .areas{padding:2.6rem 0 0}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:.8rem;flex-wrap:wrap;
+            border-top:1px solid var(--hair2);padding-top:1rem}
+  .allbtn{border:1px solid var(--hair2);padding:.35rem .55rem;font-family:var(--mono);font-size:.5rem;
+          letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+  .allbtn:hover{border-color:var(--ink);color:var(--ink)}
+  .hint{margin:.55rem 0 1rem;font-size:.85rem;line-height:1.45;color:var(--mut);max-width:22rem}
+  .tiles{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+  .tiles label{position:relative;display:grid;gap:.5rem;border:1px solid var(--hair2);
+               padding:.55rem .6rem .6rem;cursor:pointer}
+  .tiles label:has(input:checked){border-color:var(--ink)}
+  .tiles li:has(input:not(:checked)) label{opacity:.35}
+  .tiles input{position:absolute;opacity:0;width:0;height:0}
+  .tiles input:focus-visible + .tile-h .name{outline:2px solid var(--acc);outline-offset:2px}
+  .tile-h{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem}
+  .tiles .name{font-size:1rem;font-weight:700;letter-spacing:-.012em}
+  .tiles .count{font-family:var(--mono);font-size:.48rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+  .mini{display:grid;gap:.1rem;border-top:1px solid var(--hair);padding-top:.4rem}
+  .mini-h{font-family:var(--mono);font-size:.44rem;letter-spacing:.12em;text-transform:uppercase;
+          color:var(--mut);margin-bottom:.15rem}
+  .row{display:grid;grid-template-columns:auto 1fr auto;gap:.45rem;align-items:baseline;
+       font-size:.72rem;line-height:1.3;padding:.1rem 0}
+  .row b{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row i{font-style:normal;font-family:var(--mono);font-size:.58rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .row.wrap span{white-space:normal;overflow:visible}
+  .row.sub{display:block;font-family:var(--mono);font-size:.46rem;letter-spacing:.05em;color:var(--mut);
+           border-top:1px solid var(--hair);padding-top:.25rem;margin-top:.2rem}
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:.2rem;height:2.3rem}
+  .week span{position:relative;border:1px solid var(--hair);border-bottom-color:var(--hair2)}
+  .week u{position:absolute;left:0;right:0;background:var(--ink);border:0}
+  .wk-lbl{display:grid;grid-template-columns:repeat(7,1fr);gap:.2rem;font-family:var(--mono);
+          font-size:.42rem;letter-spacing:.02em;text-align:center;color:var(--mut);margin-top:.15rem}
+  .doses{display:grid;grid-template-columns:repeat(3,1fr);gap:.25rem}
+  .doses span{border:1px solid var(--hair);padding:.25rem .3rem .3rem;font-family:var(--mono);
+              font-size:.42rem;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+  .doses span b{display:block;font-family:var(--sans);font-size:.56rem;letter-spacing:0;
+                text-transform:none;color:var(--ink);font-weight:700;margin-top:.1rem}
+  .sum{display:flex;flex-wrap:wrap;gap:.35rem 1.2rem;justify-content:space-between;align-items:baseline;
+       margin:1.1rem 0 0;border:1px solid var(--ink);border-left:5px solid var(--acc);padding:.8rem .75rem}
+  .sum-row{display:flex;gap:1rem;font-family:var(--mono);font-size:.56rem;letter-spacing:.1em;text-transform:uppercase}
+  .sum-areas{margin:0;flex:1 1 100%;font-size:.76rem;line-height:1.45;color:var(--mut)}
+  .sheet{margin:.8rem 0 0;border:1px solid var(--hair2)}
+  .sheet-head{display:flex;justify-content:space-between;gap:1rem;padding:.45rem .65rem;
+              border-bottom:1px solid var(--hair2);font-family:var(--mono);font-size:.48rem;
+              letter-spacing:.13em;text-transform:uppercase;color:var(--mut)}
+  .sheet pre{padding:.65rem;font-size:.56rem;line-height:1.6;max-height:10rem;overflow:auto;
+             white-space:pre-wrap;overflow-wrap:anywhere}
+  .src-note{margin:.7rem 0 0;font-family:var(--mono);font-size:.46rem;line-height:1.7;
+            letter-spacing:.06em;color:var(--mut)}
+  .promise{margin:2.6rem 0 0;background:var(--ink);color:var(--paper);border-left:6px solid var(--acc);
+           padding:1.2rem .9rem 1.3rem}
+  .promise p{margin:0;font-size:1.05rem;line-height:1.35;letter-spacing:-.02em;font-weight:700;max-width:26rem}
+  .promise .src{margin:.7rem 0 0;font-family:var(--mono);font-size:.46rem;letter-spacing:.14em;
+                text-transform:uppercase;font-weight:400;opacity:.72}
+  .steps{padding:2.6rem 0 0}
+  .steps ol{list-style:none;margin:1rem 0 0;padding:0;display:grid;gap:1.1rem}
+  .steps li{display:grid;gap:.4rem}
+  .steps .lbl{display:flex;gap:.5rem;align-items:baseline}
+  .steps .num{font-family:var(--mono);font-size:.5rem;color:var(--mut)}
+  .steps h3{margin:0;font-size:.92rem;font-weight:700;letter-spacing:-.01em}
+  .steps .cap{margin:0;font-size:.8rem;line-height:1.45;color:var(--mut)}
+  .term{margin:0;padding:.6rem .65rem;font-size:.5rem;line-height:1.55;white-space:pre-wrap;
+        overflow-wrap:anywhere;color:var(--ink)}
+  .limits{padding:2.6rem 0 0}
+  .limits dl{margin:1rem 0 0;border-top:1px solid var(--hair2)}
+  .limits dl>div{padding:.85rem 0;border-bottom:1px solid var(--hair)}
+  .limits dt{font-size:.9rem;font-weight:700}
+  .limits dd{margin:.15rem 0 0;font-size:.82rem;line-height:1.45;color:var(--mut)}
+  .dev{margin:2.6rem 0 0;background:var(--ink);color:var(--paper);padding:1.8rem 1.1rem 2rem}
+  .dev h2{color:var(--paper);opacity:.7}
+  .dev .facts{margin:.7rem 0 0;font-family:var(--mono);font-size:.58rem;line-height:1.9}
+  .dev .note{margin:.5rem 0 0;font-size:.76rem;line-height:1.5;opacity:.75;max-width:30rem}
+  .dev .colophon{margin:1.4rem 0 0}
+  .logo-stacked{width:clamp(140px,30vw,158px);color:var(--paper)}
+  @media(max-width:39.9rem){
+    .meta{display:none}
+    .sheet pre{font-size:.5rem}
+  }
+  @media(min-width:44rem){
+    .scatter{grid-template-columns:1.15fr auto 1fr;align-items:center;gap:1rem}
+    .arrow{flex-direction:column;gap:.35rem}
+    .arrow .rule{width:2.2rem;flex:none;border-top:0;border-left:2px solid var(--acc);height:2.6rem}
+    .arrow .lbl{writing-mode:vertical-rl;letter-spacing:.2em}
+    .tiles{grid-template-columns:1fr 1fr}
+    .steps ol{grid-template-columns:repeat(3,1fr);gap:1.2rem}
+    .hero{padding:2.8rem 0 0}
   }
 </style>
 </head>
@@ -135,73 +207,180 @@
 
   <header class="top">
     <span class="logo" role="img" aria-label="Sangati"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-230.00 -238.00 1223.00 476.00"><g  fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(227.9 -52.0) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg></span>
-    <p class="meta">Six MCP servers<br>100 tools · 23 rules<br>Node 22.13 or newer</p>
+    <p class="meta">Six MCP servers<br>100 tools · 23 rules<br>One SQLite file</p>
   </header>
 
   <section class="hero">
     <p class="tag"><span class="sq" aria-hidden="true"></span>For one person's book, not a developer</p>
-    <h1>One book for everything,<br> run through your own agent.</h1>
-    <p class="deck">Six areas of one person's life, on <b>one SQLite file on your own machine</b>. A shop, freelance work, college, or none of those: the same book holds the invoices, the calendar, the medicines, the replies you owe and the documents about to expire. You talk to your agent the way you talk to a person. It does the reading, the drafting and the filing, and it asks before anything leaves.</p>
+    <h1>One book for everything, run through your own agent.</h1>
+    <p class="deck">Six areas of your life, on one SQLite file on your own machine.</p>
+
+    <figure class="fig">
+      <div class="frame">
+      <div class="bar"><span>your agent</span><span>sangati-business</span></div>
+      <div class="chat">
+        <p class="msg"><span class="who">you</span>Ramesh's bill is still open. Send him a reminder.</p>
+        <div class="call"><code>read_unpaid_invoices</code><span>7 unpaid · ₹36,850.00</span></div>
+        <div class="call"><code>draft_followup_message</code><span>draft drf_4c73433b</span></div>
+        <div class="card">
+          <div class="card-h"><b>apr_5bd40532</b><span>send_whatsapp_message · +91 90000 00011</span></div>
+          <p class="words">नमस्ते Ramesh Yadav जी,<br>Sharma General Store से याद दिला रहे हैं: बिल INV-2411 का ₹4,850.00 बाकी है, 41 दिन हो गए हैं।<br>सुविधा हो तो UPI से भेज दीजिए या दुकान पर आ जाइए।<br>धन्यवाद।</p>
+          <div class="card-f"><span>bound to these words · expires 10:18</span>
+            <span class="btns"><b class="yes">yes, send</b><span class="no">no</span></span></div>
+        </div>
+        <p class="receipt"><span class="ok">executed</span>sent out_56551daa to +919000000011</p>
+        <p class="receipt off"><span class="ok">refused</span>that approval was already used. One approval, one act.</p>
+      </div>
+      </div>
+      <figcaption>demo store · data/sangati.db · the gate's own record</figcaption>
+    </figure>
   </section>
 
   <section class="problem" aria-labelledby="prob">
-    <p class="label" id="prob">The problem</p>
-    <p class="q">Can you actually manage all of it on your own: your time, your health, your business details, invoicing, your finance? Or does it stay scattered across apps, half done?</p>
-    <p class="body">The pieces live in different apps and on paper. Invoices in one, bills in another, documents in a drawer, dates in your head. The AI you already talk to can discuss all of it, but it cannot open any of it, so nothing actually gets done. You copy things across by hand, and something still slips: a due date, a warranty, a reply you owed.</p>
+    <p class="label" id="prob">the problem</p>
+    <p class="q">Five places it lives now.</p>
+    <div class="scatter">
+      <ul class="scraps">
+        <li><span class="k">invoice</span><b>INV-2411 · ₹4,850</b><span class="s">41 days late</span></li>
+        <li><span class="k">bill</span><b>BSES · ₹2,140</b><span class="s">due 28 Dec</span></li>
+        <li><span class="k">photo of a document</span><b>warranty</b><span class="s">in the camera roll</span></li>
+        <li><span class="k">a date in your head</span><b>CA call · 17:00</b><span class="s">not written down</span></li>
+        <li><span class="k">a reply owed</span><b>Anita · 9 days</b><span class="s">in a chat</span></li>
+      </ul>
+      <div class="arrow"><span class="lbl">one book</span><span class="rule" aria-hidden="true"></span></div>
+      <div class="one">
+        <span class="db">sangati.db</span>
+        <ul class="ticks"><li>business</li><li>finance</li><li>time</li><li>health</li><li>people</li><li>everyday</li></ul>
+      </div>
+    </div>
   </section>
 
-  <section class="pick" aria-labelledby="pickhead">
-    <div class="pick-head">
-      <h2 id="pickhead">Choose what you need</h2>
-      <button class="allbtn" type="button" id="toggle-all">All six / none</button>
+  <section class="areas" aria-labelledby="areash">
+    <div class="sec-head">
+      <p class="label" id="areash">the six areas</p>
+      <button class="allbtn" type="button" id="toggle-all">all six / none</button>
     </div>
-    <p class="hint">Take the one area you are fixing first, or all six. The setup below changes to match what you picked.</p>
-    <ul class="rows" id="ledger">
-      <li><label><input type="checkbox" checked data-id="business"><span class="n">01</span><span class="name">Business</span><span class="count">26 tools</span><span class="line">If you sell anything: dues, invoices, stock, enquiries, drafts, a send that waits for one yes.</span></label></li>
-      <li><label><input type="checkbox" checked data-id="finance"><span class="n">02</span><span class="name">Finance</span><span class="count">10 tools</span><span class="line">If you run something: spending and subscriptions, bills, budgets, the cash-flow forecast.</span></label></li>
-      <li><label><input type="checkbox" checked data-id="time"><span class="n">03</span><span class="name">Time</span><span class="count">12 tools</span><span class="line">The calendar, the day's brief, free slots, focus blocks, tasks.</span></label></li>
-      <li><label><input type="checkbox" checked data-id="health"><span class="n">04</span><span class="name">Health</span><span class="count">15 tools</span><span class="line">Medicines and reminders, appointments, filed reports, lab values.</span></label></li>
-      <li><label><input type="checkbox" checked data-id="people"><span class="n">05</span><span class="name">People</span><span class="count">16 tools</span><span class="line">Contacts, dates, replies owed, drift, promises, drafts.</span></label></li>
-      <li><label><input type="checkbox" checked data-id="everyday"><span class="n">06</span><span class="name">Everyday</span><span class="count">21 tools</span><span class="line">Documents and expiry, bills, finding a vendor, booking a visit.</span></label></li>
+    <p class="hint">Tap a tile to leave it out. The setup below changes to match.</p>
+    <ul class="tiles" id="ledger">
+      <li><label><input type="checkbox" checked data-id="business"><span class="tile-h"><span class="name">Business</span><span class="count">26 tools</span></span><span class="mini">
+            <span class="mini-h">read_unpaid_invoices · oldest first</span>
+            <span class="row"><b>INV-2411</b><span>Ramesh Yadav</span><i>₹4,850</i></span>
+            <span class="row"><b>INV-2418</b><span>Anjali Traders</span><i>₹8,200</i></span>
+            <span class="row"><b>INV-2412</b><span>Sunita Devi</span><i>₹2,300</i></span>
+            <span class="row sub">7 unpaid · ₹36,850.00</span></span></label></li>
+      <li><label><input type="checkbox" checked data-id="finance"><span class="tile-h"><span class="name">Finance</span><span class="count">10 tools</span></span><span class="mini">
+            <span class="mini-h">fin_bills · due next</span>
+            <span class="row"><b>Airtel Fiber</b><span>broadband, December</span><i>₹799</i></span>
+            <span class="row"><b>BSES Rajdhani</b><span>electricity, November</span><i>₹2,140</i></span>
+            <span class="row"><b>LIC of India</b><span>policy premium</span><i>₹6,200</i></span>
+            <span class="row sub">due 24 · 28 · 31 Dec</span></span></label></li>
+      <li><label><input type="checkbox" checked data-id="time"><span class="tile-h"><span class="name">Time</span><span class="count">12 tools</span></span><span class="mini">
+            <span class="mini-h">tim_events · 11 to 17 Dec</span>
+            <span class="week">
+              <span><u style="top:6%;height:15%"></u><u style="top:24%;height:15%"></u><u style="top:72%;height:15%"></u></span>
+              <span><u style="top:20%;height:15%"></u></span>
+              <span></span><span></span><span></span><span></span>
+              <span><u style="top:82%;height:15%"></u></span>
+            </span>
+            <span class="wk-lbl"><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span></span>
+            <span class="row sub">Fri 11 · 3 events · Sat 12 · 1 · Thu 17 · 1</span></span></label></li>
+      <li><label><input type="checkbox" checked data-id="health"><span class="tile-h"><span class="name">Health</span><span class="count">15 tools</span></span><span class="mini">
+            <span class="mini-h">hlt_medicines · running</span>
+            <span class="doses">
+              <span>morning<b>Amlodipine 5 mg</b></span>
+              <span>after meals<b>Metformin 500 mg</b></span>
+              <span>Sunday<b>Vitamin D3 60k</b></span>
+            </span>
+            <span class="row sub">next follow-up · HbA1c · 1 Jan 2027</span></span></label></li>
+      <li><label><input type="checkbox" checked data-id="people"><span class="tile-h"><span class="name">People</span><span class="count">16 tools</span></span><span class="mini">
+            <span class="mini-h">read_who_you_owe_a_reply</span>
+            <span class="row wrap"><b>Imran Khan</b><span>Bhai, kal doodh aur chai patti bhej dena.</span><i>1d</i></span>
+            <span class="row wrap"><b>Anita Gupta</b><span>Are you coming to Pune in January?</span><i>9d</i></span>
+            <span class="row sub">promise · send the Pune trip dates · due 13 Dec</span></span></label></li>
+      <li><label><input type="checkbox" checked data-id="everyday"><span class="tile-h"><span class="name">Everyday</span><span class="count">21 tools</span></span><span class="mini">
+            <span class="mini-h">read_what_expires_next</span>
+            <span class="row"><b>Rice cooker</b><span>warranty</span><i>9 days</i></span>
+            <span class="row"><b>Shop insurance</b><span>policy</span><i>1 Jan</i></span>
+            <span class="row"><b>Shop licence</b><span>municipal</span><i>7 Feb</i></span>
+            <span class="row sub">5 documents filed · data/documents</span></span></label></li>
     </ul>
     <div class="sum">
       <div class="sum-row"><span id="sum-count">6 of 6 areas</span><b id="sum-tools">100 tools</b></div>
-      <p class="areas" id="sum-areas">Business, Finance, Time, Health, People, Everyday.</p>
+      <p class="sum-areas" id="sum-areas">Business, Finance, Time, Health, People, Everyday.</p>
     </div>
     <div class="sheet">
-      <div class="sheet-head"><span>Setup</span><span id="sheet-what">six servers</span></div>
+      <div class="sheet-head"><span>setup</span><span id="sheet-what">six servers</span></div>
       <pre id="config"></pre>
     </div>
+    <p class="src-note">Every frame on this page is the demo store in the repo, data/sangati.db,<br>as the tools return it.</p>
   </section>
 
   <section class="promise">
-    <p>Nothing is written, sent, shared or paid without <em>one yes</em>. The yes is bound to the exact words: change one word, and it asks again.</p>
-    <p class="src">Rule 03 · an approval is hashed over the words, the recipient and the action · single use</p>
+    <p>Nothing is written, sent or paid without one yes, bound to those exact words.</p>
+    <p class="src">Rule 03 · the approval is hashed over the words, the recipient and the action · single use</p>
   </section>
 
   <section class="steps" aria-labelledby="stepsh">
-    <h2 id="stepsh">How it works</h2>
+    <p class="label" id="stepsh">how it works</p>
     <ol>
-      <li><span class="num">01</span><div><h3>Connect it to your agent</h3><p>One config block, on your machine. Cursor, Claude Desktop, or any MCP client.</p></div></li>
-      <li><span class="num">02</span><div><h3>Talk to it</h3><p>Ask what is overdue, what expires this month, who is waiting on a reply. It reads your book.</p></div></li>
-      <li><span class="num">03</span><div><h3>Approve what it wants to do</h3><p>Each act arrives as one request: this action, this person, these words. You say yes once.</p></div></li>
+      <li>
+        <div class="lbl"><span class="num">01</span><h3>Connect it</h3></div>
+        <div class="frame">
+          <div class="bar"><span>agent config</span><span>mcp</span></div>
+          <pre class="term">"mcpServers": {
+  "sangati-business": {
+    "command": "node",
+    "args": ["src/servers/business.mjs"],
+    "env": { "SANGATI_SCOPES":
+      "business:R,business:D,business:A" }
+  }
+}</pre>
+        </div>
+        <p class="cap">One block, on your own machine.</p>
+      </li>
+      <li>
+        <div class="lbl"><span class="num">02</span><h3>Ask it something</h3></div>
+        <div class="frame">
+          <div class="bar"><span>read_unpaid_invoices</span><span>7 unpaid</span></div>
+          <div class="chat tight">
+            <span class="row"><b>INV-2411</b><span>Ramesh Yadav · 41 days</span><i>₹4,850</i></span>
+            <span class="row"><b>INV-2418</b><span>Anjali Traders · 55 days</span><i>₹8,200</i></span>
+            <span class="row"><b>INV-2412</b><span>Sunita Devi · 24 days</span><i>₹2,300</i></span>
+          </div>
+        </div>
+        <p class="cap">It reads your own book, not a vendor's.</p>
+      </li>
+      <li>
+        <div class="lbl"><span class="num">03</span><h3>Approve the act</h3></div>
+        <div class="frame">
+          <div class="bar"><span>apr_5bd40532</span><span>pending</span></div>
+          <div class="chat tight">
+            <div class="card">
+              <p class="words small">नमस्ते Ramesh Yadav जी,<br>…बिल INV-2411 का ₹4,850.00 बाकी है।</p>
+              <div class="card-f"><span>these words · this number</span>
+                <span class="btns"><b class="yes">yes</b><span class="no">no</span></span></div>
+            </div>
+          </div>
+        </div>
+        <p class="cap">Nothing leaves the machine without it.</p>
+      </li>
     </ol>
   </section>
 
   <section class="limits" aria-labelledby="limh">
-    <h2 id="limh">What it will not do</h2>
+    <p class="label" id="limh">what it will not do</p>
     <dl>
       <div><dt>It runs on your machine</dt><dd>One SQLite file, no account with us, nothing uploaded.</dd></div>
-      <div><dt>Outside services need your keys</dt><dd>WhatsApp, email, Google, payments: each one refuses and names the key it wants.</dd></div>
-      <div><dt>No OCR</dt><dd>A photo or a spreadsheet of a bill is refused with a reason, never guessed at.</dd></div>
-      <div><dt>No money moves</dt><dd>It can prepare a payment link. A person taps it.</dd></div>
+      <div><dt>Outside services need your keys</dt><dd>WhatsApp, email, Google, payments: each names the key it wants.</dd></div>
+      <div><dt>No OCR</dt><dd>A photographed bill is refused with a reason, never guessed at.</dd></div>
+      <div><dt>No money moves</dt><dd>It prepares a payment link. A person taps it.</dd></div>
     </dl>
   </section>
 
   <footer class="dev">
     <h2>For the person connecting it</h2>
-    <p class="facts"><b>100 tools</b> across six MCP servers · <b>23 automation rules</b> · one SQLite file · Node 22.13 or newer · no paid dependency</p>
-    <p class="note">Every tool is marked R (read), D (draft) or A (act, needs one yes). Three gate tools per server are the owner's side of the approval: gate_pending_approvals, gate_decide, gate_standing_rules.</p>
+    <p class="facts"><b>100 tools</b> · six MCP servers · <b>23 rules</b> · one SQLite file<br>Node 22.13 or newer · no paid dependency</p>
+    <p class="note">Every tool is R (read), D (draft) or A (act, needs one yes).</p>
     <div class="colophon"><span class="logo logo-stacked" role="img" aria-label="Sangati"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-423.00 -377.00 846.00 753.00"><g transform="translate(0 -139.00)" fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(-341.5 140.50) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg></span></div>
   </footer>
 
