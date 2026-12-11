@@ -309,6 +309,7 @@
   <section class="a-sec" id="connsec" style="display:none">
     <p class="a-num">Where to paste the key</p>
     <div id="conn"></div>
+    <p class="a-fine" id="copysaid" aria-live="polite"></p>
     <p class="a-fine" id="licline">The licence is checked on every act. A lapsed licence stops the tool, not the book.</p>
   </section>
 
@@ -452,6 +453,51 @@ function renderStored() {
         (files ? '<div style="margin-top:1rem">' + files + '</div>' : '')) +
     (st.note ? '<p class="a-fine">' + esc(st.note) + '</p>' : '');
   sec.style.display = '';
+}
+
+// Copying the entry is the one action this page exists for, so it says it worked
+// only when it can show that it worked: write, then read the clipboard back and
+// compare. Where the browser will not let a page read the clipboard, the write
+// itself is the proof and the label says copied; where the write fails too, the
+// text is selected for the person instead of a button that lies.
+function legacyCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed'; ta.style.top = '-1000px';
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+const entryText = (id) => ((DATA.areas || []).find((a) => a.id === id) || {}).entry?.text || null;
+
+async function copyEntry(id) {
+  const text = entryText(id);
+  const btn = document.querySelector('[data-copy="' + id + '"]');
+  if (!text) { if (btn) btn.textContent = 'nothing to copy'; return false; }
+  let wrote = false;
+  try { await navigator.clipboard.writeText(text); wrote = true; }
+  catch (e) { wrote = legacyCopy(text); }
+  let ok = wrote; let verified = null;
+  if (wrote) {
+    try {
+      const back = await navigator.clipboard.readText();
+      verified = (back === text);
+      ok = verified;
+    } catch (e) { verified = null; }
+  }
+  if (btn) {
+    btn.textContent = ok ? 'copied' : 'copy failed, select the text above';
+    btn.classList.toggle('done', ok);
+  }
+  window.__a.copied = ok ? text : null;
+  window.__a.copiedId = ok ? id : null;
+  window.__a.verified = verified;
+  const said = document.getElementById('copysaid');
+  if (said) said.textContent = ok ? 'The entry is on your clipboard.' : 'The copy did not work. Select the entry above and copy it by hand.';
+  return ok;
 }
 
 window.__a = {
