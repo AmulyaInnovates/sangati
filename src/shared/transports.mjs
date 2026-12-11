@@ -8,8 +8,20 @@ import { resolve } from 'node:path';
 import { run, newId, ROOT } from './db.mjs';
 import { nowIso } from './time.mjs';
 
-const OUTBOX = resolve(process.env.SANGATI_OUTBOX || resolve(ROOT, 'outbox'));
-mkdirSync(OUTBOX, { recursive: true });
+// A serverless function's own directory is read-only, so the default outbox
+// moves to the writable temp dir when one is the only writable place. The row
+// in biz_outbox is the record either way; the file is a readable copy of the
+// exact request, and a copy that cannot be written must never fail a send that
+// the record already holds.
+const OUTBOX = resolve(process.env.SANGATI_OUTBOX || (process.env.VERCEL ? '/tmp/outbox' : resolve(ROOT, 'outbox')));
+let outboxReady = true;
+try { mkdirSync(OUTBOX, { recursive: true }); } catch (err) { outboxReady = false; }
+
+function writeOutboxCopy(file, record) {
+  if (!outboxReady) return { file: null, note: 'The request is recorded in the outbox table; this host has nowhere writable to keep a file copy.' };
+  try { writeFileSync(file, JSON.stringify(record, null, 2) + '\n'); return { file, note: null }; }
+  catch (err) { return { file: null, note: `The request is recorded in the outbox table; the file copy could not be written (${err.code || err.message}).` }; }
+}
 
 export function transportName() {
   if ((process.env.SANGATI_TRANSPORT || '').toLowerCase() === 'whatsapp_cloud') return 'whatsapp_cloud';
@@ -57,10 +69,10 @@ export async function deliver({ draftId, channel = 'whatsapp', to, body, approva
     would_post: { url: 'POST https://graph.facebook.com/v21.0/{WHATSAPP_PHONE_NUMBER_ID}/messages', body: payload },
     ...meta,
   };
-  writeFileSync(file, JSON.stringify(record, null, 2) + '\n');
+  const copy = writeOutboxCopy(file, record);
   run('INSERT INTO biz_outbox (id, draft_id, channel, to_handle, body, payload_json, transport, status, created_at, delivered_at, approval_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
     id, draftId || null, channel, to, body, JSON.stringify(payload), transport, 'in_outbox', stamp, null, approvalId);
-  return { ok: true, id, transport, status: 'in_outbox', file, payload };
+  return { ok: true, id, transport, status: 'in_outbox', file: copy.file, copy_note: copy.note, payload };
 }
 
 
@@ -98,8 +110,8 @@ export async function deliverEmail({ draftId, to, subject, body, approvalId = nu
     would_post: { url: 'POST https://api.resend.com/emails', body: payload },
     ...meta,
   };
-  writeFileSync(file, JSON.stringify(record, null, 2) + '\n');
+  const copy = writeOutboxCopy(file, record);
   run('INSERT INTO biz_outbox (id, draft_id, channel, to_handle, body, payload_json, transport, status, created_at, delivered_at, approval_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
     id, draftId || null, 'email', to, body, JSON.stringify(payload), 'outbox', 'in_outbox', stamp, null, approvalId);
-  return { ok: true, id, transport, status: 'in_outbox', file, payload };
+  return { ok: true, id, transport, status: 'in_outbox', file: copy.file, copy_note: copy.note, payload };
 }
