@@ -28,6 +28,12 @@ nothing could create it. So the area only worked on a machine that was seeded.
 a name already there (that would split the doses) and a date that is not a real day
 before any yes is minted.
 
+**Every refusal now points at an op that exists.** A refusal that says "use
+papers (op match)" is a lie if that op was never published, and the caller has no
+way to tell. `test/refusals.mjs` reads every string in the tree, takes each
+"<tool> (op <name>)" it finds and holds it to the catalogue. It caught nothing
+broken today, and it will catch the next one.
+
 **Two things found while doing it.** A medicine's name was matched one way when a
 dose was logged and another way when it was stopped, so "Metformin" found
 "Metformin 500 mg" in one place and not the other; both use the same lookup now.
@@ -35,7 +41,7 @@ Both new gated actions resolve the row and check the date before a yes is minted
 so a stop for a medicine nobody has refuses instead of spending an approval.
 
 **Counts.** Tools 54. Actions 226, up from 215: education 21, everyday 51, health
-35, finance 41. Suite: 448 assertions, 28 scripts, 0 failed.
+35, finance 41. Suite: 450 assertions, 29 scripts, 0 failed.
 
 ## 12 December, before dawn, third pass
 
