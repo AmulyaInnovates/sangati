@@ -439,7 +439,7 @@ function renderStored() {
   const st = DATA.stored;
   if (!DATA.signed_in || !st) { sec.style.display = 'none'; return; }
   const counts = (st.counts || []).map((c) =>
-    '<span class="s">' + c.count + ' ' + esc(c.label) + '</span>').join('');
+    '<span style="display:inline-block;margin:0 .9rem .4rem 0">' + c.count + ' ' + esc(c.label) + '</span>').join('');
   const files = (st.files || []).map((f) =>
     '<div class="a-row"><span class="nm">' + esc(f.name) + '</span>' +
     '<span class="tl">' + Math.max(1, Math.round((f.byte_size || 0) / 1024)) + ' KB</span>' +
@@ -448,7 +448,7 @@ function renderStored() {
   box.innerHTML =
     (empty
       ? '<p class="a-fine" style="margin-top:0">Nothing stored yet. As soon as the AI writes to this book, what it holds is listed here.</p>'
-      : (counts ? '<div class="seg">' + counts + '</div>' : '') +
+      : (counts ? '<div>' + counts + '</div>' : '') +
         (files ? '<div style="margin-top:1rem">' + files + '</div>' : '')) +
     (st.note ? '<p class="a-fine">' + esc(st.note) + '</p>' : '');
   sec.style.display = '';

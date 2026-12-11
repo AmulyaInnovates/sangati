@@ -12,6 +12,7 @@ import { accountPayload } from '../src/shared/account-payload.mjs';
 import { withBook } from '../src/shared/book-store.mjs';
 import { storedFor } from '../src/shared/stored.mjs';
 import { verifySession } from './_clerk.mjs';
+import './_env.mjs';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') { res.status(405).json({ error: 'method not allowed' }); return; }
@@ -38,6 +39,7 @@ export default async function handler(req, res) {
     try {
       payload.stored = await withBook(() => storedFor(payload.account.id), { account: payload.account.id });
     } catch (err) {
+      process.stderr.write(`[sangati-account] stored read failed: ${err && (err.code || err.message)}\n`);
       payload.stored = { counts: [], files: [], note: 'The book could not be read just now.' };
     }
   }
