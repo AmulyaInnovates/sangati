@@ -77,7 +77,9 @@ Cursor reads an `mcpServers` block from either file:
 - every project: `%USERPROFILE%\.cursor\mcp.json`
 - this project only: `C:\code\sangati-mcp\.cursor\mcp.json`
 
-Settings, MCP, "Add new global MCP server" opens the first one. The shape is:
+Settings, MCP, "Add new global MCP server" opens the first one.
+
+All six servers, ready to paste. JSON needs the doubled backslashes:
 
 ```json
 {
@@ -89,49 +91,71 @@ Settings, MCP, "Add new global MCP server" opens the first one. The shape is:
         "SANGATI_SCOPES": "business:R,business:D,business:A",
         "SANGATI_DB": "C:\\code\\sangati-mcp\\data\\sangati.db"
       }
+    },
+    "sangati-finance": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": ["C:\\code\\sangati-mcp\\src\\servers\\finance.mjs"],
+      "env": { "SANGATI_SCOPES": "finance:R,finance:D,finance:A" }
+    },
+    "sangati-time": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": ["C:\\code\\sangati-mcp\\src\\servers\\time.mjs"],
+      "env": { "SANGATI_SCOPES": "time:R,time:D,time:A" }
+    },
+    "sangati-health": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": ["C:\\code\\sangati-mcp\\src\\servers\\health.mjs"],
+      "env": { "SANGATI_SCOPES": "health:R,health:D,health:A" }
+    },
+    "sangati-people": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": ["C:\\code\\sangati-mcp\\src\\servers\\people.mjs"],
+      "env": { "SANGATI_SCOPES": "people:R,people:D,people:A" }
+    },
+    "sangati-everyday": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": ["C:\\code\\sangati-mcp\\src\\servers\\everyday.mjs"],
+      "env": { "SANGATI_SCOPES": "everyday:R,everyday:D,everyday:A" }
     }
   }
 }
 ```
 
-JSON needs the doubled backslashes. `(Get-Command node).Source` prints the real
-path to `node.exe` if it is somewhere else.
+`SANGATI_DB` on the first server is there to make the point that the path is
+absolute; every server defaults to `data\sangati.db` inside the repo, so the
+other five do not need it.
 
-To write all six servers at once, with the paths filled in:
+If Node lives anywhere other than `C:\Program Files\nodejs`,
+`(Get-Command node).Source` prints the path to put in `command`.
+
+To write the file without a byte-order mark - Windows PowerShell's
+`Set-Content -Encoding utf8` adds one, and not every JSON reader accepts it -
+paste the block into a here-string and write it with .NET:
 
 ```powershell
-$repo = 'C:\code\sangati-mcp'
-$node = (Get-Command node).Source
-$servers = [ordered]@{}
-foreach ($v in 'business','finance','time','health','people','everyday') {
-  $servers["sangati-$v"] = [ordered]@{
-    command = $node
-    args    = @("$repo\src\servers\$v.mjs")
-    env     = [ordered]@{
-      SANGATI_SCOPES = "${v}:R,${v}:D,${v}:A"
-      SANGATI_DB     = "$repo\data\sangati.db"
-    }
-  }
-}
-$json = @{ mcpServers = $servers } | ConvertTo-Json -Depth 6
+$json = @'
+{ ...the block above... }
+'@
 $path = "$env:USERPROFILE\.cursor\mcp.json"
 New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
 [System.IO.File]::WriteAllText($path, $json)
-$json
 ```
 
-`[System.IO.File]::WriteAllText` is deliberate. Windows PowerShell's
-`Set-Content -Encoding utf8` writes a byte-order mark, and a JSON file that
-starts with a BOM is not valid JSON to every reader.
+Check that it parses, and that it names six servers:
 
-Then reload the window (Command Palette, "Developer: Reload Window") and the
-servers appear in Cursor's MCP panel.
+```powershell
+(Get-Content $path -Raw | ConvertFrom-Json).mcpServers.PSObject.Properties.Name
+```
+
+Then reload the window (Command Palette, "Developer: Reload Window"); the six
+servers appear in Cursor's MCP panel with their tools.
 
 ## 5. Claude Desktop
 
 Settings, Developer, "Edit Config" opens
 `%APPDATA%\Claude\claude_desktop_config.json`. Put the same `mcpServers` block
-in it, then quit Claude Desktop completely (right-click the tray icon, Quit) and
+in it, beside anything already there - one `"mcpServers"` key holds all of them,
+so do not add a second. Then quit Claude Desktop completely (right-click the tray icon, Quit) and
 start it again. Closing the window is not a restart.
 
 If a server does not appear, its log is the place to look:
