@@ -57,6 +57,11 @@ behind them. The page's numbers are generated from the same catalogue.
   counted per field). A birthday nobody entered reads as missing; nothing is looked
   up elsewhere and nothing is filled in.
 
+**One fix while checking it live.** The week load reported a day's free time as
+empty, because it read a field the slot finder does not publish. It now counts the
+free stretches itself, lists them, and says plainly that busy counts every event on
+the day while free counts only inside the working window.
+
 **Counts.** Tools 54. Actions 232, up from 228: time 22, people 27. Suite: 456
 assertions, 29 scripts, 0 failed.
 

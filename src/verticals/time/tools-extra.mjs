@@ -208,7 +208,7 @@ export const timeExtraTools = [
         data: {
           ...out,
           days: out.days.map((d) => ({ ...d, busy_hours: Math.round((d.busy_minutes / 60) * 10) / 10, longest_free_hours: Math.round((d.longest_free_minutes / 60) * 10) / 10 })),
-          reading: 'Busy and free are counted inside the working window you gave, from the events and blocks on file. Travel between places is not counted unless it is written as an event.',
+          reading: 'Busy counts every event on the day, including one outside the working window; free counts only inside that window. Travel between places is not counted unless it is written as an event.',
         },
       };
     },

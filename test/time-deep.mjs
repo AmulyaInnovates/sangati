@@ -179,6 +179,9 @@ await check('the week load counts each day from the events and blocks on file', 
   assert(row.busy_minutes >= 150, `busy ${row.busy_minutes}, expected at least the 150 we just added`);
   assert(row.protected_minutes >= 60, `protected ${row.protected_minutes}`);
   assert(row.busy_hours === Math.round((row.busy_minutes / 60) * 10) / 10, String(row.busy_hours));
+  assert(row.free_minutes !== null && row.free_minutes >= 0, `free minutes is ${row.free_minutes}`);
+  assert(row.free_minutes <= 600, `free ${row.free_minutes} is more than the 10-hour window`);
+  assert(Array.isArray(row.free_stretches), 'no free stretches listed');
   assert(/Travel between places is not counted/.test(env.data.reading), env.data.reading);
 });
 

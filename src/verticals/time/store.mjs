@@ -114,8 +114,14 @@ export function weekLoad({ days = 7, workStart = '10:00', workEnd = '20:00' } = 
       if (/focus|protect|deep work/i.test(String(r.summary || ''))) protectedMinutes += minutes;
     }
     const free = freeSlots({ date: day, durationMinutes: 30, workStart, workEnd });
-    const longest = free.slots && free.slots.length ? Math.max(...free.slots.map((sl) => sl.minutes)) : 0;
-    out.push({ date: day, events: rows.length, busy_minutes: busy, protected_minutes: protectedMinutes, free_minutes: free.total_minutes ?? null, longest_free_minutes: longest });
+    const slots = free.free_slots.map((sl) => ({ ...sl, minutes: toMinutes(sl.to) - toMinutes(sl.from) }));
+    const freeMinutes = slots.reduce((n, sl) => n + sl.minutes, 0);
+    const longest = slots.length ? Math.max(...slots.map((sl) => sl.minutes)) : 0;
+    out.push({
+      date: day, events: rows.length, busy_minutes: busy, protected_minutes: protectedMinutes,
+      free_minutes: freeMinutes, longest_free_minutes: longest,
+      free_stretches: slots.map((sl) => `${sl.from}-${sl.to}`),
+    });
   }
   return { work_start: workStart, work_end: workEnd, days: out };
 }
