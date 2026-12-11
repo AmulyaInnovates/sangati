@@ -12,7 +12,9 @@
 import { z } from 'zod';
 import { ToolError } from '../../shared/registry.mjs';
 import { nowIso } from '../../shared/time.mjs';
-import { statementPdf, reviewPptx, receiptPdf, invoicePdf, rupeesInWords } from '../../documents/generate.mjs';
+// Loaded on use, not at import: the document libraries are heavy and one of them
+// failing to load must break this area's tools only, never the whole API.
+const gen = () => import('../../documents/generate.mjs');
 import { putFile, listFiles, getFile } from '../../shared/file-store.mjs';
 import { all } from '../../shared/db.mjs';
 
@@ -77,6 +79,7 @@ const documentsTools = [
     handler: async (args, ctx) => {
       const rows = outstanding();
       if (!rows.length) throw new ToolError('NOTHING_TO_MAKE', 'Nothing is outstanding, so there is no statement to make.');
+      const { statementPdf } = await gen();
       const bytes = await statementPdf({ shop: shopName(), asOf: nowIso().slice(0, 10), rows });
       const name = `${(args.title || 'outstanding').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${nowIso().slice(0, 10)}.pdf`;
       const saved = await putFile({ account: ctx.account, name, mime: 'application/pdf', bytes });
@@ -107,6 +110,7 @@ const documentsTools = [
     }),
     handler: async (args, ctx) => {
       const rows = outstanding();
+      const { reviewPptx } = await gen();
       const bytes = await reviewPptx({
         shop: shopName(),
         asOf: nowIso().slice(0, 10),
@@ -154,6 +158,7 @@ const documentsTools = [
                FROM biz_payments p JOIN biz_invoices i ON i.id = p.invoice_id JOIN biz_customers c ON c.id = i.customer_id
                ORDER BY p.paid_on DESC LIMIT 1`)[0];
       if (!payment) throw new ToolError('PAYMENT_NOT_FOUND', 'No payment to receipt on this book.');
+      const { receiptPdf, rupeesInWords } = await gen();
       const bytes = await receiptPdf({
         shop: shopMeta(),
         customer: { name: payment.customer_name, phone: payment.customer_phone },
@@ -191,6 +196,7 @@ const documentsTools = [
       const inv = invoiceById(args.invoice_id);
       if (!inv) throw new ToolError('INVOICE_NOT_FOUND', `No invoice ${args.invoice_id}.`);
       const lines = [{ description: inv.description || 'Goods supplied', amountPaise: inv.amount_paise }];
+      const { invoicePdf } = await gen();
       const bytes = await invoicePdf({
         shop: shopMeta(),
         customer: { name: inv.customer_name, phone: inv.customer_phone },
@@ -229,6 +235,7 @@ const documentsTools = [
       if (!inv) throw new ToolError('INVOICE_NOT_FOUND', `No invoice ${args.invoice_id}.`);
       const days = args.valid_days || 15;
       const validUntil = new Date(Date.parse(inv.issued_on) + days * 86400000).toISOString().slice(0, 10);
+      const { invoicePdf } = await gen();
       const bytes = await invoicePdf({
         shop: shopMeta(),
         customer: { name: inv.customer_name, phone: inv.customer_phone },
