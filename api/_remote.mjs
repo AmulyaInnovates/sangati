@@ -54,8 +54,20 @@ export async function authorise(req, area) {
   return { ok: true, key, payload: check.payload, grants, account: check.payload.account || 'buyer' };
 }
 
+// Seed once per instance, and never twice at the same time. Two cold-start
+// requests landing in the same instance used to race the seed against itself and
+// one of them failed the invocation.
+let seedPromise = null;
+
 export async function ready() {
-  await ensureSeeded();
+  if (!seedPromise) {
+    seedPromise = ensureSeeded().catch((err) => {
+      seedPromise = null;
+      process.stderr.write(`[sangati-remote] seed failed: ${err && err.message}\n`);
+      throw err;
+    });
+  }
+  await seedPromise;
   return VERTICALS_BY_ID;
 }
 
