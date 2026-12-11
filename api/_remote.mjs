@@ -18,7 +18,10 @@ import { ensureSeeded } from '../src/shared/db.mjs';
 import { ScopeSet } from '../src/shared/scopes.mjs';
 import { withBook } from '../src/shared/book-store.mjs';
 
-export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
+// The six priced areas, and documents, which is live but not on the price list
+// until the seventh-area price is decided.
+export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday', 'documents'];
+export const PRICED_AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
 
 export function cors(res) {
   res.setHeader('access-control-allow-origin', '*');
@@ -51,7 +54,11 @@ export async function authorise(req, area) {
   const check = verifyToken(key);
   if (!check.ok) return refusal(403, 'LICENCE_INVALID', `That licence key is not usable: ${check.reason}.`);
   const areas = areasOf(check.payload);
-  if (!areas.includes(area)) return refusal(403, 'LICENCE_WRONG_AREA', `This licence covers ${areas.join(', ')}; ${area} is not on it.`);
+  // Documents is included for anyone holding a licence while its price is undecided;
+  // the priced areas still have to be named by the key.
+  if (PRICED_AREAS.includes(area) && !areas.includes(area)) {
+    return refusal(403, 'LICENCE_WRONG_AREA', `This licence covers ${areas.join(', ')}; ${area} is not on it.`);
+  }
   const grants = new ScopeSet([`${area}:R`, `${area}:D`, `${area}:A`, 'gate:read']);
   return { ok: true, key, payload: check.payload, grants, account: check.payload.account || 'buyer' };
 }

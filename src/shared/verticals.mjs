@@ -6,8 +6,9 @@ import { timeVertical } from '../verticals/time/tools.mjs';
 import { healthVertical } from '../verticals/health/tools.mjs';
 import { peopleVertical } from '../verticals/people/tools.mjs';
 import { everydayVertical } from '../verticals/everyday/tools.mjs';
+import { documentsVertical } from '../verticals/documents/tools.mjs';
 
-export const VERTICALS = [businessVertical, financeVertical, timeVertical, healthVertical, peopleVertical, everydayVertical];
+export const VERTICALS = [businessVertical, financeVertical, timeVertical, healthVertical, peopleVertical, everydayVertical, documentsVertical];
 
 export const VERTICALS_BY_ID = Object.fromEntries(VERTICALS.map((v) => [v.id, v]));
 

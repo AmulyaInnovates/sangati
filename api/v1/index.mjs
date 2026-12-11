@@ -17,6 +17,14 @@ export default async function handler(req, res) {
     name: 'sangati',
     what: 'Six areas of one person\'s book, as an MCP server and as a plain HTTP API.',
     auth: 'Authorization: Bearer <licence key>, or ?key=<licence key> on any endpoint.',
+    documents: {
+      what: 'Makes real files from the book: a PDF statement and a PowerPoint review.',
+      mcp: `${base}/api/mcp/documents`,
+      list: `${base}/api/v1/documents/tools`,
+      call: `${base}/api/v1/documents/<tool_name>`,
+      files: `${base}/api/v1/files/<document_id>`,
+      note: 'Included with any licence while its price is undecided. It is not on the six-area price list.',
+    },
     areas: CATALOGUE.map((a) => ({
       id: a.id,
       name: a.name,

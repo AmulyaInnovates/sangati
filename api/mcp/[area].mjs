@@ -35,6 +35,7 @@ export default guard(async (req, res) => {
   await ready();
   const { server } = buildServer(area, {
     grants: auth.grants,
+    account: auth.account,
     caller: `http:${auth.account}`,
     log: (m) => process.stderr.write(`[sangati-mcp-http] ${m}\n`),
   });

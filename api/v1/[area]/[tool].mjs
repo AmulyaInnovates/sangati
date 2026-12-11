@@ -27,7 +27,7 @@ export default guard(async (req, res) => {
   }
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   const envelope = await dispatch({
-    vertical, tool, args: body, grants: auth.grants,
+    vertical, tool, args: body, grants: auth.grants, account: auth.account,
     caller: `api:${auth.account}`,
     log: (m) => process.stderr.write(`[sangati-api] ${m}\n`),
   });

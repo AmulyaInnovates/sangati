@@ -14,7 +14,7 @@ import { resolveGrants } from '../shared/scopes.mjs';
 import { dbLabel, ensureSeeded } from '../shared/db.mjs';
 import { totalTools } from '../shared/verticals.mjs';
 
-export function buildServer(verticalId, { caller = 'mcp-client', grants: givenGrants = null, log = null } = {}) {
+export function buildServer(verticalId, { caller = 'mcp-client', grants: givenGrants = null, log = null, account = 'demo' } = {}) {
   const vertical = VERTICALS_BY_ID[verticalId];
   if (!vertical) throw new Error(`Unknown vertical "${verticalId}". Try: business, finance, time, health, people, everyday.`);
 
@@ -31,7 +31,7 @@ export function buildServer(verticalId, { caller = 'mcp-client', grants: givenGr
     },
   );
 
-  registerVerticalTools({ server, vertical, grants, caller, log: log || ((m) => process.stderr.write(`[${vertical.mcpName}] ${m}\n`)) });
+  registerVerticalTools({ server, vertical, grants, caller, account, log: log || ((m) => process.stderr.write(`[${vertical.mcpName}] ${m}\n`)) });
   registerGateTools({ server, vertical, grants, caller: 'owner-console' });
 
   if (mode === 'dev-open') {

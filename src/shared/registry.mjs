@@ -59,7 +59,7 @@ function summarise(tool, args, env) {
   } catch { return null; }
 }
 
-export function registerVerticalTools({ server, vertical, grants, caller = 'mcp-client', log = () => {} }) {
+export function registerVerticalTools({ server, vertical, grants, caller = 'mcp-client', log = () => {}, account = 'demo' }) {
   for (const tool of vertical.tools) {
     const isAct = String(tool.scope).includes(A);
     const inputSchema = {
@@ -75,7 +75,7 @@ export function registerVerticalTools({ server, vertical, grants, caller = 'mcp-
       inputSchema,
       annotations: annotationsFor(tool),
     }, async (args = {}) => {
-      const env = await dispatch({ vertical, tool, args, grants, caller, log });
+      const env = await dispatch({ vertical, tool, args, grants, caller, log, account });
       return { content: [{ type: 'text', text: JSON.stringify(env, null, 2) }], isError: env.status === STATUS.ERROR };
     });
   }
@@ -89,7 +89,7 @@ function parseArgs(tool, args) {
   return tool.schema.parse(args);
 }
 
-export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mcp-client', log = () => {} }) {
+export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mcp-client', log = () => {}, account = 'demo' }) {
   const ts = nowIso();
   const base = { tool: tool.name, vertical: vertical.id, scope: tool.scope, source: tool.source, timestamp: ts };
   const record = (extra) => audit.record({ vertical: vertical.id, tool: tool.name, scope: tool.scope, caller, ts, source: tool.source, ...extra });
@@ -140,7 +140,7 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     });
   }
 
-  const ctx = { vertical: vertical.id, caller, grants, now: ts, approval: null };
+  const ctx = { vertical: vertical.id, caller, grants, now: ts, approval: null, account };
   const rawArgs = { ...args };
   delete rawArgs.approval_token;
   let cleanArgs = rawArgs;
