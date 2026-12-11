@@ -197,22 +197,44 @@ function render(build) {
 
 // A receipt for one payment, handed to the customer who paid.
 export function receiptPdf({ shop = {}, customer = {}, amountPaise = 0, forWhat = '', paidOn = '', mode = '', serial = '' }) {
+  // Four things make a receipt: who paid, how much, what for, and the date. Every
+  // other line is printed only when the row carries it, and nothing is printed as
+  // an empty box. A shop with a name and nothing else still gets a finished page.
   return render((doc) => {
     letterhead(doc, shop);
-    doc.moveDown(1.4).fontSize(16).fillColor(INK).text('Receipt');
-    if (serial) doc.fontSize(9).fillColor(MUTED).text(`No. ${serial}`);
-    doc.moveDown(0.8).fontSize(11).fillColor(INK).text(`Received with thanks from ${customer.name || 'the customer'}`, { width: 480 });
-    doc.moveDown(0.6).fontSize(13).text(rupees(amountPaise), { width: 480 });
-    doc.fontSize(10).fillColor(MUTED).text(rupeesInWords(amountPaise), { width: 480 });
-    doc.moveDown(0.8).fontSize(10).fillColor(INK);
-    if (forWhat) doc.text(`For: ${forWhat}`, { width: 480 });
-    if (paidOn) doc.text(`Date: ${paidOn}`, { width: 480 });
-    if (mode) doc.text(`Paid by: ${mode}`, { width: 480 });
-    docFooter(doc, { right: paidOn || undefined });
+    if (shop.gstin) doc.fontSize(9).fillColor(MUTED).text(`GSTIN ${shop.gstin}`);
+    let y = doc.y + 26;
+    doc.moveTo(48, y).lineTo(547, y).stroke('#BBBBBB');
+    y += 16;
+    doc.fontSize(15).fillColor(INK).text('Receipt', 48, y, { width: 300 });
+    const stamp = paidOn || new Date().toISOString().slice(0, 10);
+    doc.fontSize(9.5).fillColor(MUTED).text(stamp, 300, y + 4, { width: 247, align: 'right' });
+    if (serial) doc.fontSize(9).fillColor(MUTED).text(`No. ${serial}`, 300, y + 18, { width: 247, align: 'right' });
+    y += 40;
+
+    doc.fontSize(10).fillColor(MUTED).text('RECEIVED WITH THANKS FROM', 48, y);
+    y = doc.y + 4;
+    doc.fontSize(13).fillColor(INK).text(customer.name || 'the customer', 48, y, { width: 480 });
+    if (customer.phone) doc.fontSize(9).fillColor(MUTED).text(customer.phone, { width: 480 });
+    y = doc.y + 22;
+
+    // The amount is the loud object on the page: it is what the paper is for.
+    doc.fontSize(30).fillColor(INK).text(rupees(amountPaise), 48, y, { width: 480 });
+    doc.fontSize(9.5).fillColor(MUTED).text(rupeesInWords(amountPaise), 48, doc.y + 2, { width: 480 });
+    y = doc.y + 24;
+
+    const lines = [];
+    if (forWhat) lines.push(['For', forWhat]);
+    if (mode) lines.push(['Paid by', mode]);
+    for (const [label, value] of lines) {
+      doc.fontSize(9).fillColor(MUTED).text(label.toUpperCase(), 48, y, { width: 90 });
+      doc.fontSize(10.5).fillColor(INK).text(String(value), 140, y, { width: 400 });
+      y = doc.y + 8;
+    }
+    docFooter(doc, { right: stamp });
   });
 }
 
-// An invoice or a quotation: same shape, different heading and dates.
 export function invoicePdf({
   shop = {}, customer = {}, number = '', issuedOn = '', dueOn = '', lines = [],
   taxPaise = 0, terms = '', heading = 'Invoice', note = '', gst = null,
@@ -224,12 +246,9 @@ export function invoicePdf({
   // GSTIN gets no tax block and no blank box where one would go.
   return render((doc) => {
     letterhead(doc, shop);
-    if (shop.address || shop.gstin || shop.phone) {
-      doc.moveDown(0.3).fontSize(8.5).fillColor(MUTED);
-      if (shop.address) doc.text(String(shop.address), { width: 300 });
-      if (shop.phone) doc.text(`Phone ${shop.phone}`, { width: 300 });
-      if (shop.gstin) doc.text(`GSTIN ${shop.gstin}`, { width: 300 });
-    }
+    // The letterhead already carries the address and phone; this adds only the
+    // registration, and only when the shop has one.
+    if (shop.gstin) doc.moveDown(0.2).fontSize(8.5).fillColor(MUTED).text(`GSTIN ${shop.gstin}`, { width: 300 });
     doc.moveDown(1).fontSize(15).fillColor(INK).text(`${heading} ${number}`.trim(), 300, doc.y, { width: 247, align: 'right' });
     doc.fontSize(9).fillColor(MUTED);
     if (issuedOn) doc.text(`Date ${issuedOn}`, 300, doc.y, { width: 247, align: 'right' });
