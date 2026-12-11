@@ -31,12 +31,58 @@ export const everydayTools = [
     description: 'Reads a bill from a text, CSV or PDF file the owner saved: vendor, amount, due date, with the lines it could not read named. A PDF goes through pdftotext when it is installed. A photograph needs an OCR engine this build does not carry, and reading one out of an email needs GOOGLE_ACCESS_TOKEN; both refuse by name rather than guessing.',
     source: 'sangati.everyday.parse: the bill file itself, read on this machine',
     input: {
-      source: z.enum(['file', 'email', 'photo']).default('file').describe('file reads text, CSV or PDF. email needs Google access. photo needs an OCR engine.'),
-      path: z.string().describe('Path to the bill file.'),
+      source: z.enum(['file', 'email', 'photo']).default('file').describe('file reads text, CSV or PDF. photo takes the fields read off a picture of the bill. email needs Google access.'),
+      path: z.string().optional().describe('Path to the bill file, for source=file.'),
+      extracted: z.record(z.string(), z.any()).optional().describe('For source=photo: what the reader saw on the bill - vendor, gstin, bill_number, issued_on, lines[{description,qty,unit_price_paise,line_total_paise}], cgst_paise, sgst_paise, igst_paise, discount_paise, service_charge_paise, round_off_paise, grand_total_paise, qr.'),
     },
-    handler: ({ source = 'file', path }) => {
+    handler: ({ source = 'file', path, extracted }) => {
       if (source === 'email') throw new ToolError('NOT_CONFIGURED', "Reading a bill out of an email needs GOOGLE_ACCESS_TOKEN so this can search the owner's Gmail. Nothing was read.");
-      if (source === 'photo') throw new ToolError('NOT_SUPPORTED', 'A photograph needs an OCR engine, which this build does not carry. Save the bill as text or PDF, or type the amount in when you record it.');
+      if (source === 'photo') {
+        // The words on a photograph are read by whatever read the picture; what
+        // this tool owns is the part that must not be guessed: the GSTIN check
+        // digit, the arithmetic, and saying plainly when it does not add up.
+        if (!extracted || typeof extracted !== 'object') {
+          throw new ToolError('NO_FIELDS', 'A photo needs the fields read off it: vendor, the lines, CGST and SGST, and the grand total. Nothing was read and nothing was stored.');
+        }
+        const bill = {
+          vendor: extracted.vendor || null,
+          gstin: extracted.gstin || null,
+          bill_number: extracted.bill_number || null,
+          issued_on: extracted.issued_on || null,
+          lines: Array.isArray(extracted.lines) ? extracted.lines : [],
+          cgst_paise: extracted.cgst_paise ?? null,
+          sgst_paise: extracted.sgst_paise ?? null,
+          igst_paise: extracted.igst_paise ?? null,
+          discount_paise: extracted.discount_paise ?? 0,
+          service_charge_paise: extracted.service_charge_paise ?? 0,
+          round_off_paise: extracted.round_off_paise ?? 0,
+          grand_total_paise: extracted.grand_total_paise ?? null,
+        };
+        const check = store.checkBillMath(bill);
+        const gst = store.gstinCheck(bill.gstin);
+        const qr = extracted.qr ? String(extracted.qr) : null;
+        const missing = [];
+        if (!bill.vendor) missing.push('the vendor');
+        if (!bill.bill_number) missing.push('the bill number');
+        if (!bill.issued_on) missing.push('the date');
+        if (!bill.lines.length) missing.push('the line items');
+        return {
+          data: {
+            bill: { ...bill, total_paise: bill.grand_total_paise, total_display: bill.grand_total_paise === null ? null : inr(bill.grand_total_paise) },
+            arithmetic: check,
+            gstin: gst,
+            qr: qr ? { carried: qr, note: 'Noted from the picture, not fetched: this build does not open it.' } : { carried: null, note: 'No QR was read off this bill.' },
+            missing,
+            reading: check.ok
+              ? 'The lines and the tax come to the printed total. Nothing was stored: filing it is a separate, gated call.'
+              : `This bill does not add up: ${check.problems.join('; ')}. Nothing will be stored from it as it stands.`,
+            next: check.ok
+              ? 'To keep it: file_bill_from_photo with these fields, which stops for one yes and stores the picture with the row.'
+              : 'Send it back to whoever reads the picture, or correct the figure here before filing.',
+          },
+        };
+      }
+      if (!path) throw new ToolError('NO_FILE', 'A bill read from a file needs a path. Nothing was read.');
       const parsed = store.parseBillFile({ filePath: path });
       return {
         data: {
@@ -50,6 +96,69 @@ export const everydayTools = [
       };
     },
     summary: (a, env) => `bill read${env?.data?.amount_display ? `, ${env.data.amount_display}` : ''}`,
+  },
+  {
+    name: 'file_bill_from_photo',
+    title: 'File a bill that arrived as a photograph',
+    description: 'Takes the fields read off a picture of a bill, checks the arithmetic again, and files it to the book with the picture stored behind the licence. It refuses to store a bill that does not add up. It stops for one yes before it writes.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.everyday.bills: fin_bills (SQLite) and the picture in the file store',
+    input: {
+      vendor: z.string().describe('The shop or restaurant the bill is from.'),
+      bill_number: z.string().optional(),
+      issued_on: z.string().optional().describe('YYYY-MM-DD, as printed on the bill.'),
+      due_on: z.string().optional(),
+      gstin: z.string().optional().describe('The GSTIN printed on the bill, if it has one.'),
+      lines: z.array(z.object({
+        description: z.string(),
+        qty: z.number().optional(),
+        unit_price_paise: z.number().int().optional(),
+        line_total_paise: z.number().int().optional(),
+      })).default([]),
+      cgst_paise: z.number().int().optional(),
+      sgst_paise: z.number().int().optional(),
+      igst_paise: z.number().int().optional(),
+      discount_paise: z.number().int().optional(),
+      service_charge_paise: z.number().int().optional(),
+      round_off_paise: z.number().int().optional(),
+      grand_total_paise: z.number().int().describe('The total printed on the bill.'),
+      qr: z.string().optional().describe('What the QR on the bill carries, if anything was read off it. Noted, never fetched.'),
+      photo_base64: z.string().optional().describe('The picture itself, base64, so the row can always be shown against the paper it came from.'),
+      photo_mime: z.string().optional().describe('image/jpeg, image/png or image/webp. Defaults to image/jpeg.'),
+    },
+    approvalSpec: (args) => ({
+      action: 'file_bill_from_photo',
+      recipient: args.vendor || 'the book',
+      channel: 'bills',
+      words: `File the bill from ${args.vendor || 'a photo'}: ${inr(args.grand_total_paise || 0)}${args.bill_number ? `, bill ${args.bill_number}` : ''}.`,
+      payload: { vendor: args.vendor, total: args.grand_total_paise, bill_number: args.bill_number || null },
+    }),
+    handler: async (args, ctx) => {
+      let fileId = null;
+      if (args.photo_base64) {
+        const { putFile } = await import('../../shared/file-store.mjs');
+        const bytes = Buffer.from(args.photo_base64, 'base64');
+        if (bytes.length > 6 * 1024 * 1024) throw new ToolError('PHOTO_TOO_BIG', 'That picture is over 6 MB. Send a smaller one; nothing was stored.');
+        const saved = await putFile({ account: ctx.account, name: `bill-${args.bill_number || Date.now()}.jpg`, mime: args.photo_mime || 'image/jpeg', bytes });
+        fileId = saved.id;
+      }
+      const out = store.filePhotoBill({ ...args, file_id: fileId, source: 'photo' });
+      if (!out.filed) throw new ToolError('BILL_DOES_NOT_ADD_UP', `${out.reason}. Nothing was stored.`);
+      return {
+        data: {
+          bill_id: out.bill_id,
+          vendor: args.vendor,
+          total_display: inr(args.grand_total_paise || 0),
+          arithmetic: out.check,
+          gstin: out.gstin,
+          file: fileId ? { id: fileId, link: `/api/v1/files/${fileId}` } : null,
+          stored: 'The bill is in the book with its figures and its picture. Paying it is not done here.',
+        },
+      };
+    },
+    summary: (a) => `bill from ${a.vendor || 'a photo'} filed`,
   },
   {
     name: 'draft_bill_reminder',

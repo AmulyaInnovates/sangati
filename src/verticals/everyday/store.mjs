@@ -212,3 +212,103 @@ export function requestHistory({ limit = 20 } = {}) {
     visits: all('SELECT * FROM evd_visits WHERE vendor_id = ? AND when_at >= ?', r.vendor_id || '', String(r.created_at).slice(0, 10)),
   }));
 }
+
+// ---- a bill that arrives as a photograph ----------------------------------
+//
+// No OCR engine ships with this build, so the words are read by whatever read
+// the photo (the assistant, on the owner's own message) and handed here as
+// fields. What this file owns is the part that must not be guessed: the GSTIN
+// check digit, and the arithmetic. A bill that does not add up is reported as
+// not adding up, and nothing is stored from it.
+
+// GSTIN: 2 digits of state, 5 letters of PAN, 4 digits, 1 letter, 1 letter or
+// digit, the letter Z, and a check character over a mod-36 alphabet.
+export function gstinCheck(gstin) {
+  const raw = String(gstin || '').trim().toUpperCase();
+  if (!raw) return { present: false, ok: false, reason: 'no GSTIN on the bill' };
+  if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]$/.test(raw)) {
+    return { present: true, ok: false, gstin: raw, reason: 'that is not the shape of a GSTIN (15 characters: state, PAN, entity, Z, check)' };
+  }
+  const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let sum = 0;
+  for (let i = 0; i < 14; i += 1) {
+    const value = alphabet.indexOf(raw[i]);
+    const factor = i % 2 === 0 ? 1 : 2;
+    const product = value * factor;
+    sum += Math.floor(product / 36) + (product % 36);
+  }
+  const expected = alphabet[(36 - (sum % 36)) % 36];
+  if (expected !== raw[14]) {
+    return { present: true, ok: false, gstin: raw, reason: `the check character should be ${expected}, not ${raw[14]}` };
+  }
+  return { present: true, ok: true, gstin: raw, state: raw.slice(0, 2) };
+}
+
+// The arithmetic a bill has to satisfy: what the lines come to, plus the tax it
+// says it charged, less any discount, plus any service charge and round-off,
+// has to equal the grand total it prints. Every figure is in paise.
+export function checkBillMath(bill = {}) {
+  const lines = Array.isArray(bill.lines) ? bill.lines : [];
+  const items = lines.reduce((n, l) => n + Math.round(Number(l.qty || 0) * Number(l.unit_price_paise || 0)), 0);
+  const cgst = Number(bill.cgst_paise || 0);
+  const sgst = Number(bill.sgst_paise || 0);
+  const igst = Number(bill.igst_paise || 0);
+  const tax = cgst + sgst + igst;
+  const discount = Number(bill.discount_paise || 0);
+  const service = Number(bill.service_charge_paise || 0);
+  const roundOff = Number(bill.round_off_paise || 0);
+  const expected = items + tax - discount + service + roundOff;
+  const stated = bill.grand_total_paise === undefined || bill.grand_total_paise === null
+    ? null : Number(bill.grand_total_paise);
+  const problems = [];
+  for (const [i, l] of lines.entries()) {
+    const lineTotal = Math.round(Number(l.qty || 0) * Number(l.unit_price_paise || 0));
+    if (l.line_total_paise !== undefined && l.line_total_paise !== null && Number(l.line_total_paise) !== lineTotal) {
+      problems.push(`line ${i + 1} (${l.description || 'item'}): ${l.qty} x ${l.unit_price_paise} is ${lineTotal}, the bill prints ${l.line_total_paise}`);
+    }
+  }
+  if (stated === null) problems.push('no grand total was read off the bill');
+  else if (expected !== stated) problems.push(`the lines and tax come to ${expected}, the bill prints ${stated} (a difference of ${stated - expected})`);
+  return {
+    ok: problems.length === 0,
+    items_paise: items,
+    tax_paise: tax,
+    cgst_paise: cgst,
+    sgst_paise: sgst,
+    igst_paise: igst,
+    discount_paise: discount,
+    service_charge_paise: service,
+    round_off_paise: roundOff,
+    expected_paise: expected,
+    stated_paise: stated,
+    difference_paise: stated === null ? null : stated - expected,
+    problems,
+  };
+}
+
+// File a bill that arrived as a photograph. The photo, when there is one, is
+// stored behind the owner's licence and linked from the row, so the row can
+// always be shown against the paper it came from.
+export function filePhotoBill(bill = {}) {
+  const check = checkBillMath(bill);
+  if (!check.ok) {
+    return { filed: false, check, reason: check.problems.join('; ') };
+  }
+  const vendor = String(bill.vendor || '').trim();
+  if (!vendor) return { filed: false, check, reason: 'the vendor was not read off the bill' };
+  const gst = gstinCheck(bill.gstin);
+  const id = newId('bill');
+  const issued = bill.issued_on || ymd();
+  run(
+    `INSERT INTO fin_bills (id, vendor, description, amount_paise, issued_on, due_on, status, source, file_path, recorded_at, note,
+      gstin, bill_number, tax_paise, file_id, qr_note, lines_json, math_note)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    id, vendor, bill.description || null, check.stated_paise, issued, bill.due_on || issued,
+    'due', bill.source || 'photo', bill.file_path || null, nowIso(), bill.note || null,
+    gst.ok ? gst.gstin : (gst.present ? String(bill.gstin).toUpperCase() : null),
+    bill.bill_number || null, check.tax_paise, bill.file_id || null,
+    bill.qr_note || null, JSON.stringify(bill.lines || []),
+    `items ${check.items_paise} + tax ${check.tax_paise} - discount ${check.discount_paise} + service ${check.service_charge_paise} + round-off ${check.round_off_paise} = ${check.expected_paise}, which matches the printed total`,
+  );
+  return { filed: true, bill_id: id, check, gstin: gst };
+}

@@ -174,7 +174,7 @@ export const GROUPS = {
 
   everyday: [
     { name: 'bills', title: 'Bills at home', description: 'A bill read from a file, the reminder drafted, and one marked paid.', ops: [
-      ['read', 'read_bill'], ['remind', 'draft_bill_reminder'], ['pay', 'pay_bill'],
+      ['read', 'read_bill'], ['add_from_photo', 'file_bill_from_photo'], ['remind', 'draft_bill_reminder'], ['pay', 'pay_bill'],
     ] },
     { name: 'documents', title: 'The house\'s documents', description: 'What expires next, a document found or filed, the words inside them indexed, and the notice and warranty sheets as files.', ops: [
       ['expiring', 'read_what_expires_next'], ['find', 'find_document'], ['file', 'file_document'],

@@ -257,8 +257,10 @@ await check('a bill is read from a text file and will not guess a number', async
   assert(good.env.status === 'ok', good.env.error?.code);
   assert(good.env.data.amount_paise === 185000, `amount ${good.env.data.amount_paise}`);
   assert(good.env.data.due_on === '2026-12-22', good.env.data.due_on);
+  // A photograph now takes the fields read off it, and refuses to guess when it
+  // is handed none.
   const photo = await call('everyday', 'read_bill', { source: 'photo', path: join(ROOT, 'demo/data/bill-sample.txt') });
-  assert(photo.env.error && photo.env.error.code === 'NOT_SUPPORTED', 'a photo bill was accepted');
+  assert(photo.env.error && photo.env.error.code === 'NO_FIELDS', `a photo with no fields was accepted: ${photo.env.error?.code}`);
   const email = await call('everyday', 'read_bill', { source: 'email', path: 'x' });
   assert(email.env.error && email.env.error.code === 'NOT_CONFIGURED', 'an email bill was accepted without Google access');
 });

@@ -213,40 +213,80 @@ export function receiptPdf({ shop = {}, customer = {}, amountPaise = 0, forWhat 
 }
 
 // An invoice or a quotation: same shape, different heading and dates.
-export function invoicePdf({ shop = {}, customer = {}, number = '', issuedOn = '', dueOn = '', lines = [], taxPaise = 0, terms = '', heading = 'Invoice', note = '' }) {
+export function invoicePdf({
+  shop = {}, customer = {}, number = '', issuedOn = '', dueOn = '', lines = [],
+  taxPaise = 0, terms = '', heading = 'Invoice', note = '', gst = null,
+}) {
+  // A bill that looks like the paper it is: the shop's own block, the customer's,
+  // the lines with qty and rate, and the tax shown the way a GST invoice shows it,
+  // CGST and SGST apart (or IGST when the sale crosses a state line). A field the
+  // row does not carry is not printed: no GSTIN is invented, and a shop with no
+  // GSTIN gets no tax block and no blank box where one would go.
   return render((doc) => {
     letterhead(doc, shop);
-    doc.moveDown(1.2).fontSize(16).fillColor(INK).text(`${heading} ${number}`.trim());
-    if (issuedOn) doc.fontSize(9).fillColor(MUTED).text(`Dated ${issuedOn}`);
-    doc.moveDown(0.7).fontSize(10).fillColor(INK).text('To', { width: 480 });
-    doc.fontSize(12).text(customer.name || 'The customer', { width: 480 });
-    if (customer.phone) doc.fontSize(9).fillColor(MUTED).text(customer.phone, { width: 480 });
+    if (shop.address || shop.gstin || shop.phone) {
+      doc.moveDown(0.3).fontSize(8.5).fillColor(MUTED);
+      if (shop.address) doc.text(String(shop.address), { width: 300 });
+      if (shop.phone) doc.text(`Phone ${shop.phone}`, { width: 300 });
+      if (shop.gstin) doc.text(`GSTIN ${shop.gstin}`, { width: 300 });
+    }
+    doc.moveDown(1).fontSize(15).fillColor(INK).text(`${heading} ${number}`.trim(), 300, doc.y, { width: 247, align: 'right' });
+    doc.fontSize(9).fillColor(MUTED);
+    if (issuedOn) doc.text(`Date ${issuedOn}`, 300, doc.y, { width: 247, align: 'right' });
+    if (dueOn) doc.text(heading === 'Quotation' ? `Valid until ${dueOn}` : `Due ${dueOn}`, 300, doc.y, { width: 247, align: 'right' });
 
-    doc.moveDown(0.9).fillColor(INK).fontSize(11);
+    doc.moveDown(0.9).fontSize(8.5).fillColor(MUTED).text('BILLED TO');
+    doc.fontSize(11).fillColor(INK).text(customer.name || 'The customer', { width: 300 });
+    doc.fontSize(8.5).fillColor(MUTED);
+    if (customer.address) doc.text(String(customer.address), { width: 300 });
+    if (customer.phone) doc.text(customer.phone, { width: 300 });
+    if (customer.gstin) doc.text(`GSTIN ${customer.gstin}`, { width: 300 });
+
+    const cols = [48, 300, 350, 440, 547];
+    const money = (v) => rupees(v || 0);
+    doc.moveDown(1).fontSize(8.5).fillColor(MUTED);
     let y = doc.y;
-    doc.text('Description', 48, y);
-    doc.text('Amount', 430, y, { width: 110, align: 'right' });
-    doc.moveTo(48, y + 15).lineTo(547, y + 15).stroke('#999999');
-    y += 24;
+    doc.text('DESCRIPTION', cols[0], y, { width: 245 });
+    doc.text('QTY', cols[1], y, { width: 45, align: 'right' });
+    doc.text('RATE', cols[2], y, { width: 85, align: 'right' });
+    doc.text('AMOUNT', cols[3], y, { width: 107, align: 'right' });
+    doc.moveTo(48, y + 13).lineTo(547, y + 13).stroke('#999999');
+    y += 22;
+    doc.fillColor(INK).fontSize(9.5);
     let subtotal = 0;
     for (const l of lines) {
-      doc.text(String(l.description || ''), 48, y, { width: 370 });
-      doc.text(rupees(l.amountPaise || 0), 430, y, { width: 110, align: 'right' });
-      subtotal += Number(l.amountPaise || 0);
-      y += 20;
+      const amount = Number(l.amountPaise ?? Math.round(Number(l.qty || 0) * Number(l.ratePaise || 0)));
+      doc.text(String(l.description || ''), cols[0], y, { width: 240 });
+      if (l.qty !== undefined && l.qty !== null) doc.text(String(l.qty), cols[1], y, { width: 45, align: 'right' });
+      if (l.ratePaise !== undefined && l.ratePaise !== null) doc.text(money(l.ratePaise), cols[2], y, { width: 85, align: 'right' });
+      doc.text(money(amount), cols[3], y, { width: 107, align: 'right' });
+      subtotal += amount;
+      y += 18;
     }
     doc.moveTo(48, y + 2).lineTo(547, y + 2).stroke('#999999');
     y += 10;
-    if (taxPaise) {
-      doc.text('Tax', 330, y).text(rupees(taxPaise), 430, y, { width: 110, align: 'right' });
-      y += 18;
+
+    const row = (label, value, bold = false) => {
+      doc.fontSize(bold ? 11.5 : 9.5).fillColor(bold ? INK : MUTED);
+      doc.text(label, 300, y, { width: 137, align: 'right' });
+      doc.fillColor(INK).text(value, 440, y, { width: 107, align: 'right' });
+      y += bold ? 20 : 15;
+    };
+    row('Taxable value', money(gst && gst.taxable_paise !== undefined ? gst.taxable_paise : subtotal));
+    if (gst && gst.cgst_paise !== undefined && gst.cgst_paise !== null) {
+      row(`CGST @ ${gst.rate_pct ? gst.rate_pct / 2 : ''}${gst.rate_pct ? '%' : ''}`.replace(' @ %', ''), money(gst.cgst_paise));
+      row(`SGST @ ${gst.rate_pct ? gst.rate_pct / 2 : ''}${gst.rate_pct ? '%' : ''}`.replace(' @ %', ''), money(gst.sgst_paise));
     }
-    doc.fontSize(13).text('Total', 330, y).text(rupees(subtotal + Number(taxPaise || 0)), 430, y, { width: 110, align: 'right' });
-    y += 26;
-    doc.fontSize(10).fillColor(MUTED);
-    if (dueOn) doc.text(heading === 'Quotation' ? `Valid until ${dueOn}` : `Pay by ${dueOn}`, 48, y, { width: 480 });
-    if (terms) doc.text(terms, 48, y + 16, { width: 480 });
-    if (note) doc.text(note, 48, y + 32, { width: 480 });
+    if (gst && gst.igst_paise) row(`IGST @ ${gst.rate_pct ? `${gst.rate_pct}%` : ''}`.replace(' @ ', ' @ '), money(gst.igst_paise));
+    if (!gst && taxPaise) row('Tax', money(taxPaise));
+    if (gst && gst.round_off_paise) row('Round off', money(gst.round_off_paise));
+    const total = gst && gst.grand_total_paise !== undefined ? gst.grand_total_paise : subtotal + Number(taxPaise || 0);
+    row('Total', money(total), true);
+    doc.fontSize(9).fillColor(MUTED).text(rupeesInWords(total), 48, y, { width: 480 });
+    y = doc.y + 12;
+    doc.fontSize(9).fillColor(MUTED);
+    if (terms) doc.text(terms, 48, y, { width: 480 });
+    if (note) doc.text(note, 48, y + 14, { width: 480 });
     docFooter(doc);
   });
 }

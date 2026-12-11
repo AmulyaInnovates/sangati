@@ -33,6 +33,9 @@ function shopMeta() {
     address: setting('shop_address'),
     phone: setting('shop_phone'),
     upi: setting('shop_upi'),
+    gstin: setting('shop_gstin'),
+    state: setting('shop_state'),
+    address: setting('shop_address'),
   };
 }
 
@@ -92,21 +95,42 @@ const business = [
     name: 'make_invoice',
     title: 'Make an invoice for one bill, to hand to the customer',
     description: 'A proper invoice for one of the book\'s invoices: the shop, the customer, the line, tax only if the row carries it, the total and the pay-by date. Writes a file, so it stops for one yes.',
-    input: { invoice_id: z.string().describe('The invoice id or number, e.g. INV-2411.') },
+    input: {
+      invoice_id: z.string().describe('The invoice id or number, e.g. INV-2411.'),
+      gst_rate_pct: z.number().min(0).max(28).optional().describe('The GST rate on this bill, when the owner knows it: 5, 12, 18 or 28. Omit it and no tax line is printed.'),
+    },
     words: (a) => `Make the invoice ${a.invoice_id} to hand to the customer.`,
     build: async (args, ctx) => {
       const inv = invoiceById(args.invoice_id);
       if (!inv) throw new ToolError('INVOICE_NOT_FOUND', `No invoice ${args.invoice_id}.`);
       const { invoicePdf } = await gen();
+      const shop = shopMeta();
+      const buyer = all('SELECT gstin, state, address FROM biz_customers WHERE id = ?', inv.customer_id)[0] || {};
+      // The rate is the owner's to state. Without it there is no tax block: a
+      // tax line is never inferred from a total that does not name one.
+      const rate = args.gst_rate_pct;
+      const taxable = inv.amount_paise;
+      let gst = null;
+      if (rate !== undefined && rate !== null) {
+        const interState = Boolean(shop.state && buyer.state && shop.state !== buyer.state);
+        const tax = Math.round((taxable * rate) / 100);
+        const half = Math.round(tax / 2);
+        gst = interState
+          ? { rate_pct: rate, taxable_paise: taxable, igst_paise: tax, grand_total_paise: taxable + tax }
+          : { rate_pct: rate, taxable_paise: taxable, cgst_paise: half, sgst_paise: tax - half, grand_total_paise: taxable + tax };
+      }
+      const stored = all('SELECT description, qty, unit_price_paise FROM biz_invoice_lines WHERE invoice_id = ? ORDER BY id', inv.id);
+      const lines = stored.length
+        ? stored.map((l) => ({ description: l.description, qty: l.qty, ratePaise: l.unit_price_paise, amountPaise: Math.round(Number(l.qty) * Number(l.unit_price_paise)) }))
+        : [{ description: inv.description || 'Goods supplied', amountPaise: taxable }];
       const bytes = await invoicePdf({
-        shop: shopMeta(),
-        customer: { name: inv.customer_name, phone: inv.customer_phone },
+        shop,
+        customer: { name: inv.customer_name, phone: inv.customer_phone, gstin: buyer.gstin || null, address: buyer.address || null },
         number: inv.number, issuedOn: inv.issued_on, dueOn: inv.due_on,
-        lines: [{ description: inv.description || 'Goods supplied', amountPaise: inv.amount_paise }],
-        heading: 'Invoice',
+        lines, heading: 'Invoice', gst,
       });
       const doc = await save(ctx, `${slug(inv.number)}-${inv.issued_on}.pdf`, 'application/pdf', bytes);
-      return { document: doc, invoice: { number: inv.number, total_paise: inv.amount_paise } };
+      return { document: doc, invoice: { number: inv.number, total_paise: gst ? gst.grand_total_paise : inv.amount_paise, gst } };
     },
   }),
   maker({

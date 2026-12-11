@@ -461,6 +461,20 @@ function openSchema(handle = currentBook().db) {
     // An approval belongs to the account that raised it, not to the area its key
     // happened to name, so the owner's page can list all of them together.
     'ALTER TABLE gate_approvals ADD COLUMN account TEXT',
+    // A bill that arrives as a photograph keeps the figures it was read with, so
+    // the row can be checked against the paper later.
+    'ALTER TABLE fin_bills ADD COLUMN gstin TEXT',
+    'ALTER TABLE fin_bills ADD COLUMN bill_number TEXT',
+    'ALTER TABLE fin_bills ADD COLUMN tax_paise INTEGER',
+    'ALTER TABLE fin_bills ADD COLUMN file_id TEXT',
+    'ALTER TABLE fin_bills ADD COLUMN qr_note TEXT',
+    'ALTER TABLE fin_bills ADD COLUMN lines_json TEXT',
+    'ALTER TABLE fin_bills ADD COLUMN math_note TEXT',
+    // A GST invoice needs the buyer's own registration and place of supply, and
+    // the shop's, to print a tax block at all.
+    'ALTER TABLE biz_customers ADD COLUMN gstin TEXT',
+    'ALTER TABLE biz_customers ADD COLUMN state TEXT',
+    'ALTER TABLE biz_customers ADD COLUMN address TEXT',
   ]) {
     try { handle.exec(ddl); } catch { /* already there */ }
   }
