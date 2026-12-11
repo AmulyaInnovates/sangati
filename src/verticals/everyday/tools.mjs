@@ -20,6 +20,7 @@ import { daysBetween, ymd } from '../../shared/time.mjs';
 import { upiLink, upiExplain } from '../../shared/paylink.mjs';
 import { deliver } from '../../shared/transports.mjs';
 import { shop } from '../business/seed.mjs';
+import { openLink } from '../../shared/signed-link.mjs';
 
 export const everydayTools = [
   {
@@ -153,7 +154,13 @@ export const everydayTools = [
           total_display: inr(args.grand_total_paise || 0),
           arithmetic: out.check,
           gstin: out.gstin,
-          file: fileId ? { id: fileId, link: `/api/v1/files/${fileId}` } : null,
+          file: fileId
+            ? {
+              id: fileId,
+              link: `/api/v1/files/${fileId}`,
+              open_link: openLink({ id: fileId, account: ctx.account }),
+            }
+            : null,
           stored: 'The bill is in the book with its figures and its picture. Paying it is not done here.',
         },
       };

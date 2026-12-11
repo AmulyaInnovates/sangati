@@ -1,27 +1,25 @@
-// GET /api/v1/files/<id> — the document itself.
+// GET /api/v1/files/<id> — the document itself. Two ways in, on purpose.
 //
-// The link a tool hands back is not a public URL. This endpoint needs the licence
-// key, and it serves a file only when that key's account is the account the file
-// was made for, so a link pasted into a chat is useless without the key.
+// ?t=<token> is the open_link a tool hands back: it names the file, the account
+// and the minute it stops working, and it is signed with a secret only this
+// deployment holds. That is the link a person can tap in a chat, because it needs
+// nothing from them.
+//
+// Everything else is the gated link: it needs the licence key, and it serves a
+// file only when that key's account is the account the file was made for. The page
+// uses this one, so the page keeps its own key.
+//
+// A token that is expired, tampered with or for another file is answered with 410
+// and one plain sentence: it is not the person's mistake to decode.
 
 import '../../_env.mjs';
 import { cors, guard, keyFrom } from '../../_remote.mjs';
 import { verifyToken } from '../../../src/shared/licence-key.mjs';
 import { getFile } from '../../../src/shared/file-store.mjs';
+import { verifyFileToken } from '../../../src/shared/signed-link.mjs';
 
-export default guard(async (req, res) => {
-  cors(res);
-  if (req.method === 'OPTIONS') { res.status(204).end(); return; }
-  const key = keyFrom(req);
-  if (!key) { res.status(401).json({ error: 'LICENCE_REQUIRED', message: 'Send the licence key as Authorization: Bearer <key> or ?key=<key>.' }); return; }
-  const check = verifyToken(key);
-  if (!check.ok) { res.status(403).json({ error: 'LICENCE_INVALID', message: `That licence key is not usable: ${check.reason}.` }); return; }
-  const account = check.payload.account || 'buyer';
-  const file = await getFile(String(req.query.id || ''), account);
-  if (!file) { res.status(404).json({ error: 'DOCUMENT_NOT_FOUND', message: 'No such document on this licence.' }); return; }
-  // The default answer is the file itself, so a link downloads. ?format=json gives
-  // the same bytes as base64 for anything that would rather not handle a stream.
-  if (String(req.query.format || '') === 'json') {
+function serve(res, file, asJson) {
+  if (asJson) {
     res.status(200).json({
       id: file.id, name: file.name, mime: file.mime, byte_size: file.byte_size,
       created_at: file.created_at, bytes_base64: file.buffer.toString('base64'),
@@ -32,4 +30,38 @@ export default guard(async (req, res) => {
   res.setHeader('content-length', String(file.byte_size));
   res.setHeader('content-disposition', `inline; filename="${file.name}"`);
   res.status(200).end(file.buffer);
+}
+
+export default guard(async (req, res) => {
+  cors(res);
+  if (req.method === 'OPTIONS') { res.status(204).end(); return; }
+  const id = String(req.query.id || '');
+  const asJson = String(req.query.format || '') === 'json';
+  const token = String(req.query.t || '');
+
+  // The keyless way: a signed, short-lived token for this one file.
+  if (token) {
+    const check = verifyFileToken(token, id);
+    if (!check.ok) {
+      res.status(410).json({
+        error: 'LINK_EXPIRED',
+        message: 'This link has expired or is not one we made. Ask for the document again and a fresh link comes back with it.',
+        reason: check.reason,
+      });
+      return;
+    }
+    const file = await getFile(id, check.account);
+    if (!file) { res.status(404).json({ error: 'DOCUMENT_NOT_FOUND', message: 'No such document on this account.' }); return; }
+    serve(res, file, asJson);
+    return;
+  }
+
+  const key = keyFrom(req);
+  if (!key) { res.status(401).json({ error: 'LICENCE_REQUIRED', message: 'Send the licence key as Authorization: Bearer <key> or ?key=<key>, or open the link a tool gave you.' }); return; }
+  const check = verifyToken(key);
+  if (!check.ok) { res.status(403).json({ error: 'LICENCE_INVALID', message: `That licence key is not usable: ${check.reason}.` }); return; }
+  const account = check.payload.account || 'buyer';
+  const file = await getFile(id, account);
+  if (!file) { res.status(404).json({ error: 'DOCUMENT_NOT_FOUND', message: 'No such document on this licence.' }); return; }
+  serve(res, file, asJson);
 });

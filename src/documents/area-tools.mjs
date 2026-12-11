@@ -13,6 +13,7 @@ import { ToolError } from '../shared/registry.mjs';
 import { nowIso, ymd, addDays } from '../shared/time.mjs';
 import { inr } from '../shared/format.mjs';
 import { putFile } from '../shared/file-store.mjs';
+import { openLink } from '../shared/signed-link.mjs';
 import { all } from '../shared/db.mjs';
 // Loaded on use: a document library that fails to load must break these tools
 // only, never the whole API.
@@ -45,7 +46,16 @@ function slug(s) {
 
 async function save(ctx, name, mime, bytes) {
   const saved = await putFile({ account: ctx.account, name, mime, bytes });
-  return { ...saved, link: `/api/v1/files/${saved.id}` };
+  // Two links on purpose. `link` is the gated one the page uses: it needs the
+  // licence key. `open_link` is the same file behind a token that lasts fifteen
+  // minutes, because the person in a chat has no key to send.
+  const open_link = openLink({ id: saved.id, account: ctx.account });
+  return {
+    ...saved,
+    link: `/api/v1/files/${saved.id}`,
+    open_link,
+    ...(open_link ? {} : { open_link_note: 'No SANGATI_DOWNLOAD_SECRET is set on this deployment, so there is no keyless link. The gated link needs the licence key.' }),
+  };
 }
 
 function outstanding(limit = 40) {

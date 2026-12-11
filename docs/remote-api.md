@@ -65,3 +65,20 @@ approval token the owner's side issued. `gate_pending_approvals` and
   instances, so writes are preview-grade until the book moves to a real database.
 - Stateless streamable HTTP: every POST carries its own request. `GET` returns
   405 (no server-initiated stream), `DELETE` returns 405 (no session to end).
+
+## A document link a person can open
+
+A generated document comes back with two links, and they are not the same thing.
+
+- `link` is the gated one: `/api/v1/files/<id>` and it needs the licence key. The
+  page uses it, so the page keeps its own key.
+- `open_link` is for the person in the chat: the same file with `?t=<token>`, and
+  no key. The token names the file, the account and the minute it stops working
+  (fifteen minutes), and it is signed with `SANGATI_DOWNLOAD_SECRET`, a secret only
+  the deployment holds. A link that has expired, was edited, or names another file
+  answers `410` with one plain sentence.
+
+`open_link` is `null` when the deployment has no `SANGATI_DOWNLOAD_SECRET`, and the
+tool says so next to it rather than handing back a link that cannot work. The
+token opens exactly one file and nothing else: it is not a licence and it cannot
+be widened by editing it, because the signature covers the whole payload.
