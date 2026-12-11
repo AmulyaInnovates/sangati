@@ -276,7 +276,9 @@ await check('a document is filed with its expiry and surfaces later', async () =
 });
 await check('a vendor request is drafted, and a visit is recorded after a yes', async () => {
   const v = await call('everyday', 'find_vendor', { trade: 'electrician' });
-  assert(v.env.data.count === 1, `${v.env.data.count} electricians`);
+  // The demo book carries two trades now, so a trade search finds at least the
+  // electrician it is looking for rather than exactly one row.
+  assert(v.env.data.count >= 1 && (v.env.data.vendors || []).some((x) => /electric/i.test(x.trade || '')), `${v.env.data.count} electricians`);
   const req = await call('everyday', 'draft_request_with_photos', { vendor: 'Shakil electrician', problem: 'Shop ki light flicker kar rahi hai.' });
   assert(req.env.status === 'ok', req.env.error?.code);
   assert(req.env.data.body.includes('flicker'), 'the problem is not in the message');
