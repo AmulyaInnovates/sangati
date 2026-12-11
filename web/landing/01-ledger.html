@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sangati: your shop's book, run through your own agent</title>
+<style>
+  :root{
+    --paper:#f6f2e9; --ink:#17140f; --soft:#5c5548; --rule:rgba(23,20,15,.16);
+    --accent:#7c2d26; --card:#fffdf8;
+    --serif:Georgia,"Iowan Old Style","Palatino Linotype","Times New Roman",serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);
+       font-size:17px;line-height:1.55;letter-spacing:.002em}
+  .wrap{max-width:56rem;margin:0 auto;padding:0 1.25rem}
+  a{color:inherit}
+
+  .masthead{border-bottom:1px solid var(--ink);padding:1.1rem 0 .8rem;margin-top:1.4rem;
+            display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:baseline;justify-content:space-between}
+  .masthead .mark{font-family:var(--mono);font-size:.78rem;letter-spacing:.34em;text-transform:uppercase}
+  .masthead .sub{font-family:var(--mono);font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+
+  .lead{padding:2.2rem 0 1.4rem}
+  .kicker{font-family:var(--mono);font-size:.66rem;letter-spacing:.2em;text-transform:uppercase;
+          color:var(--accent);margin:0 0 1.1rem}
+  h1{margin:0;font-size:clamp(2.15rem,8.6vw,4.5rem);line-height:.98;letter-spacing:-.025em;font-weight:400}
+  h1 em{font-style:italic}
+  .deck{margin:1.3rem 0 0;max-width:32rem;font-size:1.06rem;color:var(--soft)}
+  .deck strong{color:var(--ink);font-weight:400;border-bottom:1px solid var(--rule)}
+
+  .picker{border-top:1px solid var(--ink);margin-top:1.6rem;padding-top:1.4rem}
+  .picker h2{margin:0;font-size:.72rem;font-family:var(--mono);letter-spacing:.2em;
+             text-transform:uppercase;font-weight:400}
+  .picker .hint{margin:.5rem 0 1.2rem;font-size:.95rem;color:var(--soft);max-width:30rem}
+  .allbtn{font-family:var(--mono);font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;
+          background:none;border:0;border-bottom:1px solid var(--ink);color:var(--ink);
+          padding:0 0 .25rem;margin:.35rem 0 0;cursor:pointer;white-space:nowrap}
+  .allbtn:hover{color:var(--accent);border-color:var(--accent)}
+
+  .ledger{list-style:none;margin:0 0 1.5rem;padding:0;border-top:1px solid var(--rule)}
+  .ledger li{border-bottom:1px solid var(--rule)}
+  .ledger label{display:grid;grid-template-columns:1.6rem 1fr auto;grid-template-areas:
+      "box name count" "box line line";
+      gap:.1rem .7rem;padding:.95rem 0;cursor:pointer;align-items:start}
+  .ledger input{grid-area:box;appearance:none;-webkit-appearance:none;width:1.05rem;height:1.05rem;
+      margin:.35rem 0 0;border:1px solid var(--ink);background:transparent;cursor:pointer;position:relative}
+  .ledger input:checked{background:var(--accent);border-color:var(--accent)}
+  .ledger input:checked::after{content:"";position:absolute;inset:2px;border:1px solid var(--paper)}
+  .ledger input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .ledger .name{grid-area:name;font-size:1.22rem;letter-spacing:-.01em}
+  .ledger .n{display:none}
+  .ledger .count{grid-area:count;font-family:var(--mono);font-size:.7rem;color:var(--soft);
+      letter-spacing:.06em;padding-top:.45rem}
+  .ledger .line{grid-area:line;font-size:.92rem;color:var(--soft);line-height:1.45}
+  .ledger li:has(input:checked) .name{color:var(--accent)}
+  .ledger li:has(input:not(:checked)) .name{color:var(--soft)}
+
+  .slip{background:var(--card);border:1px solid var(--ink);padding:1rem 1.05rem 1.1rem;
+        position:relative;margin:0 0 1.2rem}
+  .slip::before{content:"";position:absolute;left:0;right:0;top:-1px;height:4px;
+        background:repeating-linear-gradient(90deg,var(--ink) 0 6px,transparent 6px 12px)}
+  .slip .row{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;
+        font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;margin:.35rem 0 .1rem}
+  .slip .row b{font-weight:700}
+  .slip .areas{font-size:.86rem;color:var(--soft);margin:.35rem 0 .8rem;font-style:italic}
+  pre{margin:0;font-family:var(--mono);font-size:.72rem;line-height:1.6;overflow-x:auto;
+      background:#efeade;border:1px solid var(--rule);padding:.8rem .85rem;color:#2b261d;
+      -webkit-overflow-scrolling:touch}
+  .slip .cap{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;
+      color:var(--soft);margin:.8rem 0 0;line-height:1.7}
+
+  .sheet{margin:1.4rem 0 0;border:1px solid var(--ink);background:var(--card)}
+  .sheet-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;
+      padding:.5rem .8rem;border-bottom:1px solid var(--rule);font-family:var(--mono);
+      font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+  .sheet pre{background:transparent;border:0;max-height:18rem;overflow:auto;
+      white-space:pre-wrap;overflow-wrap:anywhere;font-size:.68rem}
+
+  .promise{margin:2.6rem 0 0;padding:1.8rem 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+  .promise p{margin:0;font-size:clamp(1.35rem,5.6vw,2.1rem);line-height:1.22;letter-spacing:-.015em}
+  .promise p em{font-style:italic;color:var(--accent)}
+  .promise .src{margin:.9rem 0 0;font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;
+      text-transform:uppercase;color:var(--soft)}
+
+  .steps{padding:1.9rem 0 .4rem}
+  .steps h2{font-family:var(--mono);font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;
+      font-weight:400;margin:0 0 1.1rem}
+  .steps ol{list-style:none;margin:0;padding:0;display:grid;gap:1.1rem}
+  .steps li{display:grid;grid-template-columns:2.2rem 1fr;gap:.6rem}
+  .steps .num{font-family:var(--mono);font-size:.8rem;color:var(--accent);padding-top:.2rem}
+  .steps h3{margin:0;font-size:1.1rem;font-weight:400;letter-spacing:-.005em}
+  .steps p{margin:.25rem 0 0;font-size:.94rem;color:var(--soft)}
+
+  .limits{border-top:1px solid var(--rule);margin-top:1.4rem;padding:1.4rem 0 0}
+  .limits h2{font-family:var(--mono);font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;
+      font-weight:400;margin:0 0 .9rem}
+  .limits dl{margin:0;display:grid;gap:.85rem}
+  .limits dt{font-size:1rem}
+  .limits dd{margin:.15rem 0 0;font-size:.9rem;color:var(--soft)}
+
+  .dev{border-top:1px solid var(--ink);margin-top:2rem;padding:1.3rem 0 2.6rem}
+  .dev .facts{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
+      color:var(--soft);margin:0 0 .9rem;line-height:1.9}
+  .dev .facts b{color:var(--ink);font-weight:700}
+  .dev h2{font-family:var(--mono);font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;
+      font-weight:400;margin:0 0 .7rem}
+  .dev p.note{font-family:var(--mono);font-size:.64rem;color:var(--soft);margin:.7rem 0 0;line-height:1.8}
+
+
+  /* a code block that scrolls says so, instead of looking cut off */
+  pre.scrolls{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 2rem),transparent);
+              mask-image:linear-gradient(to bottom,#000 calc(100% - 2rem),transparent)}
+
+  @media (min-width:52rem){
+    .wrap{padding:0 2rem}
+
+    body{font-size:18px}
+    .lead{padding:3rem 0 1.8rem}
+
+    .picker-head{display:flex;justify-content:space-between;align-items:end;gap:2rem}
+    .picker-head .hint{margin-bottom:0}
+    .ledger label{grid-template-columns:1.4rem 1.5rem 8.5rem 1fr 5.5rem;grid-template-areas:"box n name line count";
+                  gap:.2rem 1rem;align-items:baseline;padding:.7rem 0}
+    .ledger .name{font-size:1.08rem}
+    .ledger .count{padding-top:0;text-align:right}
+    .ledger .line{font-size:.9rem}
+    .ledger .n{display:block;grid-area:n;font-family:var(--mono);font-size:.66rem;color:var(--soft);padding-top:.5rem}
+    .steps ol{grid-template-columns:repeat(3,1fr);gap:1.6rem}
+    .limits dl{grid-template-columns:1fr 1fr;gap:1rem 2rem}
+    .promise{margin-top:3.2rem;padding:2.6rem 0}
+    .sheet pre{columns:2;column-gap:2rem;max-height:none;overflow:visible;font-size:.63rem;line-height:1.7;
+      white-space:pre;overflow-wrap:normal}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="masthead">
+    <span class="mark">Sangati</span>
+    <span class="sub">Six areas of one small business · one book</span>
+  </div>
+
+  <section class="lead">
+    <p class="kicker">An MCP for a shop, not for a developer</p>
+    <h1>Your shop's book,<br>run through <em>your own</em> agent.</h1>
+    <p class="deck">Six areas of a small business, on <strong>one SQLite file on your own machine</strong>. You talk to your agent the way you talk to a person. It does the reading, the drafting and the filing, and it asks before anything leaves.</p>
+  </section>
+
+  <section class="picker" aria-labelledby="pick">
+    <div class="picker-head">
+      <div>
+        <h2 id="pick">Choose what you need</h2>
+        <p class="hint">Take the one area you are fixing first, or all six. The setup below changes to match what you picked.</p>
+      </div>
+      <button class="allbtn" type="button" id="toggle-all">All six / none</button>
+    </div>
+
+    <ul class="ledger" id="ledger">
+      <li><label><input type="checkbox" checked data-id="business"><span class="n">01</span><span class="name">Business</span><span class="count">26 tools</span><span class="line">Dues, invoices, stock, enquiries, drafts, and sending that waits for one yes.</span></label></li>
+      <li><label><input type="checkbox" checked data-id="finance"><span class="n">02</span><span class="name">Finance</span><span class="count">10 tools</span><span class="line">The statement, bills, budgets, the cash-flow forecast, provider tariffs.</span></label></li>
+      <li><label><input type="checkbox" checked data-id="time"><span class="n">03</span><span class="name">Time</span><span class="count">12 tools</span><span class="line">The calendar, the day's brief, free slots, focus blocks, tasks.</span></label></li>
+      <li><label><input type="checkbox" checked data-id="health"><span class="n">04</span><span class="name">Health</span><span class="count">15 tools</span><span class="line">Medicines and reminders, appointments, filed reports, lab values.</span></label></li>
+      <li><label><input type="checkbox" checked data-id="people"><span class="n">05</span><span class="name">People</span><span class="count">16 tools</span><span class="line">Contacts, dates, replies owed, drift, promises, drafts.</span></label></li>
+      <li><label><input type="checkbox" checked data-id="everyday"><span class="n">06</span><span class="name">Everyday</span><span class="count">21 tools</span><span class="line">Documents and expiry, bills, vendors and visits.</span></label></li>
+    </ul>
+
+    <div class="slip" aria-live="polite">
+      <div class="row"><span id="sum-count">6 of 6 areas</span><b id="sum-tools">100 tools</b></div>
+      <p class="areas" id="sum-areas">Business, Finance, Time, Health, People, Everyday.</p>
+      <p class="cap">The block below is what you paste. It is one entry per server.</p>
+    </div>
+
+    <div class="sheet">
+      <div class="sheet-head"><span>Setup</span><span id="sheet-what">six servers</span></div>
+      <pre id="config"></pre>
+    </div>
+  </section>
+
+  <section class="promise">
+    <p>Nothing is written, sent, shared or paid without <em>one yes</em>. The yes is bound to the exact words: change one word, and it asks again.</p>
+    <p class="src">Rule 03 · an approval is hashed over the words, the recipient and the action · single use</p>
+  </section>
+
+  <section class="steps">
+    <h2>How it works</h2>
+    <ol>
+      <li><span class="num">01</span><div><h3>Connect it to your agent</h3><p>One config block, on your machine. Cursor, Claude Desktop, or any MCP client.</p></div></li>
+      <li><span class="num">02</span><div><h3>Talk to it</h3><p>Ask what is overdue, what is low on the shelf, who is waiting on a reply. It reads your book.</p></div></li>
+      <li><span class="num">03</span><div><h3>Approve what it wants to do</h3><p>Each act arrives as one request: this action, this person, these words. You say yes once.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="limits">
+    <h2>What it will not do</h2>
+    <dl>
+      <dt>It runs on your machine.</dt><dd>One SQLite file, no account with us, nothing uploaded.</dd>
+      <dt>Outside services need your keys.</dt><dd>WhatsApp, email, Google, payments: each one refuses and names the key it wants.</dd>
+      <dt>No OCR.</dt><dd>A photo or a spreadsheet of a bill is refused with a reason, never guessed at.</dd>
+      <dt>No money moves.</dt><dd>It can prepare a payment link. A person taps it.</dd>
+    </dl>
+  </section>
+
+  <footer class="dev">
+    <h2>For the person connecting it</h2>
+    <p class="facts"><b>100 tools</b> across six MCP servers · <b>23 automation rules</b> · one SQLite file · Node 22.13 or newer · no paid dependency</p>
+    <p class="note">Every tool is marked R (read), D (draft) or A (act, needs one yes). Three gate tools per server are the owner's side of the approval: gate_pending_approvals, gate_decide, gate_standing_rules.</p>
+  </footer>
+</div>
+
+<script>
+  const AREAS = [
+    {id:'business', name:'Business', tools:26},
+    {id:'finance',  name:'Finance',  tools:10},
+    {id:'time',     name:'Time',     tools:12},
+    {id:'health',   name:'Health',   tools:15},
+    {id:'people',   name:'People',   tools:16},
+    {id:'everyday', name:'Everyday', tools:21}
+  ];
+
+  function fadeScroll(el){
+    const check = () => {
+      const more = el.scrollHeight - el.clientHeight;
+      const atEnd = el.scrollTop >= more - 2;
+      el.classList.toggle('scrolls', more > 4 && !atEnd);
+    };
+    el.addEventListener('scroll', check);
+    requestAnimationFrame(check);
+    return check;
+  }
+  const boxes = [...document.querySelectorAll('#ledger input')];
+  const $ = (s) => document.querySelector(s);
+
+  function chosen(){ return AREAS.filter(a => boxes.find(b => b.dataset.id === a.id).checked); }
+
+  function config(list){
+    const servers = {};
+    for (const a of list){
+      servers['sangati-' + a.id] = {
+        command: 'node',
+        args: ['/path/to/sangati-mcp/src/servers/' + a.id + '.mjs'],
+        env: { SANGATI_SCOPES: a.id + ':R,' + a.id + ':D,' + a.id + ':A' }
+      };
+    }
+    return JSON.stringify({ mcpServers: servers }, null, 2);
+  }
+
+  function render(){
+    const list = chosen();
+    const tools = list.reduce((s,a) => s + a.tools, 0);
+    $('#sum-count').textContent = list.length + ' of 6 ' + (list.length === 1 ? 'area' : 'areas');
+    $('#sum-tools').textContent = tools + ' tools';
+    $('#sum-areas').textContent = list.length
+      ? list.map(a => a.name).join(', ') + '.'
+      : 'Nothing chosen yet. Pick an area above.';
+    $('#config').textContent = list.length ? config(list) : '// pick at least one area';
+    $('#sheet-what').textContent = list.length + ' of 6 ' + (list.length === 1 ? 'server' : 'servers');
+    fadeCheck();
+  }
+
+  const fadeCheck = fadeScroll($('#config'));
+  boxes.forEach(b => b.addEventListener('change', render));
+  $('#toggle-all').addEventListener('click', () => {
+    const all = boxes.every(b => b.checked);
+    boxes.forEach(b => { b.checked = !all; });
+    render();
+  });
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sangati: it asks you back</title>
+<style>
+  :root{
+    --bg:#fbfbfc; --panel:#ffffff; --ink:#14161a; --muted:#5f6672; --line:#e3e6ec;
+    --accent:#12604f; --accent-soft:#e7f2ee; --amber:#8a5a00; --amber-soft:#fdf1dc;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+       font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:68rem;margin:0 auto;padding:0 1.1rem}
+  .narrow{max-width:38rem;margin:0 auto}
+  .center{text-align:center}
+
+  .top{display:flex;align-items:center;justify-content:space-between;padding:1.1rem 0;gap:1rem}
+  .brand{font-weight:650;letter-spacing:-.01em}
+  .top .tag{font-size:.74rem;color:var(--muted)}
+
+  /* hero */
+  .hero{padding:1.4rem 0 .6rem}
+  .pill{display:inline-flex;align-items:center;gap:.4rem;background:var(--accent-soft);color:var(--accent);
+        font-size:.74rem;font-weight:600;padding:.35rem .7rem;border-radius:999px;letter-spacing:.01em}
+  .pill::before{content:"";width:.42rem;height:.42rem;border-radius:50%;background:var(--accent)}
+  h1{margin:1rem 0 0;font-size:clamp(2rem,7.6vw,3.5rem);line-height:1.03;letter-spacing:-.032em;font-weight:680}
+  h1 span{color:var(--accent)}
+  .sub{margin:1rem auto 0;max-width:34rem;color:var(--muted);font-size:1.02rem}
+
+  /* the card */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+        box-shadow:0 1px 2px rgba(16,24,40,.04),0 12px 32px -18px rgba(16,24,40,.18);
+        overflow:hidden;margin:1.6rem auto 0;max-width:32rem;text-align:left}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;
+        padding:.85rem 1rem;border-bottom:1px solid var(--line);background:#fafbfc}
+  .state{display:inline-flex;align-items:center;gap:.45rem;font-size:.78rem;font-weight:650;color:var(--accent)}
+  .state::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:currentColor}
+  .state.dirty{color:var(--amber)}
+  .chip{font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;
+        color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:.2rem .45rem;background:#fff}
+  .card-body{padding:1rem}
+  .act{font-size:1.06rem;font-weight:600;letter-spacing:-.01em;margin:0}
+  .to{margin:.15rem 0 0;font-size:.88rem;color:var(--muted)}
+  .to b{color:var(--ink);font-weight:600}
+  .words{margin:.85rem 0 0;padding:.85rem .9rem;border-left:3px solid var(--accent);background:#f7f9f9;
+        border-radius:0 8px 8px 0;font-size:.98rem;line-height:1.55;outline:none}
+  .words:focus{background:#fff;box-shadow:inset 0 0 0 1px var(--accent)}
+  .hint{margin:.55rem 0 0;font-size:.74rem;color:var(--muted)}
+  .card-foot{display:flex;gap:.55rem;padding:0 1rem 1rem;flex-wrap:wrap}
+  .btn{font:inherit;font-weight:620;font-size:.9rem;border-radius:9px;padding:.6rem .95rem;cursor:pointer;
+       border:1px solid transparent;transition:transform .06s ease}
+  .btn:active{transform:translateY(1px)}
+  .yes{background:var(--accent);color:#fff}
+  .yes.muted{background:#c9d2cf;color:#5c6b66}
+  .no{background:#fff;color:var(--ink);border-color:var(--line)}
+  .note{margin:0 1rem 1rem;padding:.6rem .75rem;border-radius:9px;font-size:.82rem;
+        background:var(--accent-soft);color:#0d4b3d;display:none}
+  .note.show{display:block}
+  .note.warn{background:var(--amber-soft);color:var(--amber)}
+  .caption{max-width:32rem;margin:.85rem auto 0;font-size:.82rem;color:var(--muted);text-align:center}
+
+  /* picker */
+  .pick{padding:2.4rem 0 0}
+  .pick h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);
+           font-weight:650;margin:0;text-align:center}
+  .pick .lead{margin:.6rem auto 1.1rem;max-width:30rem;color:var(--muted);font-size:.95rem;text-align:center}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;max-width:32rem;margin:0 auto}
+  .area{font:inherit;font-size:.92rem;background:#fff;border:1px solid var(--line);color:var(--muted);
+        border-radius:999px;padding:.5rem .6rem;cursor:pointer;display:flex;align-items:center;
+        justify-content:center;gap:.4rem;min-height:2.6rem}
+  .area b{font-weight:600;color:var(--ink)}
+  .area em{font-style:normal;font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+  .area[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .area[aria-pressed="true"] b,.area[aria-pressed="true"] em{color:#fff}
+  .area:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .pickbar{display:flex;gap:1rem;justify-content:center;align-items:center;margin:1rem 0 0;
+           font-size:.85rem;color:var(--muted);flex-wrap:wrap}
+  .pickbar b{color:var(--ink)}
+  .linkbtn{font:inherit;font-size:.85rem;background:none;border:0;color:var(--accent);cursor:pointer;
+           text-decoration:underline;text-underline-offset:2px;padding:.2rem}
+
+  /* config panel */
+  .cfg{max-width:38rem;margin:1.2rem auto 0;background:var(--panel);border:1px solid var(--line);
+       border-radius:12px;overflow:hidden}
+  .cfg summary{cursor:pointer;padding:.8rem 1rem;font-size:.86rem;font-weight:600;list-style:none;
+       display:flex;justify-content:space-between;align-items:center}
+  .cfg summary::-webkit-details-marker{display:none}
+  .cfg summary::after{content:"show";font-family:var(--mono);font-size:.68rem;color:var(--muted);
+       text-transform:uppercase;letter-spacing:.08em}
+  .cfg[open] summary::after{content:"hide"}
+  pre{margin:0;padding:0 1rem 1rem;font-family:var(--mono);font-size:.74rem;line-height:1.65;
+      overflow:auto;max-height:22rem;color:#26303a}
+
+  /* steps */
+  .steps{padding:2.6rem 0 0}
+  .steps h2{font-size:clamp(1.4rem,4.4vw,1.9rem);letter-spacing:-.02em;margin:0 0 1.4rem;text-align:center}
+  .steps ol{list-style:none;margin:0;padding:0;display:grid;gap:.9rem;max-width:40rem;margin:0 auto}
+  .steps li{display:grid;grid-template-columns:2rem 1fr;gap:.85rem;align-items:start;
+            background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:.95rem 1rem}
+  .steps .n{width:2rem;height:2rem;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+            display:grid;place-items:center;font-weight:700;font-size:.85rem}
+  .steps h3{margin:0;font-size:1rem;font-weight:640}
+  .steps p{margin:.15rem 0 0;font-size:.9rem;color:var(--muted)}
+
+  /* limits */
+  .limits{padding:2.6rem 0 0}
+  .limits h2{font-size:clamp(1.4rem,4.4vw,1.9rem);letter-spacing:-.02em;margin:0 0 .4rem;text-align:center}
+  .limits .lead{color:var(--muted);text-align:center;margin:0 auto 1.3rem;max-width:32rem;font-size:.95rem}
+  .grid{display:grid;gap:.8rem;max-width:46rem;margin:0 auto}
+  .lim{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:.95rem 1rem}
+  .lim b{display:block;font-size:.95rem;font-weight:640}
+  .lim span{display:block;margin-top:.2rem;font-size:.88rem;color:var(--muted)}
+
+  /* dev strip */
+  .dev{margin:2.6rem 0 3rem;background:#12171b;color:#e8ecee;border-radius:16px;padding:1.2rem 1.15rem}
+  .dev h2{margin:0;font-size:.74rem;text-transform:uppercase;letter-spacing:.14em;color:#9fb0b6;font-weight:650}
+  .dev .facts{margin:.6rem 0 0;font-family:var(--mono);font-size:.74rem;line-height:1.9;color:#c7d2d6}
+  .dev .facts b{color:#fff}
+  .dev pre{margin:.9rem 0 0;padding:.85rem;background:#0b0f12;border:1px solid #232c31;border-radius:10px;
+           font-size:.72rem;color:#cfe0d8;max-height:18rem;overflow:auto}
+
+
+  /* a code block that scrolls says so, instead of looking cut off */
+  pre.scrolls{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 2rem),transparent);
+              mask-image:linear-gradient(to bottom,#000 calc(100% - 2rem),transparent)}
+
+  @media (min-width:48rem){
+    .hero{padding:2.6rem 0 1rem}
+    .grid{grid-template-columns:1fr 1fr}
+    .chips{grid-template-columns:repeat(6,1fr);max-width:44rem}
+    .area{font-size:.86rem;padding:.5rem .4rem}
+    .steps ol{gap:1rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span class="brand">Sangati</span>
+    <span class="tag">six areas · one book</span>
+  </div>
+
+  <section class="hero center narrow">
+    <span class="pill">Nothing goes out without one yes</span>
+    <h1>You talk. It works.<br>It <span>asks you back</span>.</h1>
+    <p class="sub">Six areas of a small business, run through your own AI agent, on one SQLite file on your own machine. Every act arrives as one request you can read before you allow it.</p>
+  </section>
+
+  <section class="narrow" aria-labelledby="gate">
+    <div class="card">
+      <div class="card-head">
+        <span class="state" id="state">Needs your yes</span>
+        <span class="chip" id="card-area">Business · act</span>
+      </div>
+      <div class="card-body">
+        <p class="act" id="card-act">Send a WhatsApp reply</p>
+        <p class="to" id="card-to">to <b>the rice supplier</b></p>
+        <div class="words" id="words" contenteditable="true" spellcheck="false" role="textbox" aria-label="The exact words that would be sent">Tuesday's delivery is confirmed. Same quantity as last week.</div>
+        <p class="hint">Try editing the words. The yes is bound to them.</p>
+      </div>
+      <div class="card-foot">
+        <button class="btn yes" id="yes" type="button">Yes, send it</button>
+        <button class="btn no" id="no" type="button">Not now</button>
+      </div>
+      <p class="note" id="note"></p>
+    </div>
+    <p class="caption">The real gate, in one card: one action, one person, the exact words. The approval is hashed over all three and dies after it is used.</p>
+  </section>
+
+  <section class="pick" aria-labelledby="pickhead">
+    <h2 id="pickhead">Which areas do you need?</h2>
+    <p class="lead">Pick one, or take all six. The card above and the config below follow your choice.</p>
+    <div class="chips" id="chips">
+      <button class="area" type="button" aria-pressed="true" data-id="business"><b>Business</b><em>26</em></button>
+      <button class="area" type="button" aria-pressed="true" data-id="finance"><b>Finance</b><em>10</em></button>
+      <button class="area" type="button" aria-pressed="true" data-id="time"><b>Time</b><em>12</em></button>
+      <button class="area" type="button" aria-pressed="true" data-id="health"><b>Health</b><em>15</em></button>
+      <button class="area" type="button" aria-pressed="true" data-id="people"><b>People</b><em>16</em></button>
+      <button class="area" type="button" aria-pressed="true" data-id="everyday"><b>Everyday</b><em>21</em></button>
+    </div>
+    <div class="pickbar">
+      <span><b id="count">6 of 6</b> chosen · <b id="tools">100 tools</b></span>
+      <button class="linkbtn" type="button" id="all">take all six</button>
+    </div>
+
+    <details class="cfg">
+      <summary><span>The config for what you picked</span></summary>
+      <pre id="config"></pre>
+    </details>
+  </section>
+
+  <section class="steps">
+    <h2>Three steps</h2>
+    <ol>
+      <li><span class="n">1</span><div><h3>Connect it to your agent</h3><p>One config block, on your machine. Cursor, Claude Desktop, or any MCP client.</p></div></li>
+      <li><span class="n">2</span><div><h3>Talk to it</h3><p>Ask what is overdue, what is low on the shelf, who is waiting on a reply. It reads your own book.</p></div></li>
+      <li><span class="n">3</span><div><h3>Approve what it wants to do</h3><p>Read the action, the person and the words. One yes covers exactly that, once.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="limits">
+    <h2>What it will not do</h2>
+    <p class="lead">Short list, and it is on the page rather than in a footnote.</p>
+    <div class="grid">
+      <div class="lim"><b>It runs on your machine</b><span>One SQLite file. No account with us, nothing uploaded.</span></div>
+      <div class="lim"><b>Outside services need your keys</b><span>WhatsApp, email, Google, payments: each refuses and names the key it wants.</span></div>
+      <div class="lim"><b>No OCR</b><span>A photo or a spreadsheet of a bill is refused with a reason, never guessed at.</span></div>
+      <div class="lim"><b>No money moves</b><span>It can prepare a payment link. A person taps it.</span></div>
+    </div>
+  </section>
+
+  <footer class="dev">
+    <h2>For the person connecting it</h2>
+    <p class="facts"><b>100 tools</b> across six MCP servers · <b>23 automation rules</b> · one SQLite file · Node 22.13 or newer · no paid dependency<br>Every tool is marked R (read), D (draft) or A (act, needs one yes). Three gate tools per server: gate_pending_approvals, gate_decide, gate_standing_rules.</p>
+    <pre id="devconfig"></pre>
+  </footer>
+</div>
+
+<script>
+  const AREAS = [
+    {id:'business', name:'Business', tools:26, act:'Send a WhatsApp reply', to:'the rice supplier',
+     words:"Tuesday's delivery is confirmed. Same quantity as last week."},
+    {id:'finance', name:'Finance', tools:10, act:'Record a bill as paid', to:'the electricity bill',
+     words:'Electricity bill for this month, marked paid from the shop account.'},
+    {id:'time', name:'Time', tools:12, act:'Hold a slot in the calendar', to:'Thursday afternoon',
+     words:'Thursday afternoon held for the stock count. No other bookings.'},
+    {id:'health', name:'Health', tools:15, act:'Set the morning reminders', to:'the medicines on the list',
+     words:'Every morning, for the medicines on the list, until the course ends.'},
+    {id:'people', name:'People', tools:16, act:'Draft a reply', to:'the message from yesterday',
+     words:'Replying to say yes, Saturday works, and to ask what time.'},
+    {id:'everyday', name:'Everyday', tools:21, act:'File a document', to:'the shop licence',
+     words:'Shop licence filed under expiry, with its renewal date.'}
+  ];
+  const $ = (s) => document.querySelector(s);
+
+  function fadeScroll(el){
+    const check = () => {
+      const more = el.scrollHeight - el.clientHeight;
+      const atEnd = el.scrollTop >= more - 2;
+      el.classList.toggle('scrolls', more > 4 && !atEnd);
+    };
+    el.addEventListener('scroll', check);
+    requestAnimationFrame(check);
+    return check;
+  }
+  const chips = [...document.querySelectorAll('#chips .area')];
+  const words = $('#words');
+  let dirty = false;
+
+  const chosen = () => AREAS.filter(a => chips.find(c => c.dataset.id === a.id).getAttribute('aria-pressed') === 'true');
+
+  function config(list){
+    const servers = {};
+    for (const a of list){
+      servers['sangati-' + a.id] = {
+        command: 'node',
+        args: ['/path/to/sangati-mcp/src/servers/' + a.id + '.mjs'],
+        env: { SANGATI_SCOPES: a.id + ':R,' + a.id + ':D,' + a.id + ':A' }
+      };
+    }
+    return JSON.stringify({ mcpServers: servers }, null, 2);
+  }
+
+  function setState(){
+    const state = $('#state');
+    const yes = $('#yes');
+    state.classList.toggle('dirty', dirty);
+    state.textContent = dirty ? 'Words changed: ask again' : 'Needs your yes';
+    yes.classList.toggle('muted', dirty);
+    yes.textContent = dirty ? 'Ask me again' : 'Yes, send it';
+  }
+
+  function renderCard(){
+    const list = chosen();
+    const a = list[0];
+    if (!a){
+      $('#card-area').textContent = 'nothing picked';
+      $('#card-act').textContent = 'Pick an area below';
+      $('#card-to').innerHTML = 'and the card shows the kind of act it would ask you about';
+      words.textContent = 'Nothing to approve yet.';
+      words.setAttribute('contenteditable', 'false');
+      dirty = false;
+    } else {
+      $('#card-area').textContent = a.name + ' · act';
+      $('#card-act').textContent = a.act;
+      $('#card-to').innerHTML = 'to <b>' + a.to + '</b>';
+      words.textContent = a.words;
+      words.setAttribute('contenteditable', 'true');
+      dirty = false;
+    }
+    setState();
+    $('#note').className = 'note';
+  }
+
+  function render(){
+    const list = chosen();
+    $('#count').textContent = list.length + ' of 6';
+    $('#tools').textContent = list.reduce((s,a) => s + a.tools, 0) + ' tools';
+    const json = list.length ? config(list) : '// pick at least one area';
+    $('#config').textContent = json;
+    $('#devconfig').textContent = json;
+    fadeA(); fadeB();
+    renderCard();
+  }
+
+  const fadeA = fadeScroll($('#config'));
+  const fadeB = fadeScroll($('#devconfig'));
+  document.querySelector('.cfg').addEventListener('toggle', () => { fadeA(); });
+  chips.forEach(c => c.addEventListener('click', () => {
+    c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    render();
+  }));
+  $('#all').addEventListener('click', () => {
+    chips.forEach(c => c.setAttribute('aria-pressed', 'true'));
+    render();
+  });
+  words.addEventListener('input', () => { if (chosen().length){ dirty = true; setState(); } });
+  $('#yes').addEventListener('click', () => {
+    const note = $('#note');
+    note.classList.add('show');
+    note.classList.toggle('warn', dirty);
+    note.textContent = dirty
+      ? 'The words changed, so the old yes no longer covers this. It has to ask you again, with the new words.'
+      : 'That is the yes: one action, this person, these words. The approval is hashed over all three, it works once, and it expires.';
+  });
+  $('#no').addEventListener('click', () => {
+    const note = $('#note');
+    note.classList.add('show');
+    note.classList.remove('warn');
+    note.textContent = 'Nothing was sent. The request stays pending until you decide.';
+  });
+  render();
+</script>
+</body>
+</html>

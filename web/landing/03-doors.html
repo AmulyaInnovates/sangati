@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sangati: six areas, one book, one yes</title>
+<style>
+  :root{
+    --bg:#0c0e0f; --tile:#121617; --line:#242b2d; --ink:#f3f1ea; --muted:#98a29f;
+    --lime:#c9f24d; --lime-dim:#8fae33;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+       font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:70rem;margin:0 auto;padding:0 1.1rem}
+  .lime{color:var(--lime)}
+
+  .top{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;padding:1.2rem 0;
+       font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .top .brand{color:var(--ink);letter-spacing:.3em}
+
+  .hero{padding:1.6rem 0 1.2rem}
+  .kicker{font-family:var(--mono);font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;
+          color:var(--lime);margin:0 0 1rem}
+  h1{margin:0;font-size:clamp(2.6rem,11vw,5.6rem);line-height:.94;letter-spacing:-.04em;font-weight:760}
+  h1 .num{font-family:var(--mono);font-weight:500;letter-spacing:-.02em}
+  .deck{margin:1.2rem 0 0;max-width:30rem;color:var(--muted);font-size:1.02rem}
+  .deck b{color:var(--ink);font-weight:600}
+
+  /* picker */
+  .pick{padding:1.6rem 0 0}
+  .pick-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:.7rem 1rem;
+             border-top:1px solid var(--line);padding-top:1.1rem}
+  .pick-head h2{margin:0;font-family:var(--mono);font-size:.72rem;letter-spacing:.18em;
+                text-transform:uppercase;font-weight:500;color:var(--muted)}
+  .pick-head p{margin:.35rem 0 0;font-size:.95rem;color:var(--ink)}
+  .quick{display:flex;gap:.4rem;flex-wrap:wrap}
+  .quick button{font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;
+      background:none;border:1px solid var(--line);color:var(--muted);padding:.4rem .6rem;cursor:pointer}
+  .quick button:hover{color:var(--ink);border-color:var(--muted)}
+
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin:1.1rem 0 0}
+  .tile{position:relative;text-align:left;background:var(--tile);border:1px solid var(--line);
+        color:var(--ink);padding:.85rem .8rem 1rem;cursor:pointer;display:flex;flex-direction:column;
+        gap:.35rem;min-height:9.4rem;transition:border-color .12s ease,background .12s ease}
+  .tile .n{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;color:var(--muted)}
+  .tile .name{font-size:1.14rem;letter-spacing:-.02em;font-weight:640;line-height:1.1}
+  .tile .line{font-size:.84rem;color:var(--muted);line-height:1.4}
+  .tile .count{font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;color:var(--muted);
+               text-transform:uppercase;margin-top:auto;padding-top:.5rem}
+  .tile .mark{position:absolute;top:.7rem;right:.7rem;width:1rem;height:1rem;border:1px solid var(--line);
+              display:grid;place-items:center;font-size:.6rem;color:transparent;background:#0c0e0f}
+  .tile[aria-pressed="true"]{border-color:var(--lime);background:#151b12}
+  .tile[aria-pressed="true"] .mark{background:var(--lime);border-color:var(--lime);color:#0c0e0f}
+  .tile[aria-pressed="true"] .name{color:var(--lime)}
+  .tile[aria-pressed="true"] .count{color:var(--lime-dim)}
+  .tile:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+
+  /* sticky bar */
+  .bar{position:sticky;bottom:0;margin-top:.7rem;background:rgba(12,14,15,.94);
+       border-top:1px solid var(--lime);backdrop-filter:blur(6px);
+       display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.7rem .1rem}
+  .bar .sum{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .bar .sum b{color:var(--lime);font-weight:600}
+  .bar button{font:inherit;font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;
+      background:var(--lime);color:#0c0e0f;border:0;padding:.55rem .8rem;cursor:pointer;font-weight:600}
+  .bar button:disabled{background:#2a302b;color:#6d7873;cursor:default}
+
+  .cfgwrap{margin:0 0 1.4rem;border:1px solid var(--line);border-top:0;background:#0a0c0d;display:none}
+  .cfgwrap.open{display:block}
+  pre{margin:0;padding:.9rem .85rem;font-family:var(--mono);font-size:.72rem;line-height:1.65;
+      overflow-x:auto;color:#d7e2dc}
+  .cfgwrap .hint{margin:0;padding:0 .85rem .85rem;font-family:var(--mono);font-size:.62rem;
+      letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+  /* promise band */
+  .band{background:var(--lime);color:#0c0e0f;margin:1.6rem 0 0;padding:1.6rem 1.1rem}
+  .band p{margin:0;max-width:46rem;font-size:clamp(1.4rem,5.4vw,2.4rem);line-height:1.12;
+          letter-spacing:-.03em;font-weight:700}
+  .band .fine{margin:.9rem 0 0;font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;
+              text-transform:uppercase;font-weight:500;color:#3c4a12}
+
+  /* steps */
+  .steps{padding:2.2rem 0 0}
+  .steps h2{margin:0 0 1rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.18em;
+            text-transform:uppercase;color:var(--muted);font-weight:500}
+  .steps ol{list-style:none;margin:0;padding:0;display:grid;gap:1.1rem}
+  .steps li{border-top:1px solid var(--line);padding-top:.8rem}
+  .steps .n{font-family:var(--mono);font-size:1.5rem;color:var(--lime);letter-spacing:-.02em;line-height:1}
+  .steps h3{margin:.45rem 0 0;font-size:1.06rem;font-weight:640;letter-spacing:-.01em}
+  .steps p{margin:.2rem 0 0;color:var(--muted);font-size:.92rem}
+
+  /* limits */
+  .limits{padding:2.2rem 0 0}
+  .limits h2{margin:0 0 1rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.18em;
+             text-transform:uppercase;color:var(--muted);font-weight:500}
+  .limits dl{margin:0;display:grid;gap:0;border-top:1px solid var(--line)}
+  .limits div{border-bottom:1px solid var(--line);padding:.85rem 0;display:grid;
+              grid-template-columns:auto 1fr;gap:.7rem;align-items:baseline}
+  .limits dt{font-family:var(--mono);font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;
+             color:var(--lime);white-space:nowrap}
+  .limits dd{margin:0;font-size:.92rem;color:var(--muted)}
+  .limits dd b{color:var(--ink);font-weight:600}
+
+  /* dev */
+  .dev{margin:2.2rem 0 3rem;border:1px dashed #38423d;padding:1rem .9rem}
+  .dev h2{margin:0;font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;
+          text-transform:uppercase;color:var(--lime);font-weight:500}
+  .dev .facts{margin:.6rem 0 0;font-family:var(--mono);font-size:.7rem;line-height:1.9;color:var(--muted)}
+  .dev .facts b{color:var(--ink)}
+  .dev pre{margin:.8rem 0 0;padding:.8rem;background:#0a0c0d;border:1px solid var(--line);
+           max-height:20rem;overflow:auto}
+
+
+  /* a code block that scrolls says so, instead of looking cut off */
+  pre.scrolls{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 2rem),transparent);
+              mask-image:linear-gradient(to bottom,#000 calc(100% - 2rem),transparent)}
+
+  @media (min-width:44rem){
+    .top{flex-direction:row;align-items:center;justify-content:space-between}
+    .tiles{grid-template-columns:repeat(3,1fr);gap:.7rem}
+    .tile{min-height:12.5rem;padding:1.05rem 1rem}
+    .tile .line{font-size:.87rem}
+    .tile .name{font-size:1.3rem}
+    .steps ol{grid-template-columns:repeat(3,1fr);gap:1.6rem}
+    .limits dl{grid-template-columns:1fr 1fr;border-top:0}
+    .limits div{border-top:1px solid var(--line)}
+  }
+  @media (min-width:64rem){
+    .hero{padding:2.6rem 0 1.6rem}
+    h1{font-size:clamp(4rem,7vw,6rem)}
+    .tiles{grid-template-columns:repeat(6,1fr);gap:.55rem}
+    .tile{min-height:14rem}
+    .tile .name{font-size:1.16rem}
+    .tile .line{font-size:.82rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span class="brand">Sangati</span>
+    <span>for a shop, not a developer</span>
+  </div>
+
+  <section class="hero">
+    <p class="kicker">Runs on your machine · your keys</p>
+    <h1><span class="num">06</span> areas.<br>One book.<br><span class="lime">One yes.</span></h1>
+    <p class="deck">A small business, run through your own AI agent. <b>Nothing is written, sent, shared or paid without one yes</b>, and the yes is bound to the exact words.</p>
+  </section>
+
+  <section class="pick" aria-labelledby="pickhead">
+    <div class="pick-head">
+      <div>
+        <h2 id="pickhead">Pick what you need</h2>
+        <p>One area, or all six. The setup follows.</p>
+      </div>
+      <div class="quick">
+        <button type="button" id="all">All six</button>
+        <button type="button" id="none">None</button>
+      </div>
+    </div>
+
+    <div class="tiles" id="tiles">
+      <button class="tile" type="button" aria-pressed="true" data-id="business">
+        <span class="n">01</span><span class="mark">✓</span>
+        <span class="name">Business</span>
+        <span class="line">Dues, invoices, stock, enquiries, drafts, sending that waits for one yes.</span>
+        <span class="count">26 tools</span>
+      </button>
+      <button class="tile" type="button" aria-pressed="true" data-id="finance">
+        <span class="n">02</span><span class="mark">✓</span>
+        <span class="name">Finance</span>
+        <span class="line">The statement, bills, budgets, the cash-flow forecast, provider tariffs.</span>
+        <span class="count">10 tools</span>
+      </button>
+      <button class="tile" type="button" aria-pressed="true" data-id="time">
+        <span class="n">03</span><span class="mark">✓</span>
+        <span class="name">Time</span>
+        <span class="line">The calendar, the day's brief, free slots, focus blocks, tasks.</span>
+        <span class="count">12 tools</span>
+      </button>
+      <button class="tile" type="button" aria-pressed="true" data-id="health">
+        <span class="n">04</span><span class="mark">✓</span>
+        <span class="name">Health</span>
+        <span class="line">Medicines and reminders, appointments, filed reports, lab values.</span>
+        <span class="count">15 tools</span>
+      </button>
+      <button class="tile" type="button" aria-pressed="true" data-id="people">
+        <span class="n">05</span><span class="mark">✓</span>
+        <span class="name">People</span>
+        <span class="line">Contacts, dates, replies owed, drift, promises, drafts.</span>
+        <span class="count">16 tools</span>
+      </button>
+      <button class="tile" type="button" aria-pressed="true" data-id="everyday">
+        <span class="n">06</span><span class="mark">✓</span>
+        <span class="name">Everyday</span>
+        <span class="line">Documents and expiry, bills, vendors and visits.</span>
+        <span class="count">21 tools</span>
+      </button>
+    </div>
+
+    <div class="bar">
+      <span class="sum"><b id="count">6 of 6</b> · <b id="tools">100 tools</b></span>
+      <button type="button" id="togglecfg">Config</button>
+    </div>
+    <div class="cfgwrap" id="cfgwrap">
+      <pre id="config"></pre>
+      <p class="hint">Paste into Cursor or Claude Desktop · one entry per server</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <p>Every act arrives as one request: this action, this person, these exact words. You say yes once. Change a word and it asks again.</p>
+    <p class="fine">Approval is hashed over the words, the recipient and the action · single use · expires</p>
+  </section>
+
+  <section class="steps">
+    <h2>How it works</h2>
+    <ol>
+      <li><span class="n">01</span><h3>Connect it</h3><p>One config block on your machine. Cursor, Claude Desktop, any MCP client.</p></li>
+      <li><span class="n">02</span><h3>Talk to it</h3><p>What is overdue, what is low on the shelf, who is waiting on a reply. It reads your book.</p></li>
+      <li><span class="n">03</span><h3>Approve</h3><p>Read the action, the person and the words. One yes covers exactly that, once.</p></li>
+    </ol>
+  </section>
+
+  <section class="limits">
+    <h2>What it will not do</h2>
+    <dl>
+      <div><dt>On your machine</dt><dd><b>One SQLite file.</b> No account with us, nothing uploaded.</dd></div>
+      <div><dt>Your keys</dt><dd>WhatsApp, email, Google, payments: <b>each refuses and names the key it wants.</b></dd></div>
+      <div><dt>No OCR</dt><dd>A photo or a spreadsheet of a bill is <b>refused with a reason</b>, never guessed at.</dd></div>
+      <div><dt>No money</dt><dd>It can prepare a payment link. <b>A person taps it.</b></dd></div>
+    </dl>
+  </section>
+
+  <footer class="dev">
+    <h2>For the person connecting it</h2>
+    <p class="facts"><b>100 tools</b> across six MCP servers · <b>23 automation rules</b> · one SQLite file<br>Node 22.13 or newer · no paid dependency<br>Each tool is R (read), D (draft) or A (act, needs one yes) · three gate tools per server</p>
+    <pre id="devconfig"></pre>
+  </footer>
+</div>
+
+<script>
+  const AREAS = [
+    {id:'business', tools:26}, {id:'finance', tools:10}, {id:'time', tools:12},
+    {id:'health', tools:15}, {id:'people', tools:16}, {id:'everyday', tools:21}
+  ];
+  const $ = (s) => document.querySelector(s);
+
+  function fadeScroll(el){
+    const check = () => {
+      const more = el.scrollHeight - el.clientHeight;
+      const atEnd = el.scrollTop >= more - 2;
+      el.classList.toggle('scrolls', more > 4 && !atEnd);
+    };
+    el.addEventListener('scroll', check);
+    requestAnimationFrame(check);
+    return check;
+  }
+  const tiles = [...document.querySelectorAll('#tiles .tile')];
+  const on = (t) => t.getAttribute('aria-pressed') === 'true';
+
+  function chosen(){
+    const ids = tiles.filter(on).map(t => t.dataset.id);
+    return AREAS.filter(a => ids.includes(a.id));
+  }
+  function config(list){
+    const servers = {};
+    for (const a of list){
+      servers['sangati-' + a.id] = {
+        command: 'node',
+        args: ['/path/to/sangati-mcp/src/servers/' + a.id + '.mjs'],
+        env: { SANGATI_SCOPES: a.id + ':R,' + a.id + ':D,' + a.id + ':A' }
+      };
+    }
+    return JSON.stringify({ mcpServers: servers }, null, 2);
+  }
+  function render(){
+    const list = chosen();
+    $('#count').textContent = list.length + ' of 6';
+    $('#tools').textContent = list.reduce((s,a) => s + a.tools, 0) + ' tools';
+    const json = list.length ? config(list) : '// pick at least one area';
+    $('#config').textContent = json;
+    $('#devconfig').textContent = json;
+    $('#togglecfg').disabled = list.length === 0;
+    fadeA(); fadeB();
+  }
+  const fadeA = fadeScroll($('#config'));
+  const fadeB = fadeScroll($('#devconfig'));
+  tiles.forEach(t => t.addEventListener('click', () => {
+    t.setAttribute('aria-pressed', on(t) ? 'false' : 'true');
+    render();
+  }));
+  $('#all').addEventListener('click', () => { tiles.forEach(t => t.setAttribute('aria-pressed','true')); render(); });
+  $('#none').addEventListener('click', () => { tiles.forEach(t => t.setAttribute('aria-pressed','false')); render(); });
+  $('#togglecfg').addEventListener('click', () => {
+    const w = $('#cfgwrap');
+    w.classList.toggle('open');
+    $('#togglecfg').textContent = w.classList.contains('open') ? 'Hide' : 'Config';
+  });
+  render();
+</script>
+</body>
+</html>
