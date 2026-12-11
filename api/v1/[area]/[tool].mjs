@@ -2,6 +2,7 @@
 // surface returns. Same scopes, same licence check, same approval gate, same
 // source and timestamp on the result.
 
+import '../../_env.mjs';
 import { authorise, cors, guard, ready, verticalFor } from '../../_remote.mjs';
 import { dispatch } from '../../../src/shared/registry.mjs';
 

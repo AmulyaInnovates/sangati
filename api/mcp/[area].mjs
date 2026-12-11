@@ -7,6 +7,7 @@
 // scopes, the same approval gate and the same licence check as the local install.
 // Stateless: every POST carries its own request, so any instance can answer it.
 
+import '../_env.mjs';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { authorise, cors, guard, ready } from '../_remote.mjs';
 import { buildServer } from '../../src/servers/factory.mjs';

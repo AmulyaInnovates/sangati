@@ -9,12 +9,13 @@
 // real. Writes land in that instance's /tmp and are not durable across instances,
 // which is said on the page and in docs/remote-api.md rather than papered over.
 
-if (!process.env.SANGATI_DB) process.env.SANGATI_DB = '/tmp/sangati.db';
-
-const { verifyToken, areasOf } = await import('../src/shared/licence-key.mjs');
-const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
-const { ensureSeeded } = await import('../src/shared/db.mjs');
-const { ScopeSet } = await import('../src/shared/scopes.mjs');
+// Static imports, so the host's file tracer puts every module this needs inside
+// the function. A dynamic import here was found missing at run time.
+import './_env.mjs';
+import { verifyToken, areasOf } from '../src/shared/licence-key.mjs';
+import { VERTICALS_BY_ID } from '../src/shared/verticals.mjs';
+import { ensureSeeded } from '../src/shared/db.mjs';
+import { ScopeSet } from '../src/shared/scopes.mjs';
 
 export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
 

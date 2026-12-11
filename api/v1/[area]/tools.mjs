@@ -1,5 +1,6 @@
 // GET /api/v1/<area>/tools — the tool list an agent host would see, as plain JSON.
 
+import '../../_env.mjs';
 import { authorise, cors, guard, ready, verticalFor } from '../../_remote.mjs';
 import { inputJsonSchema } from '../../../src/shared/registry.mjs';
 
