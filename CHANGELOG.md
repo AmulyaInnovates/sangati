@@ -95,7 +95,7 @@ nothing.
 240 per address, answered with 429 and Retry-After. Counted per instance, which is
 stated in the code rather than implied.
 
-**Suite.** 400 assertions, 0 failed.
+**Suite.** 403 assertions, 0 failed.
 
 ## Next
 
