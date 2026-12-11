@@ -278,9 +278,12 @@
   .a-key{margin:1.2rem 0 0;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
   .a-key input{font-family:var(--mono);font-size:.78rem;padding:.7rem .8rem;border:1px solid var(--ink);background:transparent;color:var(--ink);min-width:0;flex:1 1 14rem}
   .a-key button{flex:0 0 auto}
+  /* The bar is fixed, so the page keeps room for it: otherwise it sits on top of
+     the last row on a phone, which is exactly where the counts are. */
   .a-bar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--ink);color:var(--paper);
          font-family:var(--mono);font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;
          padding:.62rem .8rem;text-align:center}
+  body{padding-bottom:3.4rem}
 </style>
 </head>
 <body>
