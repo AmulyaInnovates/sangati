@@ -221,8 +221,8 @@
   </header>
 
   <p class="kicker"><span class="kbar" aria-hidden="true"></span>For one person's book</p>
-  <h1><span class="hl">One book.</span> <span class="hl acc">One yes.</span></h1>
-  <p class="deck">One book for everything, run through your own agent.</p>
+  <h1><span class="hl">Ask once.</span> <span class="hl acc">Get the file.</span></h1>
+  <p class="deck">An automation layer over your own book: a receipt, an invoice, a quotation, the statement, a deck for the month. Each one a real file, made from rows you already have.</p>
 
   <p class="lead">When it wants to do something, this is all it asks.</p>
   <div class="card-rule" aria-hidden="true"></div>
@@ -240,12 +240,35 @@
   </div>
 
   <div class="proof">
-    <div class="cell"><p class="v">100</p><p class="k">tools</p></div>
-    <div class="cell"><p class="v">23</p><p class="k">rules</p></div>
+    <div class="cell"><p class="v">165</p><p class="k">tools</p></div>
+    <div class="cell"><p class="v">7</p><p class="k">areas</p></div>
     <div class="cell"><p class="v">1</p><p class="k">approval, one act</p></div>
     <div class="cell"><p class="v">₹99</p><p class="k">an area, a month</p></div>
-    <p class="cap">Six areas of your life, on one SQLite file on your own machine.</p>
+    <p class="cap">Seven areas of your life, on one SQLite file on your own machine. Documents comes with any area while its price is still being decided.</p>
   </div>
+
+  <section class="areas" id="documents">
+    <p class="label">what it makes</p>
+    <p class="hint" style="margin-bottom:1.2rem">Every one of these is a real file, built from the rows in your book, and handed back behind your key rather than as a public link.</p>
+    <div class="blocks" style="margin-top:0">
+      <div class="block">
+        <p class="bl">receipt</p>
+        <p class="line">Payer, what it was for, the date, a serial, the amount in figures and in words, "Four thousand eight hundred and fifty rupees only".</p>
+      </div>
+      <div class="block">
+        <p class="bl">invoice &amp; quotation</p>
+        <p class="line">Line items, tax when the row carries it, terms, the total. The shop's name and number lead the page, because it is the shop's paper.</p>
+      </div>
+      <div class="block">
+        <p class="bl">statement &amp; deck</p>
+        <p class="line">The month's dues as a page for you, and the same numbers as a deck for the review.</p>
+      </div>
+    </div>
+    <figure style="margin:1.6rem 0 0">
+      <img src="/receipt-live.png" alt="A receipt made by Sangati from a shop's book: Sharma General Store, Receipt No. P-I3, Rs 4,000.00, Four thousand rupees only." style="display:block;width:100%;height:auto;border:1px solid var(--hair)">
+      <figcaption class="hint" style="margin-top:.6rem">This one came back from the live API, through the key, and was opened to check.</figcaption>
+    </figure>
+  </section>
 
   <section class="blocks">
     <div class="block">
@@ -293,7 +316,7 @@
       <li data-id="people"><label><input type="checkbox" checked data-id="people"><span class="mk" aria-hidden="true"></span><span class="name">People</span><span class="count">23 tools</span></label></li>
       <li data-id="everyday"><label><input type="checkbox" checked data-id="everyday"><span class="mk" aria-hidden="true"></span><span class="name">Everyday</span><span class="count">36 tools</span></label></li>
     </ul>
-    <p class="hint">Tap an area to leave it out.</p>
+    <p class="hint">Tap an area to leave it out. Documents is the seventh and is not on this price list yet.</p>
     <p class="pick" id="pick">₹499</p>
     <p class="pick-meta" id="pickmeta">a month · 6 of six areas · 158 tools</p>
     <p><button class="cta pay" id="paybtn" type="button">pay · preview</button></p>
@@ -328,6 +351,10 @@
   <section class="faq">
     <p class="label">questions</p>
     <details open>
+      <summary>What files does it make?</summary>
+      <p>A receipt, an invoice, a quotation, the statement of what is owed, and a deck for the month. Each is a real PDF or PPTX built from your rows, and comes back behind your key.</p>
+    </details>
+    <details>
       <summary>Does it need an account?</summary>
       <p>Yes, for the licence. The book stays on your machine.</p>
     </details>
