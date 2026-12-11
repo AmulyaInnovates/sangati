@@ -286,6 +286,31 @@ export function mergedTools(area, all) {
       return [op, inner, own];
     });
     const opMap = new Map(ops.map(([op, inner, innerOp]) => [op, { inner, innerOp }]));
+    // What each action needs, read from the same schema that refuses a call
+    // without it. The outer shape is loose on purpose (one shape covers every
+    // action), so without this a client reading the schema would see only `op`
+    // and send a call the action cannot run.
+    const requiredFor = (inner) => {
+      const input = inner.input;
+      if (!input) return [];
+      const fields = typeof input.parse === 'function' ? (input.shape || {}) : input;
+      const out = [];
+      // An action that carries its own actions (google_read with gmail_search,
+      // sheets_read, ...) needs to be told which one, and each of those has its
+      // own fields: the honest declaration is the sub_op, not a flat list.
+      if (Array.isArray(opValues(fields.op))) {
+        out.push('sub_op');
+        return out;
+      }
+      for (const [field, type] of Object.entries(fields)) {
+        if (field === 'op') continue;
+        let optional = false;
+        try { optional = typeof type?.isOptional === 'function' ? type.isOptional() : false; } catch { optional = false; }
+        if (!optional) out.push(field);
+      }
+      return out;
+    };
+    const opRequires = Object.fromEntries(ops.map(([op, inner]) => [op, requiredFor(inner)]));
     // A tool that carries one action does not need to be told which one.
     const onlyOp = ops.length === 1 ? ops[0][0] : null;
     const inputShape = { op: onlyOp ? z.enum([onlyOp]).optional() : z.enum(ops.map(([op]) => op)) };
@@ -297,8 +322,15 @@ export function mergedTools(area, all) {
         if (field === 'op' || field in inputShape) continue;
         let loose = type;
         try {
-          const optional = typeof type?.isOptional === 'function' && type.isOptional();
-          if (!optional && typeof type?.optional === 'function') loose = type.optional();
+          // A default belongs to the one action that declared it. Carried into the
+          // shared shape it would be filled in for every other action, and an
+          // action with a different set of values would refuse a field the caller
+          // never sent. The default is dropped here and the action's own schema
+          // puts it back when that action runs.
+          const kind = type && type.def && type.def.type;
+          if (kind === 'default' && typeof type.unwrap === 'function') loose = type.unwrap();
+          const optional = typeof loose?.isOptional === 'function' && loose.isOptional();
+          if (!optional && typeof loose?.optional === 'function') loose = loose.optional();
         } catch { /* a schema that cannot be made optional is left as it is */ }
         inputShape[field] = loose;
       }
@@ -321,7 +353,20 @@ export function mergedTools(area, all) {
     // with the schema's own message, not as a server error.
     const parseInner = (inner, args) => {
       try {
+        // A field the caller did not send must not arrive as an explicit
+        // undefined: the action's own default would not apply, and it would refuse
+        // a field it has a default for.
+        if (args && typeof args === 'object') {
+          args = Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined));
+        }
         if (!inner.input) return args;
+        // An action with its own actions is told which one in sub_op. Saying "needs
+        // op" would send the caller to a field this tool has already used for
+        // something else.
+        const innerOps = opValues(inner.input.op);
+        if (Array.isArray(innerOps) && !(args && (args.op && innerOps.includes(args.op)))) {
+          throw new ToolError('BAD_ARGUMENTS', `${g.name} op ${actionOf(args) || '?'} needs sub_op (one of: ${innerOps.join(', ')}). Nothing ran.`);
+        }
         if (typeof inner.input.parse === 'function') return inner.input.parse(args);
         if (!Object.keys(inner.input).length) return args;
         if (!inner.schema) inner.schema = z.object(inner.input);
@@ -362,7 +407,9 @@ export function mergedTools(area, all) {
       scope,
       status: 'ours',
       built: 'real',
-      description: `${g.description} Actions: ${ops.map(([op, t]) => `${op} (${t.scope})`).join(', ')}.`,
+      description: `${g.description} Actions: ${ops.map(([op, t]) => `${op} (${t.scope})`).join(', ')}.${Object.values(opRequires).some((f) => f.length) ? ` Each action needs its own fields: ${ops.map(([op]) => (opRequires[op].length ? `${op} needs ${opRequires[op].join(', ')}` : `${op} needs nothing but op`)).join('; ')}.` : ''}`,
+      // The same list, as data, so a client can read it without parsing prose.
+      op_requires: opRequires,
       source: ops[0][1].source,
       // The actions this one name carries, in the order a person would ask.
       ops: ops.map(([op]) => op),

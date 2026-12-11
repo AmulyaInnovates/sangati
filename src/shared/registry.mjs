@@ -421,6 +421,12 @@ export function catalog(verticals) {
 export function inputJsonSchema(tool) {
   try {
     if (!tool.input) return z.toJSONSchema(z.object({}));
-    return z.toJSONSchema(typeof tool.input.parse === 'function' ? tool.input : z.object(tool.input));
+    const schema = z.toJSONSchema(typeof tool.input.parse === 'function' ? tool.input : z.object(tool.input));
+    // A tool that carries several actions cannot say in `required` which fields
+    // each action needs, so it says it here, from the same schema the action
+    // validates with. Without this a client sees only `op` as required and sends
+    // a call the action refuses.
+    if (tool.op_requires) schema['x-required-per-op'] = tool.op_requires;
+    return schema;
   } catch { return null; }
 }
