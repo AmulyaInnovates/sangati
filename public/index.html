@@ -738,7 +738,7 @@ if (hasSessionHint()) loadClerk();
     const layout = () => {
       const front = cards[at];
       const h = front ? front.scrollHeight : 0;
-      cards.forEach((card) => { card.style.maxHeight = h + 'px'; card.style.overflow = 'hidden'; });
+      cards.forEach((card) => { card.style.maxHeight = (h + 4) + 'px'; card.style.overflow = 'hidden'; });
       stack.style.height = (h + 34) + 'px';
     };
 
