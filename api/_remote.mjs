@@ -79,12 +79,51 @@ export function verticalFor(area) {
 
 // A crash answers with what happened instead of the host's generic page. The
 // message is short and never carries a key.
+// The response is held until the book is durable. Without this, a handler that
+// wrote would send its answer first and persist afterwards, and a reader arriving
+// in that gap would see the old book: exactly the lost write this is meant to
+// prevent.
+function buffered(res) {
+  const out = { statusCode: 200, headers: {}, chunks: [], ended: false };
+  const shim = {
+    get statusCode() { return out.statusCode; },
+    set statusCode(v) { out.statusCode = v; },
+    get headersSent() { return false; },
+    setHeader(k, v) { out.headers[String(k).toLowerCase()] = v; return shim; },
+    getHeader(k) { return out.headers[String(k).toLowerCase()]; },
+    removeHeader(k) { delete out.headers[String(k).toLowerCase()]; },
+    writeHead(code, headers) {
+      out.statusCode = code;
+      if (headers && typeof headers === 'object') for (const [k, v] of Object.entries(headers)) out.headers[k.toLowerCase()] = v;
+      return shim;
+    },
+    status(code) { out.statusCode = code; return shim; },
+    json(obj) {
+      out.headers['content-type'] = 'application/json; charset=utf-8';
+      out.chunks.push(Buffer.from(JSON.stringify(obj)));
+      out.ended = true;
+      return shim;
+    },
+    write(chunk) { if (chunk) out.chunks.push(Buffer.from(chunk)); return true; },
+    end(chunk) { if (chunk) out.chunks.push(Buffer.from(chunk)); out.ended = true; return shim; },
+    flushHeaders() {},
+    on() { return shim; },
+    once() { return shim; },
+    emit() { return false; },
+  };
+  return { shim, out };
+}
+
 export function guard(handler) {
   return async function guarded(req, res) {
     try {
+      const { shim, out } = buffered(res);
       // Every hosted request runs with the book in the state the durable store
-      // says it is in, and any write is persisted before the response is done.
-      await withBook(() => handler(req, res));
+      // says it is in, and any write is persisted before the answer goes out.
+      await withBook(() => handler(req, shim));
+      res.statusCode = out.statusCode;
+      for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v);
+      res.end(Buffer.concat(out.chunks));
     } catch (err) {
       process.stderr.write(`[sangati-remote] ${req.method} ${req.url} failed: ${err && err.stack || err}\n`);
       if (!res.headersSent) {
