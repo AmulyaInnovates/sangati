@@ -87,7 +87,25 @@ export function recentDecided(vertical = null, limit = 5) {
   return rows;
 }
 
-export function decide(id, decision, { by = 'owner', note = null } = {}) {
+// Which approvals may be decided from a chat. Everyday actions yes; anything
+// that sends a message to another person or moves money no. That line is the
+// whole reason a chat yes is allowed at all: the cost of a wrong yes has to be
+// something the person can shrug off.
+const MESSAGING_CHANNELS = new Set(['whatsapp', 'email', 'sms', 'outbox']);
+const MONEY = /(^|_)(pay|paid|payment|transfer|spend|refund|request_payment|upi|checkout|withdraw)/i;
+
+export function chatDecidable(row) {
+  if (!row) return { ok: false, code: 'APPROVAL_NOT_FOUND', message: 'No such approval.' };
+  if (MESSAGING_CHANNELS.has(String(row.channel || '').toLowerCase())) {
+    return { ok: false, code: 'PAGE_REQUIRED', message: `That one sends a message on ${row.channel}, so the yes has to come from the signed-in page, not from a chat.` };
+  }
+  if (MONEY.test(String(row.action || '')) || MONEY.test(String(row.tool || ''))) {
+    return { ok: false, code: 'PAGE_REQUIRED', message: `That one moves money (${row.action}), so the yes has to come from the signed-in page, not from a chat.` };
+  }
+  return { ok: true };
+}
+
+export function decide(id, decision, { by = 'owner', note = null, via = 'page', words = null, claimedBy = null } = {}) {
   const row = getApproval(id);
   if (!row) return { ok: false, code: 'APPROVAL_NOT_FOUND', message: `No approval ${id}.` };
   if (isExpired(row)) {
@@ -98,8 +116,8 @@ export function decide(id, decision, { by = 'owner', note = null } = {}) {
   if (row.status !== APPROVAL_STATUS.PENDING) return { ok: false, code: 'APPROVAL_NOT_PENDING', message: `Approval ${id} is ${row.status}.` };
   if (!['approved', 'denied'].includes(decision)) return { ok: false, code: 'BAD_DECISION', message: 'decision must be approved or denied.' };
   run(
-    `UPDATE gate_approvals SET status = ?, decided_at = ?, decided_by = ?, decided_note = ? WHERE id = ?`,
-    decision, nowIso(), by, note, id,
+    `UPDATE gate_approvals SET status = ?, decided_at = ?, decided_by = ?, decided_note = ?, decided_via = ?, decided_words = ?, claimed_by = ? WHERE id = ?`,
+    decision, nowIso(), by, note, via, words, claimedBy, id,
   );
   return { ok: true, approval: getApproval(id) };
 }

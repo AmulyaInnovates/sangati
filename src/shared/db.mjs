@@ -470,6 +470,11 @@ function openSchema(handle = currentBook().db) {
     'ALTER TABLE fin_bills ADD COLUMN qr_note TEXT',
     'ALTER TABLE fin_bills ADD COLUMN lines_json TEXT',
     'ALTER TABLE fin_bills ADD COLUMN math_note TEXT',
+    // How a yes was given: on the signed-in page, or in a chat by the model's
+    // report of what the person said.
+    'ALTER TABLE gate_approvals ADD COLUMN decided_via TEXT',
+    'ALTER TABLE gate_approvals ADD COLUMN decided_words TEXT',
+    'ALTER TABLE gate_approvals ADD COLUMN claimed_by TEXT',
     // A GST invoice needs the buyer's own registration and place of supply, and
     // the shop's, to print a tax block at all.
     'ALTER TABLE biz_customers ADD COLUMN gstin TEXT',

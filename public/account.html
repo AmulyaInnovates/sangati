@@ -697,6 +697,10 @@ async function paintGate() {
             '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="approved">yes, do it</button>' +
             '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="denied">no</button>' +
           '</div>' +
+          (a.decided_via === 'host-chat' && a.decided_words
+            ? '<p class="a-fine">Said in a chat: "' + esc(a.decided_words) + '"' +
+              (a.claimed_by ? ' (claimed by ' + esc(a.claimed_by) + ')' : '') + '</p>'
+            : '') +
           '<p class="a-fine" id="gateout-' + esc(a.id) + '" style="margin-top:.5rem"></p>') +
     '</div>'
   )).join('');

@@ -309,24 +309,46 @@ export function registerGateTools({ server, vertical, grants, caller = 'owner-co
 
   server.registerTool('gate_decide', {
     title: 'Approve or deny one request',
-    description: "[A act] The owner's yes or no, for one approval id. This is the tap on the phone, not an agent action.",
+    description: "[A act] The owner's yes or no for one approval id, taken in the conversation. Everyday actions can be decided here. Anything that sends a message to another person or moves money is refused here and has to be decided on the signed-in page: a chat yes is the model's report of what the person said, and nobody can prove it was their typing. The words the person used are recorded with the decision, and so is the claim of who said them.",
     inputSchema: {
       approval_id: z.string().describe('The approval id from a gate_pending_approvals row or an APPROVAL_REQUIRED result.'),
       decision: z.enum(['approved', 'denied']).describe('approved or denied'),
+      said: z.string().describe('The exact words the person used to say yes or no, quoted, not summarised.'),
+      claimed_by: z.string().optional().describe('Who the model says said it, e.g. "the user in this chat". Recorded as a claim, never as proof.'),
       note: z.string().optional().describe('Optional note recorded with the decision.'),
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
-  }, async ({ approval_id, decision, note }) => {
+  }, async ({ approval_id, decision, said, claimed_by, note }) => {
     const stop = gateCheck('gate:owner');
     if (stop) return { content: [{ type: 'text', text: JSON.stringify(stop, null, 2) }], isError: false };
-    const res = approvals.decide(approval_id, decision, { by: caller, note });
-    audit.record({
-      vertical: vertical.id, tool: 'gate_decide', scope: 'A', caller,
-      decision: res.ok ? (decision === 'approved' ? audit.DECISION.EXECUTED : audit.DECISION.DENIED) : audit.DECISION.DENIED,
-      code: res.ok ? null : res.code, approval_id, summary: res.ok ? `owner ${decision}` : res.message,
-      source: 'sangati.gate:gate_approvals (SQLite)',
+    const row = approvals.getApproval(approval_id);
+    const allowed = approvals.chatDecidable(row);
+    if (!allowed.ok) {
+      const out = {
+        status: 'error',
+        error: { code: allowed.code, message: allowed.message },
+        approval: row ? { id: row.id, tool: row.tool, action: row.action, channel: row.channel, words: row.words, expires_at: row.expires_at } : null,
+        where: 'https://sangati-mcp.vercel.app/account',
+        note: 'Nothing was decided and nothing ran. The same approval id is still waiting; the page can decide it.',
+      };
+      return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], isError: false };
+    }
+    const res = approvals.decide(approval_id, decision, {
+      by: `host-chat:${claimed_by || 'the user'}`,
+      note: note || null,
+      via: 'host-chat',
+      words: said || null,
+      claimedBy: claimed_by || null,
     });
-    return { content: [{ type: 'text', text: JSON.stringify({ ...res, source: `sangati.gate:gate_approvals (SQLite ${dbLabel})`, timestamp: nowIso() }, null, 2) }], isError: !res.ok };
+    const out = {
+      ...res,
+      decided_via: 'host-chat',
+      said: said || null,
+      claimed_by: claimed_by || null,
+      honest: 'A yes given in a chat is the model reporting what the person said. Nothing here proves the person typed it, which is why a message to someone else or a payment is never decided this way.',
+      next: res.ok ? `Call the tool again with approval_token="${approval_id}". One approval, one act.` : null,
+    };
+    return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], isError: false };
   });
 
   server.registerTool('gate_standing_rules', {

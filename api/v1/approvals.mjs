@@ -53,6 +53,7 @@ export default guard(async (req, res) => {
     id: r.id, area: r.vertical, tool: r.tool, action: r.action, recipient: r.recipient, channel: r.channel,
     words: r.words, created_at: r.created_at, expires_at: r.expires_at,
     status: r.status, decided_at: r.decided_at || null, decided_by: r.decided_by || null,
+    decided_via: r.decided_via || null, decided_words: r.decided_words || null, claimed_by: r.claimed_by || null,
   });
 
   if (req.method === 'GET') {
