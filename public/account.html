@@ -296,6 +296,11 @@
     <div id="keypanel"></div>
   </section>
 
+  <section class="a-sec" id="gatesec" style="display:none">
+    <p class="a-num">Waiting on your yes</p>
+    <div id="gate"></div>
+  </section>
+
   <section class="a-sec">
     <p class="a-num">01 &middot; What you own</p>
     <div id="own"></div>
@@ -403,6 +408,7 @@ function render() {
 
   const lic = DATA.licence;
   document.getElementById('keysec').style.display = lic && lic.key ? '' : 'none';
+  paintGate();
   document.getElementById('keypanel').innerHTML = lic && lic.key
     ? '<div class="vis" id="keyvis">' + esc(lic.key).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
       '<p class="a-fine" style="margin-top:.5rem">Unlocks ' +
@@ -735,6 +741,67 @@ async function loadAccount() {
   render();
   if (usedBoundKey && payload.user) heldLine(payload);
   if (payload.demo) demoLine();
+}
+
+// ---- the owner's half of the gate ----------------------------------------
+// An A tool stops and asks. Nothing the agent holds can answer, so the answer is
+// here, on the signed-in page, with the licence key naming the book and the Clerk
+// session naming the person.
+async function sessionToken() {
+  try { if (clerk && clerk.session) return await clerk.session.getToken(); } catch (e) {}
+  return null;
+}
+
+async function paintGate() {
+  const box = document.getElementById('gate');
+  const sec = document.getElementById('gatesec');
+  const lic = DATA.licence;
+  if (!box || !sec) return;
+  if (!lic || !lic.key || !(lic.covers || []).length) { sec.style.display = 'none'; return; }
+  const rows = [];
+  for (const area of lic.covers) {
+    try {
+      const res = await fetch('/api/v1/' + area + '/approvals', { headers: { authorization: 'Bearer ' + lic.key, accept: 'application/json' } });
+      if (!res.ok) continue;
+      const body = await res.json();
+      for (const a of body.approvals || []) rows.push({ area, ...a });
+    } catch (e) {}
+  }
+  if (!rows.length) { sec.style.display = 'none'; box.innerHTML = ''; return; }
+  sec.style.display = '';
+  box.innerHTML = rows.map((a) => (
+    '<div class="a-conn">' +
+      '<p class="hd"><b>' + esc(a.action || a.tool) + '</b><span class="tl">' + esc(a.area) + ' \u00b7 ' + esc(a.channel || '') + '</span></p>' +
+      '<div class="vis">' + esc(a.words || '') + '</div>' +
+      '<p class="a-fine" style="margin-top:.5rem">Bound to ' + esc(a.recipient || 'this action') +
+        ' \u00b7 expires ' + esc(a.expires_at || 'soon') + '</p>' +
+      '<div style="display:flex;gap:.6rem;margin-top:.7rem">' +
+        '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="approved">yes, do it</button>' +
+        '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="denied">no</button>' +
+      '</div>' +
+      '<p class="a-fine" id="gateout-' + esc(a.id) + '" style="margin-top:.5rem"></p>' +
+    '</div>'
+  )).join('');
+  box.querySelectorAll('[data-decide]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const out = document.getElementById('gateout-' + btn.dataset.decide);
+      const token = await sessionToken();
+      if (!token) { if (out) out.textContent = 'Sign in again to decide.'; return; }
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/v1/' + btn.dataset.area + '/approvals', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + lic.key, 'x-owner-session': token },
+          body: JSON.stringify({ approval_id: btn.dataset.decide, decision: btn.dataset.decision }),
+        });
+        const body = await res.json();
+        if (out) out.textContent = res.ok
+          ? (btn.dataset.decision === 'approved' ? 'You said yes. The agent can run it once.' : 'You said no. Nothing ran.')
+          : (body.message || 'That did not go through.');
+      } catch (e) { if (out) out.textContent = 'That did not go through.'; }
+      btn.disabled = false;
+    });
+  });
 }
 
 // Says plainly what is not true of this licence: the key is filed under the
