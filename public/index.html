@@ -126,6 +126,32 @@
         text-transform:uppercase}
   .chip.on{background:var(--acc);border-color:var(--ink);color:var(--ink);font-weight:700}
 
+  /* the three document kinds as one stack of cards: the front one is the
+     reading, the two behind peek out so it is obvious there are more */
+  .docstack{position:relative;margin:.4rem 0 0}
+  .doccard{position:absolute;left:0;right:0;top:0;background:var(--paper);
+           border:1px solid var(--ink);padding:1.25rem 1.3rem 1.3rem;
+           box-shadow:0 10px 24px -18px rgba(20,18,16,.5);
+           transition:transform .38s cubic-bezier(.2,.7,.2,1), opacity .38s ease}
+  .doccard[data-pos="0"]{position:relative;z-index:3}
+  .doccard[data-pos="1"]{z-index:2;transform:translateY(14px) scale(.985);opacity:.92}
+  .doccard[data-pos="2"]{z-index:1;transform:translateY(28px) scale(.97);opacity:.8}
+  .doccard[data-pos="3"]{z-index:0;transform:translateY(40px) scale(.96);opacity:0}
+  .doccard .bl{margin:0 0 .7rem;font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;
+               text-transform:uppercase;color:var(--mut)}
+  .doccard .line{margin:0;font-size:1.24rem;line-height:1.3;font-weight:700;letter-spacing:-.022em}
+  .doccard:not([data-pos="0"]){cursor:pointer}
+  .docnav{display:flex;align-items:center;gap:.55rem;margin:2.6rem 0 0}
+  .docnav button{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;
+                 border:1px solid var(--ink);background:transparent;color:var(--ink);
+                 padding:.45rem .6rem;cursor:pointer;line-height:1}
+  .docnav button:hover{background:var(--acc);border-color:var(--acc)}
+  .docnav button:disabled{opacity:.35;cursor:default}
+  .docnav button:disabled:hover{background:transparent;border-color:var(--ink)}
+  .docnav .count{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;color:var(--mut)}
+  .docstack:focus-visible{outline:2px solid var(--acc);outline-offset:6px}
+  @media (prefers-reduced-motion: reduce){ .doccard{transition:none} }
+
   /* picker */
   .rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair2)}
   .rows li{border-bottom:1px solid var(--hair);transition:border-color .35s ease}
@@ -260,19 +286,24 @@
   <section class="areas" id="documents">
     <p class="label">what it makes</p>
     <p class="hint" style="margin-bottom:1.2rem">Every one of these is a real file, built from the rows in your book, and handed back behind your key rather than as a public link. Each one lives in the area it belongs to: the receipt in business, the GST sheet in finance, the visit summary in health, the week plan in time.</p>
-    <div class="blocks" style="margin-top:0">
-      <div class="block">
+    <div class="docstack" id="docstack" tabindex="0" role="group" aria-roledescription="card stack" aria-label="What it makes: three kinds of document">
+      <article class="doccard" data-pos="0" aria-hidden="false">
         <p class="bl">receipt</p>
         <p class="line">Payer, what it was for, the date, a serial, the amount in figures and in words, "Four thousand eight hundred and fifty rupees only".</p>
-      </div>
-      <div class="block">
+      </article>
+      <article class="doccard" data-pos="1" aria-hidden="true">
         <p class="bl">invoice &amp; quotation</p>
         <p class="line">Line items, the total, and tax or terms when the row carries them. The shop's name and number lead the page, because it is the shop's paper.</p>
-      </div>
-      <div class="block">
+      </article>
+      <article class="doccard" data-pos="2" aria-hidden="true">
         <p class="bl">statement &amp; deck</p>
         <p class="line">The month's dues as a page for you, and the same numbers as a deck for the review.</p>
-      </div>
+      </article>
+    </div>
+    <div class="docnav" aria-label="More document kinds">
+      <button type="button" id="docprev" aria-label="Previous document kind">&larr;</button>
+      <button type="button" id="docnext" aria-label="Next document kind">&rarr;</button>
+      <span class="count" id="doccount" aria-live="polite">1 of 3</span>
     </div>
     <figure style="margin:1.6rem 0 0">
       <img src="/receipt-crop.png" alt="A receipt made by Sangati from a shop's book: Sharma General Store, Receipt No. P-I3, Rs 4,000.00, Four thousand rupees only." style="display:block;width:100%;max-width:430px;height:auto;border:1px solid var(--hair)">
@@ -686,6 +717,53 @@ window.__onAuth = () => {
   if (pendingPay && clerk && clerk.user) { pendingPay = false; openPreview(); }
 };
 if (hasSessionHint()) loadClerk();
+
+  // The three document kinds are one stack of cards. Tap or click a card that is
+  // behind, or use the arrows, or the arrow keys: nothing here needs a hover, so
+  // it works with a thumb. The stack keeps the height of its tallest card, so the
+  // section takes one card's worth of room instead of three.
+  (function () {
+    const stack = document.getElementById('docstack');
+    if (!stack) return;
+    const cards = [...stack.querySelectorAll('.doccard')];
+    const count = document.getElementById('doccount');
+    const prev = document.getElementById('docprev');
+    const next = document.getElementById('docnext');
+    let at = 0;
+
+    const layout = () => {
+      const tallest = Math.max(...cards.map((c) => c.scrollHeight));
+      stack.style.height = tallest + 34 + 'px';
+    };
+
+    const paint = () => {
+      cards.forEach((card, i) => {
+        const pos = (i - at + cards.length) % cards.length;
+        card.dataset.pos = String(pos);
+        card.setAttribute('aria-hidden', pos === 0 ? 'false' : 'true');
+      });
+      if (count) count.textContent = (at + 1) + ' of ' + cards.length;
+      if (prev) prev.disabled = false;
+      if (next) next.disabled = false;
+    };
+
+    const go = (delta) => { at = (at + delta + cards.length) % cards.length; paint(); };
+
+    cards.forEach((card, i) => {
+      card.addEventListener('click', () => { if (i !== at) { at = i; paint(); } });
+    });
+    if (next) next.addEventListener('click', () => go(1));
+    if (prev) prev.addEventListener('click', () => go(-1));
+    stack.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); go(-1); }
+    });
+
+    layout();
+    paint();
+    window.addEventListener('resize', layout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+  })();
 </script>
 </body>
 </html>
