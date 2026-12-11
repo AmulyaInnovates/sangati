@@ -14,7 +14,7 @@
 
   :root{
     --cream:#FBFBCC; --green:#9ED14B; --blue:#006887;
-    --hair:rgba(0,104,135,.22); --hair2:rgba(0,104,135,.55);
+    --hair:rgba(0,104,135,.17); --hair2:rgba(0,104,135,.5);
     --sans:Adventor,"Century Gothic","Futura","Avenir Next","Segoe UI",system-ui,sans-serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
   }
@@ -32,7 +32,7 @@
   .logo{display:block;color:var(--blue)}
   .logo svg{display:block;width:100%;height:auto}
 
-  :root{--hair:rgba(251,251,204,.22); --hair2:rgba(251,251,204,.55)}
+  :root{--hair:rgba(251,251,204,.2); --hair2:rgba(251,251,204,.5)}
   body{background:var(--blue);color:var(--cream)}
   .logo{color:var(--cream)}
   .wrap{max-width:64rem;margin:0 auto;padding:0 1.2rem}
@@ -40,20 +40,20 @@
        padding:1.7rem 0;border-bottom:1px solid var(--hair)}
   .top .logo{width:clamp(190px,44vw,198px)}
   .top p{margin:0;font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
-  .hero{padding:2.8rem 0 2rem}
-  .kicker{margin:0 0 1.1rem;font-family:var(--mono);font-size:.62rem;letter-spacing:.18em;
+  .hero{padding:3.2rem 0 2.3rem}
+  .kicker{margin:0 0 1.2rem;font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;
           text-transform:uppercase;color:var(--green)}
-  h1{margin:0;font-size:clamp(2.1rem,7vw,3.8rem);line-height:1.01;letter-spacing:-.035em;font-weight:700}
+  h1{margin:0;font-size:clamp(2.2rem,7.2vw,4rem);line-height:1.0;letter-spacing:-.045em;font-weight:700}
   h1 .g{color:var(--green)}
-  .deck{margin:1.2rem 0 0;max-width:30rem;font-size:.98rem;line-height:1.66;opacity:.9}
+  .deck{margin:1.3rem 0 0;max-width:30rem;font-size:.98rem;line-height:1.72;opacity:.9}
   .deck b{font-weight:700}
-  .problem{margin:1.4rem 0 0;padding:1.5rem 0 0;border-top:1px solid var(--hair)}
+  .problem{margin:1.6rem 0 0;padding:1.8rem 0 0;border-top:1px solid var(--hair)}
   .problem .label{margin:0 0 .85rem;font-family:var(--mono);font-size:.62rem;letter-spacing:.18em;
                   text-transform:uppercase;color:var(--green)}
-  .problem .q{margin:0 0 .85rem;max-width:32rem;font-size:clamp(1.1rem,3.1vw,1.42rem);line-height:1.38;
-              letter-spacing:-.014em;font-weight:700}
-  .problem .body{margin:0;max-width:32rem;font-size:.92rem;line-height:1.66;opacity:.85}
-  .pick{margin:2.4rem 0 0}
+  .problem .q{margin:0 0 .9rem;max-width:32rem;font-size:clamp(1.12rem,3.1vw,1.45rem);line-height:1.34;
+              letter-spacing:-.024em;font-weight:700}
+  .problem .body{margin:0;max-width:32rem;font-size:.92rem;line-height:1.72;opacity:.85}
+  .pick{margin:2.8rem 0 0}
   .pick-head{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap}
   .quick{display:flex;gap:.5rem}
   .quick button{border:1px solid var(--hair2);padding:.45rem .7rem;font-family:var(--mono);
@@ -63,7 +63,7 @@
   .tiles{display:grid;grid-template-columns:1fr 1fr;margin:1.3rem 0 0;
          border-top:1px solid var(--hair2);border-left:1px solid var(--hair2)}
   .tile{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n mark" "name name" "line line" "count count";
-        gap:.3rem .5rem;padding:1rem .9rem 1.1rem;text-align:left;background:transparent;color:var(--cream);
+        gap:.35rem .5rem;padding:1.2rem 1rem 1.3rem;text-align:left;background:transparent;color:var(--cream);
         border-right:1px solid var(--hair2);border-bottom:1px solid var(--hair2)}
   .tile .n{grid-area:n;font-family:var(--mono);font-size:.6rem;opacity:.6}
   .tile .mark{grid-area:mark;justify-self:end;width:.7rem;height:.7rem;border:1px solid var(--hair2)}
@@ -88,28 +88,30 @@
                white-space:pre-wrap;overflow-wrap:anywhere}
   .cfgwrap .hint{margin:.8rem 0 0;font-family:var(--mono);font-size:.58rem;letter-spacing:.08em;
                  text-transform:uppercase;opacity:.6}
-  .band{background:var(--green);color:var(--blue);margin:2.4rem 0 0;padding:1.6rem 1.2rem}
-  .band p{margin:0;max-width:40rem;font-size:1rem;line-height:1.5;font-weight:700;letter-spacing:-.008em}
-  .band .fine{margin:.7rem 0 0;font-family:var(--mono);font-size:.58rem;letter-spacing:.1em;
+  .band{background:var(--green);color:var(--blue);margin:2.8rem 0 0;padding:1.9rem 1.4rem}
+  .band p{margin:0;max-width:40rem;font-size:1.06rem;line-height:1.46;font-weight:700;letter-spacing:-.022em}
+  .band .fine{margin:.9rem 0 0;max-width:none;font-family:var(--mono);font-size:.56rem;letter-spacing:.18em;
               text-transform:uppercase;font-weight:400;opacity:.8}
-  .steps{margin:2.4rem 0 0}
+  .steps{margin:2.8rem 0 0}
   .steps ol{list-style:none;margin:1.3rem 0 0;padding:0;border-top:1px solid var(--hair2)}
   .steps li{padding:1.1rem 0;border-bottom:1px solid var(--hair)}
   .steps .n{display:block;margin-bottom:.5rem;font-family:var(--mono);font-size:.7rem;
             letter-spacing:.1em;opacity:.7}
   .steps h3{margin:.4rem 0 .3rem;font-size:.98rem;font-weight:700}
   .steps p{margin:0;max-width:30rem;font-size:.88rem;line-height:1.6;opacity:.85}
-  .limits{margin:2.4rem 0 0}
+  .limits{margin:2.8rem 0 0}
   .limits dl{margin:1.2rem 0 0;display:grid}
   .limits dl>div{padding:1rem 0;border-bottom:1px solid var(--hair)}
   .limits dt{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
   .limits dd{margin:.35rem 0 0;max-width:32rem;font-size:.9rem;line-height:1.6;opacity:.88}
-  .dev{margin:2.4rem 0 2.4rem;border-top:1px solid var(--hair2);padding-top:1.5rem}
+  .dev{margin:2.8rem 0 2.6rem;border-top:1px solid var(--hair2);padding-top:1.8rem}
   .dev h2{color:var(--green)}
   .dev .facts{margin:.9rem 0 0;font-family:var(--mono);font-size:.64rem;line-height:1.95;opacity:.9}
   .dev pre{margin:1.2rem 0 0;border:1px solid var(--hair2);padding:1rem .9rem;font-size:.7rem;
            line-height:1.7;color:var(--cream);max-height:26rem;overflow:auto;
            white-space:pre-wrap;overflow-wrap:anywhere}
+  @media(max-width:39.9rem){.sheet pre,.cfg pre,.cfgwrap pre{font-size:.54rem;line-height:1.7}
+    .dev pre{font-size:.46rem;line-height:1.7;padding:.8rem .5rem}}
   @media(min-width:48rem){
     .tiles{grid-template-columns:repeat(3,1fr)}
     .steps ol{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--hair2)}
@@ -119,7 +121,7 @@
     .limits dl>div:nth-child(odd){padding-right:2rem;border-right:1px solid var(--hair)}
     .limits dl>div:nth-child(even){padding-left:2rem}
     .dev pre{max-height:none;overflow:visible}
-    .hero{padding:3.4rem 0 2.2rem}
+    .hero{padding:3.8rem 0 2.5rem}
   }
 </style>
 </head>
