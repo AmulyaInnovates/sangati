@@ -498,7 +498,7 @@
 // this browser; the server never takes the page's word for it, and checks the
 // session token itself before it trusts a user id.
 const CLERK_PUBLISHABLE_KEY = 'pk_test_YW11c2luZy13YXNwLTI5NDguY2xlcmsuYWNjb3VudHMuZGV2JA';
-const CLERK_JS = 'https://amusing-wasp-2948.clerk.accounts.dev/npm/@clerk/clerk-js@5/dist/clerk.browser.js';
+const CLERK_JS = '/vendor/clerk.bundle.js';
 let clerk = null;
 
 function paintAuth() {
@@ -531,18 +531,16 @@ async function tokenIfAny() {
 }
 
 function loadClerk() {
+  // Our own copy of the SDK, built from the npm package at public/vendor, so the
+  // version and its UI components always match each other.
   const s = document.createElement('script');
   s.src = CLERK_JS;
   s.async = true;
-  s.crossOrigin = 'anonymous';
   s.type = 'text/javascript';
-  // The bundle builds its instance from this attribute, so it has to be on the
-  // tag before the script runs.
-  s.setAttribute('data-clerk-publishable-key', CLERK_PUBLISHABLE_KEY);
   s.addEventListener('load', async () => {
     try {
-      clerk = window.Clerk;
-      await clerk.load();
+      clerk = await window.SangatiClerk(CLERK_PUBLISHABLE_KEY);
+      window.__clerk = clerk;
     } catch (e) { clerk = null; }
     paintAuth();
     if (typeof window.__onAuth === 'function') window.__onAuth();
