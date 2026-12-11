@@ -33,10 +33,10 @@ import { compatTool } from './_compat.mjs';
 const tool = (name) => compatTool(BIZ, name);
 
 console.log('\nregistry');
-await check('51 tools across six servers', () => {
-  // 100 in the six priced areas, plus the four documents tools, which are live and
-  // not on the price list until the seventh-area price is decided.
-  if (totalTools() !== 51) throw new Error(`got ${totalTools()}`);
+await check('54 tools across seven servers', () => {
+  // Every tool the seven areas carry, documents included: the file tools live inside
+  // the areas that own their rows, so there is no documents area of its own.
+  if (totalTools() !== 54) throw new Error(`got ${totalTools()}`);
   // Each server carries the plan's own tools plus what it needs from the shared
   // layer: the common layer (email, form filling, registration) and the external
   // leaves that belong to that domain.

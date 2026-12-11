@@ -1,0 +1,219 @@
+#!/usr/bin/env node
+// The education area: the syllabus kept and read back, the past papers and a topic
+// matched against them, an exam written into the calendar and the work due before it
+// into the task list, and the week plan picking both up.
+//
+// The line this file holds the build to: nothing here writes a question or marks an
+// essay. Education keeps the records; the everyday area sets a document from words
+// the agent wrote.
+//
+//   node test/education.mjs
+
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dir = mkdtempSync(join(tmpdir(), 'sangati-edu-'));
+process.env.SANGATI_DB = join(dir, 'test.db');
+process.env.SANGATI_OUTBOX = join(dir, 'outbox');
+process.env.SANGATI_LOG_DIR = join(dir, 'logs');
+process.env.SANGATI_ROOT = dir;
+
+const { ensureSeeded, all } = await import('../src/shared/db.mjs');
+const { dispatch } = await import('../src/shared/registry.mjs');
+const { VERTICALS, VERTICALS_BY_ID, totalTools } = await import('../src/shared/verticals.mjs');
+const { ScopeSet } = await import('../src/shared/scopes.mjs');
+const approvals = await import('../src/shared/approval.mjs');
+const { ymd, addDays } = await import('../src/shared/time.mjs');
+
+await ensureSeeded();
+
+let pass = 0;
+let fail = 0;
+async function check(name, fn) {
+  try { await fn(); pass += 1; console.log(`  ok    ${name}`); }
+  catch (err) { fail += 1; console.log(`  FAIL  ${name} -> ${err.message}`); }
+}
+function assert(cond, msg) { if (!cond) throw new Error(msg); }
+
+const V = VERTICALS_BY_ID.education;
+const G = new ScopeSet(['education:R', 'education:D', 'education:A']);
+const tool = (n) => V.tools.find((t) => t.name === n);
+const call = (n, args = {}) => dispatch({ vertical: V, tool: tool(n), args, grants: G, caller: 'test' });
+
+// A write stops for one yes. Approve it and run the same call again, the way the
+// rest of the suite does, so the test exercises the gate rather than working around it.
+async function write(name, args) {
+  let env = await call(name, args);
+  if (env.error?.code === 'APPROVAL_REQUIRED') {
+    approvals.decide(env.approval.id, 'approved', { by: 'test-owner' });
+    env = await call(name, { ...args, approval_token: env.approval.id });
+  }
+  return env;
+}
+
+const today = ymd();
+const day = (n) => ymd(addDays(n));
+
+console.log('the shape of the area');
+await check('education is its own area, and the seven areas hold every tool', async () => {
+  assert(VERTICALS.length === 7, `${VERTICALS.length} area(s)`);
+  assert(totalTools() === 54, `${totalTools()} tools`);
+  assert(!V.tools.some((t) => t.name === 'documents'), 'education grew a documents tool: making files is the everyday area\'s job');
+  assert(VERTICALS_BY_ID.everyday.tools.find((t) => t.name === 'documents').ops.includes('make'), 'the everyday document maker went missing');
+  for (const [name, ops] of [['syllabus', ['add', 'read']], ['papers', ['add', 'list', 'match']], ['exams', ['add', 'add_work', 'read']]]) {
+    const t = tool(name);
+    assert(t, `${name} is missing`);
+    assert(JSON.stringify(t.ops) === JSON.stringify(ops), `${name}: ${t.ops.join(', ')}`);
+  }
+});
+
+await check('every education write is A and asks for a yes; every read is R', async () => {
+  const writes = [['syllabus', 'add'], ['papers', 'add'], ['exams', 'add'], ['exams', 'add_work']];
+  const reads = [['syllabus', 'read'], ['papers', 'list'], ['papers', 'match'], ['exams', 'read']];
+  for (const [name, op] of writes) {
+    const t = tool(name);
+    assert(t.scopeFor({ op }) === 'A', `${name}/${op} is ${t.scopeFor({ op })}`);
+    assert(t.requiresApproval({ op }) === true, `${name}/${op} has no yes`);
+    assert(typeof t.approvalSpec === 'function', `${name}/${op} has no approvalSpec`);
+  }
+  for (const [name, op] of reads) {
+    const t = tool(name);
+    assert(t.scopeFor({ op }) === 'R', `${name}/${op} is ${t.scopeFor({ op })}`);
+    assert(t.requiresApproval({ op }) === false, `${name}/${op} asks for a yes`);
+  }
+});
+
+console.log('\nthe syllabus');
+await check('storing a syllabus stops for one yes, and the words say which one', async () => {
+  const env = await call('syllabus', { op: 'add', subject: 'Physics', class_name: 'Class 10', text: 'Unit 1: Light. Unit 2: Electricity.' });
+  assert(env.error?.code === 'APPROVAL_REQUIRED', `${env.error?.code} ${env.error?.message || ''}`);
+  assert(/Physics/.test(env.approval.words), env.approval.words);
+  assert(all('SELECT * FROM edu_syllabus').length === 0, 'the syllabus was stored before the yes');
+});
+
+await check('an approved syllabus is stored with its topics and read back', async () => {
+  const env = await write('syllabus', {
+    op: 'add', subject: 'Physics', class_name: 'Class 10',
+    text: 'Unit 1: Light - reflection, refraction. Unit 2: Electricity - Ohm\'s law, circuits.',
+    topics: ['Light', 'Electricity'],
+  });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(env.data.syllabus.id, 'no id');
+  const back = await call('syllabus', { op: 'read', subject: 'Physics' });
+  assert(back.status === 'ok', `${back.status} ${back.error?.message || ''}`);
+  assert(/Ohm/.test(back.data.syllabus.body), 'the words did not come back');
+  assert(JSON.stringify(back.data.topics) === JSON.stringify(['Light', 'Electricity']), `topics: ${back.data.topics}`);
+});
+
+await check('a syllabus read from a file keeps the path it came from', async () => {
+  const file = join(dir, 'chem.txt');
+  writeFileSync(file, 'Chemistry Class 11\nUnit 1: Some basic concepts. Unit 2: Structure of atom.\n');
+  const env = await write('syllabus', { op: 'add', subject: 'Chemistry', class_name: 'Class 11', path: file });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(env.data.syllabus.source_path === file, `source: ${env.data.syllabus.source_path}`);
+  assert(/Structure of atom/.test(env.data.syllabus.body), 'the file was not read');
+});
+
+await check('a syllabus with no words is refused, not stored empty', async () => {
+  const env = await write('syllabus', { op: 'add', subject: 'Maths' });
+  assert(env.error?.code === 'NO_WORDS', `${env.error?.code} ${env.error?.message || ''}`);
+  assert(!all('SELECT * FROM edu_syllabus WHERE subject = ?', 'Maths').length, 'an empty syllabus was stored');
+});
+
+await check('reading a subject that was never stored says so', async () => {
+  const env = await call('syllabus', { op: 'read', subject: 'Geography' });
+  assert(env.error?.code === 'NOT_FOUND', `${env.error?.code} ${env.error?.message || ''}`);
+});
+
+console.log('\npast papers');
+await check('a paper is stored and listed with its year and topics', async () => {
+  const env = await write('papers', {
+    op: 'add', subject: 'Physics', class_name: 'Class 10', year: 2023, title: 'Physics 2023 board paper',
+    text: 'Q1. State Ohm\'s law and draw the circuit. Q2. A concave mirror forms an image. Q3. Define refractive index.',
+    topics: ['Ohm\'s law', 'mirrors'],
+  });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  const list = await call('papers', { op: 'list', subject: 'Physics' });
+  assert(list.status === 'ok', `${list.status} ${list.error?.message || ''}`);
+  assert(list.data.found >= 1, `found ${list.data.found}`);
+  const row = list.data.papers.find((p) => p.title === 'Physics 2023 board paper');
+  assert(row, 'the paper is not on the list');
+  assert(row.year === 2023, `year ${row.year}`);
+  assert(/Ohm/.test(row.topics), `topics ${row.topics}`);
+});
+
+await check('matching a topic returns the paper with the hits and the sentence around it', async () => {
+  const env = await call('papers', { op: 'match', topic: 'Ohm\'s law' });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(env.data.found >= 1, `found ${env.data.found}`);
+  const hit = env.data.papers[0];
+  assert(hit.hits >= 1, `hits ${hit.hits}`);
+  assert(/Ohm/.test(hit.excerpt), `excerpt: ${hit.excerpt}`);
+});
+
+await check('a topic no stored paper mentions comes back empty, with nothing invented', async () => {
+  const env = await call('papers', { op: 'match', topic: 'thermodynamic entropy' });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(env.data.found === 0, `found ${env.data.found}`);
+  assert(/Nothing was made up/.test(env.data.reading), env.data.reading);
+});
+
+console.log('\nthe exam, and the week plan');
+await check('an exam stops for one yes and writes nothing until then', async () => {
+  const env = await call('exams', { op: 'add', subject: 'Physics', class_name: 'Class 10', on: day(10), work: [{ what: 'finish chapter 4', due_on: day(7) }] });
+  assert(env.error?.code === 'APPROVAL_REQUIRED', `${env.error?.code} ${env.error?.message || ''}`);
+  assert(!all('SELECT * FROM edu_exams').length, 'the exam was written before the yes');
+  assert(!all('SELECT * FROM tim_events WHERE source = ?', 'everyday').length, 'an event was written before the yes');
+});
+
+await check('an approved exam goes into the calendar and its work into the task list', async () => {
+  const env = await write('exams', {
+    op: 'add', subject: 'Physics', class_name: 'Class 10', on: day(10), start_time: '10:00', duration_minutes: 180,
+    work: [{ what: 'finish chapter 4', due_on: day(7) }, { what: 'revise last year\'s paper', due_on: day(9) }],
+  });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(env.data.exam.on_date === day(10), `date ${env.data.exam.on_date}`);
+  assert(env.data.days_left === 10, `days_left ${env.data.days_left}`);
+  assert(env.data.calendar.event_id, 'no calendar event');
+  assert(env.data.calendar.start_at.startsWith(`${day(10)}T10:00`), `start ${env.data.calendar.start_at}`);
+  assert(env.data.work.length === 2, `${env.data.work.length} work row(s)`);
+  const tasks = all('SELECT * FROM tim_tasks WHERE source = ?', 'everyday');
+  assert(tasks.length === 2, `${tasks.length} task(s) in the task list`);
+  assert(tasks.some((t) => t.due_on === day(7)), 'the work is not due on the day it was given');
+  assert(tasks.some((t) => /finish chapter 4/.test(t.title)), 'the task does not name the work');
+});
+
+await check('the week plan shows the exam and the work like any other deadline', async () => {
+  const T = VERTICALS_BY_ID.time;
+  const weekTool = T.tools.find((t) => t.name === 'week');
+  const env = await dispatch({
+    vertical: T, tool: weekTool, args: { op: 'plan', from: day(4) },
+    grants: new ScopeSet(['time:R', 'time:D', 'time:A']), caller: 'test',
+  });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  const examDay = env.data.days.find((d) => d.day === day(10));
+  assert(examDay, 'the exam day is not in the week plan');
+  assert(examDay.events.some((e) => /Physics/.test(e.summary)), `no exam event on that day: ${JSON.stringify(examDay.events)}`);
+  const workDay = env.data.days.find((d) => d.day === day(7));
+  assert(workDay && workDay.tasks.some((t) => /finish chapter 4/.test(t.title)), 'the work is not on the day it is due');
+});
+
+await check('work dated after the exam is refused, not written', async () => {
+  const exam = all('SELECT * FROM edu_exams')[0];
+  const env = await write('exams', { op: 'add_work', exam_id: exam.id, what: 'read the whole book', due_on: day(12) });
+  assert(env.error?.code || env.status === 'error' || /after the exam/.test(env.error?.message || ''), `${env.status} ${env.error?.message || ''}`);
+  assert(!all('SELECT * FROM edu_exam_work WHERE what = ?', 'read the whole book').length, 'the late work was written');
+});
+
+await check('the exams ahead carry their work and whether it is done', async () => {
+  const env = await call('exams', { op: 'read', days_ahead: 30 });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(env.data.found === 1, `found ${env.data.found}`);
+  const exam = env.data.exams[0];
+  assert(exam.work.length === 2, `${exam.work.length} work row(s)`);
+  assert(exam.work.every((w) => w.done === false), 'work reported done that nobody did');
+});
+
+console.log(`\n${pass} passed, ${fail} failed\n`);
+process.exit(fail ? 1 : 0);

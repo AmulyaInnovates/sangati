@@ -7,6 +7,7 @@
 //   node test/everyday.mjs
 
 import { mkdtempSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,7 +17,7 @@ process.env.SANGATI_OUTBOX = join(dir, 'outbox');
 process.env.SANGATI_LOG_DIR = join(dir, 'logs');
 process.env.SANGATI_ROOT = dir;
 
-const { ensureSeeded, all, get } = await import('../src/shared/db.mjs');
+const { ensureSeeded, all, get, ROOT } = await import('../src/shared/db.mjs');
 const { dispatch } = await import('../src/shared/registry.mjs');
 const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
 const { ScopeSet } = await import('../src/shared/scopes.mjs');
@@ -224,6 +225,76 @@ await check('no everyday tool can move money, and every acting tool stops at the
   for (const t of V.tools.filter((x) => String(x.scope).includes('A'))) {
     assert(typeof t.approvalSpec === 'function', `${t.name} can act with no approval step`);
   }
+});
+
+console.log('\nthe one document maker');
+const docTool = () => V.tools.find((t) => t.name === 'documents');
+const docCall = (args) => dispatch({ vertical: V, tool: docTool(), args, grants: G, caller: 'test' });
+
+await check('everyday has one general maker, and it is A with a yes', async () => {
+  const docs = docTool();
+  assert(docs.ops.includes('make'), `ops: ${docs.ops.join(', ')}`);
+  assert(docs.scopeFor({ op: 'make' }) === 'A', `make is ${docs.scopeFor({ op: 'make' })}`);
+  assert(docs.requiresApproval({ op: 'make' }) === true, 'the maker has no yes');
+  assert(/file/i.test(docs.description), 'the documents tool does not say it writes a file');
+});
+
+await check('a maker with no content is refused: this build writes none of the words', async () => {
+  const args = { op: 'make', title: 'An empty one', blocks: [] };
+  let env = await docCall(args);
+  assert(env.error?.code === 'APPROVAL_REQUIRED', `${env.error?.code} ${env.error?.message || ''}`);
+  approvals.decide(env.approval.id, 'approved', { by: 'test-owner' });
+  env = await docCall({ ...args, approval_token: env.approval.id });
+  assert(env.error?.code === 'NOTHING_TO_SET', `${env.error?.code} ${env.error?.message || ''}`);
+  assert(/writes none of it/i.test(env.error.message), env.error.message);
+});
+
+await check('an approved document is a real file with the title, the blocks and a page number, and it is filed', async () => {
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const args = {
+    op: 'make', title: 'Project on rainwater harvesting', subtitle: 'Aarav · Class 9', kind: 'project',
+    meta: ['Submitted 12 December 2026'], footer_note: 'The words are the agent\'s; this build set and filed them.',
+    blocks: [
+      { type: 'heading', text: 'What we set out to do' },
+      { type: 'paragraph', text: 'We measured the roof and the rainfall for one monsoon.' },
+      { type: 'list', items: ['measure the roof', 'count the rain'], ordered: true },
+      { type: 'table', columns: [{ header: 'Month', width: 120 }, { header: 'Litres', width: 120, align: 'right' }], rows: [['July', '4200']] },
+      { type: 'image', base64: png, caption: 'The tank, photographed.' },
+      { type: 'rule' },
+    ],
+  };
+  let env = await docCall(args);
+  assert(env.error?.code === 'APPROVAL_REQUIRED', `${env.error?.code} ${env.error?.message || ''}`);
+  assert(/rainwater harvesting/.test(env.approval.words), env.approval.words);
+  approvals.decide(env.approval.id, 'approved', { by: 'test-owner' });
+  env = await docCall({ ...args, approval_token: env.approval.id });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(env.data.parts === 6, `${env.data.parts} part(s)`);
+  assert(env.data.filed.kind === 'project', `filed kind ${env.data.filed.kind}`);
+  const row = all('SELECT * FROM evd_documents WHERE kind = ?', 'project')[0];
+  assert(row, 'the document was not filed in the area');
+  assert(row.file_path && /^data\/documents\//.test(row.file_path), `path ${row.file_path}`);
+  const text = execFileSync('pdftotext', [join(ROOT, row.file_path), '-'], { encoding: 'utf8' });
+  for (const want of ['Project on rainwater harvesting', 'Aarav · Class 9', 'What we set out to do', 'We measured the roof', '1. measure the roof', '2. count the rain', 'July', '4200', 'The tank, photographed.', 'Submitted 12 December 2026', 'Page 1 of 1', 'Made with Sangati']) {
+    assert(text.includes(want), `the document is missing "${want}"`);
+  }
+  const found = await call('find_document', { query: 'rainwater' });
+  assert(found.data.items.some((d) => d.kind === 'project'), 'the document is not findable afterwards');
+});
+
+await check('a long document says which page of how many', async () => {
+  const blocks = [];
+  for (let i = 0; i < 60; i += 1) blocks.push({ type: 'paragraph', text: `Paragraph ${i}. Enough words in it to take a line or two, so the document runs past one page and the footer has to count.` });
+  const args = { op: 'make', title: 'A long one', blocks };
+  let env = await docCall(args);
+  approvals.decide(env.approval.id, 'approved', { by: 'test-owner' });
+  env = await docCall({ ...args, approval_token: env.approval.id });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  const row = all('SELECT * FROM evd_documents WHERE title = ?', 'A long one')[0];
+  const text = execFileSync('pdftotext', [join(ROOT, row.file_path), '-'], { encoding: 'utf8' });
+  const pages = [...text.matchAll(/Page (\d+) of (\d+)/g)].map((m) => m[2]);
+  assert(pages.length >= 2, `page footers: ${pages.length}`);
+  assert(new Set(pages).size === 1 && Number(pages[0]) >= 2, `page counts disagree: ${pages.join(',')}`);
 });
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

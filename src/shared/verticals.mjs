@@ -1,4 +1,4 @@
-// The six verticals, in the plan's order, with the plan's counts. Documents are not
+// The seven verticals, in the plan's order, with the plan's counts. Documents are not
 // an area of their own: each area carries the file tools that belong to its rows.
 
 import { businessVertical } from '../verticals/business/tools.mjs';
@@ -7,8 +7,9 @@ import { timeVertical } from '../verticals/time/tools.mjs';
 import { healthVertical } from '../verticals/health/tools.mjs';
 import { peopleVertical } from '../verticals/people/tools.mjs';
 import { everydayVertical } from '../verticals/everyday/tools.mjs';
+import { educationVertical } from '../verticals/education/tools.mjs';
 
-export const VERTICALS = [businessVertical, financeVertical, timeVertical, healthVertical, peopleVertical, everydayVertical];
+export const VERTICALS = [businessVertical, financeVertical, timeVertical, healthVertical, peopleVertical, everydayVertical, educationVertical];
 
 export const VERTICALS_BY_ID = Object.fromEntries(VERTICALS.map((v) => [v.id, v]));
 

@@ -19,17 +19,18 @@ import { all, dbPath, get, newId, ROOT, run } from './db.mjs';
 import { nowIso } from './time.mjs';
 import { areasOf, signPayload, verifyToken } from './licence-key.mjs';
 
-export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
+export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday', 'education'];
 
-// The price ladder, one list. The page, the account summary and this file read
-// the same numbers: one area ₹99, two ₹198, three ₹297, four ₹396, five ₹495,
-// all six ₹499.
-export const PAISE = [0, 9900, 19800, 29700, 39600, 49500, 49900];
+// The price ladder, one list. The page, the account summary and this file read the
+// same numbers, and each extra area costs less than the one before it: one area ₹99,
+// two ₹189, three ₹275, four ₹355, five ₹429, six ₹499, seven ₹559. Six is exactly
+// the ₹499 that was live before Education existed, so no rounding moves it.
+export const PAISE = [0, 9900, 18900, 27500, 35500, 42900, 49900, 55900];
 
 export const STATUSES = ['active', 'past_due', 'canceled'];
 
 export function priceFor(n) {
-  const i = Math.max(0, Math.min(6, Number(n) || 0));
+  const i = Math.max(0, Math.min(AREAS.length, Number(n) || 0));
   return PAISE[i];
 }
 

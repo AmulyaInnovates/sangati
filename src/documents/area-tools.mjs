@@ -58,6 +58,23 @@ async function save(ctx, name, mime, bytes) {
   };
 }
 
+// A study document is filed in its own area first. The file store gives it a link
+// for a chat window; a deployment without one still has the paper on disk and says
+// where, instead of failing after the yes was given.
+async function saveOrFile(ctx, name, bytes, filed) {
+  try {
+    return await save(ctx, name, 'application/pdf', bytes);
+  } catch (err) {
+    if (!/No file store configured/.test(String(err.message || ''))) throw err;
+    return {
+      id: null, name, mime: 'application/pdf', byte_size: bytes.length,
+      link: null, open_link: null,
+      stored: filed.file_path,
+      note: `No file store is configured on this deployment, so there is no download link. The file was written and filed in this area at ${filed.file_path}.`,
+    };
+  }
+}
+
 function outstanding(limit = 40) {
   return all(`SELECT i.number, i.due_on, c.name AS customer, (i.amount_paise - i.paid_paise) AS due_paise
     FROM biz_invoices i JOIN biz_customers c ON c.id = i.customer_id
@@ -577,6 +594,64 @@ const everyday = [
       });
       const doc = await save(ctx, `renewals-${ymd()}.pdf`, 'application/pdf', bytes);
       return { document: doc, renewals: rows.length };
+    },
+  }),
+  maker({
+    name: 'make_document',
+    title: 'Make any document from a title and its content',
+    description: 'One door for any document this area makes: a question paper, a checked essay, a project, a letter, a report. It takes the title and the content (headings, paragraphs, lists, tables and an optional image), sets it in the house style with the logo on every page and a page number, files it in this area, and hands back the download link. It writes none of the words: the agent connected to Sangati writes them, and this formats and files them. Writes a file, so it stops for one yes.',
+    input: {
+      title: z.string().describe('What the document is called, printed at the top and used as its filed title.'),
+      subtitle: z.string().optional().describe('The line under the title: a name, a class, a date.'),
+      meta: z.array(z.string()).default([]).describe('Lines under the subtitle: marks, duration, who it is for.'),
+      kind: z.string().optional().describe('How it should be filed: "question_paper", "essay", "letter", "report". Defaults to "document".'),
+      footer_note: z.string().optional().describe('The small line above the footer on the last page: where the words came from.'),
+      blocks: z.array(z.object({
+        type: z.enum(['heading', 'paragraph', 'list', 'table', 'image', 'rule', 'pagebreak']),
+        text: z.string().optional().describe('For heading and paragraph.'),
+        items: z.array(z.string()).optional().describe('For list: the lines.'),
+        ordered: z.boolean().optional().describe('For list: numbers instead of dots.'),
+        columns: z.array(z.object({ header: z.string(), width: z.number().optional(), align: z.string().optional() })).optional().describe('For table.'),
+        rows: z.array(z.array(z.string())).optional().describe('For table: one array per row, as many cells as columns.'),
+        path: z.string().optional().describe('For image: a file on this machine.'),
+        base64: z.string().optional().describe('For image: the bytes, base64, when there is no file path.'),
+        caption: z.string().optional().describe('For image: the line under it.'),
+      })).default([]).describe('The document, in order. An empty list is refused: this build writes none of the words.'),
+    },
+    words: (a) => `Make the document "${a.title}"${Array.isArray(a.blocks) && a.blocks.length ? `, ${a.blocks.length} part(s)` : ''}.`,
+    build: async (args, ctx) => {
+      const blocks = (args.blocks || []).filter((b) => {
+        if (!b || !b.type) return false;
+        if (b.type === 'heading' || b.type === 'paragraph') return String(b.text || '').trim().length > 0;
+        if (b.type === 'list') return Array.isArray(b.items) && b.items.some((i) => String(i || '').trim());
+        if (b.type === 'table') return Array.isArray(b.columns) && b.columns.length > 0;
+        if (b.type === 'image') return Boolean(b.path || b.base64);
+        return true;
+      });
+      if (!blocks.length) {
+        throw new ToolError('NOTHING_TO_SET', 'A document needs its content: a heading, a paragraph, a list, a table or an image. This build writes none of it, so nothing was made.');
+      }
+      const { documentPdf } = await gen();
+      const bytes = await documentPdf({
+        title: args.title,
+        subtitle: args.subtitle || '',
+        meta: args.meta || [],
+        blocks,
+        footerNote: args.footer_note || '',
+      });
+      const kind = String(args.kind || 'document').toLowerCase().replace(/[^a-z0-9_]+/g, '_').slice(0, 40) || 'document';
+      const name = `${slug(args.title)}-${ymd()}.pdf`;
+      const everyday = await import('../verticals/everyday/store.mjs');
+      const filed = everyday.fileMadeDocument({
+        title: args.title, kind, name, bytes,
+        notes: `Made by the documents tool: ${blocks.length} part(s). The words are the caller's; this build sets and files them.`,
+      });
+      const doc = await saveOrFile(ctx, name, bytes, filed);
+      return {
+        document: doc,
+        filed: { id: filed.id, title: filed.title, kind: filed.kind, file: filed.file_path },
+        parts: blocks.length,
+      };
     },
   }),
 ];

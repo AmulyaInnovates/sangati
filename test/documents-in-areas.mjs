@@ -41,15 +41,16 @@ const expected = {
   finance: ['statement', 'deck'],
   health: ['visit_summary', 'medicine_sheet', 'claim_pack'],
   time: ['plan_file', 'review_file'],
-  everyday: ['notice_sheet', 'warranty_sheet'],
+  everyday: ['notice_sheet', 'warranty_sheet', 'make'],
   people: [],
+  education: [],
 };
 
 console.log('the shape of it');
-await check('there is no seventh area, and six areas hold every tool', async () => {
-  assert(VERTICALS.length === 6, `${VERTICALS.length} area(s)`);
+await check('there is no documents area, and the seven areas hold every tool', async () => {
+  assert(VERTICALS.length === 7, `${VERTICALS.length} area(s)`);
   assert(!VERTICALS_BY_ID.documents, 'documents is still an area');
-  assert(totalTools() === 51, `${totalTools()} tools`);
+  assert(totalTools() === 54, `${totalTools()} tools`);
 });
 
 await check('each area carries its own documents and none of another area\'s', async () => {

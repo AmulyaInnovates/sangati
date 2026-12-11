@@ -16,7 +16,7 @@ import { totalTools } from '../shared/verticals.mjs';
 
 export function buildServer(verticalId, { caller = 'mcp-client', grants: givenGrants = null, log = null, account = 'demo' } = {}) {
   const vertical = VERTICALS_BY_ID[verticalId];
-  if (!vertical) throw new Error(`Unknown vertical "${verticalId}". Try: business, finance, time, health, people, everyday.`);
+  if (!vertical) throw new Error(`Unknown vertical "${verticalId}". Try: business, finance, time, health, people, everyday, education.`);
 
   const resolved = givenGrants ? { grants: givenGrants, mode: 'token' } : resolveGrants(verticalId);
   const { grants, mode } = resolved;

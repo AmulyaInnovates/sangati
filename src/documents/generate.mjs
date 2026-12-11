@@ -355,6 +355,123 @@ export async function invoicePdf({
 // pack, a week plan, a warranty list). It reuses the same letterhead and footer
 // as the shop's own paperwork, so a sheet made in health looks like it came from
 // the same hand as a receipt made in business.
+// Any document, set from a title and blocks of content.
+//
+// One door for a question paper, a checked essay, a project, a letter or a report:
+// the caller brings the words, this sets them in the house style with the logo on
+// every page and a page number in the footer. It writes none of the words and adds
+// no content of its own.
+export async function documentPdf({
+  title = 'Document', subtitle = '', meta = [], blocks = [], footerNote = '',
+} = {}) {
+  const doc = new PDFDocument({ size: 'A4', margin: 48, bufferPages: true });
+  const chunks = [];
+  const done = new Promise((resolve, reject) => {
+    doc.on('data', (c) => chunks.push(c));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+  });
+  const bottom = () => doc.page.height - 96;
+  const ensure = (need) => { if (doc.y + need > bottom()) doc.addPage(); };
+
+  // The head: the logo, the title, the line under it, and the lines under that.
+  doc.image(LOGO, 48, 48, { height: 16 });
+  doc.y = 80;
+  doc.fontSize(19).fillColor(INK).text(String(title), 48, doc.y, { width: 499 });
+  if (subtitle) doc.moveDown(0.2).fontSize(9.5).fillColor(MUTED).text(String(subtitle), { width: 499 });
+  for (const m of meta) doc.fontSize(9).fillColor(MUTED).text(String(m), { width: 499 });
+  doc.moveDown(0.55);
+  doc.moveTo(48, doc.y).lineTo(547, doc.y).stroke('#BBBBBB');
+  doc.moveDown(0.8);
+
+  for (const b of Array.isArray(blocks) ? blocks : []) {
+    if (!b || !b.type) continue;
+    if (b.type === 'heading') {
+      ensure(46);
+      doc.moveDown(0.35).fontSize(12.5).fillColor(INK).text(String(b.text || ''), { width: 499 });
+      doc.moveDown(0.3);
+    } else if (b.type === 'paragraph') {
+      doc.fontSize(10.5).fillColor(INK).text(String(b.text || ''), { width: 499, lineGap: 2.2 });
+      doc.moveDown(0.55);
+    } else if (b.type === 'list') {
+      const items = Array.isArray(b.items) ? b.items.filter((i) => String(i || '').trim()) : [];
+      items.forEach((item, i) => {
+        ensure(30);
+        const y = doc.y;
+        doc.fontSize(10.5).fillColor(INK).text(b.ordered ? `${i + 1}.` : '·', 48, y, { width: 16 });
+        doc.text(String(item), 64, y, { width: 483, lineGap: 2.2 });
+        doc.moveDown(0.28);
+      });
+      doc.moveDown(0.3);
+    } else if (b.type === 'table') {
+      const columns = Array.isArray(b.columns) ? b.columns : [];
+      if (!columns.length) continue;
+      const asked = columns.map((c) => c.width || 100);
+      const sum = asked.reduce((n, w) => n + w, 0);
+      const widths = sum > 499 ? asked.map((w) => Math.floor((w * 499) / sum)) : asked;
+      ensure(60);
+      let y = doc.y;
+      let x = 48;
+      doc.fontSize(8.5).fillColor(MUTED);
+      columns.forEach((c, i) => { doc.text(String(c.header || ''), x, y, { width: widths[i], align: c.align || 'left' }); x += widths[i]; });
+      doc.moveTo(48, y + 14).lineTo(547, y + 14).stroke('#BBBBBB');
+      y += 22;
+      doc.fillColor(INK).fontSize(9.5);
+      for (const row of Array.isArray(b.rows) ? b.rows : []) {
+        if (y > bottom()) { doc.addPage(); y = 60; }
+        x = 48;
+        const tallest = Math.max(...columns.map((c, i) => doc.heightOfString(String(row[i] ?? ''), { width: widths[i] })));
+        columns.forEach((c, i) => {
+          doc.text(String(row[i] ?? ''), x, y, { width: widths[i], align: c.align || 'left' });
+          x += widths[i];
+        });
+        y = Math.max(y + tallest, y + 14) + 4;
+        doc.y = y;
+      }
+      doc.moveDown(0.6);
+    } else if (b.type === 'image') {
+      let buf = null;
+      if (b.base64) buf = Buffer.from(String(b.base64), 'base64');
+      else if (b.path) buf = readFileSync(b.path);
+      if (!buf) continue;
+      const img = doc.openImage(buf);
+      const scale = Math.min(499 / img.width, 300 / img.height, 1);
+      const w = img.width * scale;
+      const h = img.height * scale;
+      ensure(h + 20);
+      doc.image(buf, 48, doc.y, { width: w, height: h });
+      doc.y += h + 6;
+      if (b.caption) doc.fontSize(8.5).fillColor(MUTED).text(String(b.caption), 48, doc.y, { width: 499 });
+      doc.moveDown(0.6);
+    } else if (b.type === 'rule') {
+      ensure(24);
+      doc.moveTo(48, doc.y).lineTo(547, doc.y).stroke('#DDDDDD');
+      doc.moveDown(0.7);
+    } else if (b.type === 'pagebreak') {
+      doc.addPage();
+    }
+  }
+
+  if (footerNote) {
+    ensure(50);
+    doc.moveDown(0.5).fontSize(8.5).fillColor(MUTED).text(String(footerNote), 48, doc.y, { width: 480 });
+  }
+
+  // The footer, on every page: the logo, what made it, and which page of how many.
+  const range = doc.bufferedPageRange();
+  for (let i = range.start; i < range.start + range.count; i += 1) {
+    doc.switchToPage(i);
+    doc.page.margins.bottom = 0;
+    const footY = doc.page.height - 62;
+    doc.moveTo(48, footY - 12).lineTo(547, footY - 12).stroke('#DDDDDD');
+    doc.image(LOGO, 48, footY, { height: 10 });
+    doc.fontSize(7.5).fillColor(MUTED).text('Made with Sangati', 118, footY + 1, { width: 200 });
+    doc.text(`Page ${i - range.start + 1} of ${range.count}`, 380, footY + 1, { width: 167, align: 'right' });
+  }
+  doc.end();
+  return done;
+}
+
 export function sheetPdf({
   shop = {}, title = 'Sheet', subtitle = '', meta = [], columns = [], rows = [],
   total = null, totalLabel = 'Total', note = '', footerLeft = 'Made with Sangati',

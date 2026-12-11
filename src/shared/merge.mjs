@@ -177,9 +177,10 @@ export const GROUPS = {
     { name: 'bills', title: 'Bills at home', description: 'A bill read from a file, the reminder drafted, and one marked paid.', ops: [
       ['read', 'read_bill'], ['add_from_photo', 'file_bill_from_photo'], ['remind', 'draft_bill_reminder'], ['pay', 'pay_bill'],
     ] },
-    { name: 'documents', title: 'The house\'s documents', description: 'What expires next, a document found or filed, the words inside them indexed, and the notice and warranty sheets as files.', ops: [
+    { name: 'documents', title: 'The house\'s documents', description: 'What expires next, a document found or filed, the words inside them indexed, the notice and warranty sheets as files, and one general maker that sets any title and content into a real file and files it.', ops: [
       ['expiring', 'read_what_expires_next'], ['find', 'find_document'], ['file', 'file_document'],
       ['index', 'index_documents', 'all'], ['index_one', 'index_documents', 'one'], ['index_search', 'index_documents', 'search'], ['notice_sheet', 'make_notice_sheet'], ['warranty_sheet', 'make_warranty_sheet'],
+      ['make', 'make_document'],
     ] },
     { name: 'vendors', title: 'Vendors and visits', description: 'A vendor found or registered, a request drafted with photos, the agreed visit recorded, and who is coming.', ops: [
       ['find', 'find_vendor'], ['register', 'register_vendor'], ['request', 'draft_request_with_photos'],
@@ -207,6 +208,18 @@ export const GROUPS = {
       ['draft_email', 'draft_email'], ['send_email', 'send_email'], ['fill_form', 'fill_form'],
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'],
       ['payment_link', 'payment_link'], ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
+    ] },
+  ],
+
+  education: [
+    { name: 'syllabus', title: 'The syllabus a subject is taught from', description: 'A syllabus stored as it was given, with its topics, and read back so an agent can write a paper or a plan from it. Nothing is written from it here.', ops: [
+      ['add', 'store_syllabus'], ['read', 'read_syllabus'],
+    ] },
+    { name: 'papers', title: 'Past papers', description: 'A paper kept on file, the ones on file, and the ones that mention a topic with the count of hits and the sentence around it.', ops: [
+      ['add', 'store_paper'], ['list', 'list_papers'], ['match', 'match_papers'],
+    ] },
+    { name: 'exams', title: 'Exams and the work before them', description: 'An exam written into the calendar with the work due before it in the task list, one more piece of work, and the exams ahead with the days left.', ops: [
+      ['add', 'add_exam'], ['add_work', 'add_exam_work'], ['read', 'read_exams'],
     ] },
   ],
 };

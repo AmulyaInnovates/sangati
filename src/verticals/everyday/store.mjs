@@ -2,12 +2,13 @@
 // bills read from a file the owner saved, vendors, repair requests and visits.
 
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { all, get, newId, run } from '../../shared/db.mjs';
 import { daysBetween, nowIso, ymd } from '../../shared/time.mjs';
 import { fileInfo } from '../../shared/files.mjs';
 import { resolve } from 'node:path';
 import { ROOT } from '../../shared/db.mjs';
-import { mkdirSync, copyFileSync } from 'node:fs';
+import { mkdirSync, copyFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 export const SOURCE = {
@@ -46,6 +47,22 @@ export function fileDocument({ title, kind = null, fromPath = null, expiresOn = 
   }
   run('INSERT INTO evd_documents (id, title, kind, file_path, sha256, expires_on, tags, filed_at, notes) VALUES (?,?,?,?,?,?,?,?,?)',
     id, title, kind, storedPath, sha, expiresOn, tags, nowIso(), notes);
+  return get('SELECT * FROM evd_documents WHERE id = ?', id);
+}
+
+// A document this area made: the bytes, their hash, the copy on disk, and the row
+// that `documents` finds again. One path for every made document, so a letter and a
+// question paper are filed the same way.
+export function fileMadeDocument({ title, kind, name, bytes, notes = null }) {
+  const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
+  const sha = createHash('sha256').update(buf).digest('hex');
+  const dir = resolve(ROOT, 'data/documents');
+  mkdirSync(dir, { recursive: true });
+  const safe = String(name || 'document.pdf').replace(/[^A-Za-z0-9._-]+/g, '-');
+  writeFileSync(resolve(dir, `${sha.slice(0, 8)}-${safe}`), buf);
+  const id = newId('doc');
+  run('INSERT INTO evd_documents (id, title, kind, file_path, sha256, expires_on, tags, filed_at, notes) VALUES (?,?,?,?,?,?,?,?,?)',
+    id, String(title || 'A document'), kind || null, `data/documents/${sha.slice(0, 8)}-${safe}`, sha, null, kind || null, nowIso(), notes || null);
   return get('SELECT * FROM evd_documents WHERE id = ?', id);
 }
 

@@ -291,6 +291,26 @@ CREATE TABLE IF NOT EXISTS evd_list (
   next_on TEXT, last_bought_on TEXT, status TEXT NOT NULL DEFAULT 'open', notes TEXT,
   created_at TEXT NOT NULL);
 
+-- Education: the syllabus a subject is taught from, the papers already
+-- sat, the exams ahead, and the work due before each one. The exam and its work are
+-- also written into tim_events and tim_tasks, so the week plan shows them like any
+-- other date without a second place to look.
+CREATE TABLE IF NOT EXISTS edu_syllabus (
+  id TEXT PRIMARY KEY, subject TEXT NOT NULL, class_name TEXT, title TEXT,
+  source_path TEXT, body TEXT NOT NULL, topics TEXT, added_on TEXT NOT NULL, created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS edu_papers (
+  id TEXT PRIMARY KEY, subject TEXT NOT NULL, class_name TEXT, year INTEGER, exam_on TEXT,
+  title TEXT NOT NULL, source_path TEXT, body TEXT, topics TEXT, added_on TEXT NOT NULL, created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS edu_exams (
+  id TEXT PRIMARY KEY, subject TEXT NOT NULL, class_name TEXT, title TEXT, on_date TEXT NOT NULL,
+  start_time TEXT, duration_minutes INTEGER, event_id TEXT, created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS edu_exam_work (
+  id TEXT PRIMARY KEY, exam_id TEXT NOT NULL, task_id TEXT, what TEXT NOT NULL, due_on TEXT,
+  created_at TEXT NOT NULL);
+
 -- What was read out of each filed document, so a search hits the words inside the
 -- file and not only its title.
 CREATE TABLE IF NOT EXISTS evd_index (

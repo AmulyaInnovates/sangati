@@ -15,7 +15,7 @@ export default async function handler(req, res) {
   const base = `https://${req.headers.host || 'sangati-mcp.vercel.app'}`;
   res.status(200).json({
     name: 'sangati',
-    what: 'Six areas of one person\'s book, as an MCP server and as a plain HTTP API.',
+    what: 'Seven areas of one person\'s book, as an MCP server and as a plain HTTP API.',
     auth: 'Authorization: Bearer <licence key>, or ?key=<licence key> on any endpoint.',
     areas: CATALOGUE.map((a) => ({
       id: a.id,

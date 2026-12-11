@@ -175,7 +175,7 @@
 // signed-in account owns and draws only that.
 const rupee = (p) => '\u20b9' + (p / 100);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 const short = (a) => a.id.charAt(0).toUpperCase() + a.id.slice(1);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -224,14 +224,17 @@ function notice(kind, detail) {
 }
 
 function comparison(remaining) {
-  if (remaining <= 0) return 'You own all six areas. Nothing left to add.';
+  // The ladder says how many areas there are: one entry per area, plus zero.
   const L = DATA.price_paise;
-  const addAll = L[remaining], set = L[6];
+  const TOTAL = L.length - 1;
+  const all = WORDS[TOTAL];
+  if (remaining <= 0) return 'You own all ' + all + ' areas. Nothing left to add.';
+  const addAll = L[remaining], set = L[TOTAL];
   const n = remaining === 1 ? 'the one area you don\u2019t own' : 'the ' + WORDS[remaining] + ' areas you don\u2019t own';
   if (addAll < set) return n.charAt(0).toUpperCase() + n.slice(1) + ' come to ' + rupee(addAll) +
     ' together, ' + rupee(set - addAll) + ' less than the ' + rupee(set) + ' set.';
-  if (addAll > set) return rupee(set) + ' buys all six at once, ' + rupee(addAll - set) + ' less than ' + n + '.';
-  return rupee(set) + ' buys all six at once, ' + rupee(6 * L[1] - set) + ' less than six at ' + rupee(L[1]) + ' each.';
+  if (addAll > set) return rupee(set) + ' buys all ' + all + ' at once, ' + rupee(addAll - set) + ' less than ' + n + '.';
+  return rupee(set) + ' buys all ' + all + ' at once, ' + rupee(TOTAL * L[1] - set) + ' less than ' + all + ' at ' + rupee(L[1]) + ' each.';
 }
 
 function render() {
