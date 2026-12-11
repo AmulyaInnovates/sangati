@@ -1,0 +1,338 @@
+@import "tailwindcss";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Adventor, the face the approved page uses. Local files, no CDN. */
+@font-face {
+  font-family: Adventor;
+  src: url("/fonts/adv-regular.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: Adventor;
+  src: url("/fonts/adv-bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
+@theme {
+  --font-sans: Adventor, "Century Gothic", Futura, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* The page's own tokens. --color-acc is a placeholder accent, not a palette decision. */
+  --color-paper: #f2ede3;
+  --color-ink: #141210;
+  --color-acc: #ff3b00;
+  --color-mut: #6e665c;
+  --color-hair: rgba(20, 18, 16, 0.14);
+  --color-hair2: rgba(20, 18, 16, 0.42);
+
+  /* shadcn surface tokens mapped onto the same palette */
+  --color-background: #f2ede3;
+  --color-foreground: #141210;
+  --color-card: #f2ede3;
+  --color-card-foreground: #141210;
+  --color-popover: #f2ede3;
+  --color-popover-foreground: #141210;
+  --color-primary: #ff3b00;
+  --color-primary-foreground: #141210;
+  --color-secondary: #e7e0d3;
+  --color-secondary-foreground: #141210;
+  --color-muted: #e7e0d3;
+  --color-muted-foreground: #6e665c;
+  --color-accent: #e7e0d3;
+  --color-accent-foreground: #141210;
+  --color-destructive: #b3261e;
+  --color-border: rgba(20, 18, 16, 0.14);
+  --color-input: rgba(20, 18, 16, 0.42);
+  --color-ring: #141210;
+
+  /* Radius 0 everywhere: nothing on this page is rounded. */
+  --radius: 0rem;
+  --radius-sm: 0rem;
+  --radius-md: 0rem;
+  --radius-lg: 0rem;
+  --radius-xl: 0rem;
+  --radius-2xl: 0rem;
+  --radius-3xl: 0rem;
+  --radius-4xl: 0rem;
+
+  /* No shadows anywhere: every surface is flat. */
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+  --shadow-xl: 0 0 #0000;
+  --shadow-2xl: 0 0 #0000;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.6;
+    letter-spacing: -0.004em;
+    overflow-x: clip;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Below this line: the page's own rules, unlayered so they win over utility
+   classes inside the shadcn primitives (square corners, flat surfaces, the
+   exact motion timings). Everything above and everything in the components is
+   Tailwind.
+   --------------------------------------------------------------------------- */
+
+.wrap {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0 1.3rem;
+}
+
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.15;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.85'%20numOctaves='3'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20type='saturate'%20values='0'/%3E%3C/filter%3E%3Crect%20width='160'%20height='160'%20filter='url%28%23n%29'%20opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+.halftone {
+  position: absolute;
+  inset: 0;
+  opacity: 0.16;
+  background-image: radial-gradient(var(--color-ink) 1.1px, transparent 1.3px);
+  background-size: 7px 7px;
+}
+
+.logo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.logo-top {
+  width: clamp(120px, 32vw, 140px);
+}
+.logo-stacked {
+  width: clamp(120px, 28vw, 138px);
+  color: var(--color-paper);
+}
+
+/* on-load entrance, same timings as the approved page */
+.a-sweep {
+  animation: sweep 0.9s 0.15s cubic-bezier(0.2, 0.85, 0.2, 1) forwards;
+}
+@keyframes sweep {
+  to {
+    width: 3.6rem;
+  }
+}
+.a-rise {
+  animation: rise 1.15s 0.25s cubic-bezier(0.2, 0.85, 0.2, 1) forwards;
+}
+@keyframes rise {
+  to {
+    clip-path: inset(-12% 0 -12% 0);
+  }
+}
+
+/* the approval card */
+.card-rule {
+  height: 16px;
+  background: var(--color-acc);
+  margin: 0 -1.3rem;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.card-rule.in {
+  transform: scaleX(1);
+  transition: transform 0.9s cubic-bezier(0.2, 0.85, 0.2, 1);
+}
+
+.card {
+  position: relative;
+  margin: -1.7rem 0 0;
+  background: var(--color-paper);
+  border: 1px solid var(--color-ink);
+  border-left: 9px solid var(--color-acc);
+  padding: 1.15rem 1.05rem 1.2rem;
+  animation: cardIn 0.7s 0.55s cubic-bezier(0.2, 0.85, 0.2, 1) both;
+}
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1.02em;
+  background: var(--color-acc);
+  vertical-align: -0.14em;
+  margin-left: 0.06em;
+  animation: blink 0.75s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.stamp {
+  position: absolute;
+  right: -0.7rem;
+  top: -1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  letter-spacing: 0.16em;
+  font-weight: 700;
+  background: var(--color-acc);
+  color: var(--color-ink);
+  border: 2px solid var(--color-ink);
+  padding: 0.3rem 0.55rem;
+  opacity: 0;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.after {
+  margin: 1rem 0 0;
+  display: grid;
+  gap: 0.35rem;
+  opacity: 0;
+  transform: translateY(8px);
+}
+.after.in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.rec {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  margin: 0;
+}
+.rec b {
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  border-bottom: 2px solid var(--color-acc);
+}
+.rec.off {
+  color: var(--color-mut);
+}
+
+/* the picker: a ToggleGroup whose items are the rows */
+.rows {
+  border-top: 1px solid var(--color-hair2);
+}
+.rows [data-slot="toggle-group-item"] {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  justify-content: normal;
+  justify-items: stretch;
+  gap: 0.9rem;
+  width: 100%;
+  height: auto;
+  max-height: 5.5rem;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 1.05rem 0;
+  cursor: pointer;
+  border: 0;
+  border-bottom: 1px solid var(--color-hair);
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  transition: max-height 0.45s cubic-bezier(0.2, 0.85, 0.2, 1), padding 0.45s ease,
+    opacity 0.3s ease, border-color 0.35s ease;
+}
+.rows [data-slot="toggle-group-item"]:hover {
+  background: transparent;
+}
+.rows [data-slot="toggle-group-item"][data-pressed="false"] {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  border-bottom-color: transparent;
+}
+.rows .mk {
+  width: 0.62rem;
+  height: 0.62rem;
+  background: var(--color-acc);
+  transform: scale(1);
+  transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1), background 0.3s;
+}
+.rows [data-pressed="false"] .mk {
+  transform: scale(0.2);
+  background: transparent;
+  border: 1px solid var(--color-hair2);
+}
+.rows .name {
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+}
+.rows .count {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-mut);
+}
+
+.pick {
+  margin: 1.1rem 0 0;
+  font-size: 1.3rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  transition: transform 0.25s ease;
+}
+.pick.pop {
+  transform: scale(1.035);
+}
+
+/* the problem rules draw in */
+.p-rule {
+  display: block;
+  width: 0;
+  height: 3px;
+  background: var(--color-acc);
+  margin: 1.15rem 0;
+}
+.problem.in .p-rule {
+  width: 2.6rem;
+  transition: width 0.55s cubic-bezier(0.2, 0.85, 0.2, 1);
+}
