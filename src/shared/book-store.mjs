@@ -18,14 +18,17 @@
 import pg from 'pg';
 import { gzipSync, gunzipSync } from 'node:zlib';
 
-const LOCK_KEY = 91_357_100;
 const LOCK_WAIT_MS = 6000;
+// Longer than any request should live, short enough that a dead holder is not a wedge.
+const LEASE_SECONDS = 45;
 const TABLE = 'book_snapshot';
 
-// The lock is taken with try_*, never with a blocking lock. A blocking lock plus a
-// function that dies holding it is how the whole API goes quiet: the dead session
-// keeps the lock and every later request waits forever. With try_*, a held lock
-// answers "busy, ask again" in a few seconds instead.
+// The lock is a lease in a row, not a Postgres advisory lock. An advisory lock
+// lives as long as its session, and a serverless function that is killed mid-write
+// leaves its session open, holding the lock and silencing the whole API until
+// someone terminates it by hand. That happened twice while building this. A lease
+// with an expiry cannot do that: if the holder dies, the lease runs out and the
+// next request takes it.
 export class BookBusy extends Error {
   constructor(waited) {
     super(`The book is being written by another request; gave up after ${waited}ms. Ask again.`);
@@ -55,6 +58,9 @@ async function ensureTable(client) {
       version bigint NOT NULL DEFAULT 0,
       bytes text,
       updated_at timestamptz NOT NULL DEFAULT now())`);
+    await client.query(`CREATE TABLE IF NOT EXISTS book_lock (
+      id integer PRIMARY KEY, holder text, expires_at timestamptz)`);
+    await client.query('INSERT INTO book_lock (id, holder, expires_at) VALUES (1, NULL, NULL) ON CONFLICT (id) DO NOTHING');
   })();
   try { await ready; } catch (e) { ready = null; throw e; }
 }
@@ -67,20 +73,24 @@ export async function withBook(fn) {
 
   const db = await import('./db.mjs');
   const client = await poolFor(url).connect();
-  let locked = false;
+  let locked = null;
   try {
     // A zombie session (function killed mid-write) must not be able to hold the
     // book forever, so every client carries its own limits.
     await client.query("SET statement_timeout = 9000");
     await client.query("SET idle_in_transaction_session_timeout = 9000");
+    await ensureTable(client);
+    const holder = `${process.pid}-${Math.random().toString(16).slice(2, 10)}`;
     const deadline = Date.now() + LOCK_WAIT_MS;
     for (;;) {
-      const got = await client.query('SELECT pg_try_advisory_lock($1) AS got', [LOCK_KEY]);
-      if (got.rows[0].got) { locked = true; break; }
+      const got = await client.query(
+        `UPDATE book_lock SET holder = $1, expires_at = now() + ($2 || ' seconds')::interval
+          WHERE id = 1 AND (holder IS NULL OR expires_at IS NULL OR expires_at < now())
+          RETURNING holder`, [holder, String(LEASE_SECONDS)]);
+      if (got.rowCount === 1) { locked = holder; break; }
       if (Date.now() > deadline) throw new BookBusy(LOCK_WAIT_MS);
       await new Promise((r) => setTimeout(r, 120));
     }
-    await ensureTable(client);
     const { rows } = await client.query(`SELECT version, bytes FROM ${TABLE} WHERE id = 1`);
     const remote = rows[0] || null;
     if (remote && remote.bytes && Number(remote.version) !== db.version()) {
@@ -107,7 +117,9 @@ export async function withBook(fn) {
     }
     return out;
   } finally {
-    if (locked) { try { await client.query('SELECT pg_advisory_unlock($1)', [LOCK_KEY]); } catch { /* gone */ } }
+    if (locked) {
+      try { await client.query('UPDATE book_lock SET holder = NULL, expires_at = NULL WHERE id = 1 AND holder = $1', [locked]); } catch { /* lease will expire */ }
+    }
     client.release();
   }
 }
