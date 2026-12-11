@@ -648,13 +648,29 @@ function demoLine() {
   app.prepend(p);
 }
 
+// A licence bought while signed in is filed under the Clerk user id, so it opens
+// for that account and not for whoever else has the link. A pasted key still
+// works: someone who bought elsewhere keeps the key they were given.
+function boundKey() {
+  if (!clerk || !clerk.user) return null;
+  try {
+    const b = JSON.parse(localStorage.getItem('sangati_book_' + clerk.user.id) || 'null');
+    return b && b.key ? String(b.key) : null;
+  } catch (e) { return null; }
+}
+
+let usedBoundKey = false;
+
 async function loadAccount() {
   const token = await tokenIfAny();
   const headers = { accept: 'application/json' };
   if (token) headers.authorization = 'Bearer ' + token;
+  const bound = boundKey();
+  const key = KEY || bound || '';
+  usedBoundKey = !KEY && !!bound;
   let payload = null;
   try {
-    const res = await fetch('/api/account?key=' + encodeURIComponent(KEY), { headers });
+    const res = await fetch('/api/account?key=' + encodeURIComponent(key), { headers });
     if (!res.ok) { notice('no-server'); return; }
     payload = await res.json();
   } catch (e) {
@@ -671,7 +687,24 @@ async function loadAccount() {
     return;
   }
   render();
+  if (usedBoundKey && payload.user) heldLine(payload);
   if (payload.demo) demoLine();
+}
+
+// Says who holds this licence, and says plainly what is not true of it: the key
+// is filed under the account here, but it is not signed to the user id, because
+// signing needs the private key and that key never sits on the server.
+function heldLine(payload) {
+  const shown = (clerk && clerk.user && clerk.user.primaryEmailAddress && clerk.user.primaryEmailAddress.emailAddress) || payload.user.id;
+  const acct = document.querySelector('.a-acct');
+  if (acct) acct.innerHTML = 'Held by <b>' + esc(shown) + '</b>';
+  const app = document.getElementById('app');
+  const p = document.createElement('p');
+  p.className = 'a-fine';
+  p.textContent = 'This licence is filed under your account. It is not signed to your user id: '
+    + 'signing needs the private key, which never sits on the server. A real purchase issues a key '
+    + 'signed to your account, and this page checks that signature.';
+  app.appendChild(p);
 }
 
 paintAuth();

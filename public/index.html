@@ -588,10 +588,15 @@ const pickedAreas = () => Array.prototype.slice
   .call(document.querySelectorAll('#ledger input'))
   .filter((i) => i.checked).map((i) => i.dataset.id);
 
+// Paying needs an account. Signed out, the press opens Clerk's sign-in and the
+// payment step reopens by itself once there is a session.
+let pendingPay = false;
+
 function openPreview() {
   const ids = pickedAreas();
   const msg = document.getElementById('paymsg');
   if (!ids.length) { if (msg) msg.textContent = 'pick at least one area first'; return; }
+  if (!clerk || !clerk.user) { pendingPay = true; openSignIn(); return; }
   document.getElementById('paywhat').textContent = ids.length + (ids.length === 1 ? ' area' : ' areas') +
     ' · ' + document.getElementById('pick').textContent + ' a month';
   document.getElementById('paybox').hidden = false;
@@ -607,10 +612,18 @@ async function confirmPreview() {
     document.getElementById('paymsg').textContent = 'that combination could not be prepared · nothing was charged';
     return;
   }
+  // The preview licence is held by this account: it is filed under the Clerk user
+  // id, so the dashboard shows it to them and not to whoever else opens the URL.
+  try {
+    if (clerk && clerk.user) {
+      localStorage.setItem('sangati_book_' + clerk.user.id,
+        JSON.stringify({ key, areas: ids, at: new Date().toISOString() }));
+    }
+  } catch (e) {}
   box.innerHTML = '<p class="paylab">Payment done · preview</p>' +
     '<p class="payline">Nothing was charged. No card was taken.</p>' +
     '<p class="payfine">Opening the dashboard for ' + ids.length + (ids.length === 1 ? ' area' : ' areas') + '.</p>';
-  setTimeout(() => { location.href = '/account?key=' + encodeURIComponent(key); }, 1100);
+  setTimeout(() => { location.href = '/account'; }, 1100);
 }
 
 (function wirePay() {
@@ -627,6 +640,9 @@ async function confirmPreview() {
 })();
 
 paintAuth();
+window.__onAuth = () => {
+  if (pendingPay && clerk && clerk.user) { pendingPay = false; openPreview(); }
+};
 if (hasSessionHint()) loadClerk();
 </script>
 </body>
