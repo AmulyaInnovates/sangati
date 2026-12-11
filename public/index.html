@@ -507,10 +507,7 @@ function paintAuth() {
   if (!clerk || !clerk.user) {
     box.innerHTML = '<button class="authbtn" id="signin" type="button">Sign in</button>';
     const b = document.getElementById('signin');
-    if (b) b.addEventListener('click', () => {
-      if (clerk) { clerk.openSignIn({}); return; }
-      location.href = '/account';
-    });
+    if (b) b.addEventListener('click', () => openSignIn());
     return;
   }
   const mail = (clerk.user.primaryEmailAddress && clerk.user.primaryEmailAddress.emailAddress) || clerk.user.id;
@@ -530,23 +527,45 @@ async function tokenIfAny() {
   return null;
 }
 
+// Our own copy of the SDK, built from the npm package at public/vendor, so the
+// version and its UI components always match each other. It is 3 MB, so it is
+// fetched when someone presses Sign in, not on the way to the first screen.
+let clerkLoading = null;
+
 function loadClerk() {
-  // Our own copy of the SDK, built from the npm package at public/vendor, so the
-  // version and its UI components always match each other.
-  const s = document.createElement('script');
-  s.src = CLERK_JS;
-  s.async = true;
-  s.type = 'text/javascript';
-  s.addEventListener('load', async () => {
-    try {
-      clerk = await window.SangatiClerk(CLERK_PUBLISHABLE_KEY);
-      window.__clerk = clerk;
-    } catch (e) { clerk = null; }
-    paintAuth();
-    if (typeof window.__onAuth === 'function') window.__onAuth();
+  if (clerkLoading) return clerkLoading;
+  clerkLoading = new Promise((resolve) => {
+    const s = document.createElement('script');
+    s.src = CLERK_JS;
+    s.async = true;
+    s.type = 'text/javascript';
+    s.addEventListener('load', async () => {
+      try {
+        clerk = await window.SangatiClerk(CLERK_PUBLISHABLE_KEY);
+        window.__clerk = clerk;
+      } catch (e) { clerk = null; }
+      paintAuth();
+      if (typeof window.__onAuth === 'function') window.__onAuth();
+      resolve(clerk);
+    });
+    s.addEventListener('error', () => { paintAuth(); resolve(null); });
+    document.head.appendChild(s);
   });
-  s.addEventListener('error', () => { paintAuth(); if (typeof window.__onAuth === 'function') window.__onAuth(); });
-  document.head.appendChild(s);
+  return clerkLoading;
+}
+
+function openSignIn() {
+  if (clerk) { clerk.openSignIn({}); return; }
+  loadClerk().then((c) => { if (c) c.openSignIn({}); });
+}
+
+// Clerk keeps a session hint cookie on this domain. Only a visitor who has
+// already signed in fetches the bundle on first load; everyone else gets it when
+// they press Sign in.
+function hasSessionHint() {
+  try {
+    return document.cookie.split('; ').some((c) => /^__client_uat=/.test(c) && !/^__client_uat=0$/.test(c));
+  } catch (e) { return false; }
 }
 
 // ---- the preview purchase --------------------------------------------
@@ -607,7 +626,8 @@ async function confirmPreview() {
   if (typeof paintPick === 'function') paintPick();
 })();
 
-loadClerk();
+paintAuth();
+if (hasSessionHint()) loadClerk();
 </script>
 </body>
 </html>
