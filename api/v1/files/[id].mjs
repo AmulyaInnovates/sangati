@@ -18,6 +18,20 @@ import { verifyToken } from '../../../src/shared/licence-key.mjs';
 import { getFile } from '../../../src/shared/file-store.mjs';
 import { verifyFileToken } from '../../../src/shared/signed-link.mjs';
 
+// A person tapping a dead link in a browser should read a sentence, not JSON.
+function wantsHtml(req) {
+  return String(req.headers.accept || '').includes('text/html');
+}
+
+function sayPlain(res, req, status, sentence, extra = {}) {
+  if (wantsHtml(req)) {
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    res.status(status).end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sangati</title><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#f6f3ea;color:#141414;font:16px/1.5 ui-sans-serif,system-ui,sans-serif"><p style="max-width:34rem;padding:2rem">${sentence}</p></body>`);
+    return;
+  }
+  res.status(status).json({ error: extra.error || 'LINK_EXPIRED', message: sentence, ...(extra.reason ? { reason: extra.reason } : {}) });
+}
+
 function serve(res, file, asJson) {
   if (asJson) {
     res.status(200).json({
@@ -43,15 +57,11 @@ export default guard(async (req, res) => {
   if (token) {
     const check = verifyFileToken(token, id);
     if (!check.ok) {
-      res.status(410).json({
-        error: 'LINK_EXPIRED',
-        message: 'This link has expired or is not one we made. Ask for the document again and a fresh link comes back with it.',
-        reason: check.reason,
-      });
+      sayPlain(res, req, 410, 'This link has expired or is not one we made. Ask for the document again and a fresh link comes back with it.', { reason: check.reason });
       return;
     }
     const file = await getFile(id, check.account);
-    if (!file) { res.status(404).json({ error: 'DOCUMENT_NOT_FOUND', message: 'No such document on this account.' }); return; }
+    if (!file) { sayPlain(res, req, 404, 'That document is no longer here. Ask for it again and a fresh one will be made.', { error: 'DOCUMENT_NOT_FOUND' }); return; }
     serve(res, file, asJson);
     return;
   }
