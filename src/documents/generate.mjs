@@ -5,13 +5,15 @@
 // Both take plain data, so they can be tested without a database.
 
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 // Static imports, so the host's file tracer puts both packages (and the font
 // metrics pdfkit reads at run time) inside the function bundle. A require() at
 // run time is invisible to it, and the first cold start failed on exactly that.
 import PDFDocument from 'pdfkit';
-// The CJS build, named explicitly: the package's ESM entry is served as .js from a
-// tree with no "type" of its own, and the host's loader refused it at cold start.
-import PptxGenJS from 'pptxgenjs/dist/pptxgen.cjs.js';
+// pptxgenjs is loaded through its CommonJS entry: its ESM entry is a .js file in a
+// package with no "type", and the host's loader refused it at cold start. A literal
+// require is still visible to the host's file tracer, unlike a computed one.
+const PptxGenJS = createRequire(import.meta.url)('pptxgenjs');
 
 // The site's own logo, rendered once from its own SVG by tools/build-doc-logo.mjs.
 const LOGO = readFileSync(new URL('./assets/sangati-logo.png', import.meta.url));
