@@ -129,7 +129,8 @@
   .dev .facts{margin:.6rem 0 0;font-family:var(--mono);font-size:.74rem;line-height:1.9;color:#c7d2d6}
   .dev .facts b{color:#fff}
   .dev pre{margin:.9rem 0 0;padding:.85rem;background:#0b0f12;border:1px solid #232c31;border-radius:10px;
-           font-size:.72rem;color:#cfe0d8;max-height:18rem;overflow:auto}
+           font-size:.72rem;color:#cfe0d8;max-height:18rem;overflow:auto;
+           white-space:pre-wrap;overflow-wrap:anywhere}
 
 
   /* a code block that scrolls says so, instead of looking cut off */
@@ -140,6 +141,7 @@
     .hero{padding:2.6rem 0 1rem}
     .grid{grid-template-columns:1fr 1fr}
     .chips{grid-template-columns:repeat(6,1fr);max-width:44rem}
+    .dev pre{white-space:pre;overflow-wrap:normal;max-height:none;overflow:visible}
     .area{font-size:.86rem;padding:.5rem .4rem}
     .steps ol{gap:1rem}
   }

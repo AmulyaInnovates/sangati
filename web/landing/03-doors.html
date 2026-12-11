@@ -118,7 +118,7 @@
   .dev .facts{margin:.6rem 0 0;font-family:var(--mono);font-size:.7rem;line-height:1.9;color:var(--muted)}
   .dev .facts b{color:var(--ink)}
   .dev pre{margin:.8rem 0 0;padding:.8rem;background:#0a0c0d;border:1px solid var(--line);
-           max-height:20rem;overflow:auto}
+           max-height:20rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 
 
   /* a code block that scrolls says so, instead of looking cut off */
@@ -127,6 +127,7 @@
 
   @media (min-width:44rem){
     .top{flex-direction:row;align-items:center;justify-content:space-between}
+    .dev pre{white-space:pre;overflow-wrap:normal;max-height:none;overflow:visible}
     .tiles{grid-template-columns:repeat(3,1fr);gap:.7rem}
     .tile{min-height:12.5rem;padding:1.05rem 1rem}
     .tile .line{font-size:.87rem}
