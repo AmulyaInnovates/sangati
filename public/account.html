@@ -246,6 +246,9 @@
   .a-conn .vis{padding:.8rem .8rem;font-size:.54rem;line-height:1.75;letter-spacing:-.005em}
   .a-conn .vis .ln{white-space:pre-wrap;overflow-wrap:anywhere;padding-left:1.15em;text-indent:-1.15em}
   .a-conn.lapsed .vis{opacity:.45}
+  .adv{margin:0}
+  .adv summary{cursor:pointer;font-family:var(--mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase}
+  .adv[open] summary{margin-bottom:.4rem}
   .a-conn .s{font-size:1.06rem;line-height:1.4;margin:0}
   .a-conn .why{color:var(--mut);font-size:.88rem;margin:.35rem 0 0}
   .a-copy{margin:.6rem 0 0;border:1px solid var(--ink);background:transparent;color:var(--ink);
@@ -309,9 +312,12 @@
   </section>
 
   <section class="a-sec" id="connsec" style="display:none">
-    <p class="a-num">Where to paste the key</p>
-    <div id="conn"></div>
-    <p class="a-fine" id="copysaid" aria-live="polite"></p>
+    <details class="adv">
+      <summary>Advanced: if your app asks for a config</summary>
+      <p class="a-fine" style="margin-top:.7rem">The key above is what most apps want. Some ask for a block of settings instead; that block is here, one per area.</p>
+      <div id="conn"></div>
+      <p class="a-fine" id="copysaid" aria-live="polite"></p>
+    </details>
     <p class="a-fine" id="licline">Your key is checked every time something runs. A lapsed key stops the tool, not your book.</p>
   </section>
 
@@ -420,7 +426,7 @@ function render() {
         const local = a.entry && a.entry.local;
         const unpub = !!(local && local.published === false);
         return '<div class="a-conn' + (lapsed ? ' lapsed' : '') + '">' +
-          '<p class="hd"><b>' + esc(short(a)) + '</b><span class="tl">hosted \u00b7 no install</span></p>' +
+          '<p class="hd"><b>' + esc(short(a)) + '</b><span class="tl">ready to paste</span></p>' +
           '<div class="vis">' + esc(a.entry.text).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
           '<button class="a-copy" type="button" data-copy="' + esc(a.id) + '">copy the entry</button>' +
           '<p class="a-fine" style="margin-top:.7rem">Paste it into the app that asked for a connection. ' +
