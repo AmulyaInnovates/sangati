@@ -557,13 +557,23 @@ export async function seedAll({ force = false } = {}) {
   return out;
 }
 
+// The demo household, filled out, so every read in the demo book has something
+// to return. Idempotent, fixed ids, demo only.
+export async function seedDemoExtrasIfDemo() {
+  const book = currentBook();
+  if (book.key !== DEFAULT_BOOK && book.key !== DEMO_ACCOUNT) return [];
+  const mod = await import('./seed-demo-extras.mjs');
+  return mod.seedDemoExtras();
+}
+
 export async function ensureSeeded() {
   // Only the demo book is seeded with the demo household. A buyer's book starts
   // empty: schema, and then their own rows.
   const book = currentBook();
   if (book.key !== DEFAULT_BOOK && book.key !== DEMO_ACCOUNT) return false;
-  if (setting('shop_name')) return false;
+  if (setting('shop_name')) { await seedDemoExtrasIfDemo(); return false; }
   await seedAll();
+  await seedDemoExtrasIfDemo();
   return true;
 }
 

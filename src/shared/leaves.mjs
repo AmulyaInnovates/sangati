@@ -32,7 +32,18 @@ const SOURCE = {
 };
 
 function missing(vars, what) {
-  return new ToolError('NOT_CONFIGURED', `${what} needs ${vars.join(' and ')}. Nothing was called and no result was invented.`);
+  // The message has to be a next step, not a dead end: what to connect, and
+  // where that connection is made.
+  const where = {
+    GOOGLE_ACCESS_TOKEN: 'a Google account connected at https://sangati-mcp.vercel.app/account (or GOOGLE_ACCESS_TOKEN set on the server)',
+    NOTION_TOKEN: 'a Notion workspace connected at https://sangati-mcp.vercel.app/account (or NOTION_TOKEN set on the server)',
+    AIRTABLE_TOKEN: 'an Airtable base connected at https://sangati-mcp.vercel.app/account (or AIRTABLE_TOKEN set on the server)',
+    ZAPIER_MCP_URL: 'a Zapier MCP server URL set on the server as ZAPIER_MCP_URL',
+    RAZORPAY_KEY_ID: 'a Razorpay key set on the server (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET)',
+  };
+  const told = vars.map((v) => where[v]).filter(Boolean);
+  return new ToolError('NOT_CONFIGURED',
+    `${what} needs ${vars.join(' and ')}. ${told.length ? 'To connect it: ' + told.join('; ') + '. ' : ''}Nothing was called and no result was invented.`);
 }
 
 function need(env, vars, what) {

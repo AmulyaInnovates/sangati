@@ -157,11 +157,15 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     // One sentence naming the field and the type, then the machine detail.
     const shaped = badArguments(err, {
       tool: tool.name,
-      // For a merged tool the useful list is the actions it takes; for a plain
-      // tool it is its fields.
-      fields: Array.isArray(tool.ops) && tool.ops.length
-        ? tool.ops
-        : (tool.input && typeof tool.input.parse !== 'function' ? Object.keys(tool.input) : []),
+      // When the op itself was wrong, the useful list is the actions the tool
+      // takes. When a field of a chosen action was wrong, it is that action's
+      // fields, so the caller can see what else it may pass.
+      fields: (() => {
+        const paths = (Array.isArray(err && err.issues) ? err.issues : []).map((i) => (i.path && i.path[0]) || '');
+        const merged = Array.isArray(tool.ops) && tool.ops.length;
+        if (merged) return paths.includes('op') ? tool.ops : Object.keys(tool.input || {}).filter((k) => k !== 'op');
+        return tool.input && typeof tool.input.parse !== 'function' ? Object.keys(tool.input) : [];
+      })(),
     });
     record({ decision: audit.DECISION.ERROR, code: 'BAD_ARGUMENTS', summary: shaped.message.slice(0, 200) });
     return failure({ ...base, code: 'BAD_ARGUMENTS', message: shaped.message, extra: shaped.extra });

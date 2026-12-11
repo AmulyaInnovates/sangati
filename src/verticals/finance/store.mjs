@@ -4,6 +4,7 @@
 
 import { readFileSync } from 'node:fs';
 import { all, get, newId, run } from '../../shared/db.mjs';
+import { ToolError } from '../../shared/tool-error.mjs';
 import { addDays, daysBetween, nowIso, ymd } from '../../shared/time.mjs';
 import { findColumn, parseAmount, parseCsv, parseDate } from '../../shared/csv.mjs';
 import { categorise } from './categorise.mjs';
@@ -167,7 +168,7 @@ export function billById(id) {
 }
 
 export function addBill({ vendor, description = null, amountPaise, dueOn, issuedOn = null, source = 'typed', filePath = null, note = null }) {
-  if (!vendor) throw new Error('A bill needs a vendor.');
+  if (!vendor) throw new ToolError('NO_VENDOR', 'A bill needs a vendor: the name of who is being paid. Nothing was written.');
   if (!(Number(amountPaise) > 0)) throw new Error('A bill needs an amount.');
   if (!parseDate(dueOn)) throw new Error('A bill needs a due date as YYYY-MM-DD.');
   const id = newId('bill');
