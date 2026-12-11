@@ -404,8 +404,7 @@ function render() {
   const lic = DATA.licence;
   document.getElementById('keysec').style.display = lic && lic.key ? '' : 'none';
   document.getElementById('keypanel').innerHTML = lic && lic.key
-    ? '<p class="a-kick">your key</p>' +
-      '<div class="vis" id="keyvis">' + esc(lic.key).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
+    ? '<div class="vis" id="keyvis">' + esc(lic.key).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
       '<p class="a-fine" style="margin-top:.5rem">Unlocks ' +
         (lic.covers || []).map((id) => '<b>' + esc(short({ id })) + '</b>').join(', ') +
         ' \u00b7 expires ' + esc(lic.expires || 'with the licence') + '. ' +
@@ -690,7 +689,7 @@ function demoLine() {
   p.textContent = 'Preview licence. No payment was taken and no card was used. '
     + 'This key was signed in advance so you can see what the dashboard looks like.'
     + (DATA.package_published === false
-      ? ' The package is not on npm yet, so these connect entries will not install today.'
+      ? ' The npm package is not up yet, so the local npx alternative below will not install today. The hosted entry works now.'
       : '');
   app.prepend(p);
 }
