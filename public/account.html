@@ -765,21 +765,31 @@ async function paintGate() {
       if (!res.ok) continue;
       const body = await res.json();
       for (const a of body.approvals || []) rows.push({ area, ...a });
+      for (const a of body.decided || []) rows.push({ area, ...a, answered: true });
     } catch (e) {}
   }
   if (!rows.length) { sec.style.display = 'none'; box.innerHTML = ''; return; }
   sec.style.display = '';
+  // Pending first, then what was already answered with its outcome, so the same
+  // request is never listed twice as if it were still waiting.
+  rows.sort((x, y) => Number(!!x.answered) - Number(!!y.answered));
+  const outcome = (a) => (a.status === 'used' ? 'You said yes, and the agent ran it once.'
+    : a.status === 'approved' ? 'You said yes. The agent can run it once.'
+    : a.status === 'denied' ? 'You said no. Nothing ran.'
+    : 'Answered.');
   box.innerHTML = rows.map((a) => (
     '<div class="a-conn">' +
       '<p class="hd"><b>' + esc(a.action || a.tool) + '</b><span class="tl">' + esc(a.area) + ' \u00b7 ' + esc(a.channel || '') + '</span></p>' +
       '<div class="vis">' + esc(a.words || '') + '</div>' +
       '<p class="a-fine" style="margin-top:.5rem">Bound to ' + esc(a.recipient || 'this action') +
-        ' \u00b7 expires ' + esc(a.expires_at || 'soon') + '</p>' +
-      '<div style="display:flex;gap:.6rem;margin-top:.7rem">' +
-        '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="approved">yes, do it</button>' +
-        '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="denied">no</button>' +
-      '</div>' +
-      '<p class="a-fine" id="gateout-' + esc(a.id) + '" style="margin-top:.5rem"></p>' +
+        ' \u00b7 ' + (a.answered ? 'answered' : 'expires ' + esc(a.expires_at || 'soon')) + '</p>' +
+      (a.answered
+        ? '<p class="a-fine" style="margin-top:.5rem">' + esc(outcome(a)) + '</p>'
+        : '<div style="display:flex;gap:.6rem;margin-top:.7rem">' +
+            '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="approved">yes, do it</button>' +
+            '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="denied">no</button>' +
+          '</div>' +
+          '<p class="a-fine" id="gateout-' + esc(a.id) + '" style="margin-top:.5rem"></p>') +
     '</div>'
   )).join('');
   box.querySelectorAll('[data-decide]').forEach((btn) => {

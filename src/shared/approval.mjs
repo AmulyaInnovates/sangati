@@ -70,6 +70,15 @@ export function pending(vertical = null) {
   return (vertical ? all(sql, vertical) : all(sql)).filter((r) => !isExpired(r)).map((r) => ({ ...r, expired: false }));
 }
 
+// Recently decided rows, so the owner's page can show what it already answered
+// next to what is still waiting, instead of the answered one vanishing.
+export function recentDecided(vertical = null, limit = 5) {
+  const rows = vertical
+    ? all(`SELECT * FROM gate_approvals WHERE vertical = ? AND status IN ('approved','denied','used') ORDER BY decided_at DESC LIMIT ?`, vertical, limit)
+    : all(`SELECT * FROM gate_approvals WHERE status IN ('approved','denied','used') ORDER BY decided_at DESC LIMIT ?`, limit);
+  return rows;
+}
+
 export function decide(id, decision, { by = 'owner', note = null } = {}) {
   const row = getApproval(id);
   if (!row) return { ok: false, code: 'APPROVAL_NOT_FOUND', message: `No approval ${id}.` };

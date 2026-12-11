@@ -13,7 +13,7 @@
 import '../../_env.mjs';
 import { authorise, cors, guard, ready, verticalFor } from '../../_remote.mjs';
 import { verifySession } from '../../_clerk.mjs';
-import { pending, decide, getApproval } from '../../../src/shared/approval.mjs';
+import { pending, decide, getApproval, recentDecided } from '../../../src/shared/approval.mjs';
 
 async function ownerFrom(req) {
   const raw = String(req.headers['x-owner-session'] || '');
@@ -40,11 +40,14 @@ export default guard(async (req, res) => {
 
   // Listing is the agent's side: gate:read is granted to a connection.
   if (req.method === 'GET') {
-    const rows = pending(vertical.id).map((r) => ({
+    const shape = (r) => ({
       id: r.id, tool: r.tool, action: r.action, recipient: r.recipient, channel: r.channel,
       words: r.words, created_at: r.created_at, expires_at: r.expires_at,
-    }));
-    res.status(200).json({ area, count: rows.length, approvals: rows });
+      status: r.status, decided_at: r.decided_at || null, decided_by: r.decided_by || null,
+    });
+    const rows = pending(vertical.id).map(shape);
+    const decided = recentDecided(vertical.id, 3).map(shape);
+    res.status(200).json({ area, count: rows.length, approvals: rows, decided });
     return;
   }
 
