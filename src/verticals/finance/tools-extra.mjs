@@ -520,4 +520,53 @@ export const financeExtraTools = [
     },
     summary: (a, env) => `${env?.data?.month || ''}: ${env?.data?.clean ? 'clean' : `${env?.data?.not_reconciled?.length || 0} open`}`,
   },
+
+  {
+    name: 'compare_months',
+    title: 'This month against last month, by category',
+    description: 'Spending recorded as bank rows, category by category, this month against last month, biggest change first. A category that appears in only one of the two months is shown against zero rather than dropped. Reads only, and it counts what was entered, not what was spent in cash.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: store.SOURCE.transactions,
+    input: { month: z.string().optional().describe('YYYY-MM to compare. Defaults to this month.') },
+    handler: ({ month }) => {
+      const out = store.monthAgainstMonth({ month: month || null });
+      return {
+        data: {
+          ...out,
+          by_category: out.by_category.map((c) => ({ ...c, this_month_display: inr(c.this_month_paise), last_month_display: inr(c.last_month_paise) })),
+          this_month_display: inr(out.this_month_total_paise),
+          last_month_display: inr(out.last_month_total_paise),
+        },
+      };
+    },
+    summary: (a, env) => `${a.month || 'this month'}: ${env?.data?.by_category?.length ?? 0} categories`,
+  },
+  {
+    name: 'read_gst_gaps',
+    title: 'What is missing before the GST return',
+    description: 'The invoices in a month with no GST row recorded against them, the usual date for a monthly return, and the tax rows that are on file. It says plainly that this is not a filed return. Reads only.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: store.SOURCE.gst,
+    input: { month: z.string().optional().describe('YYYY-MM. Defaults to this month.') },
+    handler: ({ month }) => {
+      const out = extra.gstReturn({ month: month || null });
+      return {
+        data: {
+          month: out.month,
+          usual_due_on: out.usual_due_on,
+          entries_on_file: out.entries.length,
+          invoices_without_a_gst_row: out.invoices_without_a_gst_row,
+          net_paise: out.net_paise,
+          net_display: inr(Math.abs(out.net_paise)),
+          payable: out.payable,
+          caveat: 'Built only from the GST rows recorded here. It is not a filed return, the rate is the owner\'s, and the portal and the CA are the authority. The date shown is the usual one for a monthly return, not a legal promise.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.invoices_without_a_gst_row?.length ?? 0} invoice(s) without GST`,
+  },
 ];

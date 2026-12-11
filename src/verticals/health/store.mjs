@@ -110,6 +110,59 @@ export function addMedicine({ name, dose, timing, prescriber = null, startedOn =
   return get('SELECT * FROM hlt_medicines WHERE id = ?', id);
 }
 
+// A medicine stops on a day, with the reason kept: stopping is a record, not a
+// deletion, so what was taken and when is still on file.
+// The symptoms as counts, not as prose: how often each came back in the window,
+// the average severity where one was recorded, and the last day it was logged.
+export function symptomSummary({ days = 90, member = null } = {}) {
+  const from = ymd(addDays(-Math.abs(days), new Date()));
+  const rows = all(`SELECT * FROM hlt_symptoms WHERE started_on >= ? ORDER BY started_on DESC`, from)
+    .filter((r) => !member || String(r.member_name || '').toLowerCase() === String(member).toLowerCase());
+  const bySymptom = new Map();
+  for (const r of rows) {
+    const key = String(r.symptom || '').toLowerCase();
+    const cur = bySymptom.get(key) || { symptom: r.symptom, times: 0, severities: [], last_on: null };
+    cur.times += 1;
+    if (r.severity !== null && r.severity !== undefined) cur.severities.push(Number(r.severity));
+    if (!cur.last_on || String(r.started_on) > cur.last_on) cur.last_on = String(r.started_on);
+    bySymptom.set(key, cur);
+  }
+  return {
+    window: { from, days },
+    count: rows.length,
+    symptoms: [...bySymptom.values()].map((c) => ({
+      symptom: c.symptom,
+      times: c.times,
+      severity_average: c.severities.length ? Math.round((c.severities.reduce((n, v) => n + v, 0) / c.severities.length) * 10) / 10 : null,
+      last_on: c.last_on,
+    })).sort((a, b) => b.times - a.times),
+  };
+}
+
+// One medicine by id, then by its whole name, then by the part of the name that was
+// typed. The same order the dose logger uses, so "Metformin" finds
+// "Metformin 500 mg" in both places.
+export function resolveMedicine(ref) {
+  const meds = medicines({ activeOnly: false });
+  const key = String(ref).toLowerCase();
+  return meds.find((m) => m.id === ref)
+    || meds.find((m) => String(m.name).toLowerCase() === key)
+    || meds.find((m) => String(m.name).toLowerCase().includes(key))
+    || null;
+}
+
+export function stopMedicine({ ref, on = null, reason = null } = {}) {
+  const row = resolveMedicine(ref);
+  if (!row) throw new ToolError('NO_MEDICINE', `No medicine matching "${ref}" on the list. Nothing was changed.`);
+  const day = on || ymd();
+  if (row.until_on && String(row.until_on) <= String(day)) {
+    throw new ToolError('ALREADY_STOPPED', `${row.name} already stops on ${row.until_on}. Nothing was changed.`);
+  }
+  const note = [`stopped ${day}${reason ? `: ${reason}` : ''}`, row.notes].filter(Boolean).join(' · ');
+  run('UPDATE hlt_medicines SET until_on = ?, notes = ? WHERE id = ?', day, note, row.id);
+  return get('SELECT * FROM hlt_medicines WHERE id = ?', row.id);
+}
+
 export function buildSchedule({ medicineId = null, times = ['09:00', '21:00'], days = 30, startOn = null }) {
   const meds = medicineId ? [get('SELECT * FROM hlt_medicines WHERE id = ?', medicineId)].filter(Boolean) : medicines({ activeOnly: true });
   if (!meds.length) {

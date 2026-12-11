@@ -62,7 +62,7 @@ export const GROUPS = {
       ['transactions', 'track_expenses_and_subscriptions', 'transactions'],
       ['cash_flow', 'understand_cash_flow_and_budgets'],
       ['forecast', 'forecast_cash_flow'], ['compare_providers', 'compare_service_providers'],
-      ['close_month', 'monthly_close'],
+      ['close_month', 'monthly_close'], ['compare_months', 'compare_months'],
     ] },
     { name: 'bills', title: 'Bills, payments and credit notes', description: 'What is due in pay-by order, a bill added, one marked paid, a reminder, a payment link, and credit notes issued or refunded. Paying is not done here: a payment link is words for the payer\'s own UPI app, and no money moves.', ops: [
       ['payables', 'read_payables'], ['list', 'manage_bills_and_payments', 'list'], ['add', 'manage_bills_and_payments', 'add'],
@@ -71,7 +71,7 @@ export const GROUPS = {
       ['payment_link', 'payment_link'], ['credit_note', 'add_credit_note'], ['credit_notes', 'read_credit_notes'],
     ] },
     { name: 'gst', title: 'GST', description: 'One tax row on a bill or invoice, the month\'s return built from those rows, and the summary as a file.', ops: [
-      ['record', 'record_gst_entry'], ['return', 'prepare_gst_return'], ['summary_file', 'make_gst_summary'],
+      ['record', 'record_gst_entry'], ['return', 'prepare_gst_return'], ['summary_file', 'make_gst_summary'], ['gaps', 'read_gst_gaps'],
     ] },
     { name: 'receivables', title: 'What customers owe, by age', description: 'The ageing read in buckets, and the same as a sheet.', ops: [
       ['ageing', 'read_receivables_ageing'], ['ageing_file', 'make_ageing_sheet'],
@@ -130,10 +130,10 @@ export const GROUPS = {
     ] },
     { name: 'medicines', title: 'Medicines, doses and reminders', description: 'The list, a schedule built, reminders set, a dose logged as taken or skipped, and the adherence read.', ops: [
       ['list', 'read_medicine_list'], ['schedule', 'build_medicine_schedule'], ['set_reminders', 'set_medicine_reminders'],
-      ['log_dose', 'log_medicine_dose'], ['adherence', 'read_adherence'],
+      ['log_dose', 'log_medicine_dose'], ['adherence', 'read_adherence'], ['stop', 'stop_medicine'],
     ] },
     { name: 'symptoms', title: 'Symptoms', description: 'One thing felt, written down, and the pattern read back.', ops: [
-      ['log', 'log_symptom'], ['pattern', 'read_symptom_pattern'],
+      ['log', 'log_symptom'], ['summary', 'read_symptom_summary'], ['pattern', 'read_symptom_pattern'],
     ] },
     { name: 'family', title: 'The family', description: 'Who the records are kept apart for, and a person added.', ops: [
       ['read', 'read_family_members'], ['add', 'add_family_member'],
@@ -183,7 +183,7 @@ export const GROUPS = {
       ['read', 'read_bill'], ['add_from_photo', 'file_bill_from_photo'], ['remind', 'draft_bill_reminder'], ['pay', 'pay_bill'],
     ] },
     { name: 'documents', title: 'The house\'s documents', description: 'What expires next, a document found or filed, the words inside them indexed, the notice and warranty sheets as files, and one general maker that sets any title and content into a real file and files it.', ops: [
-      ['expiring', 'read_what_expires_next'], ['find', 'find_document'], ['file', 'file_document'],
+      ['expiring', 'read_what_expires_next'], ['find', 'find_document'], ['file', 'file_document'], ['list', 'list_filed_documents'],
       ['index', 'index_documents', 'all'], ['index_one', 'index_documents', 'one'], ['index_search', 'index_documents', 'search'], ['notice_sheet', 'make_notice_sheet'], ['warranty_sheet', 'make_warranty_sheet'],
       ['make', 'make_document'],
     ] },
@@ -192,7 +192,7 @@ export const GROUPS = {
       ['book_visit', 'book_visit'], ['visits', 'read_visits_upcoming'],
     ] },
     { name: 'renewals', title: 'Renewals and warranties', description: 'One added with its date, what is due or already past, and a date or amount changed later.', ops: [
-      ['add', 'add_renewal'], ['read', 'read_renewals'], ['edit', 'edit_renewal'],
+      ['add', 'add_renewal'], ['read', 'read_renewals'], ['edit', 'edit_renewal'], ['snooze', 'snooze_renewal'],
     ] },
     { name: 'subscriptions', title: 'Subscriptions', description: 'One added, what they cost a month and a year, and one stopped with the day and the reason kept.', ops: [
       ['add', 'add_subscription'], ['read', 'read_subscriptions'], ['stop', 'stop_subscription'],
@@ -201,7 +201,7 @@ export const GROUPS = {
       ['file', 'file_notice'], ['read', 'read_notices'], ['done', 'close_notice'],
     ] },
     { name: 'parcels', title: 'Parcels', description: 'One tracked, the ones on their way with the return window, and one marked received.', ops: [
-      ['add', 'add_delivery'], ['read', 'read_deliveries'], ['received', 'receive_parcel'],
+      ['add', 'add_delivery'], ['read', 'read_deliveries'], ['received', 'receive_parcel'], ['returns', 'read_return_windows'],
     ] },
     { name: 'household_list', title: 'The list that comes round', description: 'An item added, the list as it stands, and one marked bought.', ops: [
       ['add', 'add_list_item'], ['read', 'read_household_list'], ['bought', 'mark_list_item_bought'],
@@ -224,7 +224,7 @@ export const GROUPS = {
 
   education: [
     { name: 'syllabus', title: 'The syllabus a subject is taught from', description: 'A syllabus stored as it was given, with its topics, and read back so an agent can write a paper or a plan from it. Nothing is written from it here.', ops: [
-      ['add', 'store_syllabus'], ['read', 'read_syllabus'], ['revise', 'make_revision_sheet'],
+      ['add', 'store_syllabus'], ['read', 'read_syllabus'], ['revise', 'make_revision_sheet'], ['coverage', 'syllabus_coverage'],
     ] },
     { name: 'papers', title: 'Past papers and the marks for them', description: 'A paper kept on file, the ones on file, the ones that mention a topic with the count of hits and the sentence around it, a mark recorded for a paper, and the marks per subject with the way they are going.', ops: [
       ['add', 'store_paper'], ['list', 'list_papers'], ['match', 'match_papers'],
@@ -235,6 +235,7 @@ export const GROUPS = {
       ['add', 'add_exam'], ['add_work', 'add_exam_work'], ['read', 'read_exams'],
       ['plan', 'plan_revision'], ['revise', 'mark_revised'], ['slipped', 'read_what_slipped'],
       ['sheet', 'revision_sheet_for_document_maker'], ['marksheet', 'make_marksheet'],
+      ['move', 'move_exam'], ['clashes', 'exam_clashes'],
     ] },
   ],
 };

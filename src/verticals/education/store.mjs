@@ -395,3 +395,56 @@ export function revisionSheet({ examId }) {
     blocks,
   };
 }
+
+// Move an exam to another day, and take its work with it. A work item dated after
+// the new exam day is refused: work before an exam has to be before it.
+export function moveExam({ examId, onDate, startTime = null, durationMinutes = null }) {
+  const exam = examById(examId);
+  if (!exam) throw new ToolError('NO_EXAM', `No exam ${examId}. Nothing was changed.`);
+  const day = String(onDate || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new ToolError('BAD_DATE', 'An exam needs its date as YYYY-MM-DD. Nothing was changed.');
+  const work = all('SELECT * FROM edu_exam_work WHERE exam_id = ?', exam.id);
+  const late = work.filter((w) => w.due_on && String(w.due_on) > day);
+  if (late.length) {
+    throw new ToolError('WORK_AFTER_EXAM', `${late.length} piece(s) of work are due after ${day} (${late.map((w) => `${w.what} on ${w.due_on}`).join('; ')}). Move the exam to a day after its work, or move the work first. Nothing was changed.`);
+  }
+  const start = startTime || exam.start_time || '09:00';
+  const duration = durationMinutes ?? exam.duration_minutes ?? 180;
+  run('UPDATE edu_exams SET on_date = ?, start_time = ?, duration_minutes = ? WHERE id = ?', day, start, duration, exam.id);
+  // The calendar event is the same booking moved, not a second one.
+  if (exam.event_id) {
+    try {
+      timeStore.moveEvent({ id: exam.event_id, startAt: `${day}T${start}:00+05:30`, endAt: `${day}T${endOf(start, duration)}:00+05:30` });
+    } catch { /* the exam row is the record; the event is a convenience */ }
+  }
+  return examById(exam.id);
+}
+
+// How much of the syllabus the papers on file actually cover, topic by topic.
+export function topicCoverage({ subject, className = null } = {}) {
+  const syllabus = syllabusFor({ subject, className });
+  if (!syllabus) return null;
+  const topics = String(syllabus.topics || '').split(',').map((t) => t.trim()).filter(Boolean);
+  const papers = papersOnFile({ subject, className });
+  const rows = topics.map((topic) => {
+    const hits = papers.filter((p) => String(p.topics || '').toLowerCase().includes(topic.toLowerCase()) || String(p.body || '').toLowerCase().includes(topic.toLowerCase()));
+    const years = hits.map((p) => Number(p.year)).filter((y) => Number.isFinite(y));
+    return { topic, papers: hits.length, last_year: years.length ? Math.max(...years) : null };
+  });
+  return { subject: syllabus.subject, topics: rows, papers_on_file: papers.length };
+}
+
+// Exams that sit on the same day, or too close to each other to revise for.
+export function examClashes({ daysAhead = 90, gapDays = 1 } = {}) {
+  const rows = examsAhead({ daysAhead });
+  const exams = rows.map((r) => ({ id: r.id, subject: r.subject, on_date: r.on_date, title: r.title }))
+    .sort((a, b) => String(a.on_date).localeCompare(String(b.on_date)));
+  const clashes = [];
+  for (let i = 0; i < exams.length; i += 1) {
+    for (let j = i + 1; j < exams.length; j += 1) {
+      const gap = Math.abs(daysBetween(exams[j].on_date, exams[i].on_date));
+      if (gap < gapDays) clashes.push({ first: exams[i], second: exams[j], days_between: gap });
+    }
+  }
+  return { exams: exams.length, gap_days: gapDays, clashes };
+}

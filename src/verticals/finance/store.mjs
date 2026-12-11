@@ -121,6 +121,42 @@ export function spendByCategory({ months = 3 } = {}) {
     .sort((a, b) => b.total_paise - a.total_paise);
 }
 
+// This month against last month, category by category, from the bank rows that
+// were actually recorded. A category that only appears in one of the two months is
+// shown against zero rather than dropped.
+export function monthAgainstMonth({ month = null } = {}) {
+  const thisMonth = month || String(ymd()).slice(0, 7);
+  const [y, m] = thisMonth.split('-').map(Number);
+  const prev = new Date(Date.UTC(y, m - 2, 1));
+  const lastMonth = `${prev.getUTCFullYear()}-${String(prev.getUTCMonth() + 1).padStart(2, '0')}`;
+  const rows = all("SELECT * FROM fin_transactions WHERE direction = 'out' ORDER BY posted_on DESC LIMIT 5000");
+  const bucket = (label) => {
+    const by = new Map();
+    for (const r of rows) {
+      if (String(r.posted_on || '').slice(0, 7) !== label) continue;
+      const key = r.category || 'Uncategorised';
+      by.set(key, (by.get(key) || 0) + Number(r.amount_paise || 0));
+    }
+    return by;
+  };
+  const now = bucket(thisMonth);
+  const before = bucket(lastMonth);
+  const categories = [...new Set([...now.keys(), ...before.keys()])];
+  const rowsOut = categories.map((category) => {
+    const a = now.get(category) || 0;
+    const b = before.get(category) || 0;
+    return { category, this_month_paise: a, last_month_paise: b, change_paise: a - b, change_pct: b ? Math.round(((a - b) / b) * 1000) / 10 : null };
+  }).sort((x, y2) => Math.abs(y2.change_paise) - Math.abs(x.change_paise));
+  const total = (m2) => [...m2.values()].reduce((n, v) => n + v, 0);
+  return {
+    this_month: thisMonth, last_month: lastMonth,
+    this_month_total_paise: total(now), last_month_total_paise: total(before),
+    change_paise: total(now) - total(before),
+    by_category: rowsOut,
+    note: 'Only spending that was recorded as a bank row. A cash payment nobody entered is not in either month.',
+  };
+}
+
 // A subscription is the same counterparty charging a similar amount in two or more
 // different months. A price rise is the last charge being more than 5% above the
 // first. Anything with a single charge is not called a subscription.

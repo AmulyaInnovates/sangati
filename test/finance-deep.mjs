@@ -197,9 +197,35 @@ await check('the monthly close names what is not reconciled, and claims nothing 
   assert(empty.data.bank_rows === 0, String(empty.data.bank_rows));
 });
 
+console.log('\nthe newer reads');
+await check('this month is compared with last month, category by category, biggest change first', async () => {
+  const env = await call('compare_months', {});
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(/^\d{4}-\d{2}$/.test(env.data.this_month), env.data.this_month);
+  assert(/^\d{4}-\d{2}$/.test(env.data.last_month), env.data.last_month);
+  assert(env.data.this_month > env.data.last_month, `${env.data.this_month} is not after ${env.data.last_month}`);
+  const changes = env.data.by_category.map((c) => Math.abs(c.change_paise));
+  assert(changes.every((v, i) => i === 0 || changes[i - 1] >= v), `not biggest change first: ${JSON.stringify(changes)}`);
+  const total = env.data.by_category.reduce((n, c) => n + c.this_month_paise, 0);
+  assert(total === env.data.this_month_total_paise, `${total} != ${env.data.this_month_total_paise}`);
+  assert(/cash payment nobody entered/.test(env.data.note), env.data.note);
+  const empty = await call('compare_months', { month: '2019-03' });
+  assert(empty.status === 'ok', empty.status);
+  assert(empty.data.this_month_total_paise === 0, String(empty.data.this_month_total_paise));
+});
+
+await check('the GST gaps read names the invoices with no tax row, and says it is not a filed return', async () => {
+  const env = await call('read_gst_gaps', {});
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(Array.isArray(env.data.invoices_without_a_gst_row), 'no list of uncovered invoices');
+  assert(env.data.usual_due_on, 'no usual due date');
+  assert(/not a filed return/.test(env.data.caveat), env.data.caveat);
+  assert(env.data.caveat.includes('CA'), env.data.caveat);
+});
+
 console.log('\nthe guardrails');
 await check('every new finance tool is real, and every A tool stops for a yes', async () => {
-  const names = ['record_gst_entry', 'prepare_gst_return', 'read_receivables_ageing', 'suggest_bank_matches', 'match_bank_row', 'add_loan', 'read_loans', 'pay_emi', 'add_savings_goal', 'save_towards_goal', 'read_savings_goals', 'set_aside_tax', 'read_tax_set_aside', 'read_payables', 'add_credit_note', 'read_credit_notes', 'monthly_close'];
+  const names = ['record_gst_entry', 'prepare_gst_return', 'read_receivables_ageing', 'suggest_bank_matches', 'match_bank_row', 'add_loan', 'read_loans', 'pay_emi', 'add_savings_goal', 'save_towards_goal', 'read_savings_goals', 'set_aside_tax', 'read_tax_set_aside', 'read_payables', 'add_credit_note', 'read_credit_notes', 'monthly_close', 'compare_months', 'read_gst_gaps'];
   for (const n of names) {
     const t = tool(n);
     assert(t, `${n} is not on the finance server`);

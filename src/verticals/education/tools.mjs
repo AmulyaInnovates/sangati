@@ -747,6 +747,98 @@ export const educationDocumentTools = [
   },
 ];
 
+
+// ---- what the book can answer about its own study data ---------------------
+export const educationInsightTools = [
+  {
+    name: 'syllabus_coverage',
+    title: 'How much of the syllabus the papers on file cover',
+    description: 'Topic by topic: how many of the papers on file mention it, and the latest year one did. A topic no paper mentions is named as uncovered rather than assumed taught. Reads only, and it counts what is written down, not what was taught.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.syllabus,
+    input: {
+      subject: z.string().describe('The subject whose syllabus to read.'),
+      class_name: z.string().optional(),
+    },
+    handler: ({ subject, class_name }) => {
+      const out = study.topicCoverage({ subject, className: class_name || null });
+      if (!out) throw new ToolError('NO_SUBJECT', `No syllabus on file for ${subject}. Store it first (syllabus op add).`);
+      const uncovered = out.topics.filter((t) => !t.papers).map((t) => t.topic);
+      return {
+        data: {
+          ...out,
+          uncovered,
+          reading: uncovered.length
+            ? `${uncovered.length} topic(s) have no paper on file: ${uncovered.join(', ')}. That means no stored paper mentions them, not that they were never taught.`
+            : 'Every topic in the syllabus is mentioned by at least one paper on file.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.topics?.filter((t) => t.papers).length ?? 0}/${env?.data?.topics?.length ?? 0} topics covered`,
+  },
+  {
+    name: 'move_exam',
+    title: 'Move an exam to another day',
+    description: 'Changes an exam\'s date, and the calendar booking with it. Work dated after the new exam day is refused before anything changes, because work before an exam has to be before it. It stops for one yes.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.exams,
+    input: {
+      exam_id: z.string().describe('The exam, from exams op read.'),
+      on: z.string().describe('The new date, YYYY-MM-DD.'),
+      start_time: z.string().optional().describe('HH:MM, if the time changes too.'),
+      duration_minutes: z.number().int().min(15).max(600).optional(),
+    },
+    approvalSpec: (args) => {
+      const exam = study.examById(args.exam_id);
+      if (!exam) throw new ToolError('NO_EXAM', `No exam ${args.exam_id}. Nothing was changed.`);
+      if (!isRealDate(String(args.on || ''))) throw new ToolError('BAD_DATE', 'The new date has to be a real day as YYYY-MM-DD. Nothing was changed.');
+      if (String(args.on) < ymd()) throw new ToolError('DATE_IN_PAST', `The new date ${args.on} has already passed. Nothing was changed.`);
+      const work = study.examById(exam.id) ? (study.examsAhead({ daysAhead: 400 }).find((e) => e.id === exam.id) || { work: [] }).work : [];
+      const late = work.filter((w) => w.due_on && String(w.due_on) > String(args.on));
+      if (late.length) throw new ToolError('WORK_AFTER_EXAM', `${late.length} piece(s) of work are due after ${args.on}. Move the work first. Nothing was changed.`);
+      return {
+        action: 'move_exam', recipient: 'your calendar', channel: 'own-store',
+        words: `Move the ${exam.subject} exam from ${exam.on_date} to ${args.on}${args.start_time ? `, at ${args.start_time}` : ''}.`,
+        payload: { exam_id: exam.id, from: exam.on_date, to: args.on },
+      };
+    },
+    handler: (args) => {
+      const exam = study.moveExam({ examId: args.exam_id, onDate: args.on, startTime: args.start_time || null, durationMinutes: args.duration_minutes ?? null });
+      return { data: { exam, note: 'The calendar booking was moved with it. The work before it did not change.' } };
+    },
+    summary: (a) => `exam moved to ${a.on}`,
+  },
+  {
+    name: 'exam_clashes',
+    title: 'Exams that sit too close together',
+    description: 'Exams in the window that fall on the same day, or closer together than the gap given, so a clash is visible before it is a problem. Reads only.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.exams,
+    input: {
+      days_ahead: z.number().int().min(1).max(400).default(90),
+      gap_days: z.number().int().min(1).max(14).default(2).describe('Two exams closer together than this many days count as a clash.'),
+    },
+    handler: ({ days_ahead = 90, gap_days = 2 }) => {
+      const out = study.examClashes({ daysAhead: days_ahead, gapDays: gap_days });
+      return {
+        data: {
+          ...out,
+          reading: out.clashes.length
+            ? 'Each pair is listed with the days between them. Nothing here decides what to do about it.'
+            : `No two exams in the next ${days_ahead} days are closer than ${gap_days} day(s).`,
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.clashes?.length ?? 0} clash(es)`,
+  },
+];
+
 // The vertical, declared once the tools are: the four makers below belong to it.
 export const educationVertical = {
   id: 'education',
@@ -756,5 +848,6 @@ export const educationVertical = {
   tools: mergedTools('education', [
     ...educationTools,
     ...educationDocumentTools,
+    ...educationInsightTools,
   ]),
 };

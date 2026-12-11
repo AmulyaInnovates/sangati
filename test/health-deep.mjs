@@ -201,9 +201,46 @@ await check('a member\'s brief carries only their rows', async () => {
   assert(env.data.symptoms.some((s) => /fever/.test(s.symptom)), 'the child\'s fever is missing from their own brief');
 });
 
+console.log('\nthe newer reads and the stop');
+await check('a symptom summary counts what was logged, worst first, and keeps a child apart', async () => {
+  const env = await call('read_symptom_summary', { days: 90 });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(env.data.count >= 2, `only ${env.data.count} entries counted`);
+  const times = env.data.symptoms.map((s) => s.times);
+  assert(times.every((t, i) => i === 0 || times[i - 1] >= t), `not worst first: ${JSON.stringify(times)}`);
+  const fever = env.data.symptoms.find((s) => /fever/i.test(s.symptom));
+  assert(fever && fever.times >= 1, JSON.stringify(env.data.symptoms));
+  assert(/absent, not zero/.test(env.data.reading), env.data.reading);
+  const child = await call('read_symptom_summary', { days: 90, member: 'Aarav' });
+  assert(child.status === 'ok', child.status);
+  assert(!child.data.symptoms.some((s) => /headache/i.test(s.symptom)), 'the owner\'s headache leaked into the child\'s summary');
+});
+
+await check('a medicine is stopped behind the yes, and the record keeps what was taken', async () => {
+  const before = await call('read_medicine_list', {});
+  assert(before.status === 'ok', `${before.status} ${before.error?.message || ''}`);
+  const env = await gated('stop_medicine', { medicine: 'Metformin', reason: 'course finished' });
+  const row = env.data.medicine;
+  assert(row.until_on, 'no stop date was written');
+  assert(/course finished/.test(String(row.notes)), row.notes);
+  const after = await call('read_medicine_list', {});
+  assert(after.data.medicines.some((m) => m.id === row.id), 'the medicine was deleted instead of stopped');
+  const still = after.data.medicines.find((m) => m.id === row.id);
+  assert(still.until_on === row.until_on, 'the stop date is not on the medicine that stayed');
+  const adherence = await call('read_adherence', { days: 30 });
+  assert(adherence.status === 'ok', adherence.status);
+});
+
+await check('stopping a medicine nobody has refuses before a yes is minted', async () => {
+  const open = approvals.pending('health').length;
+  const env = await call('stop_medicine', { medicine: 'Unobtainium' });
+  assert(env.error?.code === 'NO_MEDICINE', env.error?.code);
+  assert(approvals.pending('health').length === open, 'an approval was minted for a medicine that does not exist');
+});
+
 console.log('\nthe guardrails');
 await check('every new tool is real, and every A tool stops for a yes', async () => {
-  const names = ['add_family_member', 'read_family_members', 'log_symptom', 'read_symptom_pattern', 'log_medicine_dose', 'read_adherence', 'read_lab_trend', 'add_vaccination', 'read_vaccinations_due', 'log_insurance_claim', 'read_pending_claims', 'update_claim_status', 'prepare_visit'];
+  const names = ['add_family_member', 'read_family_members', 'log_symptom', 'read_symptom_pattern', 'log_medicine_dose', 'read_adherence', 'read_lab_trend', 'add_vaccination', 'read_vaccinations_due', 'log_insurance_claim', 'read_pending_claims', 'update_claim_status', 'prepare_visit', 'stop_medicine', 'read_symptom_summary'];
   for (const n of names) {
     const t = tool(n);
     assert(t, `${n} is not on the health server`);

@@ -63,9 +63,9 @@ await check('education is its own area, and the seven areas hold every tool', as
   assert(!V.tools.some((t) => t.name === 'documents'), 'education grew a documents tool: making files is the everyday area\'s job');
   assert(VERTICALS_BY_ID.everyday.tools.find((t) => t.name === 'documents').ops.includes('make'), 'the everyday document maker went missing');
   for (const [name, ops] of [
-    ['syllabus', ['add', 'read', 'revise']],
+    ['syllabus', ['add', 'read', 'revise', 'coverage']],
     ['papers', ['add', 'list', 'match', 'mark', 'trend', 'make', 'key']],
-    ['exams', ['add', 'add_work', 'read', 'plan', 'revise', 'slipped', 'sheet', 'marksheet']],
+    ['exams', ['add', 'add_work', 'read', 'plan', 'revise', 'slipped', 'sheet', 'marksheet', 'move', 'clashes']],
   ]) {
     const t = tool(name);
     assert(t, `${name} is missing`);
@@ -82,7 +82,7 @@ await check('a date that does not exist is refused, not just a date of the wrong
 
 await check('every education write is A and asks for a yes; every read is R', async () => {
   const writes = [['syllabus', 'add'], ['syllabus', 'revise'], ['papers', 'add'], ['papers', 'mark'], ['papers', 'make'], ['papers', 'key'], ['exams', 'add'], ['exams', 'add_work'], ['exams', 'plan'], ['exams', 'revise'], ['exams', 'marksheet']];
-  const reads = [['syllabus', 'read'], ['papers', 'list'], ['papers', 'match'], ['papers', 'trend'], ['exams', 'read'], ['exams', 'slipped'], ['exams', 'sheet']];
+  const reads = [['syllabus', 'read'], ['syllabus', 'coverage'], ['exams', 'clashes'], ['papers', 'list'], ['papers', 'match'], ['papers', 'trend'], ['exams', 'read'], ['exams', 'slipped'], ['exams', 'sheet']];
   for (const [name, op] of writes) {
     const t = tool(name);
     assert(t.scopeFor({ op }) === 'A', `${name}/${op} is ${t.scopeFor({ op })}`);
@@ -121,7 +121,7 @@ await check('an approved syllabus is stored with its topics and read back', asyn
 await check('a syllabus read from a file keeps the path it came from', async () => {
   const file = join(dir, 'chem.txt');
   writeFileSync(file, 'Chemistry Class 11\nUnit 1: Some basic concepts. Unit 2: Structure of atom.\n');
-  const env = await write('syllabus', { op: 'add', subject: 'Chemistry', class_name: 'Class 11', path: file });
+  const env = await write('syllabus', { op: 'add', subject: 'Chemistry Coverage', class_name: 'Class 11', path: file });
   assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
   assert(env.data.syllabus.source_path === file, `source: ${env.data.syllabus.source_path}`);
   assert(/Structure of atom/.test(env.data.syllabus.body), 'the file was not read');
@@ -284,8 +284,8 @@ await check('three marks in one subject read as a trend, in the order they were 
 });
 
 await check('one mark is not a trend, and the read says so', async () => {
-  await write('papers', { op: 'mark', subject: 'Chemistry', scored: 20, out_of: 25 });
-  const env = await call('papers', { op: 'trend', subject: 'Chemistry' });
+  await write('papers', { op: 'mark', subject: 'Chemistry Coverage', scored: 20, out_of: 25 });
+  const env = await call('papers', { op: 'trend', subject: 'Chemistry Coverage' });
   const row = env.data.subjects[0];
   assert(row.direction === 'not enough marks to say', row.direction);
 });
@@ -314,6 +314,39 @@ await check('the revision sheet payload is accepted by the everyday maker and co
   for (const want of ['revision sheet', 'Still to do', 'Marks so far', 'average']) {
     assert(text.includes(want), `the sheet is missing "${want}"`);
   }
+});
+
+// ---- the new ops, with the data they need -------------------------------
+const sylAdded = await write('syllabus', { op: 'add', subject: 'Chemistry Topics', text: 'Atoms. Bonds.', topics: ['Atoms', 'Bonds', 'Acids'] });
+assert(sylAdded.status === 'ok', `syllabus add: ${sylAdded.status} ${sylAdded.error?.code || ''} ${sylAdded.error?.message || ''}`);
+assert(String(sylAdded.data.syllabus.topics || '').includes('Atoms'), `stored topics: ${JSON.stringify(sylAdded.data.syllabus.topics)}`);
+await write('papers', { op: 'add', subject: 'Chemistry Topics', title: 'Chemistry Topics 2024', year: 2024, text: '1. What is an atom?', topics: ['Atoms'] });
+
+await check('the coverage read names the topics no paper mentions', async () => {
+  const env = await call('syllabus', { op: 'coverage', subject: 'Chemistry Topics' });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''} ${JSON.stringify(env.data || {}).slice(0, 200)}`);
+  const atoms = env.data.topics.find((t) => String(t.topic).toLowerCase() === 'atoms');
+  assert(atoms && atoms.papers >= 1 && atoms.last_year === 2024, JSON.stringify(env.data.topics));
+  assert(env.data.uncovered.includes('Bonds') && env.data.uncovered.includes('Acids'), `${JSON.stringify(env.data.topics)}`);
+});
+
+await check('an exam moves with its calendar booking, and refuses a day before its work', async () => {
+  const made = await write('exams', { op: 'add', subject: 'Chemistry Topics', on: day(20), work: [{ what: 'revise atoms', due_on: day(10) }] });
+  assert(made.status === 'ok', `${made.status} ${made.error?.code || ''}`);
+  const examId = made.data.exam.id;
+  // a day before the work is due is refused before the yes
+  const tooSoon = await call('exams', { op: 'move', exam_id: examId, on: day(5) });
+  assert(tooSoon.error?.code === 'WORK_AFTER_EXAM', `${tooSoon.error?.code} ${tooSoon.error?.message || ''}`);
+  const moved = await write('exams', { op: 'move', exam_id: examId, on: day(30) });
+  assert(moved.status === 'ok', `${moved.status} ${moved.error?.code || ''}`);
+  assert(moved.data.exam.on_date === day(30), moved.data.exam.on_date);
+});
+
+await check('exams too close together are named', async () => {
+  await write('exams', { op: 'add', subject: 'Chemistry Topics', on: day(30) });
+  const env = await call('exams', { op: 'clashes', days_ahead: 60, gap_days: 3 });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''}`);
+  assert(env.data.clashes.length >= 1, JSON.stringify(env.data));
 });
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

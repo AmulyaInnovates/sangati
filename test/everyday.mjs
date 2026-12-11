@@ -365,5 +365,35 @@ await check('a renewal date can be changed, and a bad date is refused', async ()
   assert(out.data.renewal.due_on === day(45), out.data.renewal.due_on);
 });
 
+// ---- the new ops, with data they can answer on -------------------------
+await check('every filed document is listed, newest first', async () => {
+  const env = await call('list_filed_documents', { limit: 5 });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''}`);
+  assert(env.data.count >= 1, 'nothing listed');
+  const dates = env.data.documents.map((d) => d.filed_on);
+  assert(dates.every(Boolean), JSON.stringify(dates));
+});
+
+await check('a renewal can be pushed out, and the old date stays on the record', async () => {
+  const added = await call('add_renewal', { what: 'Snooze test policy', due_on: day(10) });
+  if (added.error?.code === 'APPROVAL_REQUIRED') {
+    approvals.decide(added.approval.id, 'approved', { by: 'test-owner' });
+    await call('add_renewal', { what: 'Snooze test policy', due_on: day(10), approval_token: added.approval.id });
+  }
+  const asked = await call('snooze_renewal', { renewal: 'Snooze test policy', days: 30, reason: 'the insurer moved it' });
+  assert(asked.error?.code === 'APPROVAL_REQUIRED', `${asked.status} ${asked.error?.code || ''}`);
+  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
+  const out = await call('snooze_renewal', { renewal: 'Snooze test policy', days: 30, reason: 'the insurer moved it', approval_token: asked.approval.id });
+  assert(out.status === 'ok', `${out.status} ${out.error?.code || ''}`);
+  assert(out.data.to === day(40), `${out.data.from} -> ${out.data.to}`);
+  assert(/pushed from/.test(String(out.data.renewal.notes || '')), String(out.data.renewal.notes));
+});
+
+await check('parcels with no return date are named as having none', async () => {
+  const env = await call('read_return_windows', { within_days: 60 });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''}`);
+  assert(Array.isArray(env.data.no_window_on_file), 'no list of parcels without a window');
+});
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

@@ -455,4 +455,61 @@ export const healthExtraTools = [
     },
     summary: (a, env) => `brief for ${env?.data?.member || 'the owner'}, ${a.months || 4} months`,
   },
+
+  {
+    name: 'stop_medicine',
+    title: 'Stop a medicine on a day',
+    description: 'Records that a medicine stops on a day, with the reason if one is given. The row stays: what was taken and when is still on file, and a stopped medicine stops appearing as running. It stops for one yes.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: extra.SOURCE.medicines,
+    input: {
+      medicine: z.string().describe('The medicine, by name or id.'),
+      on: z.string().optional().describe('YYYY-MM-DD it stops. Defaults to today.'),
+      reason: z.string().optional().describe('Why it stopped, in one line.'),
+    },
+    approvalSpec: (a) => {
+      const row = store.resolveMedicine(a.medicine);
+      if (!row) throw new ToolError('NO_MEDICINE', `No medicine matching "${a.medicine}" on the list. Nothing was changed.`);
+      if (a.on && !isRealDate(a.on)) throw new ToolError('BAD_DATE', 'A date has to be a real day as YYYY-MM-DD. Nothing was changed.');
+      const day = a.on || ymd();
+      if (row.until_on && String(row.until_on) <= String(day)) {
+        throw new ToolError('ALREADY_STOPPED', `${row.name} already stops on ${row.until_on}. Nothing was changed.`);
+      }
+      return {
+        action: 'stop_medicine', recipient: 'your medicines', channel: 'own-store',
+        words: `Stop ${row.name} on ${day}${a.reason ? `: ${a.reason}` : ''}.`,
+        payload: { medicine: row.id, on: day },
+      };
+    },
+    handler: (a) => {
+      const row = store.stopMedicine({ ref: a.medicine, on: a.on || null, reason: a.reason || null });
+      return { data: { medicine: row, note: 'The record keeps the medicine and the day it stopped. Nothing was deleted.' } };
+    },
+    summary: (a) => `${a.medicine} stopped`,
+  },
+  {
+    name: 'read_symptom_summary',
+    title: 'Symptoms as counts over a window',
+    description: 'How often each symptom was logged in the window, the average severity where one was recorded, and the last day it came back, worst first. Counts only: it reads what was logged and interprets nothing. Reads only.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: extra.SOURCE.symptoms,
+    input: {
+      days: z.number().int().min(1).max(730).default(90),
+      member: z.string().optional().describe('Only this family member.'),
+    },
+    handler: ({ days = 90, member }) => {
+      const out = store.symptomSummary({ days, member: member || null });
+      return {
+        data: {
+          ...out,
+          reading: 'A symptom nobody logged is absent, not zero. Severity is averaged only over the entries that recorded one.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} entr(y/ies) over ${a.days || 90} days`,
+  },
 ];

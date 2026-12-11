@@ -4,7 +4,8 @@
 import { z } from 'zod';
 import { ToolError } from '../../shared/registry.mjs';
 import { inr } from '../../shared/format.mjs';
-import { daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
+import { addDays, daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
+import { all } from '../../shared/db.mjs';
 import * as store from './store.mjs';
 import * as extra from './extras.mjs';
 import { PLATFORMS, DROPPED, VERIFIED, platformsFor, uberLinks } from './links.mjs';
@@ -514,5 +515,95 @@ export const everydayExtraTools = [
     },
     handler: (a) => ({ data: { renewal: extra.editRenewal({ ref: a.renewal, dueOn: a.due_on || null, amountPaise: a.amount_paise ?? null, notes: a.notes ?? null }) } }),
     summary: (a) => `${a.renewal} changed`,
+  },
+
+  {
+    name: 'list_filed_documents',
+    title: 'Every document filed in this area',
+    description: 'What has been filed here, newest first: the title, the kind, the day it was filed, whether a copy is on this machine, and the size when it was made. Reads only. A document whose bytes live in the file store is listed the same as one filed from a file on the machine.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: extra.SOURCE.documents,
+    input: {
+      kind: z.string().optional().describe('Only this kind: insurance, licence, warranty, agreement, question_paper, letter.'),
+      limit: z.number().int().min(1).max(200).default(50),
+    },
+    handler: ({ kind, limit = 50 }) => {
+      const rows = all('SELECT id, title, kind, file_path, sha256, expires_on, tags, filed_at, notes FROM evd_documents ORDER BY filed_at DESC LIMIT 500')
+        .filter((r) => !kind || String(r.kind || '').toLowerCase() === String(kind).toLowerCase())
+        .slice(0, limit);
+      return {
+        data: {
+          count: rows.length,
+          documents: rows.map((r) => ({
+            id: r.id, title: r.title, kind: r.kind, filed_on: String(r.filed_at || '').slice(0, 10),
+            copy_on_this_machine: Boolean(r.file_path), expires_on: r.expires_on || null, tags: r.tags || null,
+          })),
+          reading: 'The durable copy is the file store; copy_on_this_machine says whether a scratch copy was kept where this ran. A document with neither is listed so it can be seen, not hidden.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} document(s)`,
+  },
+  {
+    name: 'read_return_windows',
+    title: 'Parcels that can still be returned, and by when',
+    description: 'Delivered parcels whose return window has not closed: how many days are left and the last day to send it back. A parcel with no return date on file is named as such rather than given a made-up window. Reads only.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: extra.SOURCE.parcels,
+    input: { within_days: z.number().int().min(0).max(120).default(30).describe('Only windows closing within this many days.') },
+    handler: ({ within_days = 30 }) => {
+      const rows = all("SELECT * FROM evd_deliveries WHERE return_by IS NOT NULL ORDER BY return_by ASC");
+      const open = rows.map((r) => ({ ...r, days_left: -daysBetween(String(r.return_by).slice(0, 10)) }))
+        .filter((r) => r.days_left >= 0 && r.days_left <= within_days);
+      const noWindow = all("SELECT item, status FROM evd_deliveries WHERE return_by IS NULL AND status != 'returned'").map((r) => r.item);
+      return {
+        data: {
+          count: open.length,
+          parcels: open.map((r) => ({ item: r.item, vendor: r.vendor || null, delivered_on: r.ordered_on || null, return_by: r.return_by, days_left: r.days_left })),
+          no_window_on_file: noWindow,
+          reading: 'Only return dates already written down. A parcel with no date is listed as having none, not given an estimate.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} return window(s) open`,
+  },
+  {
+    name: 'snooze_renewal',
+    title: 'Push a renewal date out',
+    description: 'Moves a renewal, warranty or AMC date out by a number of days, keeping the rest of the row. The old date and the reason are written into the note, so a date that moved is on the record. It stops for one yes because a date someone will act on changes.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: extra.SOURCE.renewals,
+    input: {
+      renewal: z.string().describe('What it is, or the id.'),
+      days: z.number().int().min(1).max(365).describe('How many days to push it out.'),
+      reason: z.string().optional().describe('Why it moved, in one line.'),
+    },
+    approvalSpec: (a) => {
+      const row = extra.renewalByRef(a.renewal);
+      if (!row) throw new ToolError('NO_RENEWAL', `No renewal "${a.renewal}". Nothing was changed.`);
+      if (!row.due_on) throw new ToolError('NO_DATE', `${row.what} has no date on file to push out. Set one first (renewals op edit). Nothing was changed.`);
+      const to = ymd(addDays(Number(a.days || 0), new Date(`${String(row.due_on).slice(0, 10)}T00:00:00Z`)));
+      return {
+        action: 'snooze_renewal', recipient: 'your renewals', channel: 'own-store',
+        words: `Push ${row.what} from ${String(row.due_on).slice(0, 10)} to ${to}${a.reason ? `: ${a.reason}` : ''}.`,
+        payload: { renewal: row.id, from: row.due_on, to, days: a.days },
+      };
+    },
+    handler: (a) => {
+      const row = extra.renewalByRef(a.renewal);
+      if (!row) throw new ToolError('NO_RENEWAL', `No renewal "${a.renewal}". Nothing was changed.`);
+      const from = String(row.due_on).slice(0, 10);
+      const to = ymd(addDays(Number(a.days || 0), new Date(`${from}T00:00:00Z`)));
+      const note = [`pushed from ${from} to ${to} on ${ymd()}${a.reason ? `: ${a.reason}` : ''}`, row.notes].filter(Boolean).join(' · ');
+      const updated = extra.editRenewal({ ref: row.id, dueOn: to, notes: note });
+      return { data: { renewal: updated, from, to, days: a.days } };
+    },
+    summary: (a) => `${a.renewal} pushed out ${a.days} day(s)`,
   },
 ];

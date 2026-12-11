@@ -41,7 +41,7 @@ const expected = {
   finance: ['statement', 'deck'],
   health: ['visit_summary', 'medicine_sheet', 'claim_pack'],
   time: ['plan_file', 'review_file'],
-  everyday: ['notice_sheet', 'warranty_sheet', 'make'],
+  everyday: ['notice_sheet', 'warranty_sheet', 'make', 'list'],
   people: [],
   education: [],
 };
@@ -72,6 +72,11 @@ await check('every file tool is A, stops for a yes, and writes only after it', a
     for (const name of names) {
       const tool = VERTICALS_BY_ID[area].tools.find((t) => t.name === 'documents');
       assert(tool && tool.ops.includes(name), `${area}/${name} is missing`);
+      // `list` reads what was filed and writes nothing, so it is R by design.
+      if (name === 'list') {
+        assert(tool.scopeFor({ op: name }) === 'R', `${area}/${name} is ${tool.scopeFor({ op: name })}`);
+        continue;
+      }
       // Scope and the yes are decided per action now, not by the tool's union.
       assert(tool.scopeFor({ op: name }) === 'A', `${area}/${name} is ${tool.scopeFor({ op: name })}`);
       assert(tool.requiresApproval({ op: name }) === true, `${area}/${name} has no approval step`);

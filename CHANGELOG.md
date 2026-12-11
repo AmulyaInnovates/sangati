@@ -3,6 +3,33 @@
 Short lines, newest first. Counts are the whole tree: tools, then the actions
 behind them. The page's numbers are generated from the same catalogue.
 
+## 12 December, before dawn, fourth pass
+
+**Ten more actions behind the nouns that already existed**, in the order you asked
+for: Education, then Everyday, then Health, then Finance. Nothing new was invented
+to fill a row; each one is a read or a write the store can already answer.
+
+- Education, 3: `syllabus` op `coverage` (which topics the syllabus has covered
+  against the days left), `exams` op `move` (an exam date changed, gated), `exams`
+  op `clashes` (two papers on the same day or back to back).
+- Everyday, 3: `documents` op `list` (what is filed, newest first), `parcels` op
+  `returns` (the return window on each parcel, counted from the delivery day),
+  `renewals` op `snooze` (a renewal pushed out, gated, the old date kept).
+- Health, 2: `medicines` op `stop` (a medicine stops on a day, the rows kept),
+  `symptoms` op `summary` (counts per symptom over a window, worst first).
+- Finance, 2: `books` op `compare_months` (this month against last, by category,
+  biggest change first), `gst` op `gaps` (the invoices in a month with no GST row,
+  and the usual due date, said plainly to be not a filed return).
+
+**Two things found while doing it.** A medicine's name was matched one way when a
+dose was logged and another way when it was stopped, so "Metformin" found
+"Metformin 500 mg" in one place and not the other; both use the same lookup now.
+Both new gated actions resolve the row and check the date before a yes is minted,
+so a stop for a medicine nobody has refuses instead of spending an approval.
+
+**Counts.** Tools 54. Actions 225, up from 215: education 21, everyday 51, health
+34, finance 41. Suite: 447 assertions, 28 scripts, 0 failed.
+
 ## 12 December, before dawn, third pass
 
 **The document builders were dead in production and green here.** They wrote their
