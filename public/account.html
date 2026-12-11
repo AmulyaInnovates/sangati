@@ -425,8 +425,8 @@ function render() {
           '<button class="a-copy" type="button" data-copy="' + esc(a.id) + '">copy the entry</button>' +
           '<p class="a-fine" style="margin-top:.7rem">Paste it into a host that takes MCP servers over http. ' +
           'The key is the licence: it is what lets this area run, and it is the only thing to keep private. ' +
-          'Reads come from the book on the server. A write lands in the server instance that took it and is not ' +
-          'kept across instances yet, so treat writes as preview until the book has a real database.</p>' +
+          'Reads and writes both come from the book on the server, and a write is kept: it is saved to the ' +
+          'database before the answer goes back, so it survives a restart, a new instance and a redeploy.</p>' +
           (unpub && local
             ? '<details class="a-local"><summary>run it on your own machine instead</summary>' +
               '<div class="vis">' + esc(local.text).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +

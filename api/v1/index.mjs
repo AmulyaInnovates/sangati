@@ -26,8 +26,9 @@ export default async function handler(req, res) {
       call: `${base}/api/v1/${a.id}/<tool_name>`,
     })),
     note: 'A preview key covers the areas it names. A tool that needs a value it was not given says so and runs nothing.',
-    durability: 'Reads are real. The book is SQLite in the function instance (/tmp), seeded on a cold start, so a write '
-      + 'lands in the instance that took it and is not kept across instances. Treat writes as preview until the book has a '
-      + 'real database.',
+    durability: 'Reads and writes are kept. The book is one SQLite file in the function instance, and it is snapshotted '
+      + 'to Postgres after any request that wrote and restored before any request that reads, under a lease so two '
+      + 'instances cannot overwrite each other. A write survives a cold start, a new instance and a redeploy. The hosted '
+      + 'book is one shared demo book, not one book per buyer, until accounts own their own.',
   });
 }
