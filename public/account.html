@@ -41,13 +41,13 @@
     background:radial-gradient(circle at 6px -2px,var(--paper) 6px,transparent 7px) repeat-x;background-size:12px 12px}
   .strip .lab{font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;opacity:.7;margin:0}
   .strip h1{font-size:clamp(2.1rem,6vw,3.2rem);line-height:.98;letter-spacing:-.03em;margin:.7rem 0 1.1rem;font-weight:600}
-  .strip .a-copy{background:var(--acc);color:#fff;border:0;margin:0;padding:.85rem 1.25rem;
+  .strip .a-copy{background:var(--acc);color:#fff;border:0;margin:0 0 0;padding:.85rem 1.25rem;
     font-family:var(--sans);font-size:1.05rem;font-weight:600;cursor:pointer;letter-spacing:-.01em;text-transform:none}
   .strip .a-copy:hover{background:#fff;color:var(--ink)}
   .strip .a-copy.done{background:#fff;color:var(--ink)}
   .strip .vis{background:rgba(255,255,255,.07);color:var(--paper);border:1px solid rgba(255,255,255,.18);
-    margin:1rem 0 0;font-size:.72rem;max-height:4.6rem;overflow:hidden}
-  .strip .a-fine{color:rgba(242,237,227,.78);margin:.6rem 0 0;font-size:.85rem;max-width:28rem}
+    margin:1rem 0 1rem;font-size:.68rem;line-height:1.6;max-height:5.4rem;overflow:auto;padding:.7rem .8rem}
+  .strip .a-fine{color:rgba(242,237,227,.82);margin:.7rem 0 0;font-size:.85rem;max-width:28rem}
   .pasteline{margin:1rem 0 0;font-size:.95rem;color:rgba(242,237,227,.85);max-width:26rem}
 
   .acctline{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;margin:1.5rem 0 0;font-family:var(--mono);
@@ -313,7 +313,7 @@ function renderStored() {
   const files = (st.files || []).map((f) =>
     '<div class="a-row"><span class="nm">' + esc(f.name) + '</span>' +
     '<span class="tl">' + Math.max(1, Math.round((f.byte_size || 0) / 1024)) + ' KB</span>' +
-    '<span class="meta"><span class="d">' + esc(String(f.created_at || '').slice(0, 10)) + '</span></span></div>').join('');
+    '<span class="meta"><span class="d">' + esc(dayLabel(String(f.created_at || '').slice(0, 10)) || '') + '</span></span></div>').join('');
   const empty = !(st.counts || []).length && !(st.files || []).length;
   box.innerHTML =
     (empty
@@ -618,7 +618,8 @@ async function paintGate() {
   } catch (e) {}
   // An approval that expired is not waiting on anyone: it is dropped rather than
   // sitting there inviting a yes that can no longer be given.
-  const live = rows.filter((a) => !a.expired);
+  // Only a pending one can go stale. A decision already made keeps its place.
+  const live = rows.filter((a) => a.answered || !a.expired);
   const waiting = live.filter((a) => !a.answered);
   const decided = live.filter((a) => a.answered)
     .sort((x, y) => String(y.decided_at || '').localeCompare(String(x.decided_at || '')));
