@@ -46,7 +46,8 @@ export default guard(async (req, res) => {
       status: r.status, decided_at: r.decided_at || null, decided_by: r.decided_by || null,
     });
     const rows = pending(vertical.id).map(shape);
-    const decided = recentDecided(vertical.id, 3).map(shape);
+    // Just the last answer, so the page reads as one waiting and one done.
+    const decided = recentDecided(vertical.id, 1).map(shape);
     res.status(200).json({ area, count: rows.length, approvals: rows, decided });
     return;
   }
