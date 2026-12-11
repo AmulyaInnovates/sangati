@@ -145,11 +145,10 @@ await check('the 7am rule summarises the day without writing anything', async ()
 await check('the leave-by rule says its travel time is assumed, not measured', async () => {
   const soon = new Date(Date.now() + 45 * 60_000);
   store.addEvent({ summary: 'Supplier meeting', startAt: `${ymd(soon)}T${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}`, endAt: `${ymd(soon)}T${String(soon.getHours() + 1).padStart(2, '0')}:00`, location: 'Sector 21 market' });
-  const runner = createRunner({ vertical: 'time', now: () => new Date(), dryRun: false, log: () => {} });
-  const out = await runner.tick();
-  const fired = out.find((r) => r.rule_id === 'time-leave-by');
-  if (!fired) return; // no schedule, so it only fires when asked to run on its trigger
-  assert(/assumed, not measured/.test(fired.detail || ''), fired.detail);
+  const { runRule } = await import('../src/shared/rules.mjs');
+  const out = await runRule('time-leave-by');
+  assert(out.outcome === 'noticed', `${out.outcome}: ${out.detail}`);
+  assert(/assumed, not measured/.test(out.detail || ''), out.detail);
 });
 
 console.log('\nthe guardrails');

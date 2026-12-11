@@ -18,13 +18,3 @@ export function fileInfo(path) {
   if (!st.isFile()) throw new Error(`${abs} is not a file.`);
   return { path: abs, bytes: st.size, sha256: sha256File(abs), name: basename(abs), ext: extname(abs).toLowerCase() };
 }
-
-// Copies into <repo>/<folder>/<sha8>-<name>. Same bytes twice, one copy.
-export function storeFile({ from, folder }) {
-  const info = fileInfo(from);
-  const dir = resolve(ROOT, folder);
-  mkdirSync(dir, { recursive: true });
-  const target = resolve(dir, `${info.sha256.slice(0, 8)}-${info.name}`);
-  if (!existsSync(target)) copyFileSync(info.path, target);
-  return { ...info, stored_path: target, stored_relative: `${folder}/${info.sha256.slice(0, 8)}-${info.name}` };
-}

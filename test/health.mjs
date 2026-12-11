@@ -6,7 +6,7 @@
 //
 //   node test/health.mjs
 
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -14,6 +14,7 @@ const dir = mkdtempSync(join(tmpdir(), 'sangati-hlt-'));
 process.env.SANGATI_DB = join(dir, 'test.db');
 process.env.SANGATI_OUTBOX = join(dir, 'outbox');
 process.env.SANGATI_LOG_DIR = join(dir, 'logs');
+process.env.SANGATI_HEALTH_DIR = join(dir, 'health');
 
 const { ensureSeeded, all, get } = await import('../src/shared/db.mjs');
 const { dispatch } = await import('../src/shared/registry.mjs');
@@ -77,6 +78,53 @@ await check('a report is filed with its notes, and a visit summary is written fr
   assert(summary.status === 'ok', `${summary.status} ${summary.error?.message || ''}`);
   assert(summary.data.what_was_recorded.includes('HbA1c'), summary.data.what_was_recorded);
   assert(/Written only from what is stored/.test(summary.data.caveat), summary.data.caveat);
+});
+
+await check('the file behind a record is read back, and the words are the words that were filed', async () => {
+  const rec = store.reportsNewestFirst({ limit: 1 })[0];
+  const env = await call('read_report_file', { record_id: rec.id });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(/HbA1c 7\.4/.test(env.data.text || ''), String(env.data.text).slice(0, 80));
+  assert(env.data.sealed === false, 'an unsealed file was reported as sealed');
+  const missing = await call('read_report_file', { record_id: 'rec_nope' });
+  assert(missing.error?.code === 'RECORD_NOT_FOUND', `${missing.error?.code}`);
+});
+
+await check('a report filed under a key is sealed, and the same key opens it', async () => {
+  const file = join(dir, 'sealed-report.txt');
+  writeFileSync(file, 'Vitamin D 18 ng/mL (30-100)\n');
+  process.env.SANGATI_HEALTH_KEY = 'test-passphrase';
+  const args = { file_path: file, kind: 'lab_report', title: 'Vitamin report, sealed', taken_on: ymd(new Date()), notes: 'Vitamin D 18 ng/mL (30-100)' };
+  const asked = await call('file_new_report', args);
+  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
+  const filed = await call('file_new_report', { ...args, approval_token: asked.approval.id });
+  assert(filed.status === 'ok', `${filed.status} ${filed.error?.message || ''}`);
+  const rec = filed.data.record;
+  const onDisk = readFileSync(join(process.env.SANGATI_HEALTH_DIR, `${rec.sha256.slice(0, 8)}-sealed-report.txt.sealed`));
+  assert(onDisk.subarray(0, 4).toString('latin1') === 'SGL1', 'the file on disk is not sealed');
+  delete process.env.SANGATI_HEALTH_KEY;
+  const locked = await call('read_report_file', { record_id: rec.id });
+  assert(locked.error?.code === 'SEALED_NO_KEY', `${locked.error?.code} ${locked.error?.message || ''}`);
+  process.env.SANGATI_HEALTH_KEY = 'test-passphrase';
+  const opened = await call('read_report_file', { record_id: rec.id });
+  assert(opened.status === 'ok', `${opened.status} ${opened.error?.message || ''}`);
+  assert(opened.data.sealed === true, 'the sealed file was not reported as sealed');
+  assert(/Vitamin D 18/.test(opened.data.text || ''), String(opened.data.text).slice(0, 60));
+  delete process.env.SANGATI_HEALTH_KEY;
+});
+
+await check('filing a report runs the rule that reads it, and the rule says what it found', async () => {
+  const file = join(dir, 'third-report.txt');
+  writeFileSync(file, 'HbA1c 6.1 % (4.0-5.6)\n');
+  const args = { file_path: file, kind: 'lab_report', title: 'Third report', taken_on: ymd(new Date()), notes: 'HbA1c 6.1 % (4.0-5.6)' };
+  const asked = await call('file_new_report', args);
+  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
+  const filed = await call('file_new_report', { ...args, approval_token: asked.approval.id });
+  assert(filed.status === 'ok', `${filed.status}`);
+  const fired = (filed.triggered_rules || []).find((r) => r.rule_id === 'health-lab-report');
+  assert(fired, JSON.stringify(filed.triggered_rules || []));
+  assert(['flagged', 'read'].includes(fired.outcome), `${fired.outcome}: ${fired.detail}`);
+  assert(/HbA1c/.test(fired.detail || ''), fired.detail);
 });
 
 await check('the lab values are read out of the notes, with what is out of range flagged', async () => {

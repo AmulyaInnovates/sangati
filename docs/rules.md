@@ -28,7 +28,7 @@ stops for a yes. `state` is whether this build can run the rule or only declare 
 | kind | rule | when | tool | state | what happens |
 |---|---|---|---|---|---|
 | AUTO | `time-7am-brief` | Daily 7am | `build_daily_brief` | runnable | Today's calendar, what is late and what is due, in one short brief |
-| AUTO | `time-leave-by` | 30 minutes before an event with a location | `read_calendar` | runnable | Leave-by time for a meeting that names a place |
+| AUTO | `time-leave-by` | Every 15 minutes | `read_calendar` | runnable | Leave-by time for a meeting that names a place |
 | AUTO | `time-task-no-block` | Daily 8am | `find_free_slots` | runnable | A task due today with no block gets a proposed slot |
 | ASK | `time-move-someone-else` | Moving a meeting | `create_or_move_event` | asks only | Needs a yes every time, no standing rule allowed. |
 

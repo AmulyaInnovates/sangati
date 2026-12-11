@@ -1,10 +1,11 @@
-# The 62 tools, as declared
+# The 100 tools, as declared
 
 Generated from the registry (`sangati docs`), so it cannot drift from the code.
 
 `plan` is the status the plan gave the tool on 10 December 2026: usable today, close, or ours to build.
 `built` is what this repo actually does: **real** (runs against a real store), **partial** (runs, with a named gap),
 **upstream** (proxies Google's own MCP server), **stub** (declared, refuses to run, says what blocks it).
+Every tool below is real or upstream today: no tool is declared and unbuilt.
 
 ## Business and entrepreneurship · sangati-business · 26 tools
 
@@ -23,7 +24,7 @@ A shop's dues, stock and customers, on a real store.
 | A | `set_stock_qty` | ours | real | sangati.business.store: biz_stock + biz_suppliers (SQLite, data/sangati.db) | Sets the quantity on hand for one SKU, for when a delivery came in or the shelf was counted. It refuses a SKU the book does not have, and stops for one yes before it writes. |
 | R | `check_stock_level` | close | real | sangati.business.store: biz_stock + biz_suppliers (SQLite, data/sangati.db) | Current quantity, the reorder point and whether the line is below it. Reads the shop's own stock table; live stock from a billing vendor is not wired. |
 | D | `draft_purchase_order` | ours | real | sangati.business.store: biz_stock + biz_suppliers (SQLite, data/sangati.db) | Builds a purchase order for the lines that are below their reorder point, grouped by supplier, using the cost the shop typed in, and records each one in the store so it can be found again. Sending it to a supplier is a message, and no supplier system is wired. |
-| R | `compare_supplier_rates` | ours | real | sangati.business.store: biz_supplier_rates (SQLite, typed in by the shop; not a live vendor feed) | Compares the rates on file for a SKU, cheapest first, with the date each was quoted. A supplier whose rate nobody typed in is absent, not expensive. |
+| R | `compare_supplier_rates` | ours | real | sangati.business.store: biz_supplier_rates (SQLite, data/sangati.db; typed in by the shop, not a live vendor feed) | Compares the rates on file for a SKU, cheapest first, with the date each was quoted. A supplier whose rate nobody typed in is absent, not expensive. |
 | D | `draft_broadcast` | ours | real | sangati.business.store: biz_drafts (SQLite, data/sangati.db) | Writes one personalised draft per customer for an audience, and stores each. Sending them is a separate act, one yes per message unless a standing rule names them. |
 | A | `send_whatsapp_message` | usable | real | sangati.business.store: biz_outbox (SQLite, data/sangati.db) | Sends exactly one stored draft to exactly one number. It stops and asks for one yes bound to those words and that number, and will not send if either changed after the yes. |
 | R | `read_delivery_results` | usable | real | sangati.business.store: biz_outbox (SQLite, data/sangati.db) | Reads every message we sent from our own outbox: who it went to, the transport, the exact body, and the recorded status. Delivery receipts and replies need the WhatsApp webhook, which is not wired, and the result says so. |
@@ -81,7 +82,7 @@ Runs on our own calendar and task list; Google's Calendar and Tasks are optional
 
 built: 12 real, 0 partial, 0 upstream, 0 stub.
 
-## Health and wellbeing · sangati-health · 14 tools
+## Health and wellbeing · sangati-health · 15 tools
 
 Eleven tools on the owner's own record store. Nothing here touches a hospital system.
 
@@ -91,6 +92,7 @@ Eleven tools on the owner's own record store. Nothing here touches a hospital sy
 | D | `draft_booking_enquiry` | ours | real | sangati.health.drafts: the message text, built from the owner's own details | Writes the message to a clinic asking for a slot or a change, and stores it as a draft. It does not send anything. |
 | A | `book_appointment` | ours | real | sangati.health.store: hlt_appointments + hlt_followups (SQLite) | Records an appointment the owner has already agreed on the phone, so it is in the store and can surface later. It does not call or book with the clinic; the plan is explicit that clinics take calls, not APIs. |
 | R | `read_stored_record` | ours | real | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Reads one record from the owner's own store: what it is, when it was filed, the file it came from and the hash of what was filed. It does not read ABHA or any clinic system. |
+| R | `read_report_file` | ours | real | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Reads the words of the file filed with one record, decrypting it when SANGATI_HEALTH_KEY is set. A sealed file with no key refuses by name, and a scan or a PDF is named as not text rather than read out as rubbish. |
 | D | `summarise_last_visit` | ours | real | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Writes up the last visit from the notes stored against it: what was recorded, what was prescribed, what to watch. If nothing is stored it says so instead of inventing a visit, and it never adds anything the notes do not say. |
 | A | `file_new_report` | ours | real | sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine) | Files a lab report, prescription or discharge summary into the owner's store, copying the bytes in and keeping the hash. Sealed when SANGATI_HEALTH_KEY is set; unencrypted, and said so, when it is not. |
 | R | `read_medicine_list` | ours | real | sangati.health.store: hlt_medicines (SQLite) | Every medicine in the owner's store with dose, timing, who prescribed it and whether it is still running. |
@@ -102,7 +104,7 @@ Eleven tools on the owner's own record store. Nothing here touches a hospital sy
 | A | `zapier_action` | ours | real | zapier.com/mcp (their app actions, their credentials) · reached through the health server | Runs one action from a Zapier MCP server: Gmail, Slack, Sheets, HubSpot, anything the shop has connected there. The action is chosen at call time and the credentials stay on Zapier's side. It stops for one yes naming the action and its arguments. Needs ZAPIER_MCP_URL (and ZAPIER_MCP_TOKEN if the server asks for one). |
 | R | `fetch_page` | ours | real | the open web, fetched by this process · reached through the health server | Fetches one URL and returns its text: HTML is reduced to readable text, a PDF is passed through pdftotext when it is installed. It needs no credential, so it is the one external leaf that runs here today. What it cannot read, it says. |
 
-built: 14 real, 0 partial, 0 upstream, 0 stub.
+built: 15 real, 0 partial, 0 upstream, 0 stub.
 
 ## People and relationships · sangati-people · 16 tools
 

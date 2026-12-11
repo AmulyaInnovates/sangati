@@ -250,7 +250,7 @@ for (const r of rows) for (const l of lines(r, { width: 106 })) say('  ' + l);
 
 // ---------------------------------------------------------------------------
 
-banner(5, 'The automation lane, the scopes, and an honest stub');
+banner(5, 'The automation lane, the scopes, and a refusal by name');
 step('The daily dues rule runs: drafts queued, nothing sent');
 agentLine(C.dim('$ sangati rules run biz-dues-15d'));
 const { runRule } = await import('../src/shared/rules.mjs');
@@ -270,18 +270,19 @@ serverLine(`${C.red(denied2.error.code)} ${C.dim('·')} ${denied2.error.message}
 note('same server, same store, different grant. The tool never runs.');
 await roClient.close();
 
-step('A tool we have not built says so, instead of inventing an invoice');
+step('A wrong argument is refused by name, instead of inventing an invoice');
 agentLine(`create_invoice_in_billing ${C.dim('{ draft_id: "..." }')}`);
-const stubRes = await call(client, 'create_invoice_in_billing', { draft_id: draft.data.draft_id });
-serverLine(`${C.grey(stubRes.status.toUpperCase())} ${C.dim('·')} ${stubRes.error.code}`);
-showEnvelope(stubRes, { fields: [
-  { path: 'error.blocked_on', label: 'blocked on' },
+const wrongArg = await call(client, 'create_invoice_in_billing', { draft_id: draft.data.draft_id });
+serverLine(`${C.grey(wrongArg.status.toUpperCase())} ${C.dim('·')} ${wrongArg.error.code}`);
+showEnvelope(wrongArg, { fields: [
+  { path: 'error.code', label: 'code' },
   { path: 'source', label: 'source' },
 ]});
+note('no tool invents a row to fill the gap: it names what it could not do, and the audit row says the same.');
 
 say('');
 say(C.cyan('━'.repeat(98)));
-say(`${C.cyan('━')} ${C.bold('done')} ${C.dim('· read · draft · approval · send · replay blocked · mismatch caught · stub honest')}`);
+say(`${C.cyan('━')} ${C.bold('done')} ${C.dim('· read · draft · approval · send · replay blocked · mismatch caught · refusals named')}`);
 say(C.cyan('━'.repeat(98)));
 say('');
 

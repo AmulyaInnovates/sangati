@@ -83,11 +83,6 @@ export function requests({ status = null, limit = 20 } = {}) {
 
 export function requestById(id) { return get('SELECT * FROM evd_requests WHERE id = ?', id); }
 
-export function markRequestSent({ id, messageId = null }) {
-  run("UPDATE evd_requests SET status = 'sent', message_id = ? WHERE id = ?", messageId, id);
-  return requestById(id);
-}
-
 export function addVisit({ vendorId = null, vendorName, whenAt, note = null }) {
   const id = newId('vis');
   run('INSERT INTO evd_visits (id, vendor_id, vendor_name, when_at, note, created_at) VALUES (?,?,?,?,?,?)',

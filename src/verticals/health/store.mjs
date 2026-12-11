@@ -2,12 +2,12 @@
 // reminders that come from it, appointments and follow-ups. No hospital system is
 // involved and none is planned: this is the owner's own file, kept on his machine.
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { all, get, newId, run, ROOT } from '../../shared/db.mjs';
 import { addDays, daysBetween, nowIso, ymd } from '../../shared/time.mjs';
 import { fileInfo } from '../../shared/files.mjs';
-import { encryptionState, sealFile } from '../../shared/sealed.mjs';
+import { encryptionState, openBytes, sealFile } from '../../shared/sealed.mjs';
 
 // Where a filed report's bytes are kept. The repo's own data/health/ unless
 // SANGATI_HEALTH_DIR points somewhere else (the walkthrough keeps its own).
@@ -32,6 +32,46 @@ export function records({ kind = 'any', recordId = null, limit = 20 } = {}) {
 }
 
 export function recordById(id) { return get('SELECT * FROM hlt_records WHERE id = ?', id); }
+
+// The text behind one record: the other half of filing it. A sealed file is opened
+// here with the same passphrase that sealed it, and a file that is not text (a scan
+// or a PDF) is named as such instead of being handed back as garbage.
+export function recordText({ recordId, limit = 4000 } = {}) {
+  const rec = recordById(recordId);
+  if (!rec) {
+    const e = new Error(`No record ${recordId} in the store.`);
+    e.code = 'RECORD_NOT_FOUND';
+    throw e;
+  }
+  if (!rec.file_path) {
+    return { record: rec, sealed: false, text: null, note: 'This record has no file on disk: it was filed as notes only.' };
+  }
+  const abs = isAbsolute(rec.file_path) ? rec.file_path : resolve(ROOT, rec.file_path);
+  if (!existsSync(abs)) {
+    return { record: rec, sealed: false, text: null, note: `The file is not at ${rec.file_path} on this machine any more. The hash on the record is what it was when it was filed.` };
+  }
+  const bytes = readFileSync(abs);
+  const sealed = bytes.subarray(0, 4).toString('latin1') === 'SGL1';
+  let raw;
+  try {
+    raw = openBytes(bytes);
+  } catch (err) {
+    if (/SANGATI_HEALTH_KEY/.test(err.message)) {
+      const e = new Error(`The file behind ${rec.id} is sealed and SANGATI_HEALTH_KEY is not set, so it cannot be opened. Nothing was read.`);
+      e.code = 'SEALED_NO_KEY';
+      throw e;
+    }
+    throw err;
+  }
+  const binary = raw.includes(0);
+  return {
+    record: rec,
+    sealed,
+    bytes: bytes.length,
+    text: binary ? null : raw.toString('utf8').slice(0, limit),
+    note: binary ? 'The file is not text (a scan or a PDF), so its words are not read out here. The bytes and the hash are on the record.' : null,
+  };
+}
 
 // Files a report: the bytes are copied into data/health/ (sealed when a passphrase
 // is set) and the row keeps the hash of what was filed, so a later change is visible.
@@ -155,14 +195,6 @@ export function latestVisitNotes({ doctor = null } = {}) {
   const rows = all("SELECT * FROM hlt_records WHERE kind IN ('visit_note','prescription','lab_report') ORDER BY filed_at DESC");
   const filtered = doctor ? rows.filter((r) => (r.doctor || '').toLowerCase().includes(String(doctor).toLowerCase())) : rows;
   return filtered[0] || null;
-}
-
-export function writeVisitNote({ text }) {
-  const dir = HEALTH_DIR;
-  mkdirSync(dir, { recursive: true });
-  const path = resolve(dir, `note-${Date.now()}.txt`);
-  writeFileSync(path, text, 'utf8');
-  return path;
 }
 
 // ---- the numbers in a lab report ------------------------------------------

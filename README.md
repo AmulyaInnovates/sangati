@@ -1,82 +1,75 @@
 # Sangati MCP
 
-Six MCP servers, one per vertical, built from the 10 December plan: 51 tools, each marked
-R (read), D (draft) or A (act, needs a yes), plus 23 automation rules and the six honesty
-rules that keep the tree honest.
+Six MCP servers, one per vertical, on one SQLite file: **100 tools**, each marked R (read),
+D (draft) or A (act, needs one yes), plus **23 automation rules** and the six honesty rules
+that keep the tree honest. Everything declared is real: nothing is stubbed, and a tool that
+cannot reach its source says which key it wants.
 
-One repo, a shared package, and one vertical that actually runs on a real store.
-
-**What works end to end today:** the business vertical. A shop's dues in SQLite, three tools
-on top of them (read the unpaid invoices, draft a reminder, send it after one yes), a Hindi
-reminder in the demo, and an audit line for every call. The time vertical wraps Google's own
-Calendar and Tasks servers instead of rebuilding them, written but not exercised without an
-OAuth token. The other four verticals are declared, honest stubs: they refuse to run and say
-what is blocking them.
+The backend is settled and documented in [`docs/backend.md`](docs/backend.md): the structure,
+the path a request takes, the tool contract, and the two recipes (add a tool, add a domain).
+What needs a credential is in [`docs/status.md`](docs/status.md), written from the code.
 
 ```
 npm install
-npm run demo        # the whole loop, five parts, against the real server
-npm test            # 18 checks on the honesty rules
+node bin/sangati.mjs seed   # the demo shop, in data/sangati.db
+npm test                    # 12 suites, 247 checks
+npm run demo                # the whole business loop against the real server
 ```
 
 Node 22.5 or newer (for `node:sqlite`, so there is no native build step and no database to
-install). Nothing else is needed for the demo.
-
----
+install). One dependency: the official MCP SDK. No paid service is required for any of it.
 
 ## What is in here
 
 ```
-src/shared/          the framework, once
-  registry.mjs       the only place a tool is declared and dispatched
-  scopes.mjs         R / D / A, grant parsing, enforcement
-  approval.mjs       the gate: bound, single-use, expiring; standing rules
-  audit.mjs          one row per call, plus per-tool switches
-  envelope.mjs       every result carries source + timestamp + status
-  rules.mjs          the 23 automation rules and a small cron matcher
-  db.mjs             SQLite, schema, paths anchored to the repo
-  transports.mjs     outbox (default) or WhatsApp Cloud API
-  upstream.mjs       proxy to Google's remote MCP servers
-  verticals.mjs      the six, in the plan's order
-
-src/verticals/       the tools themselves, one file per vertical
-src/servers/         six thin stdio servers, one file each
-bin/sangati.mjs      the command line: seed, registry, rules, audit, approve, switches, docs
-demo/                the demo, its transcript, and the screenshots
-test/smoke.mjs       18 checks that the rules hold
-docs/tools.md        all 51 tools, generated from the registry
-docs/rules.md        all 23 rules, generated from the registry
+src/servers/         six stdio servers, three lines each, plus factory.mjs
+src/verticals/       one folder per vertical: tools.mjs, store.mjs, seed.mjs, messages.mjs
+src/shared/          the framework: registry, scopes, approval, audit, envelope, db, rules,
+                     leaves, transports, common-tools, sealed, files, paylink
+src/connectors/      the import door: csv, xlsx, Google Sheets, Tally XML
+src/http/            the same six servers over HTTP, with per-client bearer tokens
+src/web/             the owner's console: login, pages, forms
+src/runner.mjs       the clock that fires the scheduled rules
+bin/sangati.mjs      the CLI: every owner action and every read of the record
+test/                twelve suites, one per surface, plus smoke.mjs for the framework
+docs/                backend.md, status.md, tools.md and rules.md (generated), connectors.md
+demo/                the demo scripts and their recorded output
 ```
+
+| vertical | server | tools | what it is for |
+|---|---|---|---|
+| business | `sangati-business` | 26 | the shop's book: dues, invoices, stock, enquiries, drafts, one-yes sending |
+| finance | `sangati-finance` | 10 | the statement, bills, budgets, the cash-flow forecast, provider tariffs |
+| time | `sangati-time` | 12 | the calendar, the day's brief, free slots, focus blocks, tasks |
+| health | `sangati-health` | 15 | medicines and reminders, appointments, filed reports, lab values |
+| people | `sangati-people` | 16 | contacts, dates, replies owed, drift, promises, drafts |
+| everyday | `sangati-everyday` | 21 | documents and expiry, bills, vendors and visits |
+
+Each server also carries the three gate tools (`gate_pending_approvals`, `gate_decide`,
+`gate_standing_rules`), which are the owner's side of the approval and are not counted above.
 
 ## Run it
 
 ```bash
-npm install                 # one dependency: @modelcontextprotocol/sdk
-node bin/sangati.mjs seed   # writes data/sangati.db with the demo shop
-node bin/sangati.mjs registry          # all 51 tools, scope and build state
+npm install
+node bin/sangati.mjs seed                      # the demo shop in data/sangati.db
+node bin/sangati.mjs registry                  # every tool, with its scope and build state
 node bin/sangati.mjs registry --vertical business --schemas
-node demo/demo-business.mjs            # the loop, parts 1 to 5
-node test/smoke.mjs                    # 18 checks
+node bin/sangati.mjs rules list                # the 23 rules and their switches
+node bin/sangati.mjs audit --last 12           # what ran, what was refused, what asked
+npm run demo                                   # the business loop, five parts
+npm test                                       # 12 suites, 247 checks
 ```
-
-The demo reseeds the shop and clears the gate and audit tables each time, so it is repeatable.
 
 ## Run a server
 
-Each server speaks MCP over stdio. One file, one vertical:
-
 ```bash
-node src/servers/business.mjs
-node src/servers/finance.mjs
-node src/servers/time.mjs
-node src/servers/health.mjs
-node src/servers/people.mjs
-node src/servers/everyday.mjs
-# or
-node bin/sangati.mjs serve business
+node src/servers/business.mjs                     # stdio, scopes from the environment
+SANGATI_SCOPES="business:R" node src/servers/business.mjs     # reads only
+npm run web                                       # the owner's console on 127.0.0.1:7788
+node bin/sangati.mjs http                         # the same servers on 127.0.0.1:7790
+node bin/sangati.mjs runner --live                # the clock, for the scheduled rules
 ```
-
-Nothing prints to stdout except the MCP protocol. Diagnostics go to stderr.
 
 ## Connect a client
 
@@ -186,8 +179,8 @@ its limit, does not match. Revoking one puts the gate straight back, which is on
 
 ## The audit log
 
-Every call writes exactly one row, whatever happened: read, draft, denied, stub,
-approval requested, executed, auto, switched off, rule run. Rows go to SQLite and are mirrored
+Every call writes exactly one row, whatever happened: read, draft, denied,
+approval requested, executed, auto, switched off, rule run, error. Rows go to SQLite and are mirrored
 as JSONL in `logs/audit.jsonl`.
 
 ```bash
@@ -212,199 +205,107 @@ node bin/sangati.mjs rules off biz-dues-15d
 
 A switched-off tool returns `TOOL_DISABLED` and writes a `switched_off` row. It never runs.
 
-## The business vertical
-
-A real store, not a mock. `data/sangati.db`:
-
-```
-biz_customers   6 rows     name, phone, language (hi/en), notes
-biz_invoices    8 rows     number, dates, amount in paise, paid in paise, status
-biz_payments    3 rows     what was actually received
-biz_stock       8 rows     qty, reorder point, cost, supplier
-biz_suppliers   3 rows
-biz_drafts      drafts we composed, with the exact body
-biz_outbox      what we sent, with the exact Cloud API payload
-```
-
-Seeded shop: Sharma General Store, Sector 15 Market, Faridabad. Six customers, 8 invoices
-(7 unpaid, 2 part paid), 3 stock lines below their reorder point. All of it fictional. The
-phone numbers are in the `+91 90000 000xx` block and belong to nobody.
-
-The loop the plan asks for, in three tools:
-
-| step | tool | scope | what it does |
-|---|---|---|---|
-| 1 | `read_unpaid_invoices` | R | every invoice with money still due, oldest first, with days past due and the customer |
-| 2 | `draft_followup_message` | D | composes the reminder from the shop's own facts, in the customer's language, and stores it. Sends nothing |
-| 3 | `send_whatsapp_message` | A | sends exactly that draft to exactly that number, after one bound yes |
-
-The plan calls step 2 "Draft a follow-up message". Given an `invoice_id` it writes a dues
-reminder; without one it writes a plain follow-up. That keeps the vertical at the plan's 12
-tools instead of inventing a thirteenth.
-
-Also real: `check_stock_level`, `draft_invoice`, `draft_broadcast`, `log_new_enquiry`.
-Partial, with the gap named in the tool and in `docs/tools.md`: `read_customer_history` (no
-WhatsApp export), `draft_purchase_order` and `compare_supplier_rates` (only what the shop
-typed in), `read_delivery_results` (no delivery webhook).
-
-Drafts are templates filled from the store, not model-written prose. That is on purpose: an
-approval is bound to exact words, and words that are reproducible can be checked.
-
-### Where a "send" actually goes
-
-Default transport is the **outbox**. `send_whatsapp_message` writes the exact Cloud API payload
-to `outbox/<timestamp>-<id>.json`, records the row in `biz_outbox`, and returns
-`delivery_status: in_outbox`. Nothing leaves the machine. That is a real, audited delivery
-record and a real approval, but it is not a WhatsApp message.
-
-Set `SANGATI_TRANSPORT=whatsapp_cloud` plus `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` and
-the same code posts to `graph.facebook.com/v21.0/{phone_id}/messages`. That path is written
-against Meta's documented text-message body. **It has not been run against a live account in
-this build**, because there are no credentials here.
-
-## The time vertical
-
-Five of its seven tools wrap Google's own remote MCP servers, which is what the plan says to do
-instead of rebuilding Calendar and Tasks:
-
-```
-Calendar  https://calendarmcp.googleapis.com/mcp/v1
-Tasks     https://tasksmcp.googleapis.com/mcp/v1
-```
-
-`src/shared/upstream.mjs` connects with the SDK's Streamable HTTP client and calls the
-upstream tool, then puts the answer in our envelope with our source and our timestamp.
-Upstream tool names come from Google's own reference: `list_events`, `create_event`,
-`update_event`, `list_tasks`, `create_task`.
-
-```bash
-export SANGATI_GOOGLE_ACCESS_TOKEN="$(gcloud auth print-access-token)"
-node bin/sangati.mjs upstream      # says whether each upstream is configured
-node src/servers/time.mjs
-```
-
-Set `SANGATI_CALENDAR_CMD` or `SANGATI_TASKS_CMD` instead to spawn a local server over stdio.
-
-**Honest limit:** the proxy is written and typechecked against the documented tool names, but
-no call has been made with a live Google token in this build, and Google's servers use MCP form
-elicitation for some actions, which this client does not implement. Treat the time vertical as
-wired, not proven. `create_or_move_event` and `create_task` still stop for one yes before they
-reach Google, because the gate is ours and sits in front of the upstream call.
-
-## The 23 automation rules
-
-18 may run themselves, 5 always ask. `docs/rules.md` lists all of them.
-
-Three run for real, all in business:
-
-```bash
-node bin/sangati.mjs rules run biz-dues-15d      # one digest draft per customer, 0 sent
-node bin/sangati.mjs rules run biz-stock-reorder # one PO draft per supplier with a short line
-node bin/sangati.mjs rules run-due --force       # every AUTO rule that is due right now
-```
-
-The other 20 are declared with the reason they cannot run yet, and running one says
-`not_built` rather than pretending. The five ASK rules return `ask_only`: they exist to name
-the thing that always stops for a yes, and they never run themselves.
-
 ## The six honesty rules, and where each one lives
 
 | # | rule | enforced in |
 |---|---|---|
-| 01 | every tool returns a source and a timestamp | `src/shared/envelope.mjs`, every result goes through it; a stub returns `source: "none yet (stub)"` rather than a fake one |
+| 01 | every tool returns a source and a timestamp | `src/shared/envelope.mjs`: every result goes through it, and a result that cannot name a source does not ship |
 | 02 | every tool says R, D or A before the agent calls it | `src/shared/registry.mjs` builds the description and the annotations; `scopes.mjs` refuses the call |
-| 03 | an act is one approval, bound to those words and that recipient, and it expires | `src/shared/approval.mjs`, checked in `registry.mjs` before the handler |
+| 03 | an act is one approval, bound to those words and that recipient, and it expires | `src/shared/approval.mjs`, checked in `registry.mjs` before the handler runs |
 | 04 | a standing yes must name the action, the limit and the expiry, and can be revoked in one tap | `matchStandingRule` and `createStandingRule` in `approval.mjs`; `sangati standing-rule revoke` |
-| 05 | every automated run is logged, with a switch per tool | `src/shared/audit.mjs`, `tool_switches` table, `sangati switch` and `sangati rules off` |
-| 06 | no tool moves money | there is no payment tool. The finance and everyday verticals declare a payment link as the ceiling and none of them is built |
+| 05 | every automated run is logged, with a switch per tool | `src/shared/audit.mjs`, the `tool_switches` table, `sangati switch` and `sangati rules off` |
+| 06 | no tool moves money | the ceiling is a payment link a person taps: a UPI intent link, or a Razorpay link that is created and never charged. No tool holds a card or debits an account |
 
-## What is real, what is partial, what is a stub
+## The rules
 
-All 51 tools are declared with a name, a scope, an input schema and a source. `docs/tools.md`
-has the full table, generated from the registry so it cannot drift.
+23 rules: 16 on a clock, 2 on an event, 5 that always ask. `docs/rules.md` lists all of them,
+generated from the code.
 
-| vertical | tools | real | partial | upstream | stub |
-|---|---|---|---|---|---|
-| Business and entrepreneurship | 12 | 7 | 4 | 0 | 1 |
-| Financial management | 4 | 0 | 0 | 0 | 4 |
-| Time and productivity | 7 | 0 | 1 | 4 | 2 |
-| Health and wellbeing | 11 | 0 | 0 | 0 | 11 |
-| People and relationships | 8 | 0 | 0 | 0 | 8 |
-| Everyday operations | 9 | 0 | 0 | 0 | 9 |
-| **total** | **51** | **7** | **5** | **4** | **35** |
-
-The plan's own count, kept for comparison: 9 usable today, 8 close, 34 ours to build. The
-numbers differ because the plan judged each tool against the outside world (does a vendor API
-exist), and this build judged it against what is actually running here. Where the plan said
-"ours to build" and a local store made it possible, it got built. Where the plan said "usable
-today" and it needs the owner's OAuth, it is declared and stubbed.
-
-A stub is not an empty promise. Called, it returns:
-
-```json
-{ "status": "stub", "ok": false,
-  "error": { "code": "NOT_IMPLEMENTED",
-             "blocked_on": "No billing vendor API. Tally exposes a local interface; Vyapar and Marg have no verified public API for a shop this size." },
-  "source": "none yet (stub). Planned source: the shop's billing system (Tally local interface, or Vyapar / Marg if access is granted)" }
+```bash
+node bin/sangati.mjs rules list
+node bin/sangati.mjs rules run biz-dues-15d       # one digest draft per customer, nothing sent
+node bin/sangati.mjs rules run-due --force        # every clock rule that is due right now
+node bin/sangati.mjs runner                       # dry run: what is due, nothing written
+node bin/sangati.mjs runner --live                # the same tick, for real
 ```
 
-It never returns invented data, and it never opens an approval. Both are checked in the tests.
+A clock rule fires on the runner: a 30 second tick, a five-field cron in the shop's own zone,
+dry run by default, one run per rule per gap (45 minutes, or the rule's own `minGapMinutes`),
+and the owner's switch over all of it. An event rule fires the moment the tool it names writes
+something: `health-lab-report` reads the report the moment `file_new_report` files it, and
+`biz-new-enquiry` drafts the reply the moment `log_new_enquiry` logs one. Every run and every
+skip leaves a row: `rule_runs` for what a rule did, `runner_log` for why the runner acted.
+
+## Tests
+
+```bash
+npm test          # 12 suites, 247 checks
+node test/smoke.mjs
+```
+
+No mocks: every suite runs the real registry against a real SQLite file in a temp folder.
+
+| suite | checks | what it proves |
+|---|---|---|
+| smoke | 26 | the registry, the gate, standing rules, the switches, a book started from nothing, a rule firing on a tool's event |
+| tools | 31 | every tool against its own store, every result carrying source and timestamp |
+| web | 25 | every page reads and writes the real store; a draft sends through the gate |
+| runner | 16 | a rule fires on the clock, a rule with its own gap fires on its gap, dry run writes nothing, the switch wins |
+| http | 18 | per-client tokens, scope enforcement, revocation, session binding |
+| connectors | 17 | mapping, dry run, commit, idempotency, xlsx, Sheets, Tally |
+| common | 18 | email, form filling, registration, every external leaf refusing cleanly |
+| finance | 22 | the statement, bills, budgets, the forecast, the providers |
+| everyday | 19 | documents, bills, vendors, and what refuses by name |
+| people | 21 | contacts, dates, drift, promises, drafts, one-yes sending, the CSV and thread-log import |
+| time | 14 | the calendar, the plan, the reminders, the leaves |
+| health | 20 | medicines, reports (a sealed file opened with its key), bookings, sharing, the rules |
 
 ## The demo
 
-`node demo/demo-business.mjs` runs against the real server over stdio. Five parts:
+`node demo/demo-business.mjs` runs against the real server over stdio, five parts:
 
-1. connect, see the 15 tools (12 vertical, 3 gate), read the 7 unpaid invoices
+1. connect, see the business tools (26 vertical, 3 gate), read the unpaid invoices
 2. draft the Hindi reminder for the oldest one, then watch the gate stop the send
 3. the agent tries to approve its own request and is refused; the owner approves from the CLI;
    the send goes through; the same token a second time is refused
 4. the owner approves a second draft, someone edits the words, the send is caught by
    `APPROVAL_MISMATCH`; the audit log for all of it
-5. the daily dues rule drafts four reminders and sends none; a read-only connection is refused;
-   a stub says `NOT_IMPLEMENTED`
+5. the daily dues rule drafts reminders and sends none; a read-only connection is refused; a
+   wrong argument is refused by name rather than answered with an invented invoice
 
-Screenshots of that run are in `demo/screenshots/`, with the approval moment in
-`03-the-approval-moment.png` and the audit rows in `04-mismatch-and-audit.png`.
-`bash demo/demo-cli.sh` produces the registry, rules and audit views in `06-command-line.png`.
+`demo/walkthrough/` is the longer recording: a fresh book with no customers at all, and a first
+session in which the owner adds a customer, adds a stock line and writes a first invoice
+entirely through the agent. `bash demo/demo-cli.sh` produces the registry, rules and audit
+views.
 
-## Tests
+## What needs a key
 
-```bash
-node test/smoke.mjs
-```
+Nothing is required. Every external service is optional, and without its credential it refuses
+with `NOT_CONFIGURED`, names the variable it wants, and leaves the rest of the tree working:
+WhatsApp delivery, Resend email, Razorpay links, Google reads and writes, Notion or Airtable
+lists, Zapier actions, a Google Sheet sync. `docs/status.md` has the full table, and
+`.env.example` has every variable in one place.
 
-18 checks against the real registry and the real store, no mocks: counts, that every tool
-declares scope and source, that a stub declares what blocks it, that a read carries a source
-and a timestamp, scope denial for D and A, that an act stops and asks, that sending before the
-yes is refused, that the send records where it went, single use, mismatch, standing rule
-lifting one act and revocation restoring the gate, the switch, and that a stub never opens an
-approval.
+## What is honest but limited
 
-## What is not done
-
-In order of how much it would hurt:
-
-1. **Nothing is sent to a real person.** The outbox is honest but it is not WhatsApp. The Cloud
-   API path needs credentials and a live test.
-2. **The time vertical has never run against Google.** Written, not proven. Form elicitation is
-   not implemented.
-3. **No OAuth on our own servers.** The plan says HTTP with OAuth so each user connects their
-   own account. This build is stdio, one process per client, with scopes from an env var. The
-   scope and approval model is real; the transport and the login are not.
-4. **Four verticals are stubs.** Health is deliberate: a health record should not be written
-   to an unencrypted demo database, so its store does not exist yet. Finance and everyday wait
-   on bank and vendor sources that do not have APIs.
+1. **Nothing is sent to a real person by default.** The outbox is honest: it holds the exact
+   request that would have been posted. The WhatsApp Cloud API path is written and has not
+   been run against a live account.
+2. **The time vertical has never run against Google.** The proxy to Google's own Calendar and
+   Tasks MCP servers is written, and the vertical runs on its own store without it.
+3. **Tally needs Tally on the machine.** The XML reader refuses by name anywhere else.
+4. **A photo of a bill needs an OCR engine this build does not carry**, and says so.
 5. **Drafts are templates.** No model writes the words yet. The gate works either way, because
    it binds whatever words are in the draft.
-6. **The scheduler is a cron matcher, not a daemon.** `sangati rules run-due` is meant to be
-   called by cron or a timer; nothing runs in the background here.
+6. **The runner is a process, not a daemon.** `sangati runner --live` (or the automation page)
+   is what makes the clock run; nothing schedules itself.
 7. **Delivery receipts and replies are not read.** `read_delivery_results` reads our own
-   outbox. The WhatsApp webhook is not wired.
+   outbox. The WhatsApp webhook is not wired, and the tool says so.
 
 ## Data
 
-`data/sangati.db` is gitignored and created on first run. `outbox/` and `logs/` are gitignored
-too. All seed data is fictional: a made-up shop, made-up customers, phone numbers in a block
-that belongs to nobody. There is no real person's data anywhere in this repo.
+`data/sangati.db` is created on first run and gitignored, as are `outbox/` and `logs/`. All
+seed data is fictional: a made-up shop, made-up customers, phone numbers in a block that
+belongs to nobody. There is no real person's data anywhere in this repo.
 
-No tool moves money. A payment link is the ceiling, and even that is not built.
+No tool moves money. A payment link is the ceiling, and a person taps it.

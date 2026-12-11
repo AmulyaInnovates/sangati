@@ -20,6 +20,7 @@ import { approvalRequired, denied, failure, ok, STATUS, stub } from './envelope.
 import { nowIso } from './time.mjs';
 import { dbLabel } from './db.mjs';
 import { syncNote } from '../connectors/importer.mjs';
+import { fireTriggered } from './rules.mjs';
 
 export class ToolError extends Error {
   constructor(code, message, extra = {}) {
@@ -27,11 +28,6 @@ export class ToolError extends Error {
     this.code = code;
     this.extra = extra;
   }
-}
-
-export function defineVertical({ id, name, summary, mcpName, tools, gate }) {
-  if (!tools?.length) throw new Error(`${id}: no tools`);
-  return { id, name, summary, mcpName, tools, gate };
 }
 
 export function describeForClient(tool) {
@@ -220,6 +216,12 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     } else {
       record({ decision: audit.DECISION.ALLOWED, summary: summarise(tool, cleanArgs, env) });
     }
+
+    // A rule that names this tool as its event runs now, on the result that was
+    // actually written. Its own run is recorded in rule_runs and the audit log.
+    const fired = await fireTriggered({ vertical: vertical.id, tool: tool.name, data: env.data, caller });
+    if (fired.length) env.triggered_rules = fired;
+
     return env;
   } catch (err) {
     if (err instanceof ToolError) {

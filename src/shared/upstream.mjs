@@ -87,14 +87,3 @@ export async function callUpstream(key, toolName, args = {}) {
     upstream_tool: toolName,
   };
 }
-
-export async function listUpstreamTools(key) {
-  const client = await connect(key);
-  const res = await client.listTools();
-  return res.tools.map((t) => ({ name: t.name, description: t.description }));
-}
-
-export async function closeUpstreams() {
-  for (const [, client] of clients) { try { await client.close(); } catch { /* already gone */ } }
-  clients.clear();
-}

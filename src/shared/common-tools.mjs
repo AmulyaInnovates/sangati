@@ -288,5 +288,3 @@ export function commonFor(domain, names) {
   if (unknown.length) throw new Error(`No common tool called ${unknown.join(', ')}.`);
   return COMMON.filter((t) => names.includes(t.name)).map((t) => ({ ...t, source: `${t.source} · through the ${domain} server` }));
 }
-
-export const COMMON_NAMES = COMMON.map((t) => t.name);

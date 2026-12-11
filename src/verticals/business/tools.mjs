@@ -1,7 +1,7 @@
-// Business and entrepreneurship: 12 tools, straight from the plan's list.
-// Seven of them actually run against the shop's own store; one is a stub because
-// it needs a billing vendor's API; four are partial and say exactly what is
-// missing. Nothing here is dressed up as more than it is.
+// Business and entrepreneurship: 26 tools, all real against the shop's own store.
+// The ones that reach outside it (WhatsApp, Razorpay, email) refuse by name when
+// their key is absent, and never invent data. Nothing here is dressed up as more
+// than it is.
 
 import { z } from 'zod';
 import { ToolError } from '../../shared/registry.mjs';

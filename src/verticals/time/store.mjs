@@ -63,13 +63,6 @@ export function addTask({ title, due = null, notes = null, plannedOn = null, pri
   return taskById(id);
 }
 
-export function completeTask({ id }) {
-  const t = taskById(id);
-  if (!t) throw new Error(`No task ${id}.`);
-  run('UPDATE tim_tasks SET done_at = ? WHERE id = ?', nowIso(), id);
-  return taskById(id);
-}
-
 function toMinutes(hhmm) {
   const [h, m] = String(hhmm).split(':').map(Number);
   return h * 60 + (m || 0);

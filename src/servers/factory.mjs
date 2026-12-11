@@ -25,7 +25,7 @@ export function buildServer(verticalId, { caller = 'mcp-client', grants: givenGr
       instructions: [
         `${vertical.name} vertical of the Sangati MCP tree.`,
         `Every tool is marked R (read), D (draft) or A (act). An A tool stops and returns APPROVAL_REQUIRED with the exact words and recipient it is bound to; call it again with approval_token once the owner approves.`,
-        `Every result carries source and timestamp. Stub tools return NOT_IMPLEMENTED and what is blocking them, never invented data.`,
+        `Every result carries source and timestamp. A tool that cannot reach its source refuses by name (NOT_CONFIGURED, NOT_FOUND) and says what is missing; no tool invents data.`,
       ].join(' '),
     },
   );

@@ -107,18 +107,25 @@ export const RULES = [
   },
   {
     id: 'biz-new-enquiry', vertical: 'business', kind: 'AUTO', title: 'A new enquiry is logged, a reply drafted, the owner told',
-    schedule: null, schedule_text: 'On a new enquiry',
+    schedule: null, schedule_text: 'On a new enquiry', firesOn: { vertical: 'business', tool: 'log_new_enquiry' },
     tool: 'log_new_enquiry', ask_note: 'Logging the enquiry is an act, so it stops for one yes.',
-    run: async (args = {}) => {
-      if (!args.customer_name || !args.message) {
-        return { outcome: 'needs_input', detail: 'Triggered by a new enquiry; pass customer_name and message to run it.' };
-      }
+    run: async ({ data = {} } = {}) => {
+      const enquiryId = data.enquiry_id;
+      if (!enquiryId) return { outcome: 'needs_input', detail: 'This rule runs on a logged enquiry, and no enquiry id came with the event. Nothing was drafted.' };
       const store = await import('../verticals/business/store.mjs');
-      const { enquiryReply } = await import('../verticals/business/messages.mjs');
-      const { shop } = await import('../verticals/business/seed.mjs');
-      const reply = enquiryReply({ customerName: args.customer_name, shopName: shop().name });
-      const row = store.recordEnquiry({ customerName: args.customer_name, message: args.message, source: 'walk_in', replyDraft: reply });
-      return { outcome: 'logged', detail: `enquiry ${row.id} logged with a reply draft`, data: { enquiry_id: row.id } };
+      const row = get('SELECT * FROM biz_enquiries WHERE id = ?', enquiryId);
+      if (!row) return { outcome: 'nothing_to_do', detail: `No enquiry ${enquiryId} in the book.` };
+      const already = get("SELECT id FROM biz_drafts WHERE kind = 'enquiry_reply' AND payload_json LIKE ?", `%${enquiryId}%`);
+      if (already) return { outcome: 'nothing_to_do', detail: `Enquiry ${enquiryId} already has reply draft ${already.id}.` };
+      const draft = store.saveDraft({
+        kind: 'enquiry_reply', customerId: row.customer_id, channel: 'whatsapp', to: null,
+        language: 'hi', body: row.reply_draft, createdBy: 'rule', payload: { enquiry_id: row.id },
+      });
+      return {
+        outcome: 'drafted',
+        detail: `enquiry ${row.id} from ${row.customer_name}: reply draft ${draft.id} is in the messages page, waiting for the owner's yes before anything is sent`,
+        data: { enquiry_id: row.id, draft_id: draft.id },
+      };
     },
   },
   {
@@ -242,7 +249,7 @@ export const RULES = [
   {
     id: 'time-leave-by', vertical: 'time', kind: 'AUTO',
     title: 'Leave-by time for a meeting that names a place',
-    schedule: null, schedule_text: '30 minutes before an event with a location', tool: 'read_calendar',
+    schedule: '* * * * *', schedule_text: 'Every 15 minutes', minGapMinutes: 15, tool: 'read_calendar',
     run: async () => {
       const store = await import('../verticals/time/store.mjs');
       // The buffer is a stated assumption, not a measured travel time: nothing in
@@ -316,15 +323,14 @@ export const RULES = [
     },
   },
   {
-    id: 'health-lab-report', vertical: 'health', kind: 'AUTO',
-    title: 'A lab report lands: the numbers read, anything out of range flagged',
-    schedule: null, schedule_text: 'When a report is filed', tool: 'file_new_report',
-    run: async () => {
+    id: 'health-lab-report', vertical: 'health', kind: 'AUTO', title: 'A lab report lands: the numbers read, anything out of range flagged',
+    schedule: null, schedule_text: 'When a report is filed', firesOn: { vertical: 'health', tool: 'file_new_report' },
+    tool: 'file_new_report',
+    run: async ({ data = {} } = {}) => {
       const store = await import('../verticals/health/store.mjs');
-      const { all } = await import('../shared/db.mjs');
       const reports = store.reportsNewestFirst({ limit: 5 });
-      if (!reports.length) return { outcome: 'nothing_to_do', detail: 'No lab report is on file, so there is nothing to read.' };
-      const newest = reports[0];
+      const newest = data.record_id ? reports.find((r) => r.id === data.record_id) || store.recordById(data.record_id) : reports[0];
+      if (!newest) return { outcome: 'nothing_to_do', detail: 'No lab report is on file, so there is nothing to read.' };
       const read = store.labValues({ recordId: newest.id });
       const flagged = read.values.filter((v) => v.out_of_range);
       if (!read.values.length) {
@@ -501,6 +507,40 @@ export const RULES = [
   },
 ];
 
+// A rule with firesOn runs when that tool finishes, not on the clock. The tool is
+// the event: filing a report, logging an enquiry. The registry fires these after a
+// successful call, so a rule can never run on a call that failed or was refused.
+export function triggeredRules(vertical, tool) {
+  return RULES.filter((r) => r.kind === 'AUTO' && r.firesOn && r.firesOn.vertical === vertical && r.firesOn.tool === tool);
+}
+
+let firingDepth = 0;
+
+export async function fireTriggered({ vertical, tool, data = {}, caller = 'tool-event' }) {
+  const rules = triggeredRules(vertical, tool);
+  if (!rules.length) return [];
+  // A rule that calls a tool must not start another rule from inside itself.
+  if (firingDepth > 0) return [];
+  firingDepth += 1;
+  const out = [];
+  try {
+    for (const rule of rules) {
+      if (!isRuleEnabled(rule.id)) { out.push({ rule_id: rule.id, outcome: 'switched_off', detail: 'The owner switched this rule off.' }); continue; }
+      const res = await runRule(rule.id, { args: { data, caller } });
+      out.push({ rule_id: rule.id, outcome: res.outcome, detail: res.detail || null });
+    }
+  } finally {
+    firingDepth -= 1;
+  }
+  return out;
+}
+
+// How often a rule may fire at most. A 15-minute rule says 15; everything else
+// takes the runner's default window.
+export function minGapMs(rule) {
+  return (rule && rule.minGapMinutes ? rule.minGapMinutes : 45) * 60_000;
+}
+
 export function listRules(vertical = null) {
   return vertical ? RULES.filter((r) => r.vertical === vertical) : RULES;
 }
@@ -574,7 +614,7 @@ export async function runDue({ now = new Date(), force = false } = {}) {
   const results = [];
   for (const rule of due) {
     const last = get("SELECT ran_at FROM rule_runs WHERE rule_id = ? AND outcome != 'dry_run' ORDER BY id DESC LIMIT 1", rule.id);
-    if (last && !force && Date.now() - Date.parse(last.ran_at) < 50 * 60_000) {
+    if (last && !force && Date.now() - Date.parse(last.ran_at) < minGapMs(rule)) {
       results.push({ rule_id: rule.id, outcome: 'skipped', detail: 'already ran within the hour' });
       continue;
     }

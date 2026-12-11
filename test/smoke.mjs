@@ -10,7 +10,7 @@ import { ScopeSet } from '../src/shared/scopes.mjs';
 import { RULES } from '../src/shared/rules.mjs';
 import * as approvals from '../src/shared/approval.mjs';
 import * as audit from '../src/shared/audit.mjs';
-import { ensureSeeded, run } from '../src/shared/db.mjs';
+import { all, ensureSeeded, run } from '../src/shared/db.mjs';
 
 await ensureSeeded();
 
@@ -32,8 +32,8 @@ const BIZ = VERTICALS_BY_ID.business;
 const tool = (name) => BIZ.tools.find((t) => t.name === name);
 
 console.log('\nregistry');
-await check('99 tools across six servers', () => {
-  if (totalTools() !== 99) throw new Error(`got ${totalTools()}`);
+await check('100 tools across six servers', () => {
+  if (totalTools() !== 100) throw new Error(`got ${totalTools()}`);
   // Each server carries the plan's own tools plus what it needs from the shared
   // layer: the common layer (email, form filling, registration) and the external
   // leaves that belong to that domain.
@@ -42,7 +42,7 @@ await check('99 tools across six servers', () => {
   //   everyday  9 plan + 2 new + 3 common + 7 leaves = 21
   //   people    8 plan + 2 new + 2 common + 4 leaves = 16
   //   time      7 plan + 1 brief + 4 leaves = 12
-  const want = { business: 26, finance: 10, time: 12, health: 14, people: 16, everyday: 21 };
+  const want = { business: 26, finance: 10, time: 12, health: 15, people: 16, everyday: 21 };
   for (const [id, n] of Object.entries(want)) {
     if (VERTICALS_BY_ID[id].tools.length !== n) throw new Error(`${id} has ${VERTICALS_BY_ID[id].tools.length}, plan says ${n}`);
   }
@@ -192,6 +192,34 @@ run('DELETE FROM biz_customers WHERE name = ?', person);
 await check('a stock count for a SKU the book does not have refuses by name', async () => {
   const env = await dispatch({ vertical: BIZ, tool: tool('set_stock_qty'), args: { sku: 'NOPE-1', qty: 5 }, grants: BIZG(), caller: 'test' });
   assert(env.error?.code === 'STOCK_NOT_FOUND', `${env.error?.code} ${env.error?.message || ''}`);
+});
+
+await check('a rule that names a tool as its event runs on the call that tool made', async () => {
+  const store = await import('../src/verticals/business/store.mjs');
+  const draftsBefore = all("SELECT count(*) AS n FROM biz_drafts WHERE status = 'draft'")[0].n;
+  const fields = { customer_name: 'Mohit Saini', message: 'Do you have 10kg basmati? What is the rate?' };
+  const asked = await dispatch({ vertical: BIZ, tool: tool('log_new_enquiry'), args: fields, grants: BIZG(), caller: 'test' });
+  assert(asked.status === 'approval_required', `${asked.status} ${asked.error?.code || ''}`);
+  approvals.decide(asked.approval.id, 'approved');
+  const done = await dispatch({ vertical: BIZ, tool: tool('log_new_enquiry'), args: { ...fields, approval_token: asked.approval.id }, grants: BIZG(), caller: 'test' });
+  assert(done.status === 'ok', `${done.status} ${done.error?.code || ''}`);
+  const fired = (done.triggered_rules || []).find((r) => r.rule_id === 'biz-new-enquiry');
+  assert(fired, JSON.stringify(done.triggered_rules || []));
+  assert(fired.outcome === 'drafted', `${fired.outcome}: ${fired.detail}`);
+  const drafts = all("SELECT * FROM biz_drafts WHERE status = 'draft' ORDER BY created_at DESC");
+  assert(drafts.length === draftsBefore + 1, `${drafts.length} drafts, was ${draftsBefore}`);
+  const draft = drafts.find((d) => d.kind === 'enquiry_reply');
+  assert(draft, 'no enquiry reply draft');
+  assert(/Mohit Saini/.test(draft.body || ''), draft.body);
+  const rows = all("SELECT * FROM rule_runs WHERE rule_id = 'biz-new-enquiry' ORDER BY id DESC LIMIT 1");
+  assert(rows.length && rows[0].outcome === 'drafted', JSON.stringify(rows[0]));
+});
+
+await check('a rule that names an event does not run on a call that failed', async () => {
+  const before = all("SELECT count(*) AS n FROM rule_runs WHERE rule_id = 'biz-new-enquiry'")[0].n;
+  const bad = await dispatch({ vertical: BIZ, tool: tool('read_unpaid_invoices'), args: {}, grants: grants('business:R'), caller: 'test' });
+  assert(bad.status === 'ok', bad.status);
+  assert(all("SELECT count(*) AS n FROM rule_runs WHERE rule_id = 'biz-new-enquiry'")[0].n === before, 'a read started the enquiry rule');
 });
 
 console.log('\nstubs and honesty');

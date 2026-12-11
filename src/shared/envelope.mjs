@@ -57,18 +57,3 @@ export function stub({ tool, vertical, scope, code = 'NOT_IMPLEMENTED', message,
 export function failure({ tool, vertical, scope, source, code, message, extra }) {
   return base({ tool, vertical, scope, source: source || 'none: the tool failed before it reached a source', status: STATUS.ERROR, error: { code, message }, extra });
 }
-
-export function toContent(env) {
-  return {
-    content: [{ type: 'text', text: JSON.stringify(env, null, 2) }],
-    isError: env.status === STATUS.ERROR,
-  };
-}
-
-// Compact one-line form for the audit log and the demo transcript.
-export function oneLine(env) {
-  const bits = [`${env.vertical}/${env.tool}`, env.scope, env.status];
-  if (env.error?.code) bits.push(env.error.code);
-  if (env.approval?.id) bits.push(`approval=${env.approval.id}`);
-  return bits.join(' ');
-}

@@ -43,5 +43,3 @@ export function daysBetween(fromYmd, toYmd = ymd()) {
   const b = Date.parse(`${toYmd}T00:00:00Z`);
   return Math.round((b - a) / 86_400_000);
 }
-
-export function tz() { return TZ; }

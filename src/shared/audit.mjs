@@ -62,10 +62,6 @@ export function recent(limit = 10, vertical = null) {
   return (vertical ? all(sql, vertical, limit) : all(sql, limit)).reverse();
 }
 
-export function forApproval(approvalId) {
-  return all('SELECT * FROM audit_log WHERE approval_id = ? ORDER BY id ASC', approvalId);
-}
-
 export function lines(row, { width = 110 } = {}) {
   const ts = String(row.ts).replace('T', ' ').replace(/([+-]\d\d:\d\d)$/, ' $1');
   const tag = [row.approval_id ? `approval=${row.approval_id}` : null, row.rule_id ? `rule=${row.rule_id}` : null]
@@ -107,10 +103,6 @@ export function setSwitch(vertical, tool, enabled, note = null) {
     toolKey(vertical, tool), enabled ? 1 : 0, nowIso(), note,
   );
   return { tool_key: toolKey(vertical, tool), enabled: Boolean(enabled), note };
-}
-
-export function listSwitches() {
-  return all('SELECT * FROM tool_switches ORDER BY tool_key').map((r) => ({ ...r, enabled: Boolean(r.enabled) }));
 }
 
 export { nowHuman };

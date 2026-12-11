@@ -127,6 +127,37 @@ export const healthTools = [
     summary: (a, env) => `${env?.data?.count ?? 0} record(s)`,
   },
   {
+    name: 'read_report_file',
+    title: 'Read the file behind a record',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'Reads the words of the file filed with one record, decrypting it when SANGATI_HEALTH_KEY is set. A sealed file with no key refuses by name, and a scan or a PDF is named as not text rather than read out as rubbish.',
+    source: store.SOURCE.records,
+    input: {
+      record_id: z.string().describe('The record id, e.g. rec_3b6a68bc.'),
+      limit: z.number().int().min(1).max(20000).default(4000).describe('How many characters of the file to return.'),
+    },
+    handler: ({ record_id, limit = 4000 }) => {
+      let out;
+      try {
+        out = store.recordText({ recordId: record_id, limit });
+      } catch (err) {
+        throw new ToolError(err.code || 'RECORD_NOT_READABLE', err.message);
+      }
+      return {
+        data: {
+          record_id: out.record.id, title: out.record.title, kind: out.record.kind,
+          filed_at: out.record.filed_at, file_path: out.record.file_path,
+          sha256: out.record.sha256, sealed: out.sealed, bytes: out.bytes ?? null,
+          text: out.text, note: out.note,
+          reading: 'The words in the file that was filed. The hash on the record is what proves it is the same file.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.sealed ? 'sealed' : 'plain'} file for ${a.record_id}`,
+  },
+  {
     name: 'summarise_last_visit',
     title: 'Summarise what the doctor said last visit',
     scope: 'D',

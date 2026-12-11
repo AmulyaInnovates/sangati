@@ -15,10 +15,6 @@ import { runImport } from './importer.mjs';
 export const SHEETS_SCOPES = ['https://www.googleapis.com/auth/spreadsheets.readonly'];
 export const SHEETS_ENV = 'GOOGLE_SHEETS_ACCESS_TOKEN';
 
-export function sheetsConfigured(env = process.env) {
-  return Boolean(env[SHEETS_ENV]);
-}
-
 // A fetcher is injected by the tests. In production it is the real Sheets API.
 export async function fetchSheetRows({ spreadsheetId, range = 'A1:Z2000', token = process.env[SHEETS_ENV], fetcher = null, env = process.env }) {
   if (fetcher) return { ok: true, rows: await fetcher({ spreadsheetId, range }), source: 'injected fetcher' };

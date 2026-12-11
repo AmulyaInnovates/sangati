@@ -17,10 +17,3 @@ export function followupMessage({ name, language = 'en', about = null, shopName 
   }
   return `Hello ${name},\n${about ? `Following up on ${about}. ` : 'Following up on our last conversation. '}Let me know when you have a moment.\n${shopName ? `From ${shopName}.` : ''}`.trim();
 }
-
-export function promiseMessage({ name, promise, dueOn, language = 'en' }) {
-  if (language === 'hi') return `नमस्ते ${name} जी,\nयाद दिलाना था: ${promise}${dueOn ? ` (${dueOn} तक)` : ''}।\nमैं इस पर काम कर रहा हूँ।`;
-  return `Hello ${name},\nA note on what I promised: ${promise}${dueOn ? ` by ${dueOn}` : ''}.\nI am on it.`;
-}
-
-export function amountLine(paise) { return inr(paise); }

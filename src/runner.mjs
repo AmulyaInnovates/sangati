@@ -16,7 +16,7 @@
 // billing tool's /automation page reads both.
 
 import { all, run } from './shared/db.mjs';
-import { isRuleEnabled, listRules, matchesCron, recordDryRun, runRule } from './shared/rules.mjs';
+import { isRuleEnabled, listRules, matchesCron, minGapMs, recordDryRun, runRule } from './shared/rules.mjs';
 import { nowIso } from './shared/time.mjs';
 
 const RUN_WINDOW_MS = 45 * 60_000;
@@ -74,8 +74,9 @@ export function createRunner({
       }
       if (!matchesCron(rule.schedule, at)) continue;
 
+      const gapMs = rule.minGapMinutes ? minGapMs(rule) : RUN_WINDOW_MS;
       const lastMem = firedAt.get(rule.id);
-      if (lastMem && at.getTime() - lastMem < RUN_WINDOW_MS) {
+      if (lastMem && at.getTime() - lastMem < gapMs) {
         say(`${rule.id}: due at ${hhmm(at)} but this runner already fired it, skipping`, 'skip');
         results.push({ rule_id: rule.id, outcome: 'skipped' });
         continue;
@@ -85,7 +86,7 @@ export function createRunner({
       // clock that is ahead of this one (a demo or a test with a set time) is not a
       // reason to skip: it cannot be the run this tick would duplicate.
       const gap = last ? at.getTime() - Date.parse(last.ran_at) : -1;
-      if (last && gap >= 0 && gap < RUN_WINDOW_MS) {
+      if (last && gap >= 0 && gap < gapMs) {
         say(`${rule.id}: due at ${hhmm(at)} but already ran at ${hhmm(new Date(last.ran_at))}, skipping`, 'skip');
         results.push({ rule_id: rule.id, outcome: 'skipped' });
         continue;

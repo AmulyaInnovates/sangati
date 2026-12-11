@@ -334,5 +334,3 @@ export function tableCounts() {
     audit: t('audit_log'), rules: t('rule_runs'),
   };
 }
-
-export function dbStamp() { return nowIso(); }

@@ -204,17 +204,3 @@ export function memoryFor(personId, { limit = 20 } = {}) {
 export function allMemory({ limit = 50 } = {}) {
   return all('SELECT * FROM ppl_memory ORDER BY noted_on DESC LIMIT ?', limit);
 }
-
-// One person's page: the contact, the dates, the threads, the promises and what
-// is remembered, in one read.
-export function personFile(idOrName) {
-  const p = personById(idOrName);
-  if (!p) return null;
-  return {
-    person: p,
-    dates: datesFor(p.id),
-    threads: all('SELECT * FROM ppl_threads WHERE person_id = ? ORDER BY last_at DESC', p.id),
-    promises: all('SELECT * FROM ppl_promises WHERE person_id = ? ORDER BY made_on DESC', p.id),
-    remembered: memoryFor(p.id),
-  };
-}

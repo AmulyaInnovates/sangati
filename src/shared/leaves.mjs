@@ -391,5 +391,3 @@ export function leavesFor(domain, names) {
   if (missingNames.length) throw new Error(`No leaf called ${missingNames.join(', ')}.`);
   return LEAVES.filter((t) => names.includes(t.name)).map((t) => ({ ...t, source: `${t.source} · reached through the ${domain} server` }));
 }
-
-export const LEAF_NAMES = LEAVES.map((t) => t.name);

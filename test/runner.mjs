@@ -60,12 +60,38 @@ await check('but it did leave a rule_runs row and a runner log line', async () =
   assert(log.some((l) => l.kind === 'dry_run' && l.line.includes('biz-dues-15d')), 'no dry-run line in the runner log');
 });
 
-await check('at 08:01 nothing is due, so nothing is written', async () => {
-  const rowsBefore = all('SELECT count(*) AS n FROM rule_runs')[0].n;
+await check('at 08:01 the rule that ran at 08:00 is inside its window, so it does not run again', async () => {
+  const rowsBefore = runsFor('biz-dues-15d').length;
   const runner = createRunner({ now: at('2026-12-11T08:01:00+05:30'), dryRun: true, log: () => {} });
   const out = await runner.tick();
-  assert(out.length === 0, `it acted at 08:01: ${JSON.stringify(out)}`);
-  assert(all('SELECT count(*) AS n FROM rule_runs')[0].n === rowsBefore, 'a row was written at 08:01');
+  assert(!out.some((r) => r.rule_id === 'biz-dues-15d'), `the dues rule ran again at 08:01: ${JSON.stringify(out)}`);
+  assert(runsFor('biz-dues-15d').length === rowsBefore, 'a second dues row was written at 08:01');
+});
+
+await check('a rule that names its own 15-minute gap fires again on the quarter hour, not before', async () => {
+  let clock = new Date('2026-12-11T09:00:00+05:30');
+  const runner = createRunner({ now: () => clock, dryRun: true, log: () => {} });
+  const first = await runner.tick();
+  const ran = (out, id) => out.some((r) => r.rule_id === id && r.outcome !== 'skipped');
+  assert(ran(first, 'time-leave-by'), `time-leave-by was not run at 09:00: ${JSON.stringify(first)}`);
+  clock = new Date('2026-12-11T09:05:00+05:30');
+  const five = await runner.tick();
+  assert(!ran(five, 'time-leave-by'), 'it ran again after five minutes');
+  clock = new Date('2026-12-11T09:16:00+05:30');
+  const sixteen = await runner.tick();
+  assert(ran(sixteen, 'time-leave-by'), `it did not run after sixteen minutes: ${JSON.stringify(sixteen)}`);
+});
+
+await check('after a restart the last real run still holds the rule back inside its own gap', async () => {
+  const { runRule } = await import('../src/shared/rules.mjs');
+  await runRule('time-leave-by');
+  const real = () => runsFor('time-leave-by').filter((r) => r.outcome !== 'dry_run').length;
+  const before = real();
+  const soon = new Date(Date.now() + 5 * 60_000).toISOString();
+  const runner = createRunner({ now: at(soon), dryRun: false, log: () => {} });
+  const out = await runner.tick();
+  assert(!out.some((r) => r.rule_id === 'time-leave-by' && r.outcome !== 'skipped'), `it ran again inside its gap: ${JSON.stringify(out)}`);
+  assert(real() === before, 'a second run was written inside the gap');
 });
 
 await check('in live mode the same tick really drafts the reminders', async () => {

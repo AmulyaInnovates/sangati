@@ -30,22 +30,22 @@ tests and the audit trail are the same either way.
 
 ## Tests
 
-`npm test` runs twelve suites: 238 checks, all green.
+`npm test` runs twelve suites: 247 checks, all green.
 
 | suite | checks | what it proves |
 |---|---|---|
-| smoke | 24 | the registry, the gate, standing rules, the switches, a book started from nothing, no stubs anywhere |
+| smoke | 26 | the registry, the gate, standing rules, the switches, a book started from nothing, a rule firing on a tool's event, no stubs anywhere |
 | tools | 31 | every tool against its own store, every result carrying source and timestamp |
 | web | 25 | every page reads and writes the real store; a draft sends through the gate |
-| runner | 14 | a rule fires on the clock, dry run writes nothing, the switch wins |
+| runner | 16 | a rule fires on the clock, a rule with its own gap fires on its gap, dry run writes nothing, the switch wins |
 | http | 18 | per-client tokens, scope enforcement, revocation, session binding |
 | connectors | 17 | mapping, dry run, commit, idempotency, xlsx, Sheets, Tally |
 | common | 18 | email, form filling, registration, and every external leaf refusing cleanly |
 | finance | 22 | the statement, bills, budgets, the forecast, the providers |
 | everyday | 19 | documents, bills, vendors, and what refuses by name |
-| people | 19 | contacts, dates, drift, promises, drafts, one-yes sending |
+| people | 21 | contacts, dates, drift, promises, drafts, one-yes sending, the CSV and thread-log import |
 | time | 14 | the calendar, the plan, the reminders, and the leaves |
-| health | 17 | medicines, reports, bookings, sharing, and the health rules |
+| health | 20 | medicines, reports (including a sealed file opened with its key), bookings, sharing, the health rules |
 
 ## The business vertical: complete
 
@@ -159,9 +159,10 @@ The automation page at `/automation` lists every AUTO rule in every vertical wit
 its switch, and runs any of them by hand in a dry run or for real.
 
 The time rules fire on the runner: `time-7am-brief` daily at 7am,
-`time-task-no-block` daily at 8am, and `time-leave-by` on its trigger. The leave-by
-rule uses a stated 30 minute travel assumption and says in its own detail that the
-travel time is assumed, not measured: this build has no maps source.
+`time-task-no-block` daily at 8am, and `time-leave-by` every 15 minutes (its own
+gap, not the runner's default 45). The leave-by rule uses a stated 30 minute travel
+assumption and says in its own detail that the travel time is assumed, not
+measured: this build has no maps source.
 
 The time page at `/time` shows today's calendar, the tasks with what is late, the
 free slots, what slipped last week, the week ahead, and a form that adds a task.
@@ -171,9 +172,8 @@ free slots, what slipped last week, the week ahead, and a form that adds a task.
 | group | tools | state |
 |---|---|---|
 | the medicine list | read_medicine_list, build_medicine_schedule, set_medicine_reminders | real; a schedule is drafted first, and turning it into reminders stops for one yes |
-| appointments | book_appointment, read_appointments, add_follow_up, read_follow_ups | real; booking stops for one yes and nothing is written before it |
-| the record | file_new_report, find_record, summarise_last_visit, compare_lab_values | real; a report is copied in and hashed, the visit summary is written only from what is stored, and the comparator reads numbers off the report notes |
-| the common layer | fill_form | real, from the shared module |
+| appointments | read_upcoming_appointments, draft_booking_enquiry, book_appointment, read_next_followup, draft_visit_questions | real; booking stops for one yes and nothing is written before it |
+| the record | file_new_report, read_stored_record, read_report_file, summarise_last_visit, compare_lab_values | real; a report is copied in and hashed, the file can be read back (decrypted when `SANGATI_HEALTH_KEY` is set), the visit summary is written only from what is stored, and the comparator reads numbers off the report notes |
 | leaves | zapier_action, fetch_page | real; zapier needs a key, `fetch_page` needs none |
 
 Health carries no sharing leaf on purpose: nothing leaves the store without a yes,
@@ -184,10 +184,11 @@ whose notes are prose is not turned into numbers: every line it cannot read come
 back in `unread`, and the result says so. A change is arithmetic, not a diagnosis,
 and the tool says that in its own caveat.
 
-The health rules fire on the runner: `health-medicine-times` daily at 8am,
-`health-lab-report` on its trigger, `health-followup-7d` daily at 9am. The medicine
-rule writes reminders and sends nothing; the lab rule flags out-of-range values
-without advising; the follow-up rule notices a due date and books nothing.
+The health rules: `health-medicine-times` daily at 8am and `health-followup-7d`
+daily at 9am fire on the runner's clock; `health-lab-report` fires on the event, the
+moment `file_new_report` writes a record. The medicine rule writes reminders and
+sends nothing; the lab rule flags out-of-range values without advising; the
+follow-up rule notices a due date and books nothing.
 
 The health page at `/health` shows the medicines with the count of reminders each
 one has, the appointments ahead, the open follow-ups with the days left, the records
@@ -197,7 +198,7 @@ that add a medicine and a follow-up.
 ## Running it
 
 ```bash
-npm test                       # 238 checks
+npm test                       # 247 checks
 bash demo/run-demo.sh          # the whole business vertical from a clean database, one command
 sangati web                    # the billing tool on 127.0.0.1:7788
 sangati runner [--live]        # the clock for the AUTO rules

@@ -5,8 +5,6 @@ export function inr(paise) {
 }
 
 export function pad(s, n) { return String(s ?? '').padEnd(n); }
-export function padL(s, n) { return String(s ?? '').padStart(n); }
-
 export function table(rows, columns) {
   const widths = columns.map((c) => Math.max(c.header.length, ...rows.map((r) => String(c.value(r) ?? '').length)));
   const head = columns.map((c, i) => pad(c.header, widths[i])).join('  ');

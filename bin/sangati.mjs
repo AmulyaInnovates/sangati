@@ -227,11 +227,13 @@ async function main() {
     case 'docs': {
       const { mkdirSync, writeFileSync } = await import('node:fs');
       mkdirSync('docs', { recursive: true });
-      const lines = ['# The 62 tools, as declared', '',
+      const { totalTools } = await import('../src/shared/verticals.mjs');
+      const lines = [`# The ${totalTools()} tools, as declared`, '',
         'Generated from the registry (`sangati docs`), so it cannot drift from the code.', '',
         '`plan` is the status the plan gave the tool on 10 December 2026: usable today, close, or ours to build.',
         '`built` is what this repo actually does: **real** (runs against a real store), **partial** (runs, with a named gap),',
-        '**upstream** (proxies Google\'s own MCP server), **stub** (declared, refuses to run, says what blocks it).', ''];
+        '**upstream** (proxies Google\'s own MCP server), **stub** (declared, refuses to run, says what blocks it).',
+        'Every tool below is real or upstream today: no tool is declared and unbuilt.', ''];
       for (const v of VERTICALS) {
         lines.push(`## ${v.name} · ${v.mcpName} · ${v.tools.length} tools`, '', v.summary, '');
         lines.push('| scope | tool | plan | built | source | what it does / what blocks it |');
@@ -313,6 +315,20 @@ async function main() {
     case 'import': {
       const { loadMapping, mappingPath, runImport } = await import('../src/connectors/importer.mjs');
       const sourceName = positional()[0] || 'vyapar';
+      // The people vertical has its own two files: a contacts CSV and a thread log.
+      // Same door as the shop's book, a different set of tables.
+      if (sourceName === 'contacts' || sourceName === 'threads') {
+        const people = await import('../src/verticals/people/store.mjs');
+        const file = flag('file');
+        if (!file) { console.error(`usage: sangati import ${sourceName} --file <csv>`); process.exit(2); }
+        const out = sourceName === 'contacts' ? people.importContacts({ filePath: file }) : people.importThreads({ filePath: file });
+        if (has('json')) { console.log(JSON.stringify(out, null, 2)); break; }
+        console.log('');
+        console.log(`${C.bold(sourceName)} from ${file}`);
+        for (const [k, v] of Object.entries(out)) if (typeof v !== 'object') console.log(`  ${k}: ${v}`);
+        console.log(C.dim('  read them back with the people tools: read_contacts, read_birthdays_and_dates, read_who_you_owe_a_reply'));
+        break;
+      }
       const entity = flag('entity', 'invoices');
       const map = loadMapping(flag('map', mappingPath(sourceName)));
       const mapping = map.entities?.[entity] || map;

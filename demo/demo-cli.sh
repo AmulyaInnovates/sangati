@@ -12,10 +12,10 @@ banner() {
   printf '\033[36m%s\033[0m\n' "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 } >> "$OUT"
 
-banner "The registry: 12 tools in the business vertical, each with its scope and its build state" >> "$OUT"
+banner "The registry: every tool in the business vertical, each with its scope and its build state" >> "$OUT"
 node --disable-warning=ExperimentalWarning bin/sangati.mjs registry --vertical business >> "$OUT" 2>&1
 
-banner "The automation lane: 4 rules, 3 that may run themselves, 1 that always asks" >> "$OUT"
+banner "The automation lane: the business rules, the ones that may run themselves and the one that always asks" >> "$OUT"
 node --disable-warning=ExperimentalWarning bin/sangati.mjs rules list --vertical business >> "$OUT" 2>&1
 
 banner "The audit log: every call, its scope, its decision, its approval and its source" >> "$OUT"

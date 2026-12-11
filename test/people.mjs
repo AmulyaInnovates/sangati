@@ -6,9 +6,10 @@
 //
 //   node test/people.mjs
 
-import { mkdtempSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const dir = mkdtempSync(join(tmpdir(), 'sangati-ppl-'));
 process.env.SANGATI_DB = join(dir, 'test.db');
@@ -192,6 +193,38 @@ await check('the silence rule notices someone who matters going quiet', async ()
   assert(fired, out.map((o) => o.rule_id).join(','));
   assert(fired.outcome === 'noticed', `${fired.outcome}: ${fired.detail}`);
   assert(/Anita/.test(fired.detail), fired.detail);
+});
+
+console.log('\nthe door for a real address book');
+await check('a contacts CSV comes in through the CLI, and the people tools read it back', async () => {
+  const csv = join(dir, 'contacts.csv');
+  writeFileSync(csv, 'name,phone,email,relation,language,important,birthday\nBhavna Sethi,+919810000123,bhavna@example.com,college friend,hi,yes,14/03/1999\n');
+  const out = execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', resolve('bin/sangati.mjs'), 'import', 'contacts', '--file', csv, '--json'], {
+    env: { ...process.env, SANGATI_DB: process.env.SANGATI_DB, SANGATI_OUTBOX: process.env.SANGATI_OUTBOX, SANGATI_LOG_DIR: process.env.SANGATI_LOG_DIR },
+    encoding: 'utf8',
+  });
+  const res = JSON.parse(out);
+  assert(res.added === 1, JSON.stringify(res));
+  const read = await call('read_contacts', { query: 'Bhavna' });
+  assert(read.status === 'ok', `${read.status} ${read.error?.message || ''}`);
+  assert(read.data.contacts.length === 1, `${read.data.contacts.length} match(es)`);
+  const p = read.data.contacts[0];
+  assert(p.name === 'Bhavna Sethi' && p.important, JSON.stringify(p));
+  const dates = await call('read_birthdays_and_dates', { days_ahead: 365 });
+  assert(dates.data.items.some((d) => d.person === 'Bhavna Sethi' && d.kind === 'birthday'), 'the birthday in the CSV did not become a date');
+});
+
+await check('a thread log comes in the same way, and shows up as a reply owed', async () => {
+  const csv = join(dir, 'threads.csv');
+  writeFileSync(csv, 'person,channel,last_from,last_at,last_text\nBhavna Sethi,whatsapp,them,2026-12-01,Are you coming to the reunion?\n');
+  const out = execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', resolve('bin/sangati.mjs'), 'import', 'threads', '--file', csv, '--json'], {
+    env: { ...process.env, SANGATI_DB: process.env.SANGATI_DB, SANGATI_OUTBOX: process.env.SANGATI_OUTBOX, SANGATI_LOG_DIR: process.env.SANGATI_LOG_DIR },
+    encoding: 'utf8',
+  });
+  assert(JSON.parse(out).added === 1, out);
+  const owed = await call('read_who_you_owe_a_reply', { older_than_days: 1 });
+  assert(owed.status === 'ok', owed.status);
+  assert(owed.data.items.some((t) => t.person === 'Bhavna Sethi'), JSON.stringify(owed.data.items.slice(0, 3)));
 });
 
 console.log('\nthe guardrails');
