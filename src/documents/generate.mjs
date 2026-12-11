@@ -268,7 +268,10 @@ export async function invoicePdf({
   shop = {}, customer = {}, number = '', issuedOn = '', dueOn = '', lines = [],
   taxPaise = 0, terms = '', heading = 'Invoice', note = '', gst = null,
 }) {
-  const totalForQr = gst && gst.grand_total_paise !== undefined ? gst.grand_total_paise : null;
+  // The QR carries the total this paper actually prints: the GST grand total when
+  // there is a tax block, and otherwise the lines plus whatever tax was passed.
+  const linesTotal = (Array.isArray(lines) ? lines : []).reduce((n, l) => n + Number(l.amountPaise ?? Math.round(Number(l.qty || 0) * Number(l.ratePaise || 0))), 0);
+  const totalForQr = gst && gst.grand_total_paise !== undefined ? gst.grand_total_paise : linesTotal + Number(taxPaise || 0);
   const intent = upiIntent({ pa: shop.upi, pn: shop.name, amountPaise: totalForQr, note: number ? `${heading} ${number}` : heading });
   const qr = await qrPng(intent);
   // A bill that looks like the paper it is: the shop's own block, the customer's,
