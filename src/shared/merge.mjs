@@ -11,6 +11,7 @@
 // tool that now carries it.
 
 import { z } from 'zod';
+import { ToolError } from './tool-error.mjs';
 
 export const GROUPS = {
   business: [
@@ -52,7 +53,7 @@ export const GROUPS = {
       ['cash_flow', 'understand_cash_flow_and_budgets'],
       ['forecast', 'forecast_cash_flow'], ['compare_providers', 'compare_service_providers'],
     ] },
-    { name: 'bills', title: 'Bills, payments and credit notes', description: 'What is due in pay-by order, a bill added, one marked paid, a reminder, a payment link, and credit notes issued or refunded.', ops: [
+    { name: 'bills', title: 'Bills, payments and credit notes', description: 'What is due in pay-by order, a bill added, one marked paid, a reminder, a payment link, and credit notes issued or refunded. Paying is not done here: a payment link is words for the payer\'s own UPI app, and no money moves.', ops: [
       ['payables', 'read_payables'], ['list', 'manage_bills_and_payments', 'list'], ['add', 'manage_bills_and_payments', 'add'],
       ['remind', 'manage_bills_and_payments', 'remind'], ['mark_paid', 'manage_bills_and_payments', 'mark_paid'],
       ['request_payment', 'manage_bills_and_payments', 'request_payment'],
@@ -243,30 +244,78 @@ export function mergedTools(area, all) {
   const byName = new Map(all.map((t) => [t.name, t]));
   const claimed = new Set();
   const tools = groups.map((g) => {
+    // A tool that carries its own op (google_read, meeting_prep, index_documents)
+    // needs that op set. When the merged op's name is one of the inner tool's own
+    // ops, it is passed straight through; when it is not, the caller's op is left
+    // alone, because the caller is choosing among the inner tool's own actions.
+    const opValues = (schema) => {
+      try {
+        if (Array.isArray(schema?.options)) return schema.options;
+        const values = schema?._def?.values;
+        if (Array.isArray(values)) return values;
+        if (schema?._def?.entries) return Object.values(schema._def.entries);
+      } catch { /* not an enum */ }
+      return null;
+    };
     const ops = g.ops.map(([op, name, innerOp = null]) => {
       const inner = byName.get(name);
       if (!inner) throw new Error(`${area}/${g.name}: there is no tool called ${name} to merge`);
       claimed.add(name);
-      return [op, inner, innerOp];
+      const own = innerOp || (opValues(inner.input?.op)?.includes(op) ? op : null);
+      return [op, inner, own];
     });
     const opMap = new Map(ops.map(([op, inner, innerOp]) => [op, { inner, innerOp }]));
+    // A tool that carries one action does not need to be told which one.
+    const onlyOp = ops.length === 1 ? ops[0][0] : null;
+    const inputShape = { op: onlyOp ? z.enum([onlyOp]).optional() : z.enum(ops.map(([op]) => op)) };
+    for (const [, inner] of ops) {
+      for (const [field, type] of Object.entries(inner.input || {})) {
+        if (field === 'op' || field in inputShape) continue;
+        let loose = type;
+        try {
+          const optional = typeof type?.isOptional === 'function' && type.isOptional();
+          if (!optional && typeof type?.optional === 'function') loose = type.optional();
+        } catch { /* a schema that cannot be made optional is left as it is */ }
+        inputShape[field] = loose;
+      }
+    }
     // An inner tool that carries its own op (bills, lab compare, a remembered
     // note) is given that op, so the merged name never overwrites it. The inner
     // tool's own schema then runs, so its defaults and its required fields are
     // exactly what they were before the merge: a loose outer schema must not
     // change what a handler receives.
     const withInnerOp = (args, innerOp) => (innerOp ? { ...args, op: innerOp } : args);
+    // The action's own schema decides what its fields mean. A field that is
+    // missing or wrong is the caller's mistake, so it comes back as BAD_ARGUMENTS
+    // with the schema's own message, not as a server error.
     const parseInner = (inner, args) => {
-      if (!inner.input) return args;
-      if (typeof inner.input.parse === 'function') return inner.input.parse(args);
-      if (!Object.keys(inner.input).length) return args;
-      if (!inner.schema) inner.schema = z.object(inner.input);
-      return inner.schema.parse(args);
+      try {
+        if (!inner.input) return args;
+        if (typeof inner.input.parse === 'function') return inner.input.parse(args);
+        if (!Object.keys(inner.input).length) return args;
+        if (!inner.schema) inner.schema = z.object(inner.input);
+        return inner.schema.parse(args);
+      } catch (err) {
+        if (err instanceof ToolError) throw err;
+        throw new ToolError('BAD_ARGUMENTS', `The arguments do not match ${inner.name}: ${err.message}`);
+      }
     };
     const scopes = new Set(ops.map(([, t]) => String(t.scope)));
     const scope = ['R', 'D', 'A'].filter((s) => [...scopes].some((x) => x.split('·').includes(s))).join('·');
+    // The action is normally args.op. A caller that knows an old name and also
+    // passes that tool's own op (google_read with op gmail_search) names the
+    // action as __op instead, so the two never collide.
+    const actionOf = (args) => {
+      if (!args) return onlyOp || undefined;
+      if (onlyOp && !args.op && !args.__op) return onlyOp;
+      // A caller's op wins when it names one of this tool's actions. When it does
+      // not, it is the inner tool's own op (google_read with op gmail_search), and
+      // the action is the one the old name resolved to.
+      if (args.op && opMap.has(args.op)) return args.op;
+      return args.__op || args.op;
+    };
     const pick = (args) => {
-      const hit = opMap.get(args && args.op);
+      const hit = opMap.get(actionOf(args));
       if (!hit) {
         const err = new Error(`${g.name} takes op: ${[...opMap.keys()].join(', ')}. Nothing ran.`);
         err.code = 'UNKNOWN_ACTION';
@@ -284,9 +333,13 @@ export function mergedTools(area, all) {
       source: ops[0][1].source,
       // The actions this one name carries, in the order a person would ask.
       ops: ops.map(([op]) => op),
-      input: z.object({ op: z.enum(ops.map(([op]) => op)) }).loose(),
+      // The host sees one shape covering every action: the op, then every field
+      // any of the actions can take. A field that one action needs and another
+      // does not is optional here, because the action's own schema runs after the
+      // op is known, and that is what enforces its requirements.
+      input: inputShape,
       scopeFor: (args) => {
-        const hit = opMap.get(args && args.op);
+        const hit = opMap.get(actionOf(args));
         if (!hit) return 'R';
         const scope = String(hit.inner.scope);
         // An inner tool that carries several actions says itself whether this
@@ -299,7 +352,7 @@ export function mergedTools(area, all) {
         return rest.length ? rest.join('·') : 'R';
       },
       requiresApproval: (args) => {
-        const hit = opMap.get(args && args.op);
+        const hit = opMap.get(actionOf(args));
         if (!hit || !String(hit.inner.scope).split('·').includes('A')) return false;
         return typeof hit.inner.requiresApproval === 'function'
           ? hit.inner.requiresApproval(withInnerOp(args || {}, hit.innerOp))
@@ -314,7 +367,7 @@ export function mergedTools(area, all) {
         return inner.handler(parseInner(inner, withInnerOp(args, innerOp)), ctx);
       },
       summary: (args, env) => {
-        const hit = opMap.get(args && args.op);
+        const hit = opMap.get(actionOf(args));
         return hit && hit.inner.summary ? hit.inner.summary(args, env) : String(args && args.op);
       },
     };

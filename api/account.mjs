@@ -14,7 +14,10 @@ import { verifySession } from './_clerk.mjs';
 export default async function handler(req, res) {
   if (req.method !== 'GET') { res.status(405).json({ error: 'method not allowed' }); return; }
   const url = new URL(req.url, 'https://' + (req.headers.host || 'localhost'));
-  const key = url.searchParams.get('key') || '';
+  // The dashboard sends the licence in x-licence-key. The query form stays as a
+  // fallback for a link someone was handed, but it is never the page's own way of
+  // asking: a key in a URL is a key in a log.
+  const key = String(req.headers['x-licence-key'] || '') || url.searchParams.get('key') || '';
 
   let user = null;
   const header = req.headers.authorization || req.headers.Authorization || '';

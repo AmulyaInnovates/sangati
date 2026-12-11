@@ -18,11 +18,19 @@ For each area they hold, one hosted MCP endpoint and one key:
 }
 ```
 
-A host that only takes a URL can carry the key in the query string instead:
+A host that only takes a URL can carry the key in the query string instead, and
+this is a fallback, not a second way in:
 
 ```
 https://sangati-mcp.vercel.app/api/mcp/business?key=<licence key>
 ```
+
+Prefer the header. RFC 6750 section 2.3 says a bearer token should not go in a
+URL, because URLs are written down: server access logs, proxy logs, browser
+history, Referer headers. Our own logging drops the query string, and our
+responses send `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, but
+the host's own access log is not ours to strip. A key that has travelled in a
+query string anywhere should be treated as exposed and replaced.
 
 The key is the licence. It is signed, it names its areas, and it is the only
 thing that has to stay private.
@@ -35,7 +43,7 @@ Same key, same tools, no protocol:
 GET  /api/v1                                    every area, its endpoints, its tool count
 GET  /api/v1/<area>/tools                       the tool list, with scope and input schema
 POST /api/v1/<area>/<tool_name>                 run one tool, JSON body of arguments
-GET  /api/v1/<area>/tools  ?key=<licence>       (or Authorization: Bearer)
+GET  /api/v1/<area>/tools                       (Authorization: Bearer, or ?key= as a fallback)
 ```
 
 The response is the same envelope the MCP surface returns: `tool`, `vertical`,

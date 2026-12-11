@@ -14,13 +14,15 @@ export function compatTool(vertical, name) {
   if (!hit) return undefined;
   const proxy = Object.create(hit.tool);
   Object.defineProperty(proxy, 'input', {
-    value: { parse: (v) => ({ op: hit.op, ...(v || {}) }) },
+    // The old name becomes __op so a caller that passes the inner tool's own op
+    // (google_read + op gmail_search) keeps it.
+    value: { parse: (v) => ({ ...(v || {}), __op: hit.op }) },
     enumerable: true,
   });
   Object.defineProperty(proxy, 'scopeFor', {
     // The scope of the op actually called, not the first op of the group.
     value: (args) => String(hit.tool.scopeFor
-      ? hit.tool.scopeFor({ ...(args || {}), op: (args && args.op) || hit.op })
+      ? hit.tool.scopeFor({ ...(args || {}), __op: (args && args.__op) || hit.op })
       : hit.tool.scope),
     enumerable: true,
   });

@@ -209,7 +209,7 @@ await check('every new tool declares a scope, a source and a built state', async
 });
 
 await check('the sends left audit rows that name the tool and the caller', async () => {
-  const rows = all("SELECT * FROM audit_log WHERE tool IN ('send_email','register_person') ORDER BY rowid DESC LIMIT 4");
+  const rows = all("SELECT * FROM audit_log WHERE tool IN ('messages','forms') ORDER BY rowid DESC LIMIT 4");
   assert(rows.length >= 2, `${rows.length} rows`);
   assert(rows.every((r) => r.caller === 'test'), 'the caller is not on the row');
 });

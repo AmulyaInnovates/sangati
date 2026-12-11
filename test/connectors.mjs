@@ -129,8 +129,8 @@ await check('the source now carries a sync time that a read can report', async (
   assert(note.last_sync_at, 'no sync time');
   assert(note.sources.some((s) => s.key === 'vyapar' && s.last_sync_at), JSON.stringify(note.sources));
   const v = VERTICALS_BY_ID.business;
-  const tool = v.tools.find((t) => t.name === 'read_unpaid_invoices');
-  const env = await dispatch({ vertical: v, tool, args: {}, grants: new ScopeSet(['business:R']), caller: 'test' });
+  const tool = v.tools.find((t) => t.name === 'invoices');
+  const env = await dispatch({ vertical: v, tool, args: { op: 'unpaid' }, grants: new ScopeSet(['business:R']), caller: 'test' });
   assert(env.sync?.last_sync_at, 'the tool result does not carry the sync time');
   assert(/Vyapar/.test(env.sync.note), env.sync.note);
 });

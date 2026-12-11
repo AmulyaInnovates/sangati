@@ -102,7 +102,7 @@ await check('something remembered about a person is kept in his words and read b
   const env = await call('remember_about_person', { person: 'Anita Gupta', about: 'Her daughter is called Pari. Do not bring up the shop.', kind: 'family' });
   assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
   assert(env.data.memory.about === 'Her daughter is called Pari. Do not bring up the shop.', env.data.memory.about);
-  const read = await call('remember_about_person', { op: 'read' });
+  const read = await call('remember_about_person', { op: 'remembered' });
   assert(read.data.items.some((m) => m.person_name === 'Anita Gupta'), 'the memory was not kept');
 });
 

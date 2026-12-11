@@ -28,6 +28,10 @@ export function cors(res) {
   res.setHeader('access-control-allow-headers', 'authorization, content-type, mcp-protocol-version, mcp-session-id');
   res.setHeader('access-control-allow-methods', 'GET, POST, DELETE, OPTIONS');
   res.setHeader('access-control-expose-headers', 'mcp-session-id');
+  // A response that echoes a URL is a response that can leak one: no referrer
+  // leaves the page, and nothing that carries a licence is cached.
+  res.setHeader('referrer-policy', 'no-referrer');
+  res.setHeader('cache-control', 'no-store');
 }
 
 // The key arrives either as a bearer token (hosts that send headers) or as
@@ -50,7 +54,7 @@ export function refusal(status, code, message) {
 export async function authorise(req, area) {
   if (!AREAS.includes(area)) return refusal(404, 'UNKNOWN_AREA', `No area "${area}". Try: ${AREAS.join(', ')}.`);
   const key = keyFrom(req);
-  if (!key) return refusal(401, 'LICENCE_REQUIRED', 'Send the licence key as "Authorization: Bearer <key>" or as ?key=<key>.');
+  if (!key) return refusal(401, 'LICENCE_REQUIRED', 'Send the licence key as "Authorization: Bearer <key>". A host that can only take a URL may use ?key=<key> instead; it is a fallback, not the way in.');
   const check = verifyToken(key);
   if (!check.ok) return refusal(403, 'LICENCE_INVALID', `That licence key is not usable: ${check.reason}.`);
   const areas = areasOf(check.payload);
@@ -147,7 +151,9 @@ export function guard(handler) {
       for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v);
       res.end(Buffer.concat(out.chunks));
     } catch (err) {
-      process.stderr.write(`[sangati-remote] ${req.method} ${req.url} failed: ${err && err.stack || err}\n`);
+      // The query string is dropped before it is written: a key in ?key= must
+      // never reach our own logs.
+      process.stderr.write(`[sangati-remote] ${req.method} ${String(req.url || '').split('?')[0]} failed: ${err && err.stack || err}\n`);
       const busy = err && err.code === 'BOOK_BUSY';
       if (!res.headersSent) {
         res.status(busy ? 503 : 500).json({

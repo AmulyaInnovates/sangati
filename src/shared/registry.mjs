@@ -242,7 +242,7 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
 
     // A rule that names this tool as its event runs now, on the result that was
     // actually written. Its own run is recorded in rule_runs and the audit log.
-    const fired = await fireTriggered({ vertical: vertical.id, tool: tool.name, action: cleanArgs && cleanArgs.op ? cleanArgs.op : null, data: env.data, caller });
+    const fired = await fireTriggered({ vertical: vertical.id, tool: tool.name, action: cleanArgs ? (cleanArgs.__op || cleanArgs.op || null) : null, data: env.data, caller });
     if (fired.length) env.triggered_rules = fired;
 
     return env;

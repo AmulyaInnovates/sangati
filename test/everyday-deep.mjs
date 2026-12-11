@@ -222,8 +222,10 @@ await check('every new everyday tool is real, and every A tool stops for a yes',
 await check('no link tool spends money or books anything', async () => {
   for (const n of ['ride_link', 'open_platform_search', 'read_platform_links']) {
     const t = tool(n);
-    assert(t.scope === 'R', `${n} is ${t.scope}`);
-    assert(!t.approvalSpec, `${n} has an approval step, so it does something`);
+    // Scope and the yes are per action now: these three are reads on a tool that
+    // also carries a write, and reading must never raise an approval.
+    assert(t.scopeFor({}) === 'R', `${n} is ${t.scopeFor({})}`);
+    assert(t.requiresApproval({}) === false, `${n} has an approval step, so it does something`);
   }
 });
 

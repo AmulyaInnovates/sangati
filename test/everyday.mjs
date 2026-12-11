@@ -67,14 +67,14 @@ await check('a document filed with a real file is copied in and its words read',
 });
 
 await check('a search finds a word inside the file, not only in its title', async () => {
-  const env = await call('index_documents', { op: 'search', query: 'renewal clause' });
+  const env = await call('index_documents', { op: 'index_search', query: 'renewal clause' });
   assert(env.status === 'ok', env.error?.message || env.status);
   assert(env.data.count >= 1, 'the clause inside the file was not found');
   assert(env.data.matches[0].excerpt.includes('Renewal clause'), env.data.matches[0].excerpt);
 });
 
 await check('indexing every document names the ones with no file rather than skipping them', async () => {
-  const env = await call('index_documents', { op: 'all' });
+  const env = await call('index_documents', { op: 'index' });
   assert(env.status === 'ok', env.error?.message || env.status);
   assert(env.data.indexed >= 1, 'nothing indexed');
   assert(env.data.no_file >= 1, 'the seeded records with no file were not named');

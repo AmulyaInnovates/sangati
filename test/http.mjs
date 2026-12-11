@@ -166,7 +166,7 @@ await check('and it reads the shop\'s own book through a tool', async () => {
 });
 
 await check('the same token is refused a draft tool, and says which scope it lacks', async () => {
-  const { env } = await call(readClient, draftTool.name, { op: 'draft', customer_id: 'c1', invoice_id: 'i1', kind: 'dues_reminder' });
+  const { env } = await call(readClient, draftTool.name, { op: 'remind', customer_id: 'c1', invoice_id: 'i1', kind: 'dues_reminder' });
   assert(env.error?.code === 'SCOPE_DENIED', `${env.error?.code} ${env.error?.message || ''}`);
   assert(String(env.error.message).includes('business:D'), env.error.message);
 });
@@ -176,7 +176,7 @@ await check('a second token with D and A reaches further, and the gate still sto
   assert(out.status === 201, `status ${out.status}`);
   draftToken = out.body.token;
   const client = await connect(draftToken, 'business');
-  const draft = await call(client, draftTool.name, { op: 'draft', customer_id: anInvoice.customer_id, invoice_id: anInvoice.invoice_id, kind: 'dues_reminder' });
+  const draft = await call(client, draftTool.name, { op: 'remind', customer_id: anInvoice.customer_id, invoice_id: anInvoice.invoice_id, kind: 'dues_reminder' });
   assert(draft.env.status === 'ok', `draft: ${draft.env.error?.code} ${draft.env.error?.message || ''}`);
   const draftId = draft.env.data?.draft_id;
   assert(draftId, 'no draft id');

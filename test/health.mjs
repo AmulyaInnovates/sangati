@@ -131,7 +131,7 @@ await check('filing a report runs the rule that reads it, and the rule says what
 await check('the lab values are read out of the notes, with what is out of range flagged', async () => {
   const reports = store.reportsNewestFirst({ limit: 1 });
   assert(reports.length === 1, `${reports.length} report(s) on file`);
-  const env = await call('compare_lab_values', { op: 'read', record_id: reports[0].id });
+  const env = await call('compare_lab_values', { op: 'read_values', record_id: reports[0].id });
   assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
   assert(env.data.values.length === 2, `${env.data.values.length} value(s)`);
   const hba1c = env.data.values.find((v) => /hba1c/i.test(v.name));
@@ -154,7 +154,7 @@ await check('two reports are compared by name, and a line it cannot read is list
 await check('a report written as prose is listed as unread, never turned into numbers', async () => {
   const prose = all("SELECT * FROM hlt_records WHERE kind = 'lab_report' AND title LIKE '%lipid%'")[0];
   assert(prose, 'the seeded prose report is missing');
-  const env = await call('compare_lab_values', { op: 'read', record_id: prose.id });
+  const env = await call('compare_lab_values', { op: 'read_values', record_id: prose.id });
   assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
   assert(env.data.values.length === 0, `${env.data.values.length} value(s) invented from prose`);
   assert(env.data.unread.length === 1 && /HbA1c 7\.4 percent/.test(env.data.unread[0]), JSON.stringify(env.data.unread));
@@ -191,11 +191,11 @@ await check('a record is never shared without a yes, and there is no tool that s
 
 console.log('\nthe leaves');
 await check('health carries only the two leaves it should, and both refuse cleanly', async () => {
-  const names = V.tools.map((t) => t.name);
-  assert(names.includes('zapier_action') && names.includes('fetch_page'), names.join(','));
-  for (const n of ['google_read', 'google_write', 'list_store_read', 'payment_link', 'send_email']) {
-    assert(!names.includes(n), `${n} should not be on the health server`);
-  }
+  // Health's only outbound tool is connect, and it carries just Zapier and a
+  // page read: no Google, no list store, no payment link, no email.
+  const connect = V.tools.find((t) => t.name === 'connect');
+  assert(connect, V.tools.map((t) => t.name).join(','));
+  assert(JSON.stringify(connect.ops.slice().sort()) === JSON.stringify(['fetch_page', 'zapier']), connect.ops.join(','));
   const env = await call('zapier_action', { action: 'x' }).catch((e) => ({ error: { code: e.code, message: e.message } }));
   assert(env.error?.code === 'NOT_CONFIGURED', env.error?.code);
 });
