@@ -212,4 +212,37 @@ export const peopleExtraTools = [
     },
     summary: (a, env) => `${(env?.data?.promises_late?.length || 0) + (env?.data?.replies_owed?.length || 0)} thing(s) waiting`,
   },
+  {
+    name: 'read_overdue_promises',
+    title: 'Promises whose day has passed',
+    description: 'Promises still open with a day already passed, oldest first, and how many days late each one is. A promise with no day on it is not late; it is open, and read_promises already shows it. Reads only, and it sends nothing to anyone.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: store.SOURCE.promises,
+    input: { as_of: z.string().optional().describe('YYYY-MM-DD to count from. Defaults to today.') },
+    handler: ({ as_of }) => {
+      const rows = store.overduePromises({ asOf: as_of || null });
+      return {
+        data: {
+          count: rows.length,
+          promises: rows.map((r) => ({ id: r.id, person: r.person_name, promise: r.promise, due_on: r.due_on, days_late: r.days_late, note: r.note })),
+          reading: 'Counted from the promises on file. Nothing here messages the person, and nothing marks a promise kept: that is a separate act.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} promise(s) late`,
+  },
+  {
+    name: 'read_contact_gaps',
+    title: 'Which contacts are missing a field',
+    description: 'Each contact that is missing a phone, an email, a relation or a birthday, and how many contacts are missing each field. A birthday nobody entered reads as missing; nothing is looked up elsewhere and nothing is filled in. Reads only.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: store.SOURCE.contacts,
+    input: { limit: z.number().int().min(1).max(200).default(50) },
+    handler: ({ limit = 50 }) => ({ data: store.contactGaps({ limit }) }),
+    summary: (a, env) => `${env?.data?.count ?? 0} contact(s) with a gap`,
+  },
 ];

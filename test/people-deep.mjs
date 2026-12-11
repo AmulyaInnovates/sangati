@@ -139,9 +139,34 @@ await check('the weekly read pulls every section from real rows', async () => {
   assert(/Nothing was sent/.test(d.caveat), d.caveat);
 });
 
+console.log('\nthe newer reads');
+await check('a promise whose day has passed is late, and one with no day is not', async () => {
+  const late = new Date(Date.now() - 5 * 86_400_000).toISOString().slice(0, 10);
+  store.addPromise({ personName: 'VERIFY Person', promise: 'VERIFY send the file', dueOn: late });
+  store.addPromise({ personName: 'VERIFY Person', promise: 'VERIFY someday thing' });
+  const env = await call('read_overdue_promises', {});
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  const row = env.data.promises.find((x) => /VERIFY send the file/.test(x.promise));
+  assert(row, JSON.stringify(env.data.promises.map((x) => x.promise)));
+  assert(row.days_late >= 5, String(row.days_late));
+  assert(!env.data.promises.some((x) => /someday thing/.test(x.promise)), 'a promise with no day was called late');
+  assert(/nothing marks a promise kept/.test(env.data.reading), env.data.reading);
+});
+
+await check('a contact missing a field is listed with that field, and nothing is filled in', async () => {
+  store.addContact({ name: 'VERIFY Gap Person', email: 'verify.gap@example.invalid' });
+  const env = await call('read_contact_gaps', { limit: 200 });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  const row = env.data.contacts.find((c) => c.name === 'VERIFY Gap Person');
+  assert(row, 'the new contact with nothing filled in is not listed');
+  for (const field of ['phone', 'relation', 'birthday']) assert(row.missing.includes(field), `${field} not reported missing: ${JSON.stringify(row.missing)}`);
+  assert(env.data.missing_by_field.phone >= 1, JSON.stringify(env.data.missing_by_field));
+  assert(/not as one this tool could look up/.test(env.data.reading), env.data.reading);
+});
+
 console.log('\nthe guardrails');
 await check('every new people tool is real, and every A tool stops for a yes', async () => {
-  const names = ['mark_promise_kept', 'read_last_exchange', 'suggest_intros', 'log_intro_made', 'create_group', 'read_groups', 'weekly_attention_read'];
+  const names = ['mark_promise_kept', 'read_last_exchange', 'suggest_intros', 'log_intro_made', 'create_group', 'read_groups', 'weekly_attention_read', 'read_overdue_promises', 'read_contact_gaps'];
   for (const n of names) {
     const t = tool(n);
     assert(t, `${n} is not on the people server`);
@@ -152,7 +177,7 @@ await check('every new people tool is real, and every A tool stops for a yes', a
 });
 
 await check('nothing new here sends a message', async () => {
-  const names = ['mark_promise_kept', 'read_last_exchange', 'suggest_intros', 'log_intro_made', 'create_group', 'read_groups', 'weekly_attention_read'];
+  const names = ['mark_promise_kept', 'read_last_exchange', 'suggest_intros', 'log_intro_made', 'create_group', 'read_groups', 'weekly_attention_read', 'read_overdue_promises', 'read_contact_gaps'];
   for (const n of names) assert(!/send|message/i.test(n), n);
   const draftsBefore = store.drafts({ limit: 100 }).length;
   await call('weekly_attention_read', {});

@@ -1,7 +1,64 @@
+# For Amulya, in the morning
+
+Short version of the night. Everything below is on the live site and the suite is
+green at the end of it.
+
+**What is new, by area.** Ten actions behind nouns that already existed, in the
+order you set, then four more:
+
+- Education: syllabus coverage, exams move, exams clashes.
+- Everyday: documents list, parcels returns, renewals snooze.
+- Health: medicines add, medicines stop, symptoms summary.
+- Finance: books compare months, GST gaps.
+- Business: customers top, stock shortfall.
+- Time: week load, tasks overdue.
+- People: promises overdue, contacts gaps.
+
+**Counts.** Tools 54 (unchanged). Actions 215 before the night, 232 now: education
+21, everyday 51, health 35, finance 41, business 35, time 22, people 27. The page's
+numbers are regenerated from the catalogue, not typed.
+
+**What broke, and how it was found.**
+- Health could not put a medicine on file at all: every op after `list` needs one
+  and nothing created it. Found by calling the live deployment with an empty book;
+  fixed with `medicines` op `add`, which refuses a duplicate name and an unreal
+  date before it asks for a yes.
+- The two approval lists could overlap, so whichever ran first would decide. They
+  are now checked against every published action, and the test fails on any action
+  that appears on both.
+- Two refusals told a caller to use "manage_bills_and_payments (op add)", which is
+  an action name, not a tool. They say `bills (op add)` now.
+- A refusal that names an op which does not exist is now a test failure: every
+  "<tool> (op <name>)" string in the tree is held to the catalogue.
+
+**Still open.**
+- The account page's purchase path is code-verified but not yet proven by a real
+  signed-in purchase click.
+- The demo book on the live site starts empty, so a first look shows zeros. That is
+  the design, not a fault; the seeded household is local only.
+- Time's calendar and tasks writes still need the page whenever a Google token is
+  set, because the code path exists whether or not one is.
+
 # What changed, and when
 
 Short lines, newest first. Counts are the whole tree: tools, then the actions
 behind them. The page's numbers are generated from the same catalogue.
+
+## 12 December, before dawn, sixth pass
+
+**Two reads in Time and two in People**, which finishes the order you set.
+
+- Time: `week` op `load` (each of the next days: events, hours booked, hours inside
+  a protected block, the longest stretch still free inside the working window) and
+  `tasks` op `overdue` (tasks with a day already passed, oldest first, days late).
+  A task with no due date is not late, and is not listed.
+- People: `promises` op `overdue` (open promises whose day passed, days late) and
+  `contacts` op `gaps` (who is missing a phone, an email, a relation or a birthday,
+  counted per field). A birthday nobody entered reads as missing; nothing is looked
+  up elsewhere and nothing is filled in.
+
+**Counts.** Tools 54. Actions 232, up from 228: time 22, people 27. Suite: 456
+assertions, 29 scripts, 0 failed.
 
 ## 12 December, before dawn, fifth pass
 

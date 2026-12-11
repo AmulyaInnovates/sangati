@@ -88,6 +88,37 @@ export function promises({ status = 'open' } = {}) {
   return rows.map((p) => ({ ...p, days_since_made: daysBetween(p.made_on), overdue: p.due_on ? daysBetween(p.due_on) > 0 : false }));
 }
 
+// Promises whose day has passed and that are still open, oldest first. A promise
+// with no day on it is not late: it is just open, and read_promises already shows it.
+export function overduePromises({ asOf = null } = {}) {
+  const day = asOf || new Date().toISOString().slice(0, 10);
+  return all("SELECT * FROM ppl_promises WHERE status = 'open' AND due_on IS NOT NULL AND due_on < ? ORDER BY due_on ASC", day)
+    .map((r) => ({ ...r, days_late: daysBetween(r.due_on) }));
+}
+
+// The contacts a birthday or a call needs a field for, and which field is missing.
+// Nothing is guessed and nothing is looked up elsewhere.
+export function contactGaps({ limit = 50 } = {}) {
+  const rows = all('SELECT * FROM ppl_people ORDER BY important DESC, name ASC');
+  const withBirthday = new Set(all("SELECT person_id FROM ppl_dates WHERE kind = 'birthday'").map((r) => r.person_id));
+  const gaps = rows.map((c) => {
+    const missing = [];
+    if (!c.phone) missing.push('phone');
+    if (!c.email) missing.push('email');
+    if (!c.relation) missing.push('relation');
+    if (!withBirthday.has(c.id)) missing.push('birthday');
+    return { id: c.id, name: c.name, missing, important: !!c.important };
+  }).filter((c) => c.missing.length);
+  const byField = {};
+  for (const c of gaps) for (const f of c.missing) byField[f] = (byField[f] || 0) + 1;
+  return {
+    count: gaps.length, total_contacts: rows.length,
+    contacts: gaps.slice(0, Math.max(1, Number(limit) || 50)),
+    missing_by_field: byField,
+    reading: 'Counted from the contact list and the dates on file. A birthday that was never entered reads as missing here, not as one this tool could look up.',
+  };
+}
+
 export function addPromise({ personName, personId = null, promise, dueOn = null, note = null }) {
   if (!String(personName || '').trim()) throw new Error('A promise needs someone it was made to.');
   if (!String(promise || '').trim()) throw new Error('A promise needs the thing promised.');

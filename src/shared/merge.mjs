@@ -99,10 +99,10 @@ export const GROUPS = {
       ['read', 'read_calendar'], ['free_slots', 'find_free_slots'], ['move', 'create_or_move_event'], ['focus', 'plan_focus_block'],
     ] },
     { name: 'tasks', title: 'The task list', description: 'The list, a task added, and what slipped.', ops: [
-      ['read', 'read_task_list'], ['add', 'create_task'], ['slipped', 'read_what_slipped'],
+      ['read', 'read_task_list'], ['add', 'create_task'], ['slipped', 'read_what_slipped'], ['overdue', 'read_overdue_tasks'],
     ] },
     { name: 'week', title: 'The week', description: 'The week planned with the travel between places, what got done against what was planned, the review, and today.', ops: [
-      ['plan', 'plan_week'], ['planned_vs_done', 'read_planned_vs_done'], ['review', 'weekly_review'], ['today', 'build_daily_brief'],
+      ['plan', 'plan_week'], ['planned_vs_done', 'read_planned_vs_done'], ['review', 'weekly_review'], ['today', 'build_daily_brief'], ['load', 'read_week_load'],
     ] },
     { name: 'blocks', title: 'Blocks that repeat and blocks to protect', description: 'A recurring block written to the calendar, and a block protected by moving what clashes.', ops: [
       ['recurring', 'add_recurring_block'], ['protect', 'protect_block'],
@@ -154,7 +154,7 @@ export const GROUPS = {
 
   people: [
     { name: 'contacts', title: 'Contacts, dates and what is remembered', description: 'The list, the birthdays and anniversaries coming, and one thing remembered about a person.', ops: [
-      ['add', 'add_contact'], ['read', 'read_contacts'], ['dates', 'read_birthdays_and_dates'], ['remember', 'remember_about_person', 'remember'], ['remembered', 'remember_about_person', 'read'],
+      ['add', 'add_contact'], ['read', 'read_contacts'], ['dates', 'read_birthdays_and_dates'], ['gaps', 'read_contact_gaps'], ['remember', 'remember_about_person', 'remember'], ['remembered', 'remember_about_person', 'read'],
     ] },
     { name: 'messages', title: 'Messages to people', description: 'A birthday message, a message about one thing, an email, and the send itself.', ops: [
       ['birthday', 'draft_birthday_message'], ['draft', 'draft_message_to_one_person'],
@@ -165,7 +165,7 @@ export const GROUPS = {
       ['attention', 'weekly_attention_read'],
     ] },
     { name: 'promises', title: 'Promises', description: 'One logged, the ones open, and one marked kept.', ops: [
-      ['log', 'log_a_promise'], ['read', 'read_promises'], ['kept', 'mark_promise_kept'],
+      ['log', 'log_a_promise'], ['read', 'read_promises'], ['kept', 'mark_promise_kept'], ['overdue', 'read_overdue_promises'],
     ] },
     { name: 'intros', title: 'Introductions', description: 'Two people worth introducing, and one recorded as introduced.', ops: [
       ['suggest', 'suggest_intros'], ['made', 'log_intro_made'],

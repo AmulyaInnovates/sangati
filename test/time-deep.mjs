@@ -166,9 +166,38 @@ await check('the weekly review says what happened, what slipped and what is comi
   assert(/not proof of a lazy one/.test(env.data.caveat), env.data.caveat);
 });
 
+console.log('\nthe newer reads');
+await check('the week load counts each day from the events and blocks on file', async () => {
+  const day = ymd(new Date(Date.now() + 2 * 86_400_000));
+  store.addEvent({ summary: 'VERIFY load meeting', startAt: `${day}T11:00:00`, endAt: `${day}T12:30:00` });
+  store.addEvent({ summary: 'VERIFY focus block', startAt: `${day}T15:00:00`, endAt: `${day}T16:00:00` });
+  const env = await call('read_week_load', { days: 7 });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(env.data.days.length === 7, String(env.data.days.length));
+  const row = env.data.days.find((d) => d.date === day);
+  assert(row, `no row for ${day}`);
+  assert(row.busy_minutes >= 150, `busy ${row.busy_minutes}, expected at least the 150 we just added`);
+  assert(row.protected_minutes >= 60, `protected ${row.protected_minutes}`);
+  assert(row.busy_hours === Math.round((row.busy_minutes / 60) * 10) / 10, String(row.busy_hours));
+  assert(/Travel between places is not counted/.test(env.data.reading), env.data.reading);
+});
+
+await check('a task whose day has passed is late, and one with no day is not', async () => {
+  const late = ymd(new Date(Date.now() - 3 * 86_400_000));
+  store.addTask({ title: 'VERIFY late task', due: late });
+  store.addTask({ title: 'VERIFY undated task' });
+  const env = await call('read_overdue_tasks', {});
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  const row = env.data.tasks.find((x) => /VERIFY late task/.test(x.title));
+  assert(row, JSON.stringify(env.data.tasks.map((x) => x.title)));
+  assert(row.days_late === 3, String(row.days_late));
+  assert(!env.data.tasks.some((x) => /VERIFY undated task/.test(x.title)), 'an undated task was called late');
+  assert(env.data.count === env.data.tasks.length, 'the count and the list disagree');
+});
+
 console.log('\nthe guardrails');
 await check('every new time tool is real, and every A tool stops for a yes', async () => {
-  const names = ['plan_week', 'add_recurring_block', 'protect_block', 'meeting_prep', 'read_planned_vs_done', 'weekly_review'];
+  const names = ['plan_week', 'add_recurring_block', 'protect_block', 'meeting_prep', 'read_planned_vs_done', 'weekly_review', 'read_week_load', 'read_overdue_tasks'];
   for (const n of names) {
     const t = tool(n);
     assert(t, `${n} is not on the time server`);

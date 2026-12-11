@@ -19,7 +19,7 @@ export const CATALOGUE = [
     "id": "time",
     "name": "Time and productivity",
     "tools": 7,
-    "actions": 20
+    "actions": 22
   },
   {
     "id": "health",
@@ -31,7 +31,7 @@ export const CATALOGUE = [
     "id": "people",
     "name": "People and relationships",
     "tools": 7,
-    "actions": 25
+    "actions": 27
   },
   {
     "id": "everyday",

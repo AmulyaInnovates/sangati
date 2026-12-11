@@ -95,6 +95,41 @@ export function freeSlots({ date = null, durationMinutes = 45, workStart = '10:0
 
 // What was planned for a past week and never done. Google Tasks keeps no
 // plan-versus-done record, which is exactly why this table is ours.
+// How loaded each of the next days is: hours already in events, hours in blocks
+// someone asked to protect, and the longest stretch left. Counted from the rows on
+// file, so a meeting nobody wrote down does not appear.
+export function weekLoad({ days = 7, workStart = '10:00', workEnd = '20:00' } = {}) {
+  const out = [];
+  const today = new Date();
+  for (let i = 0; i < Math.max(1, Math.min(30, Number(days) || 7)); i += 1) {
+    const day = ymd(new Date(today.getTime() + i * 86_400_000));
+    const rows = events({ from: day, days: 1 });
+    let busy = 0;
+    let protectedMinutes = 0;
+    for (const r of rows) {
+      const start = new Date(r.start_at).getTime();
+      const end = new Date(r.end_at).getTime();
+      const minutes = Math.max(0, Math.round((end - start) / 60000));
+      busy += minutes;
+      if (/focus|protect|deep work/i.test(String(r.summary || ''))) protectedMinutes += minutes;
+    }
+    const free = freeSlots({ date: day, durationMinutes: 30, workStart, workEnd });
+    const longest = free.slots && free.slots.length ? Math.max(...free.slots.map((sl) => sl.minutes)) : 0;
+    out.push({ date: day, events: rows.length, busy_minutes: busy, protected_minutes: protectedMinutes, free_minutes: free.total_minutes ?? null, longest_free_minutes: longest });
+  }
+  return { work_start: workStart, work_end: workEnd, days: out };
+}
+
+// Tasks whose day has passed and that nobody ticked off, oldest first.
+export function overdueTasks({ asOf = null } = {}) {
+  const day = asOf || ymd();
+  const rows = all('SELECT * FROM tim_tasks WHERE done_at IS NULL AND due_on IS NOT NULL AND due_on < ? ORDER BY due_on ASC', day);
+  return rows.map((r) => ({
+    id: r.id, title: r.title, due_on: r.due_on, days_late: daysBetween(r.due_on),
+    priority: r.priority, planned_on: r.planned_on, notes: r.notes,
+  }));
+}
+
 export function slipped({ weekOffset = 1 } = {}) {
   const today = new Date();
   const startOfWeek = new Date(today.getTime() - ((today.getDay() + 6) % 7) * 86_400_000);

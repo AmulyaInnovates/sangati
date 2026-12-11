@@ -189,4 +189,49 @@ export const timeExtraTools = [
     },
     summary: (a, env) => `${env?.data?.this_week?.done ?? 0}/${env?.data?.this_week?.planned ?? 0} this week`,
   },
+  {
+    name: 'read_week_load',
+    title: 'How loaded each day is',
+    description: 'For each of the next days: how many events, the hours already booked, the hours inside blocks someone asked to protect, and the longest stretch still free inside the working window. Counted only from what is on file, so a meeting nobody wrote down does not appear. Reads only.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: extra.SOURCE.calendar || store.SOURCE.calendar,
+    input: {
+      days: z.number().int().min(1).max(30).default(7),
+      work_start: z.string().optional().describe('HH:MM the working window starts. Defaults to 10:00.'),
+      work_end: z.string().optional().describe('HH:MM it ends. Defaults to 20:00.'),
+    },
+    handler: ({ days = 7, work_start, work_end }) => {
+      const out = store.weekLoad({ days, workStart: work_start || '10:00', workEnd: work_end || '20:00' });
+      return {
+        data: {
+          ...out,
+          days: out.days.map((d) => ({ ...d, busy_hours: Math.round((d.busy_minutes / 60) * 10) / 10, longest_free_hours: Math.round((d.longest_free_minutes / 60) * 10) / 10 })),
+          reading: 'Busy and free are counted inside the working window you gave, from the events and blocks on file. Travel between places is not counted unless it is written as an event.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.days?.length ?? 0} day(s) read`,
+  },
+  {
+    name: 'read_overdue_tasks',
+    title: 'Tasks whose day has passed',
+    description: 'Open tasks with a due date before today, oldest first, with how many days late each one is. A task with no due date is not here: it is open, not late. Reads only, and it ticks nothing off.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: store.SOURCE.tasks,
+    input: { as_of: z.string().optional().describe('YYYY-MM-DD to count from. Defaults to today.') },
+    handler: ({ as_of }) => {
+      const rows = store.overdueTasks({ asOf: as_of || null });
+      return {
+        data: {
+          as_of: as_of || ymd(), count: rows.length, tasks: rows,
+          reading: 'Only tasks with a due date already passed and nothing in done_at. A task ticked off in Google Tasks and not synced back will still show here until the list is read again.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} task(s) late`,
+  },
 ];
