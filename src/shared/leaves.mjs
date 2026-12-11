@@ -263,7 +263,7 @@ export const LEAVES = [
       }
       const link = upiLink({ amountPaise: due, note: args.note || label });
       if (!link) throw new ToolError('NO_UPI_ID', 'No UPI id is set for this shop (settings key shop_upi) and no Razorpay keys are set, so there is no link to build.');
-      return { data: { provider: 'upi', for: label, amount_display: inr(due), url: link, note: upiExplain(link) } };
+      return { data: { provider: 'upi', for: label, amount_display: inr(due), url: link, link, note: upiExplain(link) } };
     },
     summary: (a, env) => `payment link for ${env?.data?.for || a.invoice_id || a.bill_id}`,
   },

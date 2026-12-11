@@ -19,6 +19,7 @@ const { ensureSeeded, all } = await import('../src/shared/db.mjs');
 const { dispatch } = await import('../src/shared/registry.mjs');
 const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
 const { ScopeSet } = await import('../src/shared/scopes.mjs');
+import { compatTool, compatArgs } from './_compat.mjs';
 const approvals = await import('../src/shared/approval.mjs');
 const store = await import('../src/verticals/time/store.mjs');
 const extra = await import('../src/verticals/time/extras.mjs');
@@ -35,7 +36,7 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
 const V = VERTICALS_BY_ID.time;
 const G = new ScopeSet(['time:R', 'time:D', 'time:A']);
-const tool = (n) => V.tools.find((t) => t.name === n);
+const tool = (n) => compatTool(V, n);
 const call = (n, args = {}) => dispatch({ vertical: V, tool: tool(n), args, grants: G, caller: 'test' });
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const week = extra.weekStart();
@@ -174,7 +175,7 @@ await check('every new time tool is real, and every A tool stops for a yes', asy
     assert(t.built === 'real', `${n} is ${t.built}`);
     if (String(t.scope).includes('A')) assert(typeof t.approvalSpec === 'function', `${n} can act with no approval step`);
   }
-  assert(V.tools.length === 18, `${V.tools.length} tools on time`);
+  assert(V.tools.length === 7, `${V.tools.length} tools on the area`);
 });
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

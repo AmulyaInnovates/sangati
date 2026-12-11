@@ -34,6 +34,7 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
 // The .env loader: the file reaches process.env, and the environment wins.
 const { loadDotEnv } = await import('../src/shared/env.mjs');
+import { compatTool, compatArgs } from './_compat.mjs';
 await check('a .env file is read, and a variable already set beats the file', () => {
   const file = join(dir, 'test.env');
   writeFileSync(file, 'SANGATI_FROM_DOTENV=file\nSANGATI_ALREADY_SET=file\n');
@@ -46,7 +47,7 @@ await check('a .env file is read, and a variable already set beats the file', ()
 
 const V = VERTICALS_BY_ID.business;
 const G = new ScopeSet(['business:R', 'business:D', 'business:A']);
-const tool = (n) => V.tools.find((t) => t.name === n);
+const tool = (n) => compatTool(V, n);
 const call = (n, args = {}) => dispatch({ vertical: V, tool: tool(n), args, grants: G, caller: 'test' });
 
 async function approved(n, args) {

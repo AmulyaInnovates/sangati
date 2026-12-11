@@ -36,11 +36,13 @@ async function check(name, fn) {
 }
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
+import { compatTool } from './_compat.mjs';
+
 const ROOT = process.cwd();
 const allGrants = () => new ScopeSet(VERTICALS.flatMap((v) => [`${v.id}:R`, `${v.id}:D`, `${v.id}:A`, 'gate:read', 'gate:owner']));
 
 function toolOf(vertical, name) {
-  const t = VERTICALS_BY_ID[vertical].tools.find((x) => x.name === name);
+  const t = compatTool(VERTICALS_BY_ID[vertical], name);
   if (!t) throw new Error(`no tool ${vertical}/${name}`);
   return t;
 }

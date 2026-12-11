@@ -18,6 +18,7 @@ const { ensureSeeded, all } = await import('../src/shared/db.mjs');
 const { dispatch } = await import('../src/shared/registry.mjs');
 const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
 const { ScopeSet } = await import('../src/shared/scopes.mjs');
+import { compatTool, compatArgs } from './_compat.mjs';
 const approvals = await import('../src/shared/approval.mjs');
 const store = await import('../src/verticals/people/store.mjs');
 
@@ -33,7 +34,7 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
 const V = VERTICALS_BY_ID.people;
 const G = new ScopeSet(['people:R', 'people:D', 'people:A']);
-const tool = (n) => V.tools.find((t) => t.name === n);
+const tool = (n) => compatTool(V, n);
 const call = (n, args = {}) => dispatch({ vertical: V, tool: tool(n), args, grants: G, caller: 'test' });
 
 async function gated(name, args, table) {
@@ -147,7 +148,7 @@ await check('every new people tool is real, and every A tool stops for a yes', a
     assert(t.built === 'real', `${n} is ${t.built}`);
     if (String(t.scope).includes('A')) assert(typeof t.approvalSpec === 'function', `${n} can act with no approval step`);
   }
-  assert(V.tools.length === 23, `${V.tools.length} tools on people`);
+  assert(V.tools.length === 8, `${V.tools.length} tools on the area`);
 });
 
 await check('nothing new here sends a message', async () => {

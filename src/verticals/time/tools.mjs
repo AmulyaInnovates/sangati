@@ -8,11 +8,13 @@
 // against a live token in this build.
 
 import { z } from 'zod';
+import { mergedTools } from '../../shared/merge.mjs';
 import { leavesFor } from '../../shared/leaves.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import { callUpstream, upstreamStatus } from '../../shared/upstream.mjs';
 import { daysBetween, nowIso, ymd } from '../../shared/time.mjs';
 import * as store from './store.mjs';
+import { documentToolsFor } from '../../documents/area-tools.mjs';
 import { timeExtraTools } from './tools-extra.mjs';
 
 const CAL_SOURCE = 'Google Calendar MCP server (https://calendarmcp.googleapis.com/mcp/v1)';
@@ -342,9 +344,10 @@ export const timeVertical = {
   name: 'Time and productivity',
   mcpName: 'sangati-time',
   summary: "Runs on our own calendar and task list; Google's Calendar and Tasks are optional leaves when the owner's token is set.",
-  tools: [
+  tools: mergedTools('time', [
     ...timeTools,
     ...timeExtraTools,
+    ...documentToolsFor('time'),
     ...leavesFor('time', ['zapier_action', 'google_read', 'google_write', 'fetch_page']),
-  ],
+  ]),
 };

@@ -20,7 +20,7 @@ import { withBook } from '../src/shared/book-store.mjs';
 
 // The six priced areas, and documents, which is live but not on the price list
 // until the seventh-area price is decided.
-export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday', 'documents'];
+export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
 export const PRICED_AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
 
 export function cors(res) {
@@ -54,8 +54,8 @@ export async function authorise(req, area) {
   const check = verifyToken(key);
   if (!check.ok) return refusal(403, 'LICENCE_INVALID', `That licence key is not usable: ${check.reason}.`);
   const areas = areasOf(check.payload);
-  // Documents is included for anyone holding a licence while its price is undecided;
-  // the priced areas still have to be named by the key.
+  // Every area has to be named by the key. Documents are not an area: the file
+  // tools sit inside the areas above and are covered by that area's licence.
   if (PRICED_AREAS.includes(area) && !areas.includes(area)) {
     return refusal(403, 'LICENCE_WRONG_AREA', `This licence covers ${areas.join(', ')}; ${area} is not on it.`);
   }

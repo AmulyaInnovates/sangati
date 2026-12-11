@@ -7,11 +7,13 @@
 // makes, and the visit summary is written from stored notes only.
 
 import { z } from 'zod';
+import { mergedTools } from '../../shared/merge.mjs';
 import { leavesFor } from '../../shared/leaves.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import * as store from './store.mjs';
 import * as extra from './extras.mjs';
 import { healthExtraTools } from './tools-extra.mjs';
+import { documentToolsFor } from '../../documents/area-tools.mjs';
 import { inr } from '../../shared/format.mjs';
 import { daysBetween, ymd } from '../../shared/time.mjs';
 import { encryptionState } from '../../shared/sealed.mjs';
@@ -412,9 +414,10 @@ export const healthVertical = {
   name: 'Health and wellbeing',
   mcpName: 'sangati-health',
   summary: 'Twenty-six tools on the owner\'s own record store: appointments, records, medicines, doses, symptoms, vaccines, claims and the visit brief. Nothing here touches a hospital system.',
-  tools: [
+  tools: mergedTools('health', [
     ...healthTools,
     ...healthExtraTools,
+    ...documentToolsFor('health'),
     ...leavesFor('health', ['zapier_action', 'fetch_page']),
-  ],
+  ]),
 };

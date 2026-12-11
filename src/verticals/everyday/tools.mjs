@@ -6,10 +6,12 @@
 // person taps, never a payment made by this software.
 
 import { z } from 'zod';
+import { mergedTools } from '../../shared/merge.mjs';
 import { leavesFor } from '../../shared/leaves.mjs';
 import { commonFor } from '../../shared/common-tools.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import * as store from './store.mjs';
+import { documentToolsFor } from '../../documents/area-tools.mjs';
 import { everydayExtraTools } from './tools-extra.mjs';
 import * as finStore from '../finance/store.mjs';
 import * as timeStore from '../time/store.mjs';
@@ -366,10 +368,11 @@ export const everydayVertical = {
   name: 'Everyday operations',
   mcpName: 'sangati-everyday',
   summary: 'Documents, bills read from a file, vendors and repair requests on our own store, plus the leaves everyday needs.',
-  tools: [
+  tools: mergedTools('everyday', [
     ...everydayTools,
     ...everydayExtraTools,
+    ...documentToolsFor('everyday'),
     ...commonFor('everyday', ['draft_email', 'send_email', 'fill_form']),
     ...leavesFor('everyday', ['zapier_action', 'google_read', 'google_write', 'payment_link', 'list_store_read', 'list_store_append', 'fetch_page']),
-  ],
+  ]),
 };

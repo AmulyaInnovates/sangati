@@ -84,15 +84,23 @@ export function registerVerticalTools({ server, vertical, grants, caller = 'mcp-
 // Direct callers (tests, rules, the CLI) get the same defaults and checks an MCP
 // client gets, because the same zod schema is applied here.
 function parseArgs(tool, args) {
-  if (!tool.input || !Object.keys(tool.input).length) return args;
+  if (!tool.input) return args;
+  // A merged tool brings a schema that already knows every action's fields; a
+  // plain tool brings an object of field schemas that is turned into one here.
+  if (typeof tool.input.parse === 'function') return tool.input.parse(args);
+  if (!Object.keys(tool.input).length) return args;
   if (!tool.schema) tool.schema = z.object(tool.input);
   return tool.schema.parse(args);
 }
 
 export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mcp-client', log = () => {}, account = 'demo' }) {
   const ts = nowIso();
-  const base = { tool: tool.name, vertical: vertical.id, scope: tool.scope, source: tool.source, timestamp: ts };
-  const record = (extra) => audit.record({ vertical: vertical.id, tool: tool.name, scope: tool.scope, caller, ts, source: tool.source, ...extra });
+  // One tool can carry several actions with different scopes: reading the
+  // invoices is R, creating one is A. The scope that is checked, recorded and
+  // reported is the scope of the action this call asked for, never the union.
+  const callScope = typeof tool.scopeFor === 'function' ? tool.scopeFor(args) : tool.scope;
+  const base = { tool: tool.name, vertical: vertical.id, scope: callScope, source: tool.source, timestamp: ts };
+  const record = (extra) => audit.record({ vertical: vertical.id, tool: tool.name, scope: callScope, caller, ts, source: tool.source, ...extra });
 
   // Switch (rule 05): the owner can turn any tool off. Off means off.
   if (!audit.isEnabled(vertical.id, tool.name)) {
@@ -101,7 +109,7 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
   }
 
   // Scope (rule 02): the connection must carry every scope the tool declares.
-  const needed = requiredGrants(vertical.id, tool.scope);
+  const needed = requiredGrants(vertical.id, callScope);
   const missing = needed.filter((n) => !grants.has(n));
   if (missing.length) {
     record({ decision: audit.DECISION.DENIED, code: 'SCOPE_DENIED', summary: `missing ${missing.join(', ')}` });
@@ -155,7 +163,7 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
   // still have read and draft operations; requiresApproval(args) says whether this
   // particular call changes anything, and only a call that does stops for a yes.
   let approvalRow = null;
-  const gatesThisCall = String(tool.scope).includes(A)
+  const gatesThisCall = String(callScope).includes(A)
     && (typeof tool.requiresApproval === 'function' ? tool.requiresApproval(cleanArgs) : true);
   if (gatesThisCall) {
     let spec;
@@ -235,12 +243,12 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
 
     // A rule that names this tool as its event runs now, on the result that was
     // actually written. Its own run is recorded in rule_runs and the audit log.
-    const fired = await fireTriggered({ vertical: vertical.id, tool: tool.name, data: env.data, caller });
+    const fired = await fireTriggered({ vertical: vertical.id, tool: tool.name, action: cleanArgs && cleanArgs.op ? cleanArgs.op : null, data: env.data, caller });
     if (fired.length) env.triggered_rules = fired;
 
     return env;
   } catch (err) {
-    if (err instanceof ToolError) {
+    if (err instanceof ToolError || (err && typeof err.code === 'string' && err.code === err.code.toUpperCase() && /^[A-Z_]+$/.test(err.code))) {
       record({ decision: audit.DECISION.ERROR, code: err.code, summary: err.message });
       return failure({ ...base, code: err.code, message: err.message, extra: err.extra });
     }

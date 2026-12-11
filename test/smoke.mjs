@@ -29,13 +29,14 @@ async function check(name, fn) {
 }
 const grants = (...g) => new ScopeSet(g);
 const BIZ = VERTICALS_BY_ID.business;
-const tool = (name) => BIZ.tools.find((t) => t.name === name);
+import { compatTool } from './_compat.mjs';
+const tool = (name) => compatTool(BIZ, name);
 
 console.log('\nregistry');
-await check('165 tools across seven servers', () => {
+await check('51 tools across six servers', () => {
   // 100 in the six priced areas, plus the four documents tools, which are live and
   // not on the price list until the seventh-area price is decided.
-  if (totalTools() !== 165) throw new Error(`got ${totalTools()}`);
+  if (totalTools() !== 51) throw new Error(`got ${totalTools()}`);
   // Each server carries the plan's own tools plus what it needs from the shared
   // layer: the common layer (email, form filling, registration) and the external
   // leaves that belong to that domain.
@@ -44,7 +45,7 @@ await check('165 tools across seven servers', () => {
   //   everyday  9 plan + 2 new + 3 common + 7 leaves = 21
   //   people    8 plan + 2 new + 2 common + 4 leaves = 16
   //   time      7 plan + 1 brief + 4 leaves = 12
-  const want = { business: 26, finance: 27, time: 18, health: 28, people: 23, everyday: 36, documents: 7 };
+  const want = { business: 7, finance: 10, time: 7, health: 9, people: 8, everyday: 10 };
   for (const [id, n] of Object.entries(want)) {
     if (VERTICALS_BY_ID[id].tools.length !== n) throw new Error(`${id} has ${VERTICALS_BY_ID[id].tools.length}, plan says ${n}`);
   }
@@ -130,10 +131,10 @@ const d4 = await dispatch({ vertical: BIZ, tool: tool('draft_followup_message'),
 const afterRevoke = await dispatch({ vertical: BIZ, tool: tool('send_whatsapp_message'), args: { draft_id: d4.data.draft_id }, grants: grants('business:A') });
 await check('revoking the rule puts the gate back', () => afterRevoke.status === 'approval_required');
 
-audit.setSwitch('business', 'check_stock_level', false);
+audit.setSwitch('business', 'stock', false);
 const off = await dispatch({ vertical: BIZ, tool: tool('check_stock_level'), args: {}, grants: grants('business:R') });
 await check('a switched-off tool refuses to run', () => off.error.code === 'TOOL_DISABLED');
-audit.setSwitch('business', 'check_stock_level', true);
+audit.setSwitch('business', 'stock', true);
 
 console.log('\nstarting a book from nothing');
 const assert = (cond, msg) => { if (!cond) throw new Error(msg); };

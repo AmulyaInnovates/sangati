@@ -1,0 +1,325 @@
+// Fewer names, the way a person asks.
+//
+// One tool per noun, with an `op` that says what to do with it: `invoices` with
+// op create, rather than create_invoice_in_billing next to draft_invoice next to
+// read_unpaid_invoices. Nothing is lost: every op below is a tool that already
+// existed, with its own handler, its own scope letter and its own approval step.
+// The merged tool takes the strictest scope of its ops and asks for a yes only
+// when the op it was called with is one that acts.
+//
+// The index is exported so a caller that knows an old name can still reach the
+// tool that now carries it.
+
+import { z } from 'zod';
+
+export const GROUPS = {
+  business: [
+    { name: 'invoices', title: 'Invoices and what is owed', description: 'The shop\'s invoices: what is unpaid, a draft, the invoice itself, a reminder, and a payment link for one.', ops: [
+      ['unpaid', 'read_unpaid_invoices'], ['draft', 'draft_invoice'], ['create', 'create_invoice_in_billing'],
+      ['remind', 'draft_followup_message'], ['payment_link', 'payment_link'],
+    ] },
+    { name: 'customers', title: 'Customers and enquiries', description: 'One customer\'s history, a new customer, and a new enquiry logged.', ops: [
+      ['history', 'read_customer_history'], ['add', 'add_customer'], ['enquiry', 'log_new_enquiry'],
+    ] },
+    { name: 'stock', title: 'Stock and suppliers', description: 'What is on hand, what to reorder, what the suppliers charge, and a purchase order drafted.', ops: [
+      ['check', 'check_stock_level'], ['add_line', 'add_stock_line'], ['set_qty', 'set_stock_qty'],
+      ['compare_rates', 'compare_supplier_rates'], ['purchase_order', 'draft_purchase_order'],
+    ] },
+    { name: 'messages', title: 'Messages to customers', description: 'A broadcast, one WhatsApp message, an email, and what came back.', ops: [
+      ['broadcast', 'draft_broadcast'], ['send_whatsapp', 'send_whatsapp_message'], ['results', 'read_delivery_results'],
+      ['draft_email', 'draft_email'], ['send_email', 'send_email'],
+    ] },
+    { name: 'forms', title: 'Forms and registrations', description: 'A form filled from answers, and a person registered onto an event or list.', ops: [
+      ['fill', 'fill_form'], ['register', 'register_person'],
+    ] },
+    { name: 'documents', title: 'The shop\'s paperwork as files', description: 'Invoice, quotation, receipt, statement, deck and delivery challan, each a real file handed back behind the key.', ops: [
+      ['invoice', 'make_invoice'], ['quote', 'make_quote'], ['receipt', 'make_receipt'],
+      ['statement', 'make_statement'], ['deck', 'make_deck'], ['challan', 'make_challan'],
+    ] },
+    { name: 'connect', title: 'Another service', description: 'Google, Zapier, a Notion or Airtable list, and a page read off the web.', ops: [
+      ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'],
+      ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
+    ] },
+  ],
+
+  finance: [
+    { name: 'books', title: 'The books and the cash', description: 'Spending and subscriptions, the cash-flow read, the forecast, and what a provider charges.', ops: [
+      ['summary', 'track_expenses_and_subscriptions', 'summary'],
+      ['import', 'track_expenses_and_subscriptions', 'import'],
+      ['categorise', 'track_expenses_and_subscriptions', 'categorise'],
+      ['subscriptions', 'track_expenses_and_subscriptions', 'subscriptions'],
+      ['transactions', 'track_expenses_and_subscriptions', 'transactions'],
+      ['cash_flow', 'understand_cash_flow_and_budgets'],
+      ['forecast', 'forecast_cash_flow'], ['compare_providers', 'compare_service_providers'],
+    ] },
+    { name: 'bills', title: 'Bills, payments and credit notes', description: 'What is due in pay-by order, a bill added, one marked paid, a reminder, a payment link, and credit notes issued or refunded.', ops: [
+      ['payables', 'read_payables'], ['list', 'manage_bills_and_payments', 'list'], ['add', 'manage_bills_and_payments', 'add'],
+      ['remind', 'manage_bills_and_payments', 'remind'], ['mark_paid', 'manage_bills_and_payments', 'mark_paid'],
+      ['request_payment', 'manage_bills_and_payments', 'request_payment'],
+      ['payment_link', 'payment_link'], ['credit_note', 'add_credit_note'], ['credit_notes', 'read_credit_notes'],
+    ] },
+    { name: 'gst', title: 'GST', description: 'One tax row on a bill or invoice, the month\'s return built from those rows, and the summary as a file.', ops: [
+      ['record', 'record_gst_entry'], ['return', 'prepare_gst_return'], ['summary_file', 'make_gst_summary'],
+    ] },
+    { name: 'receivables', title: 'What customers owe, by age', description: 'The ageing read in buckets, and the same as a sheet.', ops: [
+      ['ageing', 'read_receivables_ageing'], ['ageing_file', 'make_ageing_sheet'],
+    ] },
+    { name: 'bank', title: 'The bank statement', description: 'Which invoice or bill a bank row settled, suggested and then recorded.', ops: [
+      ['suggest', 'suggest_bank_matches'], ['match', 'match_bank_row'],
+    ] },
+    { name: 'loans', title: 'Loans and EMIs', description: 'A loan added, what is left on each, and an EMI recorded as paid.', ops: [
+      ['add', 'add_loan'], ['read', 'read_loans'], ['pay_emi', 'pay_emi'],
+    ] },
+    { name: 'savings', title: 'Savings goals and tax set aside', description: 'A goal, money into it, the progress, and the share of the month put aside for tax.', ops: [
+      ['add_goal', 'add_savings_goal'], ['contribute', 'save_towards_goal'], ['goals', 'read_savings_goals'],
+      ['set_aside_tax', 'set_aside_tax'], ['tax_set_aside', 'read_tax_set_aside'],
+    ] },
+    { name: 'close', title: 'Close the month', description: 'What came in and went out, and every row that does not add up yet.', ops: [
+      ['month', 'monthly_close'],
+    ] },
+    { name: 'documents', title: 'Statements and the review deck as files', description: 'The statement of what is owed and the month\'s review deck, each a real file behind the key.', ops: [
+      ['statement', 'make_statement'], ['deck', 'make_deck'],
+    ] },
+    { name: 'connect', title: 'Another service', description: 'Zapier, a Notion or Airtable list, and a page read off the web.', ops: [
+      ['zapier', 'zapier_action'], ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
+    ] },
+  ],
+
+  time: [
+    { name: 'calendar', title: 'The calendar', description: 'What is on, the free slots, an event made or moved, and a focus block planned.', ops: [
+      ['read', 'read_calendar'], ['free_slots', 'find_free_slots'], ['move', 'create_or_move_event'], ['focus', 'plan_focus_block'],
+    ] },
+    { name: 'tasks', title: 'The task list', description: 'The list, a task added, and what slipped.', ops: [
+      ['read', 'read_task_list'], ['add', 'create_task'], ['slipped', 'read_what_slipped'],
+    ] },
+    { name: 'week', title: 'The week', description: 'The week planned with the travel between places, what got done against what was planned, the review, and today.', ops: [
+      ['plan', 'plan_week'], ['planned_vs_done', 'read_planned_vs_done'], ['review', 'weekly_review'], ['today', 'build_daily_brief'],
+    ] },
+    { name: 'blocks', title: 'Blocks that repeat and blocks to protect', description: 'A recurring block written to the calendar, and a block protected by moving what clashes.', ops: [
+      ['recurring', 'add_recurring_block'], ['protect', 'protect_block'],
+    ] },
+    { name: 'meeting_prep', title: 'Prepare for a meeting', description: 'The last thread with the person, the promises open to them, what is remembered, and the meetings already booked.', ops: [
+      ['person', 'meeting_prep'],
+    ] },
+    { name: 'documents', title: 'The week as a file', description: 'The week plan and the week review, each a real file behind the key.', ops: [
+      ['plan_file', 'make_week_plan'], ['review_file', 'make_week_review'],
+    ] },
+    { name: 'connect', title: 'Another service', description: 'Google Calendar and Tasks, Zapier, and a page read off the web.', ops: [
+      ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'], ['fetch_page', 'fetch_page'],
+    ] },
+  ],
+
+  health: [
+    { name: 'appointments', title: 'Appointments and follow-ups', description: 'What is coming, an enquiry drafted to a clinic, a booked slot recorded, and the next follow-up.', ops: [
+      ['upcoming', 'read_upcoming_appointments'], ['enquiry', 'draft_booking_enquiry'],
+      ['book', 'book_appointment'], ['followup', 'read_next_followup'],
+    ] },
+    { name: 'records', title: 'Records, reports and the visit', description: 'A record read, the file behind it, a report filed, the last visit written up, the numbers compared or followed, the questions for the visit, and the whole visit prepared.', ops: [
+      ['read', 'read_stored_record'], ['file_text', 'read_report_file'], ['file', 'file_new_report'],
+      ['last_visit', 'summarise_last_visit'], ['compare', 'compare_lab_values', 'compare'], ['read_values', 'compare_lab_values', 'read'], ['trend', 'read_lab_trend'],
+      ['questions', 'draft_visit_questions'], ['prepare_visit', 'prepare_visit'],
+    ] },
+    { name: 'medicines', title: 'Medicines, doses and reminders', description: 'The list, a schedule built, reminders set, a dose logged as taken or skipped, and the adherence read.', ops: [
+      ['list', 'read_medicine_list'], ['schedule', 'build_medicine_schedule'], ['set_reminders', 'set_medicine_reminders'],
+      ['log_dose', 'log_medicine_dose'], ['adherence', 'read_adherence'],
+    ] },
+    { name: 'symptoms', title: 'Symptoms', description: 'One thing felt, written down, and the pattern read back.', ops: [
+      ['log', 'log_symptom'], ['pattern', 'read_symptom_pattern'],
+    ] },
+    { name: 'family', title: 'The family', description: 'Who the records are kept apart for, and a person added.', ops: [
+      ['read', 'read_family_members'], ['add', 'add_family_member'],
+    ] },
+    { name: 'vaccines', title: 'Vaccines', description: 'One recorded as given or due, and what is due or overdue.', ops: [
+      ['add', 'add_vaccination'], ['due', 'read_vaccinations_due'],
+    ] },
+    { name: 'claims', title: 'Insurance claims', description: 'A claim logged, the ones still open, and a claim moved on.', ops: [
+      ['log', 'log_insurance_claim'], ['open', 'read_pending_claims'], ['update', 'update_claim_status'],
+    ] },
+    { name: 'documents', title: 'Health documents as files', description: 'The visit summary for the doctor, the medicine sheet, and the claim pack, each a real file behind the key.', ops: [
+      ['visit_summary', 'make_visit_summary'], ['medicine_sheet', 'make_prescription_sheet'], ['claim_pack', 'make_claim_pack'],
+    ] },
+    { name: 'connect', title: 'Another service', description: 'Zapier, and a page read off the web.', ops: [
+      ['zapier', 'zapier_action'], ['fetch_page', 'fetch_page'],
+    ] },
+  ],
+
+  people: [
+    { name: 'contacts', title: 'Contacts, dates and what is remembered', description: 'The list, the birthdays and anniversaries coming, and one thing remembered about a person.', ops: [
+      ['read', 'read_contacts'], ['dates', 'read_birthdays_and_dates'], ['remember', 'remember_about_person', 'remember'], ['remembered', 'remember_about_person', 'read'],
+    ] },
+    { name: 'messages', title: 'Messages to people', description: 'A birthday message, a message about one thing, an email, and the send itself.', ops: [
+      ['birthday', 'draft_birthday_message'], ['draft', 'draft_message_to_one_person'],
+      ['draft_email', 'draft_email'], ['send_email', 'send_email'], ['send', 'send_message'],
+    ] },
+    { name: 'threads', title: 'Threads and who has gone quiet', description: 'Who you owe a reply to, how far an important person has drifted, and the last thing said either way.', ops: [
+      ['owe_a_reply', 'read_who_you_owe_a_reply'], ['drift', 'read_relationship_drift'], ['last_exchange', 'read_last_exchange'],
+    ] },
+    { name: 'promises', title: 'Promises', description: 'One logged, the ones open, and one marked kept.', ops: [
+      ['log', 'log_a_promise'], ['read', 'read_promises'], ['kept', 'mark_promise_kept'],
+    ] },
+    { name: 'intros', title: 'Introductions', description: 'Two people worth introducing, and one recorded as introduced.', ops: [
+      ['suggest', 'suggest_intros'], ['made', 'log_intro_made'],
+    ] },
+    { name: 'groups', title: 'Groups', description: 'A group with the people in it, and the groups read back.', ops: [
+      ['create', 'create_group'], ['read', 'read_groups'],
+    ] },
+    { name: 'attention', title: 'Who needs attention this week', description: 'Promises late, replies owed, dates coming, people gone quiet, and intros worth making.', ops: [
+      ['week', 'weekly_attention_read'],
+    ] },
+    { name: 'connect', title: 'Another service', description: 'Google, Zapier, and a page read off the web.', ops: [
+      ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'], ['fetch_page', 'fetch_page'],
+    ] },
+  ],
+
+  everyday: [
+    { name: 'bills', title: 'Bills at home', description: 'A bill read from a file, the reminder drafted, and one marked paid.', ops: [
+      ['read', 'read_bill'], ['remind', 'draft_bill_reminder'], ['pay', 'pay_bill'],
+    ] },
+    { name: 'documents', title: 'The house\'s documents', description: 'What expires next, a document found or filed, the words inside them indexed, and the notice and warranty sheets as files.', ops: [
+      ['expiring', 'read_what_expires_next'], ['find', 'find_document'], ['file', 'file_document'],
+      ['index', 'index_documents', 'all'], ['index_one', 'index_documents', 'one'], ['index_search', 'index_documents', 'search'], ['notice_sheet', 'make_notice_sheet'], ['warranty_sheet', 'make_warranty_sheet'],
+    ] },
+    { name: 'vendors', title: 'Vendors and visits', description: 'A vendor found or registered, a request drafted with photos, the agreed visit recorded, and who is coming.', ops: [
+      ['find', 'find_vendor'], ['register', 'register_vendor'], ['request', 'draft_request_with_photos'],
+      ['book_visit', 'book_visit'], ['visits', 'read_visits_upcoming'],
+    ] },
+    { name: 'renewals', title: 'Renewals and warranties', description: 'One added with its date, and what is due or already past.', ops: [
+      ['add', 'add_renewal'], ['read', 'read_renewals'],
+    ] },
+    { name: 'subscriptions', title: 'Subscriptions', description: 'One added, and what they cost a month and a year.', ops: [
+      ['add', 'add_subscription'], ['read', 'read_subscriptions'],
+    ] },
+    { name: 'notices', title: 'Notices from school and the society', description: 'One filed with the date it asks something by, and the ones still open.', ops: [
+      ['file', 'file_notice'], ['read', 'read_notices'],
+    ] },
+    { name: 'parcels', title: 'Parcels', description: 'One tracked, and the ones on their way with the return window.', ops: [
+      ['add', 'add_delivery'], ['read', 'read_deliveries'],
+    ] },
+    { name: 'household_list', title: 'The list that comes round', description: 'An item added, the list as it stands, and one marked bought.', ops: [
+      ['add', 'add_list_item'], ['read', 'read_household_list'], ['bought', 'mark_list_item_bought'],
+    ] },
+    { name: 'links', title: 'Links out to other apps', description: 'An Uber link with the trip filled in, a search on Swiggy, Blinkit, BigBasket or Flipkart, and which platforms are wired.', ops: [
+      ['ride', 'ride_link'], ['search', 'open_platform_search'], ['platforms', 'read_platform_links'],
+    ] },
+    { name: 'connect', title: 'Another service', description: 'Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, and a page read off the web.', ops: [
+      ['draft_email', 'draft_email'], ['send_email', 'send_email'], ['fill_form', 'fill_form'],
+      ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'],
+      ['payment_link', 'payment_link'], ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
+    ] },
+  ],
+};
+
+// Old name → the tool that carries it now, and the op that reaches it.
+const index = new Map();
+for (const [area, groups] of Object.entries(GROUPS)) {
+  for (const g of groups) {
+    for (const [op, oldName] of g.ops) {
+      if (index.has(`${area}:${oldName}`)) continue;
+      index.set(`${area}:${oldName}`, { tool: g.name, op });
+    }
+  }
+}
+
+export function oldNameIndex(area) {
+  const out = {};
+  for (const [k, v] of index) {
+    const [a, name] = k.split(':');
+    if (a === area) out[name] = v;
+  }
+  return out;
+}
+
+// A tool a caller knows by its old name, resolved to the merged tool and the op.
+export function resolveOld(vertical, name) {
+  const hit = index.get(`${vertical.id}:${name}`);
+  if (!hit) return null;
+  const tool = vertical.tools.find((t) => t.name === hit.tool);
+  return tool ? { tool, op: hit.op } : null;
+}
+
+export function mergedTools(area, all) {
+  const groups = GROUPS[area];
+  if (!groups) throw new Error(`No merge table for "${area}".`);
+  const byName = new Map(all.map((t) => [t.name, t]));
+  const claimed = new Set();
+  const tools = groups.map((g) => {
+    const ops = g.ops.map(([op, name, innerOp = null]) => {
+      const inner = byName.get(name);
+      if (!inner) throw new Error(`${area}/${g.name}: there is no tool called ${name} to merge`);
+      claimed.add(name);
+      return [op, inner, innerOp];
+    });
+    const opMap = new Map(ops.map(([op, inner, innerOp]) => [op, { inner, innerOp }]));
+    // An inner tool that carries its own op (bills, lab compare, a remembered
+    // note) is given that op, so the merged name never overwrites it. The inner
+    // tool's own schema then runs, so its defaults and its required fields are
+    // exactly what they were before the merge: a loose outer schema must not
+    // change what a handler receives.
+    const withInnerOp = (args, innerOp) => (innerOp ? { ...args, op: innerOp } : args);
+    const parseInner = (inner, args) => {
+      if (!inner.input) return args;
+      if (typeof inner.input.parse === 'function') return inner.input.parse(args);
+      if (!Object.keys(inner.input).length) return args;
+      if (!inner.schema) inner.schema = z.object(inner.input);
+      return inner.schema.parse(args);
+    };
+    const scopes = new Set(ops.map(([, t]) => String(t.scope)));
+    const scope = ['R', 'D', 'A'].filter((s) => [...scopes].some((x) => x.split('·').includes(s))).join('·');
+    const pick = (args) => {
+      const hit = opMap.get(args && args.op);
+      if (!hit) {
+        const err = new Error(`${g.name} takes op: ${[...opMap.keys()].join(', ')}. Nothing ran.`);
+        err.code = 'UNKNOWN_ACTION';
+        throw err;
+      }
+      return hit;
+    };
+    return {
+      name: g.name,
+      title: g.title,
+      scope,
+      status: 'ours',
+      built: 'real',
+      description: `${g.description} Actions: ${ops.map(([op, t]) => `${op} (${t.scope})`).join(', ')}.`,
+      source: ops[0][1].source,
+      // The actions this one name carries, in the order a person would ask.
+      ops: ops.map(([op]) => op),
+      input: z.object({ op: z.enum(ops.map(([op]) => op)) }).loose(),
+      scopeFor: (args) => {
+        const hit = opMap.get(args && args.op);
+        if (!hit) return 'R';
+        const scope = String(hit.inner.scope);
+        // An inner tool that carries several actions says itself whether this
+        // call acts. A list is a read even when the tool can also pay.
+        const acts = typeof hit.inner.requiresApproval === 'function'
+          ? hit.inner.requiresApproval(withInnerOp(args || {}, hit.innerOp))
+          : scope.split('·').includes('A');
+        if (acts) return scope;
+        const rest = scope.split('·').filter((x) => x !== 'A');
+        return rest.length ? rest.join('·') : 'R';
+      },
+      requiresApproval: (args) => {
+        const hit = opMap.get(args && args.op);
+        if (!hit || !String(hit.inner.scope).split('·').includes('A')) return false;
+        return typeof hit.inner.requiresApproval === 'function'
+          ? hit.inner.requiresApproval(withInnerOp(args || {}, hit.innerOp))
+          : true;
+      },
+      approvalSpec: (args, ctx) => {
+        const { inner, innerOp } = pick(args);
+        return inner.approvalSpec(parseInner(inner, withInnerOp(args, innerOp)), ctx);
+      },
+      handler: (args, ctx) => {
+        const { inner, innerOp } = pick(args);
+        return inner.handler(parseInner(inner, withInnerOp(args, innerOp)), ctx);
+      },
+      summary: (args, env) => {
+        const hit = opMap.get(args && args.op);
+        return hit && hit.inner.summary ? hit.inner.summary(args, env) : String(args && args.op);
+      },
+    };
+  });
+  const left = all.map((t) => t.name).filter((n) => !claimed.has(n));
+  if (left.length) throw new Error(`${area}: these tools are in no group and would be lost: ${left.join(', ')}`);
+  return tools;
+}

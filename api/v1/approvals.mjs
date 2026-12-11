@@ -17,7 +17,7 @@ import { listFor } from '../../src/shared/licence.mjs';
 import { verifySession } from '../_clerk.mjs';
 import { pending, decide, getApproval, recentDecided } from '../../src/shared/approval.mjs';
 
-const INCLUDED_ALWAYS = ['documents'];
+const INCLUDED_ALWAYS = [];
 
 async function ownerFrom(req) {
   const token = String(req.headers['x-owner-session'] || '').trim();

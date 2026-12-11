@@ -4,10 +4,12 @@
 // than it is.
 
 import { z } from 'zod';
+import { mergedTools } from '../../shared/merge.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import { inr } from '../../shared/format.mjs';
 import { nowIso, ymd } from '../../shared/time.mjs';
 import * as store from './store.mjs';
+import { documentToolsFor } from '../../documents/area-tools.mjs';
 import { shop, seedBusiness } from './seed.mjs';
 import { broadcastBody, enquiryReply, purchaseOrderBody, reminderBody } from './messages.mjs';
 import { deliver, transportName } from '../../shared/transports.mjs';
@@ -650,7 +652,7 @@ export const businessVertical = {
   name: 'Business and entrepreneurship',
   mcpName: 'sangati-business',
   summary: 'A shop\'s dues, stock and customers, on a real store.',
-  tools: businessTools,
+  tools: mergedTools('business', [...businessTools, ...documentToolsFor('business')]),
   seed: seedBusiness,
   onSeed: seedBusiness,
 };

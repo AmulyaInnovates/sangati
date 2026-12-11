@@ -140,6 +140,8 @@
   .rows input:not(:checked) + .mk{background:transparent;border:1px solid var(--hair2);transform:scale(.72)}
   .rows .name{font-size:1.12rem;font-weight:700;letter-spacing:-.012em}
   .rows .count{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+  .rows .docs{display:block;font-family:var(--mono);font-size:.52rem;letter-spacing:.07em;
+              text-transform:uppercase;color:var(--mut);margin-top:.22rem;line-height:1.5}
   .rows input{position:absolute;opacity:0;width:0;height:0}
   .hint{margin:1.1rem 0 0;font-size:.9rem;color:var(--mut)}
   .paybox{margin:1.4rem 0 0;border:1px solid var(--ink);border-left:9px solid var(--acc);
@@ -248,16 +250,16 @@
   </div>
 
   <div class="proof">
-    <div class="cell"><p class="v">165</p><p class="k">tools</p></div>
-    <div class="cell"><p class="v">7</p><p class="k">areas</p></div>
+    <div class="cell"><p class="v">51</p><p class="k">tools · 187 actions</p></div>
+    <div class="cell"><p class="v">6</p><p class="k">areas</p></div>
     <div class="cell"><p class="v">1</p><p class="k">approval, one act</p></div>
     <div class="cell"><p class="v">₹99</p><p class="k">an area, a month</p></div>
-    <p class="cap">Seven areas of your life, on one SQLite file on your own machine. Documents comes with any area while its price is still being decided.</p>
+    <p class="cap">Six areas of your life, on one SQLite file on your own machine. The documents live inside them: the invoices in business, the GST sheet in finance, the visit summary in health.</p>
   </div>
 
   <section class="areas" id="documents">
     <p class="label">what it makes</p>
-    <p class="hint" style="margin-bottom:1.2rem">Every one of these is a real file, built from the rows in your book, and handed back behind your key rather than as a public link.</p>
+    <p class="hint" style="margin-bottom:1.2rem">Every one of these is a real file, built from the rows in your book, and handed back behind your key rather than as a public link. Each one lives in the area it belongs to: the receipt in business, the GST sheet in finance, the visit summary in health, the week plan in time.</p>
     <div class="blocks" style="margin-top:0">
       <div class="block">
         <p class="bl">receipt</p>
@@ -317,17 +319,17 @@
   <section class="areas">
     <p class="label">the six areas</p>
     <ul class="rows" id="ledger">
-      <li data-id="business"><label><input type="checkbox" checked data-id="business"><span class="mk" aria-hidden="true"></span><span class="name">Business</span><span class="count">26 tools</span></label></li>
-      <li data-id="finance"><label><input type="checkbox" checked data-id="finance"><span class="mk" aria-hidden="true"></span><span class="name">Finance</span><span class="count">27 tools</span></label></li>
-      <li data-id="time"><label><input type="checkbox" checked data-id="time"><span class="mk" aria-hidden="true"></span><span class="name">Time</span><span class="count">18 tools</span></label></li>
-      <li data-id="health"><label><input type="checkbox" checked data-id="health"><span class="mk" aria-hidden="true"></span><span class="name">Health</span><span class="count">28 tools</span></label></li>
-      <li data-id="people"><label><input type="checkbox" checked data-id="people"><span class="mk" aria-hidden="true"></span><span class="name">People</span><span class="count">23 tools</span></label></li>
-      <li data-id="everyday"><label><input type="checkbox" checked data-id="everyday"><span class="mk" aria-hidden="true"></span><span class="name">Everyday</span><span class="count">36 tools</span></label></li>
+      <li data-id="business"><label><input type="checkbox" checked data-id="business"><span class="mk" aria-hidden="true"></span><span class="name">Business</span><span class="docs">invoice · quotation · receipt · statement · deck · challan</span><span class="count">7 tools · 32 actions</span></label></li>
+      <li data-id="finance"><label><input type="checkbox" checked data-id="finance"><span class="mk" aria-hidden="true"></span><span class="name">Finance</span><span class="docs">statement · deck · GST sheet · ageing sheet</span><span class="count">10 tools · 39 actions</span></label></li>
+      <li data-id="time"><label><input type="checkbox" checked data-id="time"><span class="mk" aria-hidden="true"></span><span class="name">Time</span><span class="docs">week plan · week review</span><span class="count">7 tools · 20 actions</span></label></li>
+      <li data-id="health"><label><input type="checkbox" checked data-id="health"><span class="mk" aria-hidden="true"></span><span class="name">Health</span><span class="docs">visit summary · medicine sheet · claim pack</span><span class="count">9 tools · 32 actions</span></label></li>
+      <li data-id="people"><label><input type="checkbox" checked data-id="people"><span class="mk" aria-hidden="true"></span><span class="name">People</span><span class="docs">a printed list, when one earns it</span><span class="count">8 tools · 24 actions</span></label></li>
+      <li data-id="everyday"><label><input type="checkbox" checked data-id="everyday"><span class="mk" aria-hidden="true"></span><span class="name">Everyday</span><span class="docs">notices · warranties · renewals</span><span class="count">10 tools · 40 actions</span></label></li>
     </ul>
-    <p class="hint">Tap an area to leave it out. Documents is the seventh and is not on this price list yet.</p>
+    <p class="hint">Tap an area to leave it out. Each one carries its own documents, and they come with the area. Each area is a handful of tools, and each tool takes an action: <b>customers</b> with <b>history</b>, <b>add</b> or <b>enquiry</b>. Fewer names to guess, the same work underneath.</p>
     <p class="pick" id="pick">₹499</p>
-    <p class="pick-meta" id="pickmeta">a month · 6 of six areas · 158 tools</p>
-    <p class="price-mono" id="ladder">₹99 an area, a month · all six ₹499<br>Documents comes with any area while its price is being decided</p>
+    <p class="pick-meta" id="pickmeta">a month · 6 of six areas · 187 actions</p>
+    <p class="price-mono" id="ladder">₹99 an area, a month · all six ₹499<br>Every area carries its own documents at no extra charge</p>
     <p><button class="cta pay" id="paybtn" type="button">pay · preview</button></p>
     <div class="paybox" id="paybox" hidden>
       <p class="paylab">Preview payment</p>
@@ -393,7 +395,7 @@
 
 <script>
   const LADDER = [0, 99, 198, 297, 396, 495, 499];
-  const TOOLS = { business: 26, finance: 27, time: 18, health: 28, people: 23, everyday: 36 };
+  const TOOLS = { business: 32, finance: 39, time: 20, health: 32, people: 24, everyday: 40 };
   const pickEl = document.getElementById('pick');
   const pickMeta = document.getElementById('pickmeta');
   function paintPick(){
@@ -403,7 +405,7 @@
     pickEl.textContent = '₹' + LADDER[n];
     pickMeta.textContent = n === 0
       ? 'a month · pick an area to see the price'
-      : 'a month · ' + (n === 1 ? 'one' : n) + ' of six areas · ' + tools + ' tools';
+      : 'a month · ' + (n === 1 ? 'one' : n) + ' of six areas · ' + tools + ' actions';
   }
   document.querySelectorAll('#ledger input').forEach(cb => cb.addEventListener('change', paintPick));
   paintPick();

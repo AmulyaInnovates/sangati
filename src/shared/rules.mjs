@@ -7,6 +7,8 @@
 // switched off in one command (rule 05).
 
 import { all, get, run } from './db.mjs';
+import { resolveOld } from './merge.mjs';
+import { VERTICALS_BY_ID } from './verticals.mjs';
 import * as audit from './audit.mjs';
 import { nowIso, ymd } from './time.mjs';
 
@@ -510,14 +512,23 @@ export const RULES = [
 // A rule with firesOn runs when that tool finishes, not on the clock. The tool is
 // the event: filing a report, logging an enquiry. The registry fires these after a
 // successful call, so a rule can never run on a call that failed or was refused.
-export function triggeredRules(vertical, tool) {
-  return RULES.filter((r) => r.kind === 'AUTO' && r.firesOn && r.firesOn.vertical === vertical && r.firesOn.tool === tool);
+export function triggeredRules(vertical, tool, action = null) {
+  return RULES.filter((r) => {
+    if (r.kind !== 'AUTO' || !r.firesOn || r.firesOn.vertical !== vertical) return false;
+    if (r.firesOn.tool === tool) return true;
+    // A rule names the action it fires on, and one tool now carries several
+    // actions, so the name a rule was written with is matched through the merge
+    // index: "when a report is filed" still fires on records + op file.
+    if (!action) return false;
+    const hit = resolveOld({ id: vertical, tools: VERTICALS_BY_ID[vertical] ? VERTICALS_BY_ID[vertical].tools : [] }, r.firesOn.tool);
+    return Boolean(hit && hit.tool.name === tool && hit.op === action);
+  });
 }
 
 let firingDepth = 0;
 
-export async function fireTriggered({ vertical, tool, data = {}, caller = 'tool-event' }) {
-  const rules = triggeredRules(vertical, tool);
+export async function fireTriggered({ vertical, tool, action = null, data = {}, caller = 'tool-event' }) {
+  const rules = triggeredRules(vertical, tool, action);
   if (!rules.length) return [];
   // A rule that calls a tool must not start another rule from inside itself.
   if (firingDepth > 0) return [];

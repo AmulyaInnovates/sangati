@@ -6,6 +6,7 @@
 // needs the owner's OAuth token; it is not wired here and the tool says so.
 
 import { z } from 'zod';
+import { mergedTools } from '../../shared/merge.mjs';
 import { leavesFor } from '../../shared/leaves.mjs';
 import { commonFor } from '../../shared/common-tools.mjs';
 import { ToolError } from '../../shared/registry.mjs';
@@ -309,10 +310,10 @@ export const peopleVertical = {
   name: 'People and relationships',
   mcpName: 'sangati-people',
   summary: 'Contacts, dates, replies owed, promises and drafts on our own store, plus the leaves people needs. Sending always needs a yes.',
-  tools: [
+  tools: mergedTools('people', [
     ...peopleTools,
     ...peopleExtraTools,
     ...commonFor('people', ['draft_email', 'send_email']),
     ...leavesFor('people', ['zapier_action', 'google_read', 'google_write', 'fetch_page']),
-  ],
+  ]),
 };

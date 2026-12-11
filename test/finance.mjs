@@ -22,6 +22,7 @@ const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
 const { ScopeSet } = await import('../src/shared/scopes.mjs');
 const approvals = await import('../src/shared/approval.mjs');
 const { createRunner } = await import('../src/runner.mjs');
+import { compatTool, compatArgs } from './_compat.mjs';
 const store = await import('../src/verticals/finance/store.mjs');
 
 await ensureSeeded();
@@ -36,7 +37,7 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
 const V = VERTICALS_BY_ID.finance;
 const G = new ScopeSet(['finance:R', 'finance:D', 'finance:A']);
-const tool = (n) => V.tools.find((t) => t.name === n);
+const tool = (n) => compatTool(V, n);
 const call = (n, args = {}) => dispatch({ vertical: V, tool: tool(n), args, grants: G, caller: 'test' });
 const txnCount = () => all('SELECT count(*) AS n FROM fin_transactions')[0].n;
 

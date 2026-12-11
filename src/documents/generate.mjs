@@ -250,3 +250,57 @@ export function invoicePdf({ shop = {}, customer = {}, number = '', issuedOn = '
     docFooter(doc);
   });
 }
+
+// One page that carries a heading, a few facts, a table and a total: the shape
+// every sheet in the other areas needs (a GST summary, an ageing sheet, a claim
+// pack, a week plan, a warranty list). It reuses the same letterhead and footer
+// as the shop's own paperwork, so a sheet made in health looks like it came from
+// the same hand as a receipt made in business.
+export function sheetPdf({
+  shop = {}, title = 'Sheet', subtitle = '', meta = [], columns = [], rows = [],
+  total = null, totalLabel = 'Total', note = '', footerLeft = 'Made with Sangati',
+  footerRight = new Date().toISOString().slice(0, 10),
+} = {}) {
+  return render((doc) => {
+    letterhead(doc, shop);
+    doc.moveDown(0.8);
+    doc.fontSize(15).fillColor(INK).text(title);
+    if (subtitle) doc.moveDown(0.15).fontSize(9.5).fillColor(MUTED).text(subtitle);
+    let y = doc.y + 10;
+    for (const m of meta) {
+      doc.fontSize(9).fillColor(MUTED).text(m, 48, y, { width: 500 });
+      y = doc.y + 2;
+    }
+    if (columns.length) {
+      y += 8;
+      const widths = columns.map((c) => c.width || 100);
+      let x = 48;
+      doc.fontSize(8.5).fillColor(MUTED);
+      columns.forEach((c, i) => { doc.text(String(c.header), x, y, { width: widths[i], align: c.align || 'left' }); x += widths[i]; });
+      doc.moveTo(48, y + 14).lineTo(547, y + 14).stroke('#BBBBBB');
+      y += 22;
+      doc.fillColor(INK).fontSize(9.5);
+      for (const row of rows) {
+        x = 48;
+        const startY = y;
+        columns.forEach((c, i) => {
+          doc.text(String(row[i] ?? ''), x, startY, { width: widths[i], align: c.align || 'left' });
+          x += widths[i];
+        });
+        y = Math.max(doc.y, startY + 14) + 4;
+        if (y > doc.page.height - 110) { doc.addPage(); y = 60; }
+      }
+      if (total !== null) {
+        doc.moveTo(48, y + 2).lineTo(547, y + 2).stroke('#BBBBBB');
+        doc.fontSize(11).fillColor(INK)
+          .text(totalLabel, 300, y + 10, { width: 140, align: 'right' })
+          .text(String(total), 440, y + 10, { width: 100, align: 'right' });
+        y += 30;
+      }
+    }
+    if (note) {
+      doc.fontSize(8.5).fillColor(MUTED).text(note, 48, Math.min(y + 14, doc.page.height - 110), { width: 480 });
+    }
+    docFooter(doc, { left: footerLeft, right: footerRight });
+  });
+}

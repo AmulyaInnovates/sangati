@@ -16,6 +16,7 @@ export default guard(async (req, res) => {
     name: t.name,
     title: t.title,
     scope: t.scope,
+    ops: t.ops || [t.name],
     built: t.built,
     description: t.description,
     input: inputJsonSchema(t),
