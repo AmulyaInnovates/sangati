@@ -21,7 +21,11 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 const LOCK_WAIT_MS = 6000;
 // Longer than any request should live, short enough that a dead holder is not a wedge.
 const LEASE_SECONDS = 45;
+// One row per account, so two buyers never share a book. The old single-row
+// table (id = 1) is migrated to the demo account on first use.
 const TABLE = 'book_snapshot';
+const LOCKS = 'book_lock';
+const DEMO_ACCOUNT = 'buyer-test';
 
 // The lock is a lease in a row, not a Postgres advisory lock. An advisory lock
 // lives as long as its session, and a serverless function that is killed mid-write
@@ -53,25 +57,44 @@ let ready = null;
 async function ensureTable(client) {
   if (ready) { await ready; return; }
   ready = (async () => {
-    await client.query(`CREATE TABLE IF NOT EXISTS ${TABLE} (
+    await client.query(`CREATE TABLE IF NOT EXISTS book_snapshot (
       id integer PRIMARY KEY,
       version bigint NOT NULL DEFAULT 0,
       bytes text,
       updated_at timestamptz NOT NULL DEFAULT now())`);
     await client.query(`CREATE TABLE IF NOT EXISTS book_lock (
       id integer PRIMARY KEY, holder text, expires_at timestamptz)`);
-    await client.query('INSERT INTO book_lock (id, holder, expires_at) VALUES (1, NULL, NULL) ON CONFLICT (id) DO NOTHING');
+    // Per-account tables, and the old single row moved to the demo account.
+    await client.query(`CREATE TABLE IF NOT EXISTS book_snapshots (
+      account text PRIMARY KEY,
+      version bigint NOT NULL DEFAULT 0,
+      bytes text,
+      updated_at timestamptz NOT NULL DEFAULT now())`);
+    await client.query(`CREATE TABLE IF NOT EXISTS book_locks (
+      account text PRIMARY KEY, holder text, expires_at timestamptz)`);
+    await client.query(`INSERT INTO book_snapshots (account, version, bytes, updated_at)
+      SELECT $1, version, bytes, updated_at FROM book_snapshot WHERE id = 1
+      ON CONFLICT (account) DO NOTHING`, [DEMO_ACCOUNT]);
+    await client.query(`INSERT INTO book_locks (account, holder, expires_at) VALUES ($1, NULL, NULL)
+      ON CONFLICT (account) DO NOTHING`, [DEMO_ACCOUNT]);
   })();
   try { await ready; } catch (e) { ready = null; throw e; }
 }
 
 // Run fn with the book in the state the durable store says it is in, then
 // persist it if fn wrote anything.
-export async function withBook(fn) {
+export async function withBook(fn, { account = null } = {}) {
   const url = durableUrl();
-  if (!url) return fn({ durable: false });
-
   const db = await import('./db.mjs');
+  // One book per account, and the account is chosen before anything reads or
+  // writes, so every helper below is already looking at the right book.
+  const who = String(account || '').trim() || DEMO_ACCOUNT;
+  if (!url) return db.withAccount(who, () => fn({ durable: false }));
+
+  return db.withAccount(who, () => withDurableBook(fn, who, db, url));
+}
+
+async function withDurableBook(fn, who, db, url) {
   const client = await poolFor(url).connect();
   let locked = null;
   try {
@@ -80,18 +103,21 @@ export async function withBook(fn) {
     await client.query("SET statement_timeout = 9000");
     await client.query("SET idle_in_transaction_session_timeout = 9000");
     await ensureTable(client);
+    // A new account has no lock row yet; without this the update below would
+    // match nothing and the request would wait for a lease nobody holds.
+    await client.query('INSERT INTO book_locks (account, holder, expires_at) VALUES ($1, NULL, NULL) ON CONFLICT (account) DO NOTHING', [who]);
     const holder = `${process.pid}-${Math.random().toString(16).slice(2, 10)}`;
     const deadline = Date.now() + LOCK_WAIT_MS;
     for (;;) {
       const got = await client.query(
-        `UPDATE book_lock SET holder = $1, expires_at = now() + ($2 || ' seconds')::interval
-          WHERE id = 1 AND (holder IS NULL OR expires_at IS NULL OR expires_at < now())
-          RETURNING holder`, [holder, String(LEASE_SECONDS)]);
+        `UPDATE book_locks SET holder = $1, expires_at = now() + ($2 || ' seconds')::interval
+          WHERE account = $3 AND (holder IS NULL OR expires_at IS NULL OR expires_at < now())
+          RETURNING holder`, [holder, String(LEASE_SECONDS), who]);
       if (got.rowCount === 1) { locked = holder; break; }
       if (Date.now() > deadline) throw new BookBusy(LOCK_WAIT_MS);
       await new Promise((r) => setTimeout(r, 120));
     }
-    const { rows } = await client.query(`SELECT version, bytes FROM ${TABLE} WHERE id = 1`);
+    const { rows } = await client.query(`SELECT version, bytes FROM book_snapshots WHERE account = $1`, [who]);
     const remote = rows[0] || null;
     if (remote && remote.bytes && Number(remote.version) !== db.version()) {
       // Snapshots written before compression are stored raw; the gzip magic tells
@@ -109,16 +135,16 @@ export async function withBook(fn) {
     if (bytes) {
       const next = (remote ? Number(remote.version) : 0) + 1;
       await client.query(
-        `INSERT INTO ${TABLE} (id, version, bytes, updated_at) VALUES (1, $1, $2, now())
-         ON CONFLICT (id) DO UPDATE SET version = excluded.version, bytes = excluded.bytes, updated_at = now()`,
-        [next, gzipSync(bytes, { level: 6 }).toString('base64')],
+        `INSERT INTO book_snapshots (account, version, bytes, updated_at) VALUES ($1, $2, $3, now())
+         ON CONFLICT (account) DO UPDATE SET version = excluded.version, bytes = excluded.bytes, updated_at = now()`,
+        [who, next, gzipSync(bytes, { level: 6 }).toString('base64')],
       );
       db.setVersion(next);
     }
     return out;
   } finally {
     if (locked) {
-      try { await client.query('UPDATE book_lock SET holder = NULL, expires_at = NULL WHERE id = 1 AND holder = $1', [locked]); } catch { /* lease will expire */ }
+      try { await client.query('UPDATE book_locks SET holder = NULL, expires_at = NULL WHERE account = $2 AND holder = $1', [locked, who]); } catch { /* lease will expire */ }
     }
     client.release();
   }
@@ -131,7 +157,7 @@ export async function bookState() {
   const client = await poolFor(url).connect();
   try {
     await ensureTable(client);
-    const { rows } = await client.query(`SELECT version, length(bytes) AS bytes, updated_at FROM ${TABLE} WHERE id = 1`);
+    const { rows } = await client.query(`SELECT account, version, length(bytes) AS bytes, updated_at FROM book_snapshots ORDER BY updated_at DESC LIMIT 20`);
     return { durable: true, snapshot: rows[0] || null };
   } finally { client.release(); }
 }

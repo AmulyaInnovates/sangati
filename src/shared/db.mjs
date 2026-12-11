@@ -363,6 +363,9 @@ CREATE TABLE IF NOT EXISTS licence_rows (
 // account, the process runs on the book this build has always had, which keeps
 // scripts, tests and a single-tenant run exactly as they were.
 const DEFAULT_BOOK = '';
+// The preview account whose book is the demo household. A real buyer's book is
+// never seeded with it: someone else's shop is not a starting point.
+export const DEMO_ACCOUNT = 'buyer-test';
 
 const books = new Map();
 const bookContext = new AsyncLocalStorage();
@@ -541,6 +544,10 @@ export async function seedAll({ force = false } = {}) {
 }
 
 export async function ensureSeeded() {
+  // Only the demo book is seeded with the demo household. A buyer's book starts
+  // empty: schema, and then their own rows.
+  const book = currentBook();
+  if (book.key !== DEFAULT_BOOK && book.key !== DEMO_ACCOUNT) return false;
   if (setting('shop_name')) return false;
   await seedAll();
   return true;

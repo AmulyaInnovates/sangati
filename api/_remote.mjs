@@ -146,7 +146,12 @@ export function guard(handler) {
       const { shim, out } = buffered(res);
       // Every hosted request runs with the book in the state the durable store
       // says it is in, and any write is persisted before the answer goes out.
-      await withBook(() => handler(req, shim));
+      // The book is chosen from the licence before anything reads it: two
+      // accounts never share a row.
+      const key = keyFrom(req);
+      const check = key ? verifyToken(key) : null;
+      const account = check && check.ok ? (check.payload.account || 'buyer') : null;
+      await withBook(() => handler(req, shim), { account });
       res.statusCode = out.statusCode;
       for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v);
       res.end(Buffer.concat(out.chunks));
