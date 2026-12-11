@@ -17,6 +17,7 @@
 import { z } from 'zod';
 import { ToolError } from './registry.mjs';
 import { nowIso } from './time.mjs';
+import { dbLabel } from './db.mjs';
 import { inr } from './format.mjs';
 import * as store from '../verticals/business/store.mjs';
 import { shop } from '../verticals/business/seed.mjs';
@@ -172,7 +173,7 @@ export const COMMON = [
     status: 'ours',
     built: 'real',
     description: 'Takes a form definition and the answers on hand, fills every field it can, and returns the filled form with the exact text that would be submitted. A field with no answer is named as missing; an answer that does not fit its field is named as refused. Nothing is submitted and nothing is invented.',
-    source: 'sangati.common.forms: biz_form_fills (SQLite, data/sangati.db)',
+    source: `sangati.common.forms: biz_form_fills (SQLite, ${dbLabel})`,
     input: {
       form_name: z.string().describe('What this form is, e.g. "Diwali offer sign-up".'),
       fields: z.array(z.object({
@@ -233,7 +234,7 @@ export const COMMON = [
     status: 'ours',
     built: 'real',
     description: 'Adds one person to one event, course or list from a form\'s answers, recording the consent they gave and the exact words they consented to. It stops for one yes bound to that person, that event and that consent before it creates anything.',
-    source: 'sangati.common.registrations: biz_registrations (SQLite, data/sangati.db)',
+    source: `sangati.common.registrations: biz_registrations (SQLite, ${dbLabel})`,
     input: {
       event: z.string().describe('The event, course or list, e.g. "Diwali workshop".'),
       person_name: z.string().describe('Who is being registered.'),

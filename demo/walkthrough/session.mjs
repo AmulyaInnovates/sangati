@@ -24,18 +24,21 @@ const OUTBOX = resolve(HERE, 'outbox');
 // ---- the fresh book ---------------------------------------------------------
 for (const f of [BOOK, `${BOOK}-wal`, `${BOOK}-shm`]) rmSync(f, { force: true });
 rmSync(OUTBOX, { recursive: true, force: true });
+rmSync(resolve(HERE, 'health'), { recursive: true, force: true });
 mkdirSync(OUTBOX, { recursive: true });
 process.env.SANGATI_DB = BOOK;
 process.env.SANGATI_OUTBOX = OUTBOX;
 process.env.SANGATI_LOG_DIR = resolve(HERE, 'logs');
+process.env.SANGATI_HEALTH_DIR = resolve(HERE, 'health');
 
 const { ensureSeeded, run, all } = await import('../../src/shared/db.mjs');
 const store = await import('../../src/verticals/business/store.mjs');
 await ensureSeeded();
 
-// A new person's book: their shop, the three customers they typed in, and nothing
-// else. Everything the demo seed wrote is cleared, so every number below is theirs.
-for (const t of ['biz_invoices', 'biz_invoice_lines', 'biz_payments', 'biz_stock', 'biz_suppliers',
+// A new person's book: their shop and nothing else. No customers, no stock, no
+// invoices. Everything the demo seed wrote is cleared, so every number below is
+// theirs, and the first customer in the book is the one they add in this session.
+for (const t of ['biz_invoices', 'biz_invoice_lines', 'biz_payments', 'biz_stock', 'biz_customers', 'biz_suppliers',
   'biz_supplier_rates', 'biz_drafts', 'biz_outbox', 'biz_enquiries', 'biz_purchase_orders',
   'biz_form_fills', 'biz_registrations', 'gate_approvals', 'gate_standing_rules', 'audit_log',
   'rule_runs', 'runner_log', 'fin_transactions', 'fin_imports', 'fin_bills', 'fin_tariffs',
@@ -46,12 +49,6 @@ for (const t of ['biz_invoices', 'biz_invoice_lines', 'biz_payments', 'biz_stock
 }
 run("UPDATE settings SET value = 'Verma Kirana Store' WHERE key = 'shop_name'");
 run("UPDATE settings SET value = 'Sunil Verma' WHERE key = 'owner_name'");
-const customers = [
-  { name: 'Ramesh Yadav', phone: '+919810000011', language: 'hi', kind: 'regular', notes: 'Buys rice every month, pays by cash.' },
-  { name: 'Anjali Traders', phone: '+919810000014', language: 'en', kind: 'wholesale', notes: 'Wholesale account, asks for a bill.' },
-  { name: 'Imran Khan', phone: '+919810000015', language: 'hi', kind: 'regular', notes: 'Runs a tea stall nearby.' },
-];
-for (const c of customers) store.addCustomer(c);
 
 const reportPath = resolve(HERE, 'blood-report.txt');
 writeFileSync(reportPath, [
@@ -102,6 +99,19 @@ async function call(vertical, tool, args, { note = null } = {}) {
 
 function say(who, text) { return record({ kind: 'say', who, text }); }
 
+// An act on the book: the server stops it, the owner says yes, then it writes.
+async function gated(vertical, tool, args, why) {
+  const ask = await call(vertical, tool, args);
+  const approval = ask.body?.error?.details?.approval || ask.body?.approval || null;
+  const id = approval?.id || ask.body?.error?.details?.approval_id || null;
+  if (id) {
+    say('agent', `${why} The server is holding it against exactly these words: "${approval.words}" to ${approval.recipient}. Nothing is written until you approve.`);
+    approve(id);
+    say('owner', 'Yes, that one.');
+  }
+  return call(vertical, tool, { ...args, ...(id ? { approval_token: id } : {}) });
+}
+
 function approve(approvalId) {
   execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', resolve(ROOT, 'bin/sangati.mjs'), 'approve', approvalId], {
     env: { ...process.env, SANGATI_DB: BOOK, SANGATI_OUTBOX: OUTBOX },
@@ -118,27 +128,30 @@ say('owner', 'I just signed up. My shop is Verma Kirana Store. Who owes me money
 const owed0 = await call('business', 'read_unpaid_invoices', {});
 say('agent', `Nothing yet. The book has ${owed0.body.data.count} unpaid invoices, ${owed0.body.data.total_due_display} outstanding, read at ${owed0.body.timestamp}.`);
 
+say('owner', 'Start with Ramesh Yadav. He is on +919810000011, speaks Hindi, buys rice every month and pays cash.');
+const added = await gated('business', 'add_customer', {
+  name: 'Ramesh Yadav', phone: '+919810000011', language: 'hi', kind: 'regular', notes: 'Buys rice every month, pays by cash.',
+}, 'Adding him to your own book needs your yes.');
+say('agent', `In the book: ${added.body.data.name} as ${added.body.data.customer_id}. ${added.body.data.next}`);
+
+say('owner', 'Two five-kilo bags of rice are left on the shelf. They cost me ₹300 each, and I want to know when I am down to three.');
+const stock = await gated('business', 'add_stock_line', {
+  sku: 'RICE-5', name: 'Rice 5kg', unit: 'bag', qty: 2, reorder_point: 3, cost_paise: 30000,
+}, 'Putting a stock line into your own book needs your yes.');
+say('agent', `Stock line ${stock.body.data.sku}: ${stock.body.data.qty_on_hand} ${stock.body.data.unit} on hand, reorder at ${stock.body.data.reorder_point}, cost ${stock.body.data.cost_display}. ${stock.body.data.where}`);
+const level = await call('business', 'check_stock_level', { sku: 'RICE-5' });
+const line = level.body.data.items[0];
+say('agent', `Read back from the stock table: ${line.qty_on_hand} on hand, ${line.below_reorder ? 'at or below' : 'above'} the reorder point of ${line.reorder_point}. ${level.body.data.reading}`);
+
 say('owner', 'Ramesh Yadav took 2 bags of rice on credit today, ₹380 a bag. Put it in the book, due in two weeks.');
 const check = await call('business', 'read_customer_history', { customer_id: 'Ramesh Yadav' });
 say('agent', `Found him: ${check.body.data.customer.name}, ${check.body.data.customer.phone}, ${check.body.data.invoices.length} invoices so far. Drafting the invoice now.`);
-const ask = await call('business', 'create_invoice_in_billing', {
+const dueOn = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+const created = await gated('business', 'create_invoice_in_billing', {
   customer_id: 'Ramesh Yadav',
   lines: [{ description: 'Rice 5kg', qty: 2, unit_price_paise: 38000 }],
-  due_on: new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10),
-});
-const approval = ask.body?.error?.details?.approval || ask.body?.approval || null;
-const approvalId = approval?.id || ask.body?.error?.details?.approval_id || null;
-if (approvalId) {
-  say('agent', `This needs your yes first. The server is holding it against exactly these words: "${approval.words}" to ${approval.recipient}. Nothing is written until you approve.`);
-  approve(approvalId);
-  say('owner', 'Yes, that one.');
-}
-const created = await call('business', 'create_invoice_in_billing', {
-  customer_id: 'Ramesh Yadav',
-  lines: [{ description: 'Rice 5kg', qty: 2, unit_price_paise: 38000 }],
-  due_on: new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10),
-  ...(approvalId ? { approval_token: approvalId } : {}),
-});
+  due_on: dueOn,
+}, 'Writing the invoice needs your yes.');
 say('agent', `Written: invoice ${created.body.data.invoice_number} for ${created.body.data.customer}, ${created.body.data.total_display}, due ${created.body.data.due_on}. It is in the same table the billing page reads.`);
 const owed1 = await call('business', 'read_unpaid_invoices', {});
 say('agent', `Now ${owed1.body.data.count} unpaid invoice, ${owed1.body.data.total_due_display} outstanding. It will show as late after ${owed1.body.data.items[0].due_on}.`);

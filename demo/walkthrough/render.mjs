@@ -270,16 +270,27 @@ function renderStep(step) {
 const healthStart = steps.findIndex((x) => x.kind === 'tools' && x.vertical === 'health');
 const businessSteps = steps.slice(0, healthStart);
 const healthSteps = steps.slice(healthStart);
-const sessionBodyFor = (list) => `
-<h1>A first session, on a fresh book</h1>
-<p class="sub">A shop owner who has just signed up: their shop is Verma Kirana Store, three customers are in the book, and nothing else.
+const START_SUB = 'A shop owner who has just signed up: their shop is Verma Kirana Store, and the book holds no customers, no stock and no invoices. Everything below is added inside this session.';
+const PART_A_SUB = 'A shop owner who has just signed up: their shop is Verma Kirana Store, and the book holds no customers, no stock and no invoices. Everything on this page is added inside this session.';
+const PART_B_SUB = 'The same session, continued on the same book: part 1 added the customer and the stock line through the server, so this page starts with a customer who exists and a shelf that has been counted.';
+const sessionBodyFor = (list, part = null, sub = START_SUB) => `
+<h1>A first session, on a fresh book${part ? ` <span class="tag">${esc(part)}</span>` : ''}</h1>
+<p class="sub">${esc(sub)}
 The MCP server is running over stdio and the client is the official MCP SDK, the same one Cursor and Claude Desktop use.
 Every tool call and every result below is recorded as it happened. ${list.filter((s) => s.kind === 'call').length} tool calls, ${list.filter((s) => s.kind === 'say' && s.who === 'owner').length} messages from the owner.</p>
 ${list.map(renderStep).join('')}
-<div class="foot">Book: ${esc(session.book)} · ${session.counts.invoices} invoice, ${session.counts.records} health record, ${session.counts.audit_rows} audit rows, ${session.counts.approvals} approvals.
+<div class="foot">Book: ${esc(session.book)}${part ? ' · at the end of the whole session' : ''} · ${session.counts.invoices} invoice, ${session.counts.records} health record, ${session.counts.audit_rows} audit rows, ${session.counts.approvals} approvals.
 The owner's messages are the prompts; the agent's replies were written from the results above, with no language model in this script, so every number in them is the server's.</div>`;
 
+// The business half is long: split it where the invoice starts, so each page is
+// one readable capture rather than one very tall strip.
+const invoiceAt = businessSteps.findIndex((x) => x.kind === 'say' && x.who === 'owner' && /took 2 bags/.test(x.text));
+const businessA = invoiceAt > 0 ? businessSteps.slice(0, invoiceAt) : businessSteps;
+const businessB = invoiceAt > 0 ? businessSteps.slice(invoiceAt) : [];
+
 writeFileSync(resolve(HERE, 'session.html'), shell('A first session', sessionBodyFor(steps)));
+writeFileSync(resolve(HERE, 'session-business-a.html'), shell('A first session · business, part 1', sessionBodyFor(businessA, 'part 1: the empty book, a customer, a stock line', PART_A_SUB)));
+writeFileSync(resolve(HERE, 'session-business-b.html'), shell('A first session · business, part 2', sessionBodyFor(businessB, 'part 2: the first invoice, and the book after it', PART_B_SUB)));
 writeFileSync(resolve(HERE, 'session-business.html'), shell('A first session · business', sessionBodyFor(businessSteps)));
 writeFileSync(resolve(HERE, 'session-health.html'), shell('A first session · health', sessionBodyFor(healthSteps)));
 
@@ -287,7 +298,7 @@ writeFileSync(resolve(HERE, 'session-health.html'), shell('A first session · he
 const md = [];
 md.push('# A first session on the Sangati MCP, recorded');
 md.push('');
-md.push(`Recorded ${session.generated_at} by demo/walkthrough/session.mjs. Book: \`${session.book}\` (a fresh database: the shop's own details and three customers, nothing else).`);
+md.push(`Recorded ${session.generated_at} by demo/walkthrough/session.mjs. Book: \`${session.book}\` (a fresh database: the shop's own name and nothing else; every customer, stock line and invoice below is written in this session).`);
 md.push('');
 md.push(`The client is the official MCP SDK over stdio, the same client Cursor and Claude Desktop use. Server: \`src/servers/business.mjs\`, then \`src/servers/health.mjs\`. Every request and every response below was written down as it happened; nothing here was typed in afterwards.`);
 md.push('');
@@ -333,10 +344,10 @@ md.push('');
 md.push('## The boundary');
 md.push('');
 md.push('- Everything above ran on this machine, against `demo/walkthrough/book.db`. There is no Sangati server to send anything to.');
-md.push('- The two writes each stopped at the gate first (`APPROVAL_REQUIRED`, bound to the exact words and recipient) and were written only after the owner\'s yes.');
+md.push('- Every write stopped at the gate first (`APPROVAL_REQUIRED`, bound to the exact words and recipient) and was written only after the owner\'s yes: the customer, the stock line, the invoice and the health record.');
 md.push('- The external leaves (Google, Resend, Notion or Airtable, Zapier) are not used here; without a key each refuses with `NOT_CONFIGURED` and names the key.');
 md.push('- The health record was filed unencrypted because `SANGATI_HEALTH_KEY` is not set, and the tool said so in its own answer.');
-md.push('- On this fresh book there is no MCP tool to add a customer or a stock line: those live on the billing pages. That is a gap, not a feature.');
+md.push('- The customer, the stock line and the invoice were each added through the MCP server itself (`add_customer`, `add_stock_line`, `create_invoice_in_billing`), on a book that started with no customers at all. Nothing in this session was typed into a page by hand.');
 writeFileSync(resolve(HERE, 'transcript.md'), `${md.join('\n')}\n`);
 
 console.log(`connect.html, tools.html, session.html written · ${total} tools across ${live.length} servers`);

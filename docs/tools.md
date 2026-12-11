@@ -6,7 +6,7 @@ Generated from the registry (`sangati docs`), so it cannot drift from the code.
 `built` is what this repo actually does: **real** (runs against a real store), **partial** (runs, with a named gap),
 **upstream** (proxies Google's own MCP server), **stub** (declared, refuses to run, says what blocks it).
 
-## Business and entrepreneurship · sangati-business · 23 tools
+## Business and entrepreneurship · sangati-business · 26 tools
 
 A shop's dues, stock and customers, on a real store.
 
@@ -18,6 +18,9 @@ A shop's dues, stock and customers, on a real store.
 | R | `read_unpaid_invoices` | close | real | sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db) | Every invoice with money still due, oldest first, with the days past due and the customer to call. Reads the shop's own store, not a vendor system. |
 | D | `draft_invoice` | ours | real | sangati.business.store: biz_drafts (SQLite, data/sangati.db) | Composes an invoice from the lines you give it and stores it as a draft in the shop's book. It does not create anything in a billing system. |
 | A | `create_invoice_in_billing` | ours | real | sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db) | Turns an invoice draft, or a set of lines, into a real numbered invoice in the shop's own billing store, which is the same book the billing pages read and the same numbers the shop quotes. It stops for one yes before it writes. |
+| A | `add_customer` | ours | real | sangati.business.store: biz_customers (SQLite, data/sangati.db) | Adds one customer to the shop's own book: a name, and a phone if the shop has one. It refuses a second row for the same name or phone instead of guessing which is right, and it stops for one yes before it writes. |
+| A | `add_stock_line` | ours | real | sangati.business.store: biz_stock + biz_suppliers (SQLite, data/sangati.db) | Adds one line to the shop's own stock table: SKU, name, unit, quantity on hand, reorder point and cost. A SKU that is already there is refused rather than overwritten. It stops for one yes before it writes. |
+| A | `set_stock_qty` | ours | real | sangati.business.store: biz_stock + biz_suppliers (SQLite, data/sangati.db) | Sets the quantity on hand for one SKU, for when a delivery came in or the shelf was counted. It refuses a SKU the book does not have, and stops for one yes before it writes. |
 | R | `check_stock_level` | close | real | sangati.business.store: biz_stock + biz_suppliers (SQLite, data/sangati.db) | Current quantity, the reorder point and whether the line is below it. Reads the shop's own stock table; live stock from a billing vendor is not wired. |
 | D | `draft_purchase_order` | ours | real | sangati.business.store: biz_stock + biz_suppliers (SQLite, data/sangati.db) | Builds a purchase order for the lines that are below their reorder point, grouped by supplier, using the cost the shop typed in, and records each one in the store so it can be found again. Sending it to a supplier is a message, and no supplier system is wired. |
 | R | `compare_supplier_rates` | ours | real | sangati.business.store: biz_supplier_rates (SQLite, typed in by the shop; not a live vendor feed) | Compares the rates on file for a SKU, cheapest first, with the date each was quoted. A supplier whose rate nobody typed in is absent, not expensive. |
@@ -36,7 +39,7 @@ A shop's dues, stock and customers, on a real store.
 | A | `list_store_append` | ours | real | api.notion.com / api.airtable.com · reached through the business server | Adds exactly one row to one Notion database or one Airtable table, after one yes naming the values. Needs the same tokens as list_store_read. |
 | R | `fetch_page` | ours | real | the open web, fetched by this process · reached through the business server | Fetches one URL and returns its text: HTML is reduced to readable text, a PDF is passed through pdftotext when it is installed. It needs no credential, so it is the one external leaf that runs here today. What it cannot read, it says. |
 
-built: 23 real, 0 partial, 0 upstream, 0 stub.
+built: 26 real, 0 partial, 0 upstream, 0 stub.
 
 ## Financial management · sangati-finance · 10 tools
 

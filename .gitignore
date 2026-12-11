@@ -12,3 +12,5 @@ demo/out/*.txt
 demo/walkthrough/book.db*
 demo/walkthrough/outbox/
 demo/walkthrough/logs/
+demo/walkthrough/health/
+data/health/

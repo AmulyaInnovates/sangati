@@ -1,0 +1,194 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>A first session · business, part 1</title><style>
+:root{--ink:#1c1a17;--muted:#6f6a60;--line:#e3ddd1;--bg:#faf7f1;--card:#fffdf8;--accent:#1f5d4c;--soft:#f2ede2;--warn:#8a3b1f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:34px 28px 60px}
+h1{font-size:30px;letter-spacing:-.01em;margin:0 0 6px}
+h2{font-size:19px;margin:34px 0 10px}
+h3{font-size:15px;margin:0 0 6px}
+p{margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 22px;max-width:74ch}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.pad{padding:16px 18px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 -1px}
+.tabs a{padding:9px 15px;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;background:var(--soft);color:var(--muted);text-decoration:none;font-size:14px}
+.tabs a.on{background:var(--card);color:var(--ink);font-weight:600}
+.panel{border-radius:0 12px 12px 12px}
+ol{margin:0;padding-left:20px}ol li{margin:7px 0}
+pre{margin:8px 0 0;background:#1d1c19;color:#f6f2e8;padding:12px 14px;border-radius:9px;font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11.5px;border:1px solid var(--line);background:var(--soft);color:var(--muted)}
+.tag.yes{background:#e6f0ea;border-color:#cfe0d6;color:#1f5d4c}
+.tag.no{background:#f7e9e2;border-color:#eed6c8;color:#8a3b1f}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:9px 10px}
+td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.note{color:var(--muted);font-size:13.5px}
+.msg{display:flex;gap:12px;margin:0 0 14px}
+.who{flex:0 0 62px;font-size:12px;color:var(--muted);padding-top:8px;text-transform:uppercase;letter-spacing:.05em}
+.bubble{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 15px}
+.bubble.owner{background:#eef3ef;border-color:#d6e2da}
+.call{flex:1;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.call .head{display:flex;gap:10px;align-items:baseline;padding:9px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:13px}
+.call .head b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.call .body{padding:10px 14px}
+.call pre{margin:6px 0 0;font-size:12px;max-height:280px}
+.status-ok{color:#1f5d4c}.status-approval_required{color:#8a3b1f}
+.k{color:var(--muted)}
+.foot{margin-top:34px;border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:12.5px}
+</style></head><body><div class="wrap">
+<h1>A first session, on a fresh book <span class="tag">part 1: the empty book, a customer, a stock line</span></h1>
+<p class="sub">A shop owner who has just signed up: their shop is Verma Kirana Store, and the book holds no customers, no stock and no invoices. Everything on this page is added inside this session.
+The MCP server is running over stdio and the client is the official MCP SDK, the same one Cursor and Claude Desktop use.
+Every tool call and every result below is recorded as it happened. 6 tool calls, 5 messages from the owner.</p>
+<div class="msg"><div class="who">Owner</div><div class="bubble owner">I just signed up. My shop is Verma Kirana Store. Who owes me money right now?</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+      <div class="head"><b>read_unpaid_invoices</b> <span class="tag">business</span> <span class="status-ok">ok</span> <span class="k">7 ms</span></div>
+      <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{}</pre>
+      <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
+  &quot;as_of&quot;: &quot;2026-12-11&quot;,
+  &quot;count&quot;: 0,
+  &quot;total_due_paise&quot;: 0,
+  &quot;total_due_display&quot;: &quot;₹0.00&quot;,
+  &quot;items&quot;: [],
+  &quot;reading&quot;: &quot;Outstanding = invoice total minus payments received. Days overdue counted from the due date, not the issue date.&quot;
+}</pre></div>
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Nothing yet. The book has 0 unpaid invoices, ₹0.00 outstanding, read at 2026-12-11T08:21:42+05:30.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">Start with Ramesh Yadav. He is on +919810000011, speaks Hindi, buys rice every month and pays cash.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+      <div class="head"><b>add_customer</b> <span class="tag">business</span> <span class="status-approval_required">approval_required</span> <span class="k">3 ms</span></div>
+      <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
+  &quot;name&quot;: &quot;Ramesh Yadav&quot;,
+  &quot;phone&quot;: &quot;+919810000011&quot;,
+  &quot;language&quot;: &quot;hi&quot;,
+  &quot;kind&quot;: &quot;regular&quot;,
+  &quot;notes&quot;: &quot;Buys rice every month, pays by cash.&quot;
+}</pre>
+      <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
+  &quot;tool&quot;: &quot;add_customer&quot;,
+  &quot;vertical&quot;: &quot;business&quot;,
+  &quot;scope&quot;: &quot;A&quot;,
+  &quot;status&quot;: &quot;approval_required&quot;,
+  &quot;ok&quot;: false,
+  &quot;source&quot;: &quot;sangati.business.store: biz_customers (SQLite, demo/walkthrough/book.db)&quot;,
+  &quot;timestamp&quot;: &quot;2026-12-11T08:21:42+05:30&quot;,
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;APPROVAL_REQUIRED&quot;,
+    &quot;message&quot;: &quot;This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:51:42+05:30.&quot;
+  },
+  &quot;approval&quot;: {
+    &quot;id&quot;: &quot;apr_5f7cecd7&quot;,
+    &quot;tool&quot;: &quot;add_customer&quot;,
+    &quot;action&quot;: &quot;add_customer&quot;,
+    &quot;recipient&quot;: &quot;Ramesh Yadav&quot;,
+    &quot;channel&quot;: &quot;shop-book&quot;,
+    &quot;words&quot;: &quot;Add customer Ramesh Yadav (+919810000011), hi, regular&quot;,
+    &quot;amount_paise&quot;: null,
+    &quot;created_at&quot;: &quot;2026-12-11T08:21:42+05:30&quot;,
+    &quot;expires_at&quot;: &quot;2026-12-11T08:51:42+05:30&quot;,
+    &quot;binding&quot;: &quot;6ec507c41b3c62d8939f20086a1fe2c3a8eb97a4a45d64285f84d3ddc66f2a7e&quot;,
+    &quot;single_use&quot;: true,
+    &quot;next&quot;: &quot;Call add_customer again with approval_token=\&quot;apr_5f7cecd7\&quot; once the owner approves.&quot;
+  }
+}</pre></div>
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Adding him to your own book needs your yes. The server is holding it against exactly these words: &quot;Add customer Ramesh Yadav (+919810000011), hi, regular&quot; to Ramesh Yadav. Nothing is written until you approve.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">Yes, that one.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+      <div class="head"><b>add_customer</b> <span class="tag">business</span> <span class="status-ok">ok</span> <span class="k">3 ms</span></div>
+      <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
+  &quot;name&quot;: &quot;Ramesh Yadav&quot;,
+  &quot;phone&quot;: &quot;+919810000011&quot;,
+  &quot;language&quot;: &quot;hi&quot;,
+  &quot;kind&quot;: &quot;regular&quot;,
+  &quot;notes&quot;: &quot;Buys rice every month, pays by cash.&quot;,
+  &quot;approval_token&quot;: &quot;apr_5f7cecd7&quot;
+}</pre>
+      <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
+  &quot;customer_id&quot;: &quot;c_3a1a624d&quot;,
+  &quot;name&quot;: &quot;Ramesh Yadav&quot;,
+  &quot;phone&quot;: &quot;+919810000011&quot;,
+  &quot;language&quot;: &quot;hi&quot;,
+  &quot;kind&quot;: &quot;regular&quot;,
+  &quot;where&quot;: &quot;The shop&#39;s own book: the same table the customers page reads.&quot;,
+  &quot;next&quot;: &quot;An invoice for them can be written now with create_invoice_in_billing.&quot;
+}</pre></div>
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">In the book: Ramesh Yadav as c_3a1a624d. An invoice for them can be written now with create_invoice_in_billing.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">Two five-kilo bags of rice are left on the shelf. They cost me ₹300 each, and I want to know when I am down to three.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+      <div class="head"><b>add_stock_line</b> <span class="tag">business</span> <span class="status-approval_required">approval_required</span> <span class="k">3 ms</span></div>
+      <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
+  &quot;sku&quot;: &quot;RICE-5&quot;,
+  &quot;name&quot;: &quot;Rice 5kg&quot;,
+  &quot;unit&quot;: &quot;bag&quot;,
+  &quot;qty&quot;: 2,
+  &quot;reorder_point&quot;: 3,
+  &quot;cost_paise&quot;: 30000
+}</pre>
+      <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
+  &quot;tool&quot;: &quot;add_stock_line&quot;,
+  &quot;vertical&quot;: &quot;business&quot;,
+  &quot;scope&quot;: &quot;A&quot;,
+  &quot;status&quot;: &quot;approval_required&quot;,
+  &quot;ok&quot;: false,
+  &quot;source&quot;: &quot;sangati.business.store: biz_stock + biz_suppliers (SQLite, demo/walkthrough/book.db)&quot;,
+  &quot;timestamp&quot;: &quot;2026-12-11T08:21:42+05:30&quot;,
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;APPROVAL_REQUIRED&quot;,
+    &quot;message&quot;: &quot;This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:51:42+05:30.&quot;
+  },
+  &quot;approval&quot;: {
+    &quot;id&quot;: &quot;apr_7308be2c&quot;,
+    &quot;tool&quot;: &quot;add_stock_line&quot;,
+    &quot;action&quot;: &quot;add_stock_line&quot;,
+    &quot;recipient&quot;: &quot;own-store&quot;,
+    &quot;channel&quot;: &quot;shop-book&quot;,
+    &quot;words&quot;: &quot;Add stock line RICE-5 Rice 5kg: 2 bag on hand, reorder at 3, cost ₹300.00&quot;,
+    &quot;amount_paise&quot;: null,
+    &quot;created_at&quot;: &quot;2026-12-11T08:21:42+05:30&quot;,
+    &quot;expires_at&quot;: &quot;2026-12-11T08:51:42+05:30&quot;,
+    &quot;binding&quot;: &quot;87e3c02298a8f2164989ebd5cc131564a19557f19bc2ddb8959dfd2ff9b35ca9&quot;,
+    &quot;single_use&quot;: true,
+    &quot;next&quot;: &quot;Call add_stock_line again with approval_token=\&quot;apr_7308be2c\&quot; once the owner approves.&quot;
+  }
+}</pre></div>
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Putting a stock line into your own book needs your yes. The server is holding it against exactly these words: &quot;Add stock line RICE-5 Rice 5kg: 2 bag on hand, reorder at 3, cost ₹300.00&quot; to own-store. Nothing is written until you approve.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">Yes, that one.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+      <div class="head"><b>add_stock_line</b> <span class="tag">business</span> <span class="status-ok">ok</span> <span class="k">3 ms</span></div>
+      <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
+  &quot;sku&quot;: &quot;RICE-5&quot;,
+  &quot;name&quot;: &quot;Rice 5kg&quot;,
+  &quot;unit&quot;: &quot;bag&quot;,
+  &quot;qty&quot;: 2,
+  &quot;reorder_point&quot;: 3,
+  &quot;cost_paise&quot;: 30000,
+  &quot;approval_token&quot;: &quot;apr_7308be2c&quot;
+}</pre>
+      <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
+  &quot;sku&quot;: &quot;RICE-5&quot;,
+  &quot;name&quot;: &quot;Rice 5kg&quot;,
+  &quot;unit&quot;: &quot;bag&quot;,
+  &quot;qty_on_hand&quot;: 2,
+  &quot;reorder_point&quot;: 3,
+  &quot;cost_display&quot;: &quot;₹300.00&quot;,
+  &quot;supplier&quot;: null,
+  &quot;where&quot;: &quot;The shop&#39;s own stock table: the same rows the stock page reads.&quot;
+}</pre></div>
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Stock line RICE-5: 2 bag on hand, reorder at 3, cost ₹300.00. The shop&#39;s own stock table: the same rows the stock page reads.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+      <div class="head"><b>check_stock_level</b> <span class="tag">business</span> <span class="status-ok">ok</span> <span class="k">2 ms</span></div>
+      <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
+  &quot;sku&quot;: &quot;RICE-5&quot;
+}</pre>
+      <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
+  &quot;count&quot;: 1,
+  &quot;below_reorder&quot;: 1,
+  &quot;items&quot;: [
+    {
+      &quot;sku&quot;: &quot;RICE-5&quot;,
+      &quot;name&quot;: &quot;Rice 5kg&quot;,
+      &quot;unit&quot;: &quot;bag&quot;,
+      &quot;qty_on_hand&quot;: 2,
+      &quot;reorder_point&quot;: 3,
+      &quot;below_reorder&quot;: true,
+      &quot;cost_paise&quot;: 30000,
+      &quot;supplier&quot;: null
+    }
+  ],
+  &quot;reading&quot;: &quot;A line is below its reorder point when quantity on hand is at or under it.&quot;
+}</pre></div>
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Read back from the stock table: 2 on hand, at or below the reorder point of 3. A line is below its reorder point when quantity on hand is at or under it.</div></div>
+<div class="foot">Book: demo/walkthrough/book.db · at the end of the whole session · 1 invoice, 1 health record, 17 audit rows, 4 approvals.
+The owner's messages are the prompts; the agent's replies were written from the results above, with no language model in this script, so every number in them is the server's.</div></div></body></html>

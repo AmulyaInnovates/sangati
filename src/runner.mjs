@@ -81,7 +81,11 @@ export function createRunner({
         continue;
       }
       const last = all("SELECT ran_at, outcome FROM rule_runs WHERE rule_id = ? AND outcome != 'dry_run' ORDER BY id DESC LIMIT 1", rule.id)[0];
-      if (last && at.getTime() - Date.parse(last.ran_at) < RUN_WINDOW_MS) {
+      // Only a run in this clock's past can be inside the window. A row written by a
+      // clock that is ahead of this one (a demo or a test with a set time) is not a
+      // reason to skip: it cannot be the run this tick would duplicate.
+      const gap = last ? at.getTime() - Date.parse(last.ran_at) : -1;
+      if (last && gap >= 0 && gap < RUN_WINDOW_MS) {
         say(`${rule.id}: due at ${hhmm(at)} but already ran at ${hhmm(new Date(last.ran_at))}, skipping`, 'skip');
         results.push({ rule_id: rule.id, outcome: 'skipped' });
         continue;

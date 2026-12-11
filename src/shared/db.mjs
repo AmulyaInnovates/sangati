@@ -14,7 +14,7 @@ process.emitWarning = function patched(warning, ...rest) {
 
 const { DatabaseSync } = await import('node:sqlite');
 import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { nowIso } from './time.mjs';
 
@@ -23,6 +23,12 @@ import { nowIso } from './time.mjs';
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const DEFAULT_DB = resolve(ROOT, 'data/sangati.db');
 export const dbPath = resolve(process.env.SANGATI_DB || DEFAULT_DB);
+// The file every result's `source` line names: the one this process actually opened,
+// written from the repo root when it is inside it, and whole when it is not.
+export const dbLabel = (() => {
+  const rel = relative(ROOT, dbPath);
+  return !rel || rel.startsWith('..') || isAbsolute(rel) ? dbPath : rel;
+})();
 
 mkdirSync(dirname(dbPath), { recursive: true });
 

@@ -276,6 +276,142 @@ export const businessTools = [
     summary: (a, env) => `invoice ${env?.data?.invoice_number || ''} for ${env?.data?.customer || ''}`,
   },
 
+  {
+    name: 'add_customer',
+    title: 'Add a customer to the book',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Adds one customer to the shop\'s own book: a name, and a phone if the shop has one. It refuses a second row for the same name or phone instead of guessing which is right, and it stops for one yes before it writes.',
+    source: store.SOURCE.customers,
+    input: {
+      name: z.string().describe('The name as the shop says it, e.g. "Ramesh Yadav".'),
+      phone: z.string().optional().describe('With the country code, e.g. +919810000011.'),
+      language: z.enum(['hi', 'en']).default('en').describe('The language to write to this customer in.'),
+      kind: z.enum(['regular', 'wholesale', 'retail', 'contractor']).default('regular'),
+      notes: z.string().optional().describe('Anything the shop wants to remember about them.'),
+    },
+    approvalSpec: (args) => {
+      const name = String(args.name || '').trim();
+      if (!name) throw new ToolError('NO_NAME', 'A customer needs a name.');
+      return {
+        action: 'add_customer',
+        recipient: name,
+        channel: 'shop-book',
+        words: `Add customer ${name}${args.phone ? ` (${args.phone})` : ''}, ${args.language || 'en'}, ${args.kind || 'regular'}`,
+        payload: { name, phone: args.phone || null },
+      };
+    },
+    handler: (args) => {
+      const name = String(args.name || '').trim();
+      const phone = args.phone ? String(args.phone).trim() : null;
+      const clash = store.customers().find((c) => c.name.toLowerCase() === name.toLowerCase() || (phone && c.phone === phone));
+      if (clash) {
+        throw new ToolError('CUSTOMER_EXISTS', `The book already has ${clash.name}${clash.phone ? ` (${clash.phone})` : ''} as ${clash.id}. Nothing was added. Read that customer first, or use a different name.`);
+      }
+      const row = store.addCustomer({ name, phone, language: args.language || 'en', kind: args.kind || 'regular', notes: args.notes || null });
+      return {
+        data: {
+          customer_id: row.id, name: row.name, phone: row.phone, language: row.language, kind: row.kind,
+          where: 'The shop\'s own book: the same table the customers page reads.',
+          next: 'An invoice for them can be written now with create_invoice_in_billing.',
+        },
+      };
+    },
+    summary: (a, env) => `added ${env?.data?.name || a.name}`,
+  },
+  {
+    name: 'add_stock_line',
+    title: 'Add a stock line',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Adds one line to the shop\'s own stock table: SKU, name, unit, quantity on hand, reorder point and cost. A SKU that is already there is refused rather than overwritten. It stops for one yes before it writes.',
+    source: store.SOURCE.stock,
+    input: {
+      sku: z.string().describe('The shop\'s own code, e.g. RICE-5.'),
+      name: z.string().describe('What the line is, e.g. "Rice 5kg".'),
+      unit: z.string().default('piece').describe('piece, bag, kg, litre, packet.'),
+      qty: z.number().min(0).default(0).describe('How many are on the shelf now.'),
+      reorder_point: z.number().min(0).default(0).describe('Below this, the line counts as short.'),
+      cost_paise: z.number().int().min(0).default(0).describe('What one costs the shop, in paise.'),
+      supplier: z.string().optional().describe('Supplier name as it is on the suppliers page. Left out means no supplier on the line.'),
+    },
+    approvalSpec: (args) => {
+      const sku = String(args.sku || '').trim().toUpperCase();
+      if (!sku) throw new ToolError('NO_SKU', 'A stock line needs a SKU.');
+      if (!String(args.name || '').trim()) throw new ToolError('NO_NAME', 'A stock line needs a name.');
+      return {
+        action: 'add_stock_line',
+        recipient: 'own-store',
+        channel: 'shop-book',
+        words: `Add stock line ${sku} ${String(args.name).trim()}: ${Number(args.qty) || 0} ${args.unit || 'piece'} on hand, reorder at ${Number(args.reorder_point) || 0}, cost ${inr(Number(args.cost_paise) || 0)}`,
+        payload: { sku, name: args.name },
+      };
+    },
+    handler: (args) => {
+      const sku = String(args.sku || '').trim().toUpperCase();
+      if (store.stockRows().some((r) => r.sku === sku)) {
+        throw new ToolError('STOCK_EXISTS', `The book already has a line for ${sku}. Use set_stock_qty to change what is on hand.`);
+      }
+      let supplierId = null;
+      if (args.supplier) {
+        const sup = store.suppliers().find((x) => x.name.toLowerCase() === String(args.supplier).toLowerCase());
+        if (!sup) throw new ToolError('SUPPLIER_NOT_FOUND', `No supplier named "${args.supplier}" in the book. Add them on the suppliers page first, or leave the supplier out.`);
+        supplierId = sup.id;
+      }
+      const row = store.addStockLine({
+        sku, name: String(args.name).trim(), unit: args.unit || 'piece', qty: Number(args.qty) || 0,
+        reorderPoint: Number(args.reorder_point) || 0, costPaise: Number(args.cost_paise) || 0, supplierId,
+      });
+      return {
+        data: {
+          sku: row.sku, name: row.name, unit: row.unit, qty_on_hand: row.qty,
+          reorder_point: row.reorder_point, cost_display: inr(row.cost_paise),
+          supplier: args.supplier || null,
+          where: 'The shop\'s own stock table: the same rows the stock page reads.',
+        },
+      };
+    },
+    summary: (a, env) => `added ${env?.data?.sku || a.sku}`,
+  },
+  {
+    name: 'set_stock_qty',
+    title: 'Set what is on hand',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Sets the quantity on hand for one SKU, for when a delivery came in or the shelf was counted. It refuses a SKU the book does not have, and stops for one yes before it writes.',
+    source: store.SOURCE.stock,
+    input: {
+      sku: z.string().describe('The SKU to change.'),
+      qty: z.number().min(0).describe('What is on the shelf after this count, in the line\'s own unit.'),
+    },
+    approvalSpec: (args) => {
+      const sku = String(args.sku || '').trim().toUpperCase();
+      const row = store.stockRows().find((r) => r.sku === sku);
+      if (!row) throw new ToolError('STOCK_NOT_FOUND', `No stock line ${sku} in the book. Add it first with add_stock_line.`);
+      if (!(Number(args.qty) >= 0)) throw new ToolError('BAD_QTY', 'The quantity has to be zero or more.');
+      return {
+        action: 'set_stock_qty',
+        recipient: 'own-store',
+        channel: 'shop-book',
+        words: `${sku} ${row.name}: ${row.qty} -> ${Number(args.qty)} ${row.unit}`,
+        payload: { sku, from: row.qty, to: Number(args.qty) },
+      };
+    },
+    handler: (args) => {
+      const row = store.setStockQty({ sku: args.sku, qty: args.qty });
+      return {
+        data: {
+          sku: row.sku, name: row.name, qty_on_hand: row.qty, unit: row.unit,
+          short: row.qty < row.reorder_point,
+          where: 'The shop\'s own stock table: the same rows the stock page reads.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.sku || a.sku} at ${env?.data?.qty_on_hand ?? a.qty}`,
+  },
   // ---- stock and supply ----------------------------------------------------
   {
     name: 'check_stock_level',

@@ -10,7 +10,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { VERTICALS_BY_ID } from '../shared/verticals.mjs';
 import { registerGateTools, registerVerticalTools } from '../shared/registry.mjs';
 import { resolveGrants } from '../shared/scopes.mjs';
-import { ensureSeeded } from '../shared/db.mjs';
+import { dbLabel, ensureSeeded } from '../shared/db.mjs';
 import { totalTools } from '../shared/verticals.mjs';
 
 export function buildServer(verticalId, { caller = 'mcp-client', grants: givenGrants = null, log = null } = {}) {
@@ -42,7 +42,7 @@ export function buildServer(verticalId, { caller = 'mcp-client', grants: givenGr
 
 export async function serve(verticalId, { caller = 'mcp-client' } = {}) {
   const seeded = await ensureSeeded();
-  if (seeded) process.stderr.write('[sangati] seeded the demo shop into data/sangati.db\n');
+  if (seeded) process.stderr.write(`[sangati] seeded the demo shop into ${dbLabel}\n`);
   const { server, vertical } = buildServer(verticalId, { caller });
   await server.connect(new StdioServerTransport());
   process.stderr.write(`[${vertical.mcpName}] listening on stdio · ${vertical.tools.length} tools + 3 gate tools · of ${totalTools()} in the tree\n`);

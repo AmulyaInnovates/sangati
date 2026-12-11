@@ -1,18 +1,20 @@
 // Reads and writes over the shop's own tables. The only place that knows SQL.
 
-import { all, get, newId, run, tx } from '../../shared/db.mjs';
+import { all, dbLabel, get, newId, run, tx } from '../../shared/db.mjs';
 import { addDays, daysBetween, nowIso, ymd } from '../../shared/time.mjs';
 
+const where = (what) => `sangati.business.store: ${what} (SQLite, ${dbLabel})`;
+
 export const SOURCE = {
-  invoices: 'sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db)',
-  customers: 'sangati.business.store: biz_customers (SQLite, data/sangati.db)',
-  stock: 'sangati.business.store: biz_stock + biz_suppliers (SQLite, data/sangati.db)',
-  rates: 'sangati.business.store: biz_supplier_rates (SQLite, typed in by the shop; not a live vendor feed)',
-  drafts: 'sangati.business.store: biz_drafts (SQLite, data/sangati.db)',
-  outbox: 'sangati.business.store: biz_outbox (SQLite, data/sangati.db)',
-  enquiries: 'sangati.business.store: biz_enquiries (SQLite, data/sangati.db)',
-  formFills: 'sangati.common.forms: biz_form_fills (SQLite, data/sangati.db)',
-  registrations: 'sangati.common.registrations: biz_registrations (SQLite, data/sangati.db)',
+  invoices: where('biz_invoices + biz_payments + biz_customers'),
+  customers: where('biz_customers'),
+  stock: where('biz_stock + biz_suppliers'),
+  rates: `sangati.business.store: biz_supplier_rates (SQLite, ${dbLabel}; typed in by the shop, not a live vendor feed)`,
+  drafts: where('biz_drafts'),
+  outbox: where('biz_outbox'),
+  enquiries: where('biz_enquiries'),
+  formFills: `sangati.common.forms: biz_form_fills (SQLite, ${dbLabel})`,
+  registrations: `sangati.common.registrations: biz_registrations (SQLite, ${dbLabel})`,
 };
 
 export function unpaidInvoices({ minDaysOverdue = 0, customerId = null } = {}) {

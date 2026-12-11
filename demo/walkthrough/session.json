@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-11T02:44:26.071Z",
+  "generated_at": "2026-12-11T02:51:44.071Z",
   "book": "demo/walkthrough/book.db",
   "client": "walkthrough-client over the official MCP SDK, stdio transport",
   "servers": {
     "business": {
-      "tools": 26
+      "tools": 29
     },
     "health": {
       "tools": 17
@@ -12,16 +12,16 @@
   },
   "counts": {
     "invoices": 1,
-    "customers": 9,
+    "customers": 1,
     "records": 1,
-    "audit_rows": 10,
-    "approvals": 2
+    "audit_rows": 17,
+    "approvals": 4
   },
   "log": [
     {
       "kind": "tools",
       "vertical": "business",
-      "count": 26,
+      "count": 29,
       "tools": [
         {
           "name": "read_customer_history",
@@ -248,6 +248,138 @@
                 "type": "string"
               }
             },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "add_customer",
+          "title": "Add a customer to the book",
+          "description": "[A act (needs a yes)] Adds one customer to the shop's own book: a name, and a phone if the shop has one. It refuses a second row for the same name or phone instead of guessing which is right, and it stops for one yes before it writes.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The name as the shop says it, e.g. \"Ramesh Yadav\"."
+              },
+              "phone": {
+                "description": "With the country code, e.g. +919810000011.",
+                "type": "string"
+              },
+              "language": {
+                "default": "en",
+                "description": "The language to write to this customer in.",
+                "type": "string",
+                "enum": [
+                  "hi",
+                  "en"
+                ]
+              },
+              "kind": {
+                "default": "regular",
+                "type": "string",
+                "enum": [
+                  "regular",
+                  "wholesale",
+                  "retail",
+                  "contractor"
+                ]
+              },
+              "notes": {
+                "description": "Anything the shop wants to remember about them.",
+                "type": "string"
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "add_stock_line",
+          "title": "Add a stock line",
+          "description": "[A act (needs a yes)] Adds one line to the shop's own stock table: SKU, name, unit, quantity on hand, reorder point and cost. A SKU that is already there is refused rather than overwritten. It stops for one yes before it writes.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "sku": {
+                "type": "string",
+                "description": "The shop's own code, e.g. RICE-5."
+              },
+              "name": {
+                "type": "string",
+                "description": "What the line is, e.g. \"Rice 5kg\"."
+              },
+              "unit": {
+                "default": "piece",
+                "description": "piece, bag, kg, litre, packet.",
+                "type": "string"
+              },
+              "qty": {
+                "default": 0,
+                "description": "How many are on the shelf now.",
+                "type": "number",
+                "minimum": 0
+              },
+              "reorder_point": {
+                "default": 0,
+                "description": "Below this, the line counts as short.",
+                "type": "number",
+                "minimum": 0
+              },
+              "cost_paise": {
+                "default": 0,
+                "description": "What one costs the shop, in paise.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "supplier": {
+                "description": "Supplier name as it is on the suppliers page. Left out means no supplier on the line.",
+                "type": "string"
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "sku",
+              "name"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "set_stock_qty",
+          "title": "Set what is on hand",
+          "description": "[A act (needs a yes)] Sets the quantity on hand for one SKU, for when a delivery came in or the shelf was counted. It refuses a SKU the book does not have, and stops for one yes before it writes.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "sku": {
+                "type": "string",
+                "description": "The SKU to change."
+              },
+              "qty": {
+                "type": "number",
+                "minimum": 0,
+                "description": "What is on the shelf after this count, in the line's own unit."
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "sku",
+              "qty"
+            ],
             "$schema": "http://json-schema.org/draft-07/schema#"
           }
         },
@@ -935,8 +1067,8 @@
         "scope": "R",
         "status": "ok",
         "ok": true,
-        "source": "sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db)",
-        "timestamp": "2026-12-11T08:14:25+05:30",
+        "source": "sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, demo/walkthrough/book.db)",
+        "timestamp": "2026-12-11T08:21:42+05:30",
         "data": {
           "as_of": "2026-12-11",
           "count": 0,
@@ -958,7 +1090,260 @@
     {
       "kind": "say",
       "who": "agent",
-      "text": "Nothing yet. The book has 0 unpaid invoices, ₹0.00 outstanding, read at 2026-12-11T08:14:25+05:30."
+      "text": "Nothing yet. The book has 0 unpaid invoices, ₹0.00 outstanding, read at 2026-12-11T08:21:42+05:30."
+    },
+    {
+      "kind": "say",
+      "who": "owner",
+      "text": "Start with Ramesh Yadav. He is on +919810000011, speaks Hindi, buys rice every month and pays cash."
+    },
+    {
+      "kind": "call",
+      "vertical": "business",
+      "tool": "add_customer",
+      "args": {
+        "name": "Ramesh Yadav",
+        "phone": "+919810000011",
+        "language": "hi",
+        "kind": "regular",
+        "notes": "Buys rice every month, pays by cash."
+      },
+      "ms": 3,
+      "error": null,
+      "body": {
+        "tool": "add_customer",
+        "vertical": "business",
+        "scope": "A",
+        "status": "approval_required",
+        "ok": false,
+        "source": "sangati.business.store: biz_customers (SQLite, demo/walkthrough/book.db)",
+        "timestamp": "2026-12-11T08:21:42+05:30",
+        "error": {
+          "code": "APPROVAL_REQUIRED",
+          "message": "This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:51:42+05:30."
+        },
+        "approval": {
+          "id": "apr_5f7cecd7",
+          "tool": "add_customer",
+          "action": "add_customer",
+          "recipient": "Ramesh Yadav",
+          "channel": "shop-book",
+          "words": "Add customer Ramesh Yadav (+919810000011), hi, regular",
+          "amount_paise": null,
+          "created_at": "2026-12-11T08:21:42+05:30",
+          "expires_at": "2026-12-11T08:51:42+05:30",
+          "binding": "6ec507c41b3c62d8939f20086a1fe2c3a8eb97a4a45d64285f84d3ddc66f2a7e",
+          "single_use": true,
+          "next": "Call add_customer again with approval_token=\"apr_5f7cecd7\" once the owner approves."
+        }
+      }
+    },
+    {
+      "kind": "say",
+      "who": "agent",
+      "text": "Adding him to your own book needs your yes. The server is holding it against exactly these words: \"Add customer Ramesh Yadav (+919810000011), hi, regular\" to Ramesh Yadav. Nothing is written until you approve."
+    },
+    {
+      "kind": "say",
+      "who": "owner",
+      "text": "Yes, that one."
+    },
+    {
+      "kind": "call",
+      "vertical": "business",
+      "tool": "add_customer",
+      "args": {
+        "name": "Ramesh Yadav",
+        "phone": "+919810000011",
+        "language": "hi",
+        "kind": "regular",
+        "notes": "Buys rice every month, pays by cash.",
+        "approval_token": "apr_5f7cecd7"
+      },
+      "ms": 3,
+      "error": null,
+      "body": {
+        "tool": "add_customer",
+        "vertical": "business",
+        "scope": "A",
+        "status": "ok",
+        "ok": true,
+        "source": "sangati.business.store: biz_customers (SQLite, demo/walkthrough/book.db)",
+        "timestamp": "2026-12-11T08:21:42+05:30",
+        "data": {
+          "customer_id": "c_3a1a624d",
+          "name": "Ramesh Yadav",
+          "phone": "+919810000011",
+          "language": "hi",
+          "kind": "regular",
+          "where": "The shop's own book: the same table the customers page reads.",
+          "next": "An invoice for them can be written now with create_invoice_in_billing."
+        },
+        "built": "real",
+        "plan_status": "ours",
+        "sync": {
+          "sources": [],
+          "last_sync_at": null,
+          "note": "The book is ours. Nothing has been imported: every row on it was entered here."
+        }
+      }
+    },
+    {
+      "kind": "say",
+      "who": "agent",
+      "text": "In the book: Ramesh Yadav as c_3a1a624d. An invoice for them can be written now with create_invoice_in_billing."
+    },
+    {
+      "kind": "say",
+      "who": "owner",
+      "text": "Two five-kilo bags of rice are left on the shelf. They cost me ₹300 each, and I want to know when I am down to three."
+    },
+    {
+      "kind": "call",
+      "vertical": "business",
+      "tool": "add_stock_line",
+      "args": {
+        "sku": "RICE-5",
+        "name": "Rice 5kg",
+        "unit": "bag",
+        "qty": 2,
+        "reorder_point": 3,
+        "cost_paise": 30000
+      },
+      "ms": 3,
+      "error": null,
+      "body": {
+        "tool": "add_stock_line",
+        "vertical": "business",
+        "scope": "A",
+        "status": "approval_required",
+        "ok": false,
+        "source": "sangati.business.store: biz_stock + biz_suppliers (SQLite, demo/walkthrough/book.db)",
+        "timestamp": "2026-12-11T08:21:42+05:30",
+        "error": {
+          "code": "APPROVAL_REQUIRED",
+          "message": "This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:51:42+05:30."
+        },
+        "approval": {
+          "id": "apr_7308be2c",
+          "tool": "add_stock_line",
+          "action": "add_stock_line",
+          "recipient": "own-store",
+          "channel": "shop-book",
+          "words": "Add stock line RICE-5 Rice 5kg: 2 bag on hand, reorder at 3, cost ₹300.00",
+          "amount_paise": null,
+          "created_at": "2026-12-11T08:21:42+05:30",
+          "expires_at": "2026-12-11T08:51:42+05:30",
+          "binding": "87e3c02298a8f2164989ebd5cc131564a19557f19bc2ddb8959dfd2ff9b35ca9",
+          "single_use": true,
+          "next": "Call add_stock_line again with approval_token=\"apr_7308be2c\" once the owner approves."
+        }
+      }
+    },
+    {
+      "kind": "say",
+      "who": "agent",
+      "text": "Putting a stock line into your own book needs your yes. The server is holding it against exactly these words: \"Add stock line RICE-5 Rice 5kg: 2 bag on hand, reorder at 3, cost ₹300.00\" to own-store. Nothing is written until you approve."
+    },
+    {
+      "kind": "say",
+      "who": "owner",
+      "text": "Yes, that one."
+    },
+    {
+      "kind": "call",
+      "vertical": "business",
+      "tool": "add_stock_line",
+      "args": {
+        "sku": "RICE-5",
+        "name": "Rice 5kg",
+        "unit": "bag",
+        "qty": 2,
+        "reorder_point": 3,
+        "cost_paise": 30000,
+        "approval_token": "apr_7308be2c"
+      },
+      "ms": 3,
+      "error": null,
+      "body": {
+        "tool": "add_stock_line",
+        "vertical": "business",
+        "scope": "A",
+        "status": "ok",
+        "ok": true,
+        "source": "sangati.business.store: biz_stock + biz_suppliers (SQLite, demo/walkthrough/book.db)",
+        "timestamp": "2026-12-11T08:21:43+05:30",
+        "data": {
+          "sku": "RICE-5",
+          "name": "Rice 5kg",
+          "unit": "bag",
+          "qty_on_hand": 2,
+          "reorder_point": 3,
+          "cost_display": "₹300.00",
+          "supplier": null,
+          "where": "The shop's own stock table: the same rows the stock page reads."
+        },
+        "built": "real",
+        "plan_status": "ours",
+        "sync": {
+          "sources": [],
+          "last_sync_at": null,
+          "note": "The book is ours. Nothing has been imported: every row on it was entered here."
+        }
+      }
+    },
+    {
+      "kind": "say",
+      "who": "agent",
+      "text": "Stock line RICE-5: 2 bag on hand, reorder at 3, cost ₹300.00. The shop's own stock table: the same rows the stock page reads."
+    },
+    {
+      "kind": "call",
+      "vertical": "business",
+      "tool": "check_stock_level",
+      "args": {
+        "sku": "RICE-5"
+      },
+      "ms": 2,
+      "error": null,
+      "body": {
+        "tool": "check_stock_level",
+        "vertical": "business",
+        "scope": "R",
+        "status": "ok",
+        "ok": true,
+        "source": "sangati.business.store: biz_stock + biz_suppliers (SQLite, demo/walkthrough/book.db)",
+        "timestamp": "2026-12-11T08:21:43+05:30",
+        "data": {
+          "count": 1,
+          "below_reorder": 1,
+          "items": [
+            {
+              "sku": "RICE-5",
+              "name": "Rice 5kg",
+              "unit": "bag",
+              "qty_on_hand": 2,
+              "reorder_point": 3,
+              "below_reorder": true,
+              "cost_paise": 30000,
+              "supplier": null
+            }
+          ],
+          "reading": "A line is below its reorder point when quantity on hand is at or under it."
+        },
+        "built": "real",
+        "plan_status": "close",
+        "sync": {
+          "sources": [],
+          "last_sync_at": null,
+          "note": "The book is ours. Nothing has been imported: every row on it was entered here."
+        }
+      }
+    },
+    {
+      "kind": "say",
+      "who": "agent",
+      "text": "Read back from the stock table: 2 on hand, at or below the reorder point of 3. A line is below its reorder point when quantity on hand is at or under it."
     },
     {
       "kind": "say",
@@ -980,16 +1365,16 @@
         "scope": "R",
         "status": "ok",
         "ok": true,
-        "source": "sangati.business.store: biz_customers (SQLite, data/sangati.db)",
-        "timestamp": "2026-12-11T08:14:25+05:30",
+        "source": "sangati.business.store: biz_customers (SQLite, demo/walkthrough/book.db)",
+        "timestamp": "2026-12-11T08:21:43+05:30",
         "data": {
           "customer": {
-            "id": "c1",
+            "id": "c_3a1a624d",
             "name": "Ramesh Yadav",
-            "phone": "+919000000011",
+            "phone": "+919810000011",
             "language": "hi",
             "kind": "regular",
-            "notes": "Monthly ration on credit since 2021. Pays by cash."
+            "notes": "Buys rice every month, pays by cash."
           },
           "outstanding_paise": 0,
           "outstanding_display": "₹0.00",
@@ -1012,7 +1397,7 @@
     {
       "kind": "say",
       "who": "agent",
-      "text": "Found him: Ramesh Yadav, +919000000011, 0 invoices so far. Drafting the invoice now."
+      "text": "Found him: Ramesh Yadav, +919810000011, 0 invoices so far. Drafting the invoice now."
     },
     {
       "kind": "call",
@@ -1029,7 +1414,7 @@
         ],
         "due_on": "2026-12-25"
       },
-      "ms": 4,
+      "ms": 3,
       "error": null,
       "body": {
         "tool": "create_invoice_in_billing",
@@ -1037,32 +1422,32 @@
         "scope": "A",
         "status": "approval_required",
         "ok": false,
-        "source": "sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db)",
-        "timestamp": "2026-12-11T08:14:25+05:30",
+        "source": "sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, demo/walkthrough/book.db)",
+        "timestamp": "2026-12-11T08:21:43+05:30",
         "error": {
           "code": "APPROVAL_REQUIRED",
-          "message": "This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:44:25+05:30."
+          "message": "This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:51:43+05:30."
         },
         "approval": {
-          "id": "apr_0beec715",
+          "id": "apr_ae0e9729",
           "tool": "create_invoice_in_billing",
           "action": "create_invoice",
           "recipient": "Ramesh Yadav",
           "channel": "shop-book",
           "words": "Invoice for Ramesh Yadav: Rice 5kg x2 at ₹380.00. Total ₹760.00, due 2026-12-25",
           "amount_paise": null,
-          "created_at": "2026-12-11T08:14:25+05:30",
-          "expires_at": "2026-12-11T08:44:25+05:30",
-          "binding": "0fbc70210b90a05aaf88af6e319455d921941e679c46929e16c556ba7252ced2",
+          "created_at": "2026-12-11T08:21:43+05:30",
+          "expires_at": "2026-12-11T08:51:43+05:30",
+          "binding": "6e75c9c253da2be4d217ad0ca2e3b0b9d0dd67a3da41c1e9b684cd5bb8dc6420",
           "single_use": true,
-          "next": "Call create_invoice_in_billing again with approval_token=\"apr_0beec715\" once the owner approves."
+          "next": "Call create_invoice_in_billing again with approval_token=\"apr_ae0e9729\" once the owner approves."
         }
       }
     },
     {
       "kind": "say",
       "who": "agent",
-      "text": "This needs your yes first. The server is holding it against exactly these words: \"Invoice for Ramesh Yadav: Rice 5kg x2 at ₹380.00. Total ₹760.00, due 2026-12-25\" to Ramesh Yadav. Nothing is written until you approve."
+      "text": "Writing the invoice needs your yes. The server is holding it against exactly these words: \"Invoice for Ramesh Yadav: Rice 5kg x2 at ₹380.00. Total ₹760.00, due 2026-12-25\" to Ramesh Yadav. Nothing is written until you approve."
     },
     {
       "kind": "say",
@@ -1083,9 +1468,9 @@
           }
         ],
         "due_on": "2026-12-25",
-        "approval_token": "apr_0beec715"
+        "approval_token": "apr_ae0e9729"
       },
-      "ms": 4,
+      "ms": 3,
       "error": null,
       "body": {
         "tool": "create_invoice_in_billing",
@@ -1093,10 +1478,10 @@
         "scope": "A",
         "status": "ok",
         "ok": true,
-        "source": "sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db)",
-        "timestamp": "2026-12-11T08:14:25+05:30",
+        "source": "sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, demo/walkthrough/book.db)",
+        "timestamp": "2026-12-11T08:21:43+05:30",
         "data": {
-          "invoice_id": "i_cdb60d2e",
+          "invoice_id": "i_d271dc6b",
           "invoice_number": "INV-2401",
           "customer": "Ramesh Yadav",
           "issued_on": "2026-12-11",
@@ -1140,8 +1525,8 @@
         "scope": "R",
         "status": "ok",
         "ok": true,
-        "source": "sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db)",
-        "timestamp": "2026-12-11T08:14:25+05:30",
+        "source": "sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, demo/walkthrough/book.db)",
+        "timestamp": "2026-12-11T08:21:43+05:30",
         "data": {
           "as_of": "2026-12-11",
           "count": 1,
@@ -1149,11 +1534,11 @@
           "total_due_display": "₹760.00",
           "items": [
             {
-              "invoice_id": "i_cdb60d2e",
+              "invoice_id": "i_d271dc6b",
               "invoice_number": "INV-2401",
-              "customer_id": "c1",
+              "customer_id": "c_3a1a624d",
               "customer_name": "Ramesh Yadav",
-              "phone": "+919000000011",
+              "phone": "+919810000011",
               "language": "hi",
               "description": "Rice 5kg",
               "issued_on": "2026-12-11",
@@ -1654,7 +2039,7 @@
         "clinic": "City Diagnostics, Faridabad",
         "notes": "HbA1c 7.6 % (4.0-5.6)\nFasting glucose 148 mg/dL (70-100)\nHaemoglobin 13.9 g/dL (13.0-17.0)\nLDL cholesterol 121 mg/dL (50-130)"
       },
-      "ms": 7,
+      "ms": 6,
       "error": null,
       "body": {
         "tool": "file_new_report",
@@ -1662,25 +2047,25 @@
         "scope": "A",
         "status": "approval_required",
         "ok": false,
-        "source": "sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine)",
-        "timestamp": "2026-12-11T08:14:25+05:30",
+        "source": "sangati.health.store: hlt_records + demo/walkthrough/health/ (SQLite and files on this machine)",
+        "timestamp": "2026-12-11T08:21:43+05:30",
         "error": {
           "code": "APPROVAL_REQUIRED",
-          "message": "This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:44:25+05:30."
+          "message": "This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:51:43+05:30."
         },
         "approval": {
-          "id": "apr_d6853a26",
+          "id": "apr_05a7d0a9",
           "tool": "file_new_report",
           "action": "file_new_report",
           "recipient": "own-store",
           "channel": "own-store",
           "words": "File lab_report: Blood report, 11 December taken 2026-12-11",
           "amount_paise": null,
-          "created_at": "2026-12-11T08:14:25+05:30",
-          "expires_at": "2026-12-11T08:44:25+05:30",
+          "created_at": "2026-12-11T08:21:43+05:30",
+          "expires_at": "2026-12-11T08:51:43+05:30",
           "binding": "ff4fef0fd53837b43ac465a6d98380b126ade81d9baacc418c495a2c193f5800",
           "single_use": true,
-          "next": "Call file_new_report again with approval_token=\"apr_d6853a26\" once the owner approves."
+          "next": "Call file_new_report again with approval_token=\"apr_05a7d0a9\" once the owner approves."
         }
       }
     },
@@ -1706,7 +2091,7 @@
         "doctor": "Dr Harpreet Kaur",
         "clinic": "City Diagnostics, Faridabad",
         "notes": "HbA1c 7.6 % (4.0-5.6)\nFasting glucose 148 mg/dL (70-100)\nHaemoglobin 13.9 g/dL (13.0-17.0)\nLDL cholesterol 121 mg/dL (50-130)",
-        "approval_token": "apr_d6853a26"
+        "approval_token": "apr_05a7d0a9"
       },
       "ms": 4,
       "error": null,
@@ -1716,16 +2101,16 @@
         "scope": "A",
         "status": "ok",
         "ok": true,
-        "source": "sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine)",
-        "timestamp": "2026-12-11T08:14:26+05:30",
+        "source": "sangati.health.store: hlt_records + demo/walkthrough/health/ (SQLite and files on this machine)",
+        "timestamp": "2026-12-11T08:21:44+05:30",
         "data": {
           "record": {
-            "id": "rec_b7ee8bcc",
+            "id": "rec_26a7627c",
             "kind": "lab_report",
             "title": "Blood report, 11 December",
             "taken_on": "2026-12-11",
-            "filed_at": "2026-12-11T08:14:26+05:30",
-            "file_path": "data/health/fc17bc17-blood-report.txt",
+            "filed_at": "2026-12-11T08:21:44+05:30",
+            "file_path": "demo/walkthrough/health/fc17bc17-blood-report.txt",
             "sha256": "fc17bc17ed3be400ae4bd26798500463862347345a3360e542c2443c9d1abbc9",
             "doctor": "Dr Harpreet Kaur",
             "clinic": "City Diagnostics, Faridabad",
@@ -1752,9 +2137,9 @@
       "tool": "compare_lab_values",
       "args": {
         "op": "read",
-        "record_id": "rec_b7ee8bcc"
+        "record_id": "rec_26a7627c"
       },
-      "ms": 3,
+      "ms": 2,
       "error": null,
       "body": {
         "tool": "compare_lab_values",
@@ -1762,11 +2147,11 @@
         "scope": "R",
         "status": "ok",
         "ok": true,
-        "source": "sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine)",
-        "timestamp": "2026-12-11T08:14:26+05:30",
+        "source": "sangati.health.store: hlt_records + demo/walkthrough/health/ (SQLite and files on this machine)",
+        "timestamp": "2026-12-11T08:21:44+05:30",
         "data": {
           "record": {
-            "id": "rec_b7ee8bcc",
+            "id": "rec_26a7627c",
             "title": "Blood report, 11 December",
             "kind": "lab_report",
             "taken_on": "2026-12-11",

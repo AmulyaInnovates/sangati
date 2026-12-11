@@ -40,9 +40,9 @@ td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
 .foot{margin-top:34px;border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:12.5px}
 </style></head><body><div class="wrap">
 <h1>A first session, on a fresh book</h1>
-<p class="sub">A shop owner who has just signed up: their shop is Verma Kirana Store, three customers are in the book, and nothing else.
+<p class="sub">A shop owner who has just signed up: their shop is Verma Kirana Store, and the book holds no customers, no stock and no invoices. Everything below is added inside this session.
 The MCP server is running over stdio and the client is the official MCP SDK, the same one Cursor and Claude Desktop use.
-Every tool call and every result below is recorded as it happened. 8 tool calls, 5 messages from the owner.</p>
+Every tool call and every result below is recorded as it happened. 13 tool calls, 9 messages from the owner.</p>
 <div class="msg"><div class="who">Owner</div><div class="bubble owner">I just signed up. My shop is Verma Kirana Store. Who owes me money right now?</div></div><div class="msg"><div class="who">Tool</div><div class="call">
       <div class="head"><b>read_unpaid_invoices</b> <span class="tag">business</span> <span class="status-ok">ok</span> <span class="k">7 ms</span></div>
       <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{}</pre>
@@ -54,19 +54,154 @@ Every tool call and every result below is recorded as it happened. 8 tool calls,
   &quot;items&quot;: [],
   &quot;reading&quot;: &quot;Outstanding = invoice total minus payments received. Days overdue counted from the due date, not the issue date.&quot;
 }</pre></div>
-    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Nothing yet. The book has 0 unpaid invoices, ₹0.00 outstanding, read at 2026-12-11T08:14:25+05:30.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">Ramesh Yadav took 2 bags of rice on credit today, ₹380 a bag. Put it in the book, due in two weeks.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Nothing yet. The book has 0 unpaid invoices, ₹0.00 outstanding, read at 2026-12-11T08:21:42+05:30.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">Start with Ramesh Yadav. He is on +919810000011, speaks Hindi, buys rice every month and pays cash.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+      <div class="head"><b>add_customer</b> <span class="tag">business</span> <span class="status-approval_required">approval_required</span> <span class="k">3 ms</span></div>
+      <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
+  &quot;name&quot;: &quot;Ramesh Yadav&quot;,
+  &quot;phone&quot;: &quot;+919810000011&quot;,
+  &quot;language&quot;: &quot;hi&quot;,
+  &quot;kind&quot;: &quot;regular&quot;,
+  &quot;notes&quot;: &quot;Buys rice every month, pays by cash.&quot;
+}</pre>
+      <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
+  &quot;tool&quot;: &quot;add_customer&quot;,
+  &quot;vertical&quot;: &quot;business&quot;,
+  &quot;scope&quot;: &quot;A&quot;,
+  &quot;status&quot;: &quot;approval_required&quot;,
+  &quot;ok&quot;: false,
+  &quot;source&quot;: &quot;sangati.business.store: biz_customers (SQLite, demo/walkthrough/book.db)&quot;,
+  &quot;timestamp&quot;: &quot;2026-12-11T08:21:42+05:30&quot;,
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;APPROVAL_REQUIRED&quot;,
+    &quot;message&quot;: &quot;This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:51:42+05:30.&quot;
+  },
+  &quot;approval&quot;: {
+    &quot;id&quot;: &quot;apr_5f7cecd7&quot;,
+    &quot;tool&quot;: &quot;add_customer&quot;,
+    &quot;action&quot;: &quot;add_customer&quot;,
+    &quot;recipient&quot;: &quot;Ramesh Yadav&quot;,
+    &quot;channel&quot;: &quot;shop-book&quot;,
+    &quot;words&quot;: &quot;Add customer Ramesh Yadav (+919810000011), hi, regular&quot;,
+    &quot;amount_paise&quot;: null,
+    &quot;created_at&quot;: &quot;2026-12-11T08:21:42+05:30&quot;,
+    &quot;expires_at&quot;: &quot;2026-12-11T08:51:42+05:30&quot;,
+    &quot;binding&quot;: &quot;6ec507c41b3c62d8939f20086a1fe2c3a8eb97a4a45d64285f84d3ddc66f2a7e&quot;,
+    &quot;single_use&quot;: true,
+    &quot;next&quot;: &quot;Call add_customer again with approval_token=\&quot;apr_5f7cecd7\&quot; once the owner approves.&quot;
+  }
+}</pre></div>
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Adding him to your own book needs your yes. The server is holding it against exactly these words: &quot;Add customer Ramesh Yadav (+919810000011), hi, regular&quot; to Ramesh Yadav. Nothing is written until you approve.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">Yes, that one.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+      <div class="head"><b>add_customer</b> <span class="tag">business</span> <span class="status-ok">ok</span> <span class="k">3 ms</span></div>
+      <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
+  &quot;name&quot;: &quot;Ramesh Yadav&quot;,
+  &quot;phone&quot;: &quot;+919810000011&quot;,
+  &quot;language&quot;: &quot;hi&quot;,
+  &quot;kind&quot;: &quot;regular&quot;,
+  &quot;notes&quot;: &quot;Buys rice every month, pays by cash.&quot;,
+  &quot;approval_token&quot;: &quot;apr_5f7cecd7&quot;
+}</pre>
+      <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
+  &quot;customer_id&quot;: &quot;c_3a1a624d&quot;,
+  &quot;name&quot;: &quot;Ramesh Yadav&quot;,
+  &quot;phone&quot;: &quot;+919810000011&quot;,
+  &quot;language&quot;: &quot;hi&quot;,
+  &quot;kind&quot;: &quot;regular&quot;,
+  &quot;where&quot;: &quot;The shop&#39;s own book: the same table the customers page reads.&quot;,
+  &quot;next&quot;: &quot;An invoice for them can be written now with create_invoice_in_billing.&quot;
+}</pre></div>
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">In the book: Ramesh Yadav as c_3a1a624d. An invoice for them can be written now with create_invoice_in_billing.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">Two five-kilo bags of rice are left on the shelf. They cost me ₹300 each, and I want to know when I am down to three.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+      <div class="head"><b>add_stock_line</b> <span class="tag">business</span> <span class="status-approval_required">approval_required</span> <span class="k">3 ms</span></div>
+      <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
+  &quot;sku&quot;: &quot;RICE-5&quot;,
+  &quot;name&quot;: &quot;Rice 5kg&quot;,
+  &quot;unit&quot;: &quot;bag&quot;,
+  &quot;qty&quot;: 2,
+  &quot;reorder_point&quot;: 3,
+  &quot;cost_paise&quot;: 30000
+}</pre>
+      <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
+  &quot;tool&quot;: &quot;add_stock_line&quot;,
+  &quot;vertical&quot;: &quot;business&quot;,
+  &quot;scope&quot;: &quot;A&quot;,
+  &quot;status&quot;: &quot;approval_required&quot;,
+  &quot;ok&quot;: false,
+  &quot;source&quot;: &quot;sangati.business.store: biz_stock + biz_suppliers (SQLite, demo/walkthrough/book.db)&quot;,
+  &quot;timestamp&quot;: &quot;2026-12-11T08:21:42+05:30&quot;,
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;APPROVAL_REQUIRED&quot;,
+    &quot;message&quot;: &quot;This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:51:42+05:30.&quot;
+  },
+  &quot;approval&quot;: {
+    &quot;id&quot;: &quot;apr_7308be2c&quot;,
+    &quot;tool&quot;: &quot;add_stock_line&quot;,
+    &quot;action&quot;: &quot;add_stock_line&quot;,
+    &quot;recipient&quot;: &quot;own-store&quot;,
+    &quot;channel&quot;: &quot;shop-book&quot;,
+    &quot;words&quot;: &quot;Add stock line RICE-5 Rice 5kg: 2 bag on hand, reorder at 3, cost ₹300.00&quot;,
+    &quot;amount_paise&quot;: null,
+    &quot;created_at&quot;: &quot;2026-12-11T08:21:42+05:30&quot;,
+    &quot;expires_at&quot;: &quot;2026-12-11T08:51:42+05:30&quot;,
+    &quot;binding&quot;: &quot;87e3c02298a8f2164989ebd5cc131564a19557f19bc2ddb8959dfd2ff9b35ca9&quot;,
+    &quot;single_use&quot;: true,
+    &quot;next&quot;: &quot;Call add_stock_line again with approval_token=\&quot;apr_7308be2c\&quot; once the owner approves.&quot;
+  }
+}</pre></div>
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Putting a stock line into your own book needs your yes. The server is holding it against exactly these words: &quot;Add stock line RICE-5 Rice 5kg: 2 bag on hand, reorder at 3, cost ₹300.00&quot; to own-store. Nothing is written until you approve.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">Yes, that one.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+      <div class="head"><b>add_stock_line</b> <span class="tag">business</span> <span class="status-ok">ok</span> <span class="k">3 ms</span></div>
+      <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
+  &quot;sku&quot;: &quot;RICE-5&quot;,
+  &quot;name&quot;: &quot;Rice 5kg&quot;,
+  &quot;unit&quot;: &quot;bag&quot;,
+  &quot;qty&quot;: 2,
+  &quot;reorder_point&quot;: 3,
+  &quot;cost_paise&quot;: 30000,
+  &quot;approval_token&quot;: &quot;apr_7308be2c&quot;
+}</pre>
+      <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
+  &quot;sku&quot;: &quot;RICE-5&quot;,
+  &quot;name&quot;: &quot;Rice 5kg&quot;,
+  &quot;unit&quot;: &quot;bag&quot;,
+  &quot;qty_on_hand&quot;: 2,
+  &quot;reorder_point&quot;: 3,
+  &quot;cost_display&quot;: &quot;₹300.00&quot;,
+  &quot;supplier&quot;: null,
+  &quot;where&quot;: &quot;The shop&#39;s own stock table: the same rows the stock page reads.&quot;
+}</pre></div>
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Stock line RICE-5: 2 bag on hand, reorder at 3, cost ₹300.00. The shop&#39;s own stock table: the same rows the stock page reads.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+      <div class="head"><b>check_stock_level</b> <span class="tag">business</span> <span class="status-ok">ok</span> <span class="k">2 ms</span></div>
+      <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
+  &quot;sku&quot;: &quot;RICE-5&quot;
+}</pre>
+      <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
+  &quot;count&quot;: 1,
+  &quot;below_reorder&quot;: 1,
+  &quot;items&quot;: [
+    {
+      &quot;sku&quot;: &quot;RICE-5&quot;,
+      &quot;name&quot;: &quot;Rice 5kg&quot;,
+      &quot;unit&quot;: &quot;bag&quot;,
+      &quot;qty_on_hand&quot;: 2,
+      &quot;reorder_point&quot;: 3,
+      &quot;below_reorder&quot;: true,
+      &quot;cost_paise&quot;: 30000,
+      &quot;supplier&quot;: null
+    }
+  ],
+  &quot;reading&quot;: &quot;A line is below its reorder point when quantity on hand is at or under it.&quot;
+}</pre></div>
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Read back from the stock table: 2 on hand, at or below the reorder point of 3. A line is below its reorder point when quantity on hand is at or under it.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">Ramesh Yadav took 2 bags of rice on credit today, ₹380 a bag. Put it in the book, due in two weeks.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
       <div class="head"><b>read_customer_history</b> <span class="tag">business</span> <span class="status-ok">ok</span> <span class="k">2 ms</span></div>
       <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
   &quot;customer_id&quot;: &quot;Ramesh Yadav&quot;
 }</pre>
       <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
   &quot;customer&quot;: {
-    &quot;id&quot;: &quot;c1&quot;,
+    &quot;id&quot;: &quot;c_3a1a624d&quot;,
     &quot;name&quot;: &quot;Ramesh Yadav&quot;,
-    &quot;phone&quot;: &quot;+919000000011&quot;,
+    &quot;phone&quot;: &quot;+919810000011&quot;,
     &quot;language&quot;: &quot;hi&quot;,
     &quot;kind&quot;: &quot;regular&quot;,
-    &quot;notes&quot;: &quot;Monthly ration on credit since 2021. Pays by cash.&quot;
+    &quot;notes&quot;: &quot;Buys rice every month, pays by cash.&quot;
   },
   &quot;outstanding_paise&quot;: 0,
   &quot;outstanding_display&quot;: &quot;₹0.00&quot;,
@@ -77,8 +212,8 @@ Every tool call and every result below is recorded as it happened. 8 tool calls,
   &quot;enquiries&quot;: [],
   &quot;missing&quot;: &quot;What the customer wrote back is not here. A shop WhatsApp account has no message export, so their replies never reach this store.&quot;
 }</pre></div>
-    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Found him: Ramesh Yadav, +919000000011, 0 invoices so far. Drafting the invoice now.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
-      <div class="head"><b>create_invoice_in_billing</b> <span class="tag">business</span> <span class="status-approval_required">approval_required</span> <span class="k">4 ms</span></div>
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Found him: Ramesh Yadav, +919810000011, 0 invoices so far. Drafting the invoice now.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+      <div class="head"><b>create_invoice_in_billing</b> <span class="tag">business</span> <span class="status-approval_required">approval_required</span> <span class="k">3 ms</span></div>
       <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
   &quot;customer_id&quot;: &quot;Ramesh Yadav&quot;,
   &quot;lines&quot;: [
@@ -96,29 +231,29 @@ Every tool call and every result below is recorded as it happened. 8 tool calls,
   &quot;scope&quot;: &quot;A&quot;,
   &quot;status&quot;: &quot;approval_required&quot;,
   &quot;ok&quot;: false,
-  &quot;source&quot;: &quot;sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db)&quot;,
-  &quot;timestamp&quot;: &quot;2026-12-11T08:14:25+05:30&quot;,
+  &quot;source&quot;: &quot;sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, demo/walkthrough/book.db)&quot;,
+  &quot;timestamp&quot;: &quot;2026-12-11T08:21:43+05:30&quot;,
   &quot;error&quot;: {
     &quot;code&quot;: &quot;APPROVAL_REQUIRED&quot;,
-    &quot;message&quot;: &quot;This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:44:25+05:30.&quot;
+    &quot;message&quot;: &quot;This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:51:43+05:30.&quot;
   },
   &quot;approval&quot;: {
-    &quot;id&quot;: &quot;apr_0beec715&quot;,
+    &quot;id&quot;: &quot;apr_ae0e9729&quot;,
     &quot;tool&quot;: &quot;create_invoice_in_billing&quot;,
     &quot;action&quot;: &quot;create_invoice&quot;,
     &quot;recipient&quot;: &quot;Ramesh Yadav&quot;,
     &quot;channel&quot;: &quot;shop-book&quot;,
     &quot;words&quot;: &quot;Invoice for Ramesh Yadav: Rice 5kg x2 at ₹380.00. Total ₹760.00, due 2026-12-25&quot;,
     &quot;amount_paise&quot;: null,
-    &quot;created_at&quot;: &quot;2026-12-11T08:14:25+05:30&quot;,
-    &quot;expires_at&quot;: &quot;2026-12-11T08:44:25+05:30&quot;,
-    &quot;binding&quot;: &quot;0fbc70210b90a05aaf88af6e319455d921941e679c46929e16c556ba7252ced2&quot;,
+    &quot;created_at&quot;: &quot;2026-12-11T08:21:43+05:30&quot;,
+    &quot;expires_at&quot;: &quot;2026-12-11T08:51:43+05:30&quot;,
+    &quot;binding&quot;: &quot;6e75c9c253da2be4d217ad0ca2e3b0b9d0dd67a3da41c1e9b684cd5bb8dc6420&quot;,
     &quot;single_use&quot;: true,
-    &quot;next&quot;: &quot;Call create_invoice_in_billing again with approval_token=\&quot;apr_0beec715\&quot; once the owner approves.&quot;
+    &quot;next&quot;: &quot;Call create_invoice_in_billing again with approval_token=\&quot;apr_ae0e9729\&quot; once the owner approves.&quot;
   }
 }</pre></div>
-    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">This needs your yes first. The server is holding it against exactly these words: &quot;Invoice for Ramesh Yadav: Rice 5kg x2 at ₹380.00. Total ₹760.00, due 2026-12-25&quot; to Ramesh Yadav. Nothing is written until you approve.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">Yes, that one.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
-      <div class="head"><b>create_invoice_in_billing</b> <span class="tag">business</span> <span class="status-ok">ok</span> <span class="k">4 ms</span></div>
+    </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Writing the invoice needs your yes. The server is holding it against exactly these words: &quot;Invoice for Ramesh Yadav: Rice 5kg x2 at ₹380.00. Total ₹760.00, due 2026-12-25&quot; to Ramesh Yadav. Nothing is written until you approve.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">Yes, that one.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
+      <div class="head"><b>create_invoice_in_billing</b> <span class="tag">business</span> <span class="status-ok">ok</span> <span class="k">3 ms</span></div>
       <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
   &quot;customer_id&quot;: &quot;Ramesh Yadav&quot;,
   &quot;lines&quot;: [
@@ -129,10 +264,10 @@ Every tool call and every result below is recorded as it happened. 8 tool calls,
     }
   ],
   &quot;due_on&quot;: &quot;2026-12-25&quot;,
-  &quot;approval_token&quot;: &quot;apr_0beec715&quot;
+  &quot;approval_token&quot;: &quot;apr_ae0e9729&quot;
 }</pre>
       <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
-  &quot;invoice_id&quot;: &quot;i_cdb60d2e&quot;,
+  &quot;invoice_id&quot;: &quot;i_d271dc6b&quot;,
   &quot;invoice_number&quot;: &quot;INV-2401&quot;,
   &quot;customer&quot;: &quot;Ramesh Yadav&quot;,
   &quot;issued_on&quot;: &quot;2026-12-11&quot;,
@@ -159,11 +294,11 @@ Every tool call and every result below is recorded as it happened. 8 tool calls,
   &quot;total_due_display&quot;: &quot;₹760.00&quot;,
   &quot;items&quot;: [
     {
-      &quot;invoice_id&quot;: &quot;i_cdb60d2e&quot;,
+      &quot;invoice_id&quot;: &quot;i_d271dc6b&quot;,
       &quot;invoice_number&quot;: &quot;INV-2401&quot;,
-      &quot;customer_id&quot;: &quot;c1&quot;,
+      &quot;customer_id&quot;: &quot;c_3a1a624d&quot;,
       &quot;customer_name&quot;: &quot;Ramesh Yadav&quot;,
-      &quot;phone&quot;: &quot;+919000000011&quot;,
+      &quot;phone&quot;: &quot;+919810000011&quot;,
       &quot;language&quot;: &quot;hi&quot;,
       &quot;description&quot;: &quot;Rice 5kg&quot;,
       &quot;issued_on&quot;: &quot;2026-12-11&quot;,
@@ -178,7 +313,7 @@ Every tool call and every result below is recorded as it happened. 8 tool calls,
   &quot;reading&quot;: &quot;Outstanding = invoice total minus payments received. Days overdue counted from the due date, not the issue date.&quot;
 }</pre></div>
     </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Now 1 unpaid invoice, ₹760.00 outstanding. It will show as late after 2026-12-25.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">My doctor gave me this blood report today. Can you keep it and tell me what is off?</div></div><div class="msg"><div class="who">Tool</div><div class="call">
-      <div class="head"><b>file_new_report</b> <span class="tag">health</span> <span class="status-approval_required">approval_required</span> <span class="k">7 ms</span></div>
+      <div class="head"><b>file_new_report</b> <span class="tag">health</span> <span class="status-approval_required">approval_required</span> <span class="k">6 ms</span></div>
       <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
   &quot;file_path&quot;: &quot;/downloads/sangati-mcp/demo/walkthrough/blood-report.txt&quot;,
   &quot;kind&quot;: &quot;lab_report&quot;,
@@ -194,25 +329,25 @@ Every tool call and every result below is recorded as it happened. 8 tool calls,
   &quot;scope&quot;: &quot;A&quot;,
   &quot;status&quot;: &quot;approval_required&quot;,
   &quot;ok&quot;: false,
-  &quot;source&quot;: &quot;sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine)&quot;,
-  &quot;timestamp&quot;: &quot;2026-12-11T08:14:25+05:30&quot;,
+  &quot;source&quot;: &quot;sangati.health.store: hlt_records + demo/walkthrough/health/ (SQLite and files on this machine)&quot;,
+  &quot;timestamp&quot;: &quot;2026-12-11T08:21:43+05:30&quot;,
   &quot;error&quot;: {
     &quot;code&quot;: &quot;APPROVAL_REQUIRED&quot;,
-    &quot;message&quot;: &quot;This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:44:25+05:30.&quot;
+    &quot;message&quot;: &quot;This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:51:43+05:30.&quot;
   },
   &quot;approval&quot;: {
-    &quot;id&quot;: &quot;apr_d6853a26&quot;,
+    &quot;id&quot;: &quot;apr_05a7d0a9&quot;,
     &quot;tool&quot;: &quot;file_new_report&quot;,
     &quot;action&quot;: &quot;file_new_report&quot;,
     &quot;recipient&quot;: &quot;own-store&quot;,
     &quot;channel&quot;: &quot;own-store&quot;,
     &quot;words&quot;: &quot;File lab_report: Blood report, 11 December taken 2026-12-11&quot;,
     &quot;amount_paise&quot;: null,
-    &quot;created_at&quot;: &quot;2026-12-11T08:14:25+05:30&quot;,
-    &quot;expires_at&quot;: &quot;2026-12-11T08:44:25+05:30&quot;,
+    &quot;created_at&quot;: &quot;2026-12-11T08:21:43+05:30&quot;,
+    &quot;expires_at&quot;: &quot;2026-12-11T08:51:43+05:30&quot;,
     &quot;binding&quot;: &quot;ff4fef0fd53837b43ac465a6d98380b126ade81d9baacc418c495a2c193f5800&quot;,
     &quot;single_use&quot;: true,
-    &quot;next&quot;: &quot;Call file_new_report again with approval_token=\&quot;apr_d6853a26\&quot; once the owner approves.&quot;
+    &quot;next&quot;: &quot;Call file_new_report again with approval_token=\&quot;apr_05a7d0a9\&quot; once the owner approves.&quot;
   }
 }</pre></div>
     </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Saving it into your own record needs a yes: &quot;File lab_report: Blood report, 11 December taken 2026-12-11&quot;.</div></div><div class="msg"><div class="who">Owner</div><div class="bubble owner">Go ahead.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
@@ -225,16 +360,16 @@ Every tool call and every result below is recorded as it happened. 8 tool calls,
   &quot;doctor&quot;: &quot;Dr Harpreet Kaur&quot;,
   &quot;clinic&quot;: &quot;City Diagnostics, Faridabad&quot;,
   &quot;notes&quot;: &quot;HbA1c 7.6 % (4.0-5.6)\nFasting glucose 148 mg/dL (70-100)\nHaemoglobin 13.9 g/dL (13.0-17.0)\nLDL cholesterol 121 mg/dL (50-130)&quot;,
-  &quot;approval_token&quot;: &quot;apr_d6853a26&quot;
+  &quot;approval_token&quot;: &quot;apr_05a7d0a9&quot;
 }</pre>
       <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
   &quot;record&quot;: {
-    &quot;id&quot;: &quot;rec_b7ee8bcc&quot;,
+    &quot;id&quot;: &quot;rec_26a7627c&quot;,
     &quot;kind&quot;: &quot;lab_report&quot;,
     &quot;title&quot;: &quot;Blood report, 11 December&quot;,
     &quot;taken_on&quot;: &quot;2026-12-11&quot;,
-    &quot;filed_at&quot;: &quot;2026-12-11T08:14:26+05:30&quot;,
-    &quot;file_path&quot;: &quot;data/health/fc17bc17-blood-report.txt&quot;,
+    &quot;filed_at&quot;: &quot;2026-12-11T08:21:44+05:30&quot;,
+    &quot;file_path&quot;: &quot;demo/walkthrough/health/fc17bc17-blood-report.txt&quot;,
     &quot;sha256&quot;: &quot;fc17bc17ed3be400ae4bd26798500463862347345a3360e542c2443c9d1abbc9&quot;,
     &quot;doctor&quot;: &quot;Dr Harpreet Kaur&quot;,
     &quot;clinic&quot;: &quot;City Diagnostics, Faridabad&quot;,
@@ -247,14 +382,14 @@ Every tool call and every result below is recorded as it happened. 8 tool calls,
   &quot;note&quot;: &quot;Filed, but NOT encrypted: SANGATI_HEALTH_KEY is not set, so the file is stored as it is.&quot;
 }</pre></div>
     </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Kept it: Blood report, 11 December, hash fc17bc17ed3b…, Filed, but NOT encrypted: SANGATI_HEALTH_KEY is not set, so the file is stored as it is.</div></div><div class="msg"><div class="who">Tool</div><div class="call">
-      <div class="head"><b>compare_lab_values</b> <span class="tag">health</span> <span class="status-ok">ok</span> <span class="k">3 ms</span></div>
+      <div class="head"><b>compare_lab_values</b> <span class="tag">health</span> <span class="status-ok">ok</span> <span class="k">2 ms</span></div>
       <div class="body"><div class="k" style="font-size:12px">the agent sent</div><pre>{
   &quot;op&quot;: &quot;read&quot;,
-  &quot;record_id&quot;: &quot;rec_b7ee8bcc&quot;
+  &quot;record_id&quot;: &quot;rec_26a7627c&quot;
 }</pre>
       <div class="k" style="font-size:12px;margin-top:8px">the server answered</div><pre>{
   &quot;record&quot;: {
-    &quot;id&quot;: &quot;rec_b7ee8bcc&quot;,
+    &quot;id&quot;: &quot;rec_26a7627c&quot;,
     &quot;title&quot;: &quot;Blood report, 11 December&quot;,
     &quot;kind&quot;: &quot;lab_report&quot;,
     &quot;taken_on&quot;: &quot;2026-12-11&quot;,
@@ -302,5 +437,5 @@ Every tool call and every result below is recorded as it happened. 8 tool calls,
   &quot;caveat&quot;: &quot;Read only from the notes stored against this report. The ranges are the ones written on it. This is not medical advice.&quot;
 }</pre></div>
     </div></div><div class="msg"><div class="who">Agent</div><div class="bubble ">Three numbers read from the report. Out of range: HbA1c 7.6 % (range 4-5.6); Fasting glucose 148 mg/dL (range 70-100). In range: Haemoglobin 13.9 g/dL; LDL cholesterol 121 mg/dL. Read only from the notes stored against this report. The ranges are the ones written on it. This is not medical advice.</div></div>
-<div class="foot">Book: demo/walkthrough/book.db · 1 invoice, 1 health record, 10 audit rows, 2 approvals.
+<div class="foot">Book: demo/walkthrough/book.db · 1 invoice, 1 health record, 17 audit rows, 4 approvals.
 The owner's messages are the prompts; the agent's replies were written from the results above, with no language model in this script, so every number in them is the server's.</div></div></body></html>

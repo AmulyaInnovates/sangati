@@ -3,14 +3,22 @@
 // involved and none is planned: this is the owner's own file, kept on his machine.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { isAbsolute, relative, resolve } from 'node:path';
 import { all, get, newId, run, ROOT } from '../../shared/db.mjs';
 import { addDays, daysBetween, nowIso, ymd } from '../../shared/time.mjs';
 import { fileInfo } from '../../shared/files.mjs';
 import { encryptionState, sealFile } from '../../shared/sealed.mjs';
 
+// Where a filed report's bytes are kept. The repo's own data/health/ unless
+// SANGATI_HEALTH_DIR points somewhere else (the walkthrough keeps its own).
+const HEALTH_DIR = process.env.SANGATI_HEALTH_DIR ? resolve(process.env.SANGATI_HEALTH_DIR) : resolve(ROOT, 'data/health');
+const healthDirLabel = () => {
+  const rel = relative(ROOT, HEALTH_DIR);
+  return !rel || rel.startsWith('..') || isAbsolute(rel) ? `${HEALTH_DIR}/` : `${rel}/`;
+};
+
 export const SOURCE = {
-  records: 'sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine)',
+  records: `sangati.health.store: hlt_records + ${healthDirLabel()} (SQLite and files on this machine)`,
   medicines: 'sangati.health.store: hlt_medicines (SQLite)',
   schedule: 'sangati.health.store: hlt_schedules + hlt_reminders (SQLite)',
   appointments: 'sangati.health.store: hlt_appointments + hlt_followups (SQLite)',
@@ -35,11 +43,11 @@ export function fileRecord({ kind, title, takenOn = null, fromPath = null, docto
   let sha = null;
   if (fromPath) {
     const info = fileInfo(fromPath);
-    const dir = resolve(ROOT, 'data/health');
+    const dir = HEALTH_DIR;
     mkdirSync(dir, { recursive: true });
     const target = resolve(dir, `${info.sha256.slice(0, 8)}-${info.name}${process.env.SANGATI_HEALTH_KEY ? '.sealed' : ''}`);
     sealFile({ from: info.path, to: target });
-    storedPath = `data/health/${info.sha256.slice(0, 8)}-${info.name}${process.env.SANGATI_HEALTH_KEY ? '.sealed' : ''}`;
+    storedPath = `${healthDirLabel()}${info.sha256.slice(0, 8)}-${info.name}${process.env.SANGATI_HEALTH_KEY ? '.sealed' : ''}`;
     sha = info.sha256;
   }
   run('INSERT INTO hlt_records (id, kind, title, taken_on, filed_at, file_path, sha256, doctor, clinic, notes) VALUES (?,?,?,?,?,?,?,?,?,?)',
@@ -150,7 +158,7 @@ export function latestVisitNotes({ doctor = null } = {}) {
 }
 
 export function writeVisitNote({ text }) {
-  const dir = resolve(ROOT, 'data/health');
+  const dir = HEALTH_DIR;
   mkdirSync(dir, { recursive: true });
   const path = resolve(dir, `note-${Date.now()}.txt`);
   writeFileSync(path, text, 'utf8');

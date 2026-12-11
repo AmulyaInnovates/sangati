@@ -32,17 +32,17 @@ const BIZ = VERTICALS_BY_ID.business;
 const tool = (name) => BIZ.tools.find((t) => t.name === name);
 
 console.log('\nregistry');
-await check('96 tools across six servers', () => {
-  if (totalTools() !== 96) throw new Error(`got ${totalTools()}`);
+await check('99 tools across six servers', () => {
+  if (totalTools() !== 99) throw new Error(`got ${totalTools()}`);
   // Each server carries the plan's own tools plus what it needs from the shared
   // layer: the common layer (email, form filling, registration) and the external
   // leaves that belong to that domain.
-  //   business 12 plan + 4 common + 7 leaves = 23
+  //   business 15 plan + 4 common + 7 leaves = 26
   //   finance   4 plan + 1 forecast + 5 leaves = 10
   //   everyday  9 plan + 2 new + 3 common + 7 leaves = 21
   //   people    8 plan + 2 new + 2 common + 4 leaves = 16
   //   time      7 plan + 1 brief + 4 leaves = 12
-  const want = { business: 23, finance: 10, time: 12, health: 14, people: 16, everyday: 21 };
+  const want = { business: 26, finance: 10, time: 12, health: 14, people: 16, everyday: 21 };
   for (const [id, n] of Object.entries(want)) {
     if (VERTICALS_BY_ID[id].tools.length !== n) throw new Error(`${id} has ${VERTICALS_BY_ID[id].tools.length}, plan says ${n}`);
   }
@@ -132,6 +132,67 @@ audit.setSwitch('business', 'check_stock_level', false);
 const off = await dispatch({ vertical: BIZ, tool: tool('check_stock_level'), args: {}, grants: grants('business:R') });
 await check('a switched-off tool refuses to run', () => off.error.code === 'TOOL_DISABLED');
 audit.setSwitch('business', 'check_stock_level', true);
+
+console.log('\nstarting a book from nothing');
+const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
+const tag = Date.now().toString(36).slice(-5).toUpperCase();
+const person = `Kavita Rani ${tag}`;
+const sku = `SMOKE-${tag}`;
+const BIZG = () => grants('business:R', 'business:D', 'business:A');
+
+await check('a customer is asked for first, and only a yes writes them', async () => {
+  const store = await import('../src/verticals/business/store.mjs');
+  const fields = { name: person, language: 'hi', kind: 'retail', notes: 'Walked in on the first day.' };
+  const before = store.customers().length;
+  const asked = await dispatch({ vertical: BIZ, tool: tool('add_customer'), args: fields, grants: BIZG(), caller: 'test' });
+  assert(asked.status === 'approval_required', `${asked.status} ${asked.error?.code || ''}`);
+  assert(asked.approval.words.includes(person), asked.approval.words);
+  assert(store.customers().length === before, 'a customer was written before the yes');
+  approvals.decide(asked.approval.id, 'approved');
+  const done = await dispatch({ vertical: BIZ, tool: tool('add_customer'), args: { ...fields, approval_token: asked.approval.id }, grants: BIZG(), caller: 'test' });
+  assert(done.status === 'ok', `${done.status} ${done.error?.code || ''}`);
+  assert(done.data.name === person, JSON.stringify(done.data));
+  assert(store.customers().length === before + 1, 'no customer was written after the yes');
+});
+
+await check('a second row for the same person is refused, not merged', async () => {
+  const dup = await dispatch({ vertical: BIZ, tool: tool('add_customer'), args: { name: person.toLowerCase() }, grants: BIZG(), caller: 'test' });
+  assert(dup.status === 'approval_required', `${dup.status}`);
+  approvals.decide(dup.approval.id, 'approved');
+  const env = await dispatch({ vertical: BIZ, tool: tool('add_customer'), args: { name: person.toLowerCase(), approval_token: dup.approval.id }, grants: BIZG(), caller: 'test' });
+  assert(env.error?.code === 'CUSTOMER_EXISTS', `${env.error?.code} ${env.error?.message || ''}`);
+  assert(/Nothing was added/.test(env.error.message), env.error.message);
+});
+
+await check('a stock line and a count go through the gate, and the level reads back', async () => {
+  const line = { sku, name: 'Sugar 1kg', unit: 'kg', qty: 12, reorder_point: 15, cost_paise: 4600 };
+  const asked = await dispatch({ vertical: BIZ, tool: tool('add_stock_line'), args: line, grants: BIZG(), caller: 'test' });
+  assert(asked.status === 'approval_required', `${asked.status}`);
+  approvals.decide(asked.approval.id, 'approved');
+  const added = await dispatch({ vertical: BIZ, tool: tool('add_stock_line'), args: { ...line, approval_token: asked.approval.id }, grants: BIZG(), caller: 'test' });
+  assert(added.status === 'ok', `${added.status} ${added.error?.code || ''}`);
+  assert(added.data.qty_on_hand === 12, String(added.data.qty_on_hand));
+  const again = await dispatch({ vertical: BIZ, tool: tool('add_stock_line'), args: line, grants: BIZG(), caller: 'test' });
+  assert(again.status === 'approval_required', `${again.status}`);
+  approvals.decide(again.approval.id, 'approved');
+  const dupe = await dispatch({ vertical: BIZ, tool: tool('add_stock_line'), args: { ...line, approval_token: again.approval.id }, grants: BIZG(), caller: 'test' });
+  assert(dupe.error?.code === 'STOCK_EXISTS', `${dupe.error?.code}`);
+  const count = await dispatch({ vertical: BIZ, tool: tool('set_stock_qty'), args: { sku: sku.toLowerCase(), qty: 40 }, grants: BIZG(), caller: 'test' });
+  assert(count.status === 'approval_required', `${count.status} ${count.error?.code || ''}`);
+  approvals.decide(count.approval.id, 'approved');
+  const set = await dispatch({ vertical: BIZ, tool: tool('set_stock_qty'), args: { sku: sku.toLowerCase(), qty: 40, approval_token: count.approval.id }, grants: BIZG(), caller: 'test' });
+  assert(set.status === 'ok' && set.data.qty_on_hand === 40, JSON.stringify(set.data));
+  const read = await dispatch({ vertical: BIZ, tool: tool('check_stock_level'), args: { sku }, grants: grants('business:R'), caller: 'test' });
+  assert(read.status === 'ok' && read.data.count === 1 && read.data.items[0].qty_on_hand === 40, JSON.stringify(read.data).slice(0, 240));
+});
+
+run('DELETE FROM biz_stock WHERE sku = ?', sku);
+run('DELETE FROM biz_customers WHERE name = ?', person);
+
+await check('a stock count for a SKU the book does not have refuses by name', async () => {
+  const env = await dispatch({ vertical: BIZ, tool: tool('set_stock_qty'), args: { sku: 'NOPE-1', qty: 5 }, grants: BIZG(), caller: 'test' });
+  assert(env.error?.code === 'STOCK_NOT_FOUND', `${env.error?.code} ${env.error?.message || ''}`);
+});
 
 console.log('\nstubs and honesty');
 const stubList = VERTICALS.flatMap((v) => v.tools.filter((t) => t.built === 'stub').map((t) => `${v.id}/${t.name}`));

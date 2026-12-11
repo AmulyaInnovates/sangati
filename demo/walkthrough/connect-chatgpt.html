@@ -41,12 +41,12 @@ td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
 </style></head><body><div class="wrap">
 <h1>Adding Sangati to your AI agent</h1>
 <p class="sub">Sangati is six MCP servers, one per area of a shop owner's life: business, money, time, health, people, everyday.
-96 tools in all, plus the three gate tools on each server. Each server is one Node process that reads and writes the owner's own SQLite book and nothing else.
+99 tools in all, plus the three gate tools on each server. Each server is one Node process that reads and writes the owner's own SQLite book and nothing else.
 This page is the connect step, then what the agent actually gets.</p>
 
 <div class="grid">
   <div class="card pad"><h3>What you need</h3><p class="note" style="margin:0">Node 22.5 or newer, the repo on the machine, and the path to <span class="mono">src/servers/&lt;area&gt;.mjs</span>. No account, no key, no cloud.</p></div>
-  <div class="card pad"><h3>What the agent gets</h3><p class="note" style="margin:0">96 tools across six servers, each marked <b>R</b> read, <b>D</b> draft or <b>A</b> act. Every result carries its source and a timestamp.</p></div>
+  <div class="card pad"><h3>What the agent gets</h3><p class="note" style="margin:0">99 tools across six servers, each marked <b>R</b> read, <b>D</b> draft or <b>A</b> act. Every result carries its source and a timestamp.</p></div>
 </div>
 
 <h2>Which clients can add a custom MCP</h2>
@@ -77,8 +77,8 @@ This page is the connect step, then what the agent actually gets.</p>
   <p style="margin:0">The agent sees the six servers as tool sets. On connect it calls <span class="mono">tools/list</span> on each one and gets this back:</p>
   <table style="margin-top:10px">
     <thead><tr><th>Server</th><th>Area</th><th>Tools</th></tr></thead>
-    <tbody><tr><td class="mono">sangati-business</td><td>Business and entrepreneurship</td><td>23 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-finance</td><td>Money and finance</td><td>10 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-time</td><td>Time and attention</td><td>12 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-health</td><td>Health and wellbeing</td><td>14 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-people</td><td>People and relationships</td><td>16 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-everyday</td><td>Everyday life</td><td>21 <span class="k">+ 3 gate</span></td></tr>
-      <tr><td></td><td><b>all six</b></td><td><b>96</b> <span class="k">+ 18 gate</span></td></tr></tbody>
+    <tbody><tr><td class="mono">sangati-business</td><td>Business and entrepreneurship</td><td>26 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-finance</td><td>Money and finance</td><td>10 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-time</td><td>Time and attention</td><td>12 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-health</td><td>Health and wellbeing</td><td>14 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-people</td><td>People and relationships</td><td>16 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-everyday</td><td>Everyday life</td><td>21 <span class="k">+ 3 gate</span></td></tr>
+      <tr><td></td><td><b>all six</b></td><td><b>99</b> <span class="k">+ 18 gate</span></td></tr></tbody>
   </table>
 </div>
 

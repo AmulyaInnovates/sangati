@@ -30,25 +30,31 @@ tests and the audit trail are the same either way.
 
 ## Tests
 
-`npm test` runs seven suites: 131 checks, all green.
+`npm test` runs twelve suites: 238 checks, all green.
 
 | suite | checks | what it proves |
 |---|---|---|
-| smoke | 20 | the registry, the gate, standing rules, the switches, no stubs anywhere |
+| smoke | 24 | the registry, the gate, standing rules, the switches, a book started from nothing, no stubs anywhere |
 | tools | 31 | every tool against its own store, every result carrying source and timestamp |
-| web | 16 | every billing page reads and writes the real store; a draft sends through the gate |
-| runner | 11 | a rule fires on the clock, dry run writes nothing, the switch wins |
+| web | 25 | every page reads and writes the real store; a draft sends through the gate |
+| runner | 14 | a rule fires on the clock, dry run writes nothing, the switch wins |
 | http | 18 | per-client tokens, scope enforcement, revocation, session binding |
 | connectors | 17 | mapping, dry run, commit, idempotency, xlsx, Sheets, Tally |
 | common | 18 | email, form filling, registration, and every external leaf refusing cleanly |
+| finance | 22 | the statement, bills, budgets, the forecast, the providers |
+| everyday | 19 | documents, bills, vendors, and what refuses by name |
+| people | 19 | contacts, dates, drift, promises, drafts, one-yes sending |
+| time | 14 | the calendar, the plan, the reminders, and the leaves |
+| health | 17 | medicines, reports, bookings, sharing, and the health rules |
 
 ## The business vertical: complete
 
-23 tools, 0 stubs.
+26 tools, 0 stubs.
 
 | group | tools | state |
 |---|---|---|
 | the shop's book | read_unpaid_invoices, read_customer_history, check_stock_level, compare_supplier_rates, read_delivery_results | real |
+| starting a book from nothing | add_customer, add_stock_line, set_stock_qty | real; each stops for one yes before it writes, and a name or SKU already on the book is refused by name rather than merged |
 | drafting | draft_followup_message, draft_invoice, draft_purchase_order, draft_broadcast | real |
 | acting, behind the gate | create_invoice_in_billing, log_new_enquiry, send_whatsapp_message | real |
 | the common layer | draft_email, send_email, fill_form, register_person | real |
@@ -191,7 +197,7 @@ that add a medicine and a follow-up.
 ## Running it
 
 ```bash
-npm test                       # 234 checks
+npm test                       # 238 checks
 bash demo/run-demo.sh          # the whole business vertical from a clean database, one command
 sangati web                    # the billing tool on 127.0.0.1:7788
 sangati runner [--live]        # the clock for the AUTO rules

@@ -18,6 +18,7 @@ import * as audit from './audit.mjs';
 import * as approvals from './approval.mjs';
 import { approvalRequired, denied, failure, ok, STATUS, stub } from './envelope.mjs';
 import { nowIso } from './time.mjs';
+import { dbLabel } from './db.mjs';
 import { syncNote } from '../connectors/importer.mjs';
 
 export class ToolError extends Error {
@@ -253,7 +254,7 @@ export function registerGateTools({ server, vertical, grants, caller = 'owner-co
       id: r.id, tool: r.tool, action: r.action, recipient: r.recipient, channel: r.channel,
       words: r.words, created_at: r.created_at, expires_at: r.expires_at,
     }));
-    return { content: [{ type: 'text', text: JSON.stringify({ ok: true, status: 'ok', count: rows.length, approvals: rows, source: 'sangati.gate:gate_approvals (SQLite data/sangati.db)', timestamp: nowIso() }, null, 2) }] };
+    return { content: [{ type: 'text', text: JSON.stringify({ ok: true, status: 'ok', count: rows.length, approvals: rows, source: `sangati.gate:gate_approvals (SQLite ${dbLabel})`, timestamp: nowIso() }, null, 2) }] };
   });
 
   server.registerTool('gate_decide', {
@@ -275,7 +276,7 @@ export function registerGateTools({ server, vertical, grants, caller = 'owner-co
       code: res.ok ? null : res.code, approval_id, summary: res.ok ? `owner ${decision}` : res.message,
       source: 'sangati.gate:gate_approvals (SQLite)',
     });
-    return { content: [{ type: 'text', text: JSON.stringify({ ...res, source: 'sangati.gate:gate_approvals (SQLite data/sangati.db)', timestamp: nowIso() }, null, 2) }], isError: !res.ok };
+    return { content: [{ type: 'text', text: JSON.stringify({ ...res, source: `sangati.gate:gate_approvals (SQLite ${dbLabel})`, timestamp: nowIso() }, null, 2) }], isError: !res.ok };
   });
 
   server.registerTool('gate_standing_rules', {
@@ -303,7 +304,7 @@ export function registerGateTools({ server, vertical, grants, caller = 'owner-co
       if (!rule_id) throw new ToolError('BAD_RULE', 'revoke needs rule_id.');
       data = { rule: approvals.revokeStandingRule(rule_id) };
     }
-    return { content: [{ type: 'text', text: JSON.stringify({ ok: true, status: 'ok', data, source: 'sangati.gate:gate_standing_rules (SQLite data/sangati.db)', timestamp: nowIso() }, null, 2) }] };
+    return { content: [{ type: 'text', text: JSON.stringify({ ok: true, status: 'ok', data, source: `sangati.gate:gate_standing_rules (SQLite ${dbLabel})`, timestamp: nowIso() }, null, 2) }] };
   });
 }
 
