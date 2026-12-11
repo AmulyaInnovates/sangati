@@ -3,6 +3,38 @@
 Short lines, newest first. Counts are the whole tree: tools, then the actions
 behind them. The page's numbers are generated from the same catalogue.
 
+## 12 December, before dawn, third pass
+
+**The document builders were dead in production and green here.** They wrote their
+copy of the file into the repo's own directory, and a deployed function's root is
+read-only, so every one of them failed with ENOENT after the owner had already said
+yes. The general document maker, which had been working, went down with them.
+
+- Every made file now goes to the file store (Postgres) as before, and the copy on
+  the machine goes to a writable, disposable directory, never next to the code.
+- Nowhere to put a file is a refusal before the yes, not a failure after it: the
+  approval stays pending instead of being spent on a call that could not run.
+- A caller never sees a machine path: every error message is cleaned of /var,
+  /home, /Users and the like, and a filesystem error becomes a code and a sentence.
+- `APPROVAL_REQUIRED` carries `page_required` as well as `decidable_in_chat`, so an
+  agent reads the answer without inverting a flag.
+
+**A schema a caller can follow.** The published schema for the new actions did not
+describe what the handlers accept, so a caller sent strings where objects were
+wanted. Every action now publishes item types, the fields required inside an object
+and a line of description; two actions that both used a field called `fields` for
+different shapes were separated (`list_append` takes `record` now). A test builds a
+minimal valid call from the published schema for every action and holds the handler
+to it.
+
+**Three tests that would have caught it.** `test/doc-sink.mjs` points the scratch
+directory at something unwritable, the way a deployed root is, and asserts every
+builder refuses cleanly instead of failing after the yes; `test/schema-calls.mjs`
+builds its calls from the schema; `test/ops.mjs` now fails on any error body that
+carries a machine path or a filesystem error.
+
+**Counts.** Tools 54. Actions 215. Suite: 436 assertions, 28 scripts, 0 failed.
+
 ## 12 December, before dawn, second pass
 
 **The document batch.** Seven new actions, every one of which makes a file or a
@@ -164,3 +196,9 @@ stated in the code rather than implied.
 ## Next
 
 More actions behind the existing nouns in the other six areas.
+
+## Note on the pack history
+
+Three blobs from old book files remain in the git history. None carries real data,
+and nothing tracks them now. If this repo is ever made public, start from a fresh
+commit or rewrite the history rather than publishing the pack.

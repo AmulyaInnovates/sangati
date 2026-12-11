@@ -27,6 +27,16 @@ import * as licence from './licence.mjs';
 
 export { ToolError } from './tool-error.mjs';
 
+// A sentence a person can read, with no machine path in it. An ENOENT that names
+// /var/task tells a buyer nothing and tells an attacker where the code lives.
+export function cleanMessage(message) {
+  return String(message || '')
+    .replace(/\/(?:var|home|Users|private|opt|srv|tmp)\/[^\s'"]*/g, 'the machine\'s own files')
+    .replace(/[A-Za-z]:\\[^\s'"]*/g, 'the machine\'s own files')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function describeForClient(tool) {
   const label = tool.scope.split(/[·+]/).map((s) => `${s} ${SCOPE_LABEL[s]}`).join(' + ');
   const built = tool.built === 'stub' ? ' NOT BUILT YET: this call returns a stub result, not data.' : '';
@@ -192,8 +202,8 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
       spec = tool.approvalSpec ? await tool.approvalSpec(cleanArgs, ctx) : null;
     } catch (err) {
       const code = err instanceof ToolError ? err.code : 'APPROVAL_SPEC_FAILED';
-      record({ decision: audit.DECISION.ERROR, code, summary: err.message });
-      return failure({ ...base, code, message: err.message });
+      record({ decision: audit.DECISION.ERROR, code, summary: cleanMessage(err.message) });
+      return failure({ ...base, code, message: cleanMessage(err.message) });
     }
     if (!spec) {
       record({ decision: audit.DECISION.ERROR, code: 'NO_APPROVAL_SPEC', summary: 'act tool declared no approval spec' });
@@ -232,6 +242,9 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
           // owner's own book can be decided in the chat, anything that leaves the
           // account or moves money needs the owner's own tap on the page.
           decidable_in_chat: approvals.chatDecidable({ vertical: vertical.id, tool: tool.name, action: spec.action }).ok,
+          // Said the same way round as the list and the page, so an agent never has
+          // to invert a flag to know where the yes comes from.
+          page_required: !approvals.chatDecidable({ vertical: vertical.id, tool: tool.name, action: spec.action }).ok,
           decide_where: approvals.chatDecidable({ vertical: vertical.id, tool: tool.name, action: spec.action }).ok ? 'chat or page' : 'page',
           binding, single_use: true,
           next: `Call ${tool.name} again with approval_token="${created.id}" once the owner approves.`,
@@ -293,8 +306,8 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
       record({ decision: audit.DECISION.ERROR, code: 'MISSING_INPUT', summary: message.slice(0, 200) });
       return failure({ ...base, code: 'MISSING_INPUT', message, extra: { fields } });
     }
-    record({ decision: audit.DECISION.ERROR, code: 'INTERNAL', summary: raw });
-    return failure({ ...base, code: 'INTERNAL', message: raw });
+    record({ decision: audit.DECISION.ERROR, code: 'INTERNAL', summary: cleanMessage(raw) });
+    return failure({ ...base, code: 'INTERNAL', message: cleanMessage(raw) });
   }
 }
 

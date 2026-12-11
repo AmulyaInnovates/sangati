@@ -12,10 +12,8 @@ import { z } from 'zod';
 import { ToolError } from '../shared/registry.mjs';
 import { nowIso, ymd, addDays } from '../shared/time.mjs';
 import { inr } from '../shared/format.mjs';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { putFile } from '../shared/file-store.mjs';
-import { ROOT } from '../shared/db.mjs';
+import { canKeepDocuments, keepScratch, publicPath } from '../shared/doc-dir.mjs';
 import { openLink } from '../shared/signed-link.mjs';
 import { all } from '../shared/db.mjs';
 // Loaded on use: a document library that fails to load must break these tools
@@ -50,32 +48,19 @@ function slug(s) {
 // A deployment with no file store still made the file. It goes to the local
 // documents folder and the answer says where, instead of throwing after the
 // owner already said yes.
-function keepLocally(name, bytes) {
-  try {
-    const dir = join(ROOT, 'data', 'documents');
-    mkdirSync(dir, { recursive: true });
-    const path = join(dir, `${Date.now()}-${name}`);
-    writeFileSync(path, bytes);
-    return path;
-  } catch (err) {
-    process.stderr.write(`[sangati-docs] could not keep ${name}: ${err && err.message}\n`);
-    return null;
-  }
-}
-
 async function save(ctx, name, mime, bytes) {
   let saved;
   try {
     saved = await putFile({ account: ctx.account, name, mime, bytes });
   } catch (err) {
     if (!(err && err.code === 'NO_FILE_STORE')) throw err;
-    const kept = keepLocally(name, bytes);
+    const kept = keepScratch(name, bytes);
     return {
       id: null, name, mime, byte_size: bytes.length, link: null, open_link: null,
-      stored: kept,
+      stored: publicPath(kept),
       note: kept
-        ? `No file store is configured on this deployment, so there is no download link. The file was made and kept at ${kept}.`
-        : 'No file store is configured on this deployment and the file could not be kept here either. Nothing was handed back.',
+        ? 'No file store is configured on this deployment, so there is no download link. The file was made and a scratch copy was kept on the machine that made it.'
+        : 'No file store is configured on this deployment and the file could not be kept here either. The document was made but there is nothing to hand back.',
     };
   }
   // Two links on purpose. `link` is the gated one the page uses: it needs the
@@ -142,6 +127,10 @@ const maker = ({ name, title, description, input, words, look, build }) => ({
   source: SOURCE,
   input,
   approvalSpec: async (args, ctx) => {
+    // Nowhere to put the bytes is a refusal before the yes, not a failure after it.
+    if (!canKeepDocuments()) {
+      throw new ToolError('NO_FILE_STORE', 'This deployment has no file store and no writable scratch space, so a made document could not be kept or handed back. Nothing was made. Ask the owner to set DATABASE_URL.');
+    }
     const prepared = look ? await look(args, ctx) : null;
     if (ctx) ctx.prepared = prepared;
     return { action: name, recipient: 'your document store', channel: 'file', words: words(args), payload: { args } };
@@ -689,6 +678,9 @@ const everyday = [
       })).default([]).describe('The document, in order. An empty list is refused: this build writes none of the words.'),
     },
     words: (a) => {
+      if (!canKeepDocuments()) {
+        throw new ToolError('NO_FILE_STORE', 'This deployment has no file store and no writable scratch space, so a made document could not be kept or handed back. Nothing was made.');
+      }
       // The gate is asked for before the handler runs, so the check that the
       // document has something in it has to live here too: an approval for an
       // empty document must not be possible.

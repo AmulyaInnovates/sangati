@@ -60,6 +60,14 @@ for (const vertical of VERTICALS) {
       if (err.code === 'INTERNAL') problems.push(`${vertical.id}/${tool.name}:${op} answered INTERNAL: ${err.message}`);
       else if (!CODE.test(String(err.code || ''))) problems.push(`${vertical.id}/${tool.name}:${op} has no usable code: ${err.code}`);
       if (!err.message || String(err.message).length < 8) problems.push(`${vertical.id}/${tool.name}:${op} has no sentence`);
+      // A caller never sees the machine's own paths: an ENOENT naming /var/task
+      // tells a buyer nothing and tells an attacker where the code lives.
+      if (/\/(var|home|Users|private|opt|srv)\/|[A-Za-z]:\\\\/.test(String(err.message))) {
+        problems.push(`${vertical.id}/${tool.name}:${op} leaks a machine path: ${String(err.message).slice(0, 80)}`);
+      }
+      if (/ENOENT|EACCES|EROFS/.test(String(err.message))) {
+        problems.push(`${vertical.id}/${tool.name}:${op} leaks a filesystem error: ${String(err.message).slice(0, 80)}`);
+      }
       if (/is not defined|Cannot read propert|undefined is not/.test(String(err.message))) {
         problems.push(`${vertical.id}/${tool.name}:${op} leaks a JavaScript fault: ${err.message}`);
       }

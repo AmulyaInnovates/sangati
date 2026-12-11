@@ -9,6 +9,7 @@ import { fileInfo } from '../../shared/files.mjs';
 import { resolve } from 'node:path';
 import { ROOT } from '../../shared/db.mjs';
 import { mkdirSync, copyFileSync, writeFileSync } from 'node:fs';
+import { keepScratch, publicPath } from '../../shared/doc-dir.mjs';
 import { spawnSync } from 'node:child_process';
 
 export const SOURCE = {
@@ -56,13 +57,13 @@ export function fileDocument({ title, kind = null, fromPath = null, expiresOn = 
 export function fileMadeDocument({ title, kind, name, bytes, notes = null }) {
   const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
   const sha = createHash('sha256').update(buf).digest('hex');
-  const dir = resolve(ROOT, 'data/documents');
-  mkdirSync(dir, { recursive: true });
-  const safe = String(name || 'document.pdf').replace(/[^A-Za-z0-9._-]+/g, '-');
-  writeFileSync(resolve(dir, `${sha.slice(0, 8)}-${safe}`), buf);
+  // The durable copy is the file store; this is only a scratch copy, and on a
+  // deployed function the code's own directory is read-only. A copy that cannot be
+  // kept must not fail the call: the file was made and the row still records it.
+  const kept = keepScratch(name, buf);
   const id = newId('doc');
   run('INSERT INTO evd_documents (id, title, kind, file_path, sha256, expires_on, tags, filed_at, notes) VALUES (?,?,?,?,?,?,?,?,?)',
-    id, String(title || 'A document'), kind || null, `data/documents/${sha.slice(0, 8)}-${safe}`, sha, null, kind || null, nowIso(), notes || null);
+    id, String(title || 'A document'), kind || null, kept ? publicPath(kept) : null, sha, null, kind || null, nowIso(), notes || null);
   return get('SELECT * FROM evd_documents WHERE id = ?', id);
 }
 

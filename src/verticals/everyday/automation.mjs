@@ -12,6 +12,7 @@ import { ymd } from '../../shared/time.mjs';
 import { all, setting } from '../../shared/db.mjs';
 import * as people from '../people/store.mjs';
 import { makeAndFile } from '../../documents/make.mjs';
+import { canKeepDocuments } from '../../shared/doc-dir.mjs';
 
 const words = (s) => String(s || '').trim();
 
@@ -58,6 +59,7 @@ export const everydayAutomationTools = [
       notes: z.string().optional().describe('A line for the bottom of the page.'),
     },
     approvalSpec: (args) => {
+      if (!canKeepDocuments()) throw new ToolError('NO_FILE_STORE', 'This deployment has no file store and no writable scratch space, so a filled form could not be kept or handed back. Nothing was made.');
       if (!Array.isArray(args.fields) || !args.fields.filter(words).length) {
         throw new ToolError('NO_FIELDS', 'A form needs the fields it asks for. Nothing was made.');
       }

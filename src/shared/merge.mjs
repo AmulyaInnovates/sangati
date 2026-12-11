@@ -324,7 +324,14 @@ export function mergedTools(area, all) {
     const inputShape = { op: onlyOp ? z.enum([onlyOp]).optional() : z.enum(ops.map(([op]) => op)) };
     // A tool whose actions each have their own op needs a second name for it.
     const needsSubOp = ops.some(([, inner]) => Array.isArray(opValues(inner.input?.op)));
-    if (needsSubOp) inputShape.sub_op = z.string().optional().describe('When the action itself has actions (google_read: gmail_search, sheets_read, ...), name it here.');
+    if (needsSubOp) {
+      // Name the values each action takes, so a caller does not have to guess one
+      // and be told no. Built from the inner tools' own op lists.
+      const perAction = ops
+        .filter(([, inner]) => Array.isArray(opValues(inner.input?.op)))
+        .map(([op, inner]) => `${op}: ${opValues(inner.input.op).join(', ')}`);
+      inputShape.sub_op = z.string().optional().describe(`When the action itself has actions, name which one here. ${perAction.join('; ')}.`);
+    }
     for (const [, inner] of ops) {
       for (const [field, type] of Object.entries(inner.input || {})) {
         if (field === 'op' || field in inputShape) continue;

@@ -320,7 +320,7 @@ export const LEAVES = [
     built: 'real',
     description: 'Adds exactly one row to one Notion database or one Airtable table, after one yes naming the values. Needs the same tokens as list_store_read.',
     source: SOURCE.notion,
-    input: { fields: z.record(z.string(), z.string()).describe('The row: field name to value.') },
+    input: { record: z.record(z.string(), z.string()).describe('The row: field name to value. Named record, not fields, because another action in this tool takes fields as a list.') },
     approvalSpec: (args) => {
       if (!process.env.NOTION_TOKEN && !process.env.AIRTABLE_TOKEN) {
         throw missing(['NOTION_TOKEN + NOTION_DATABASE_ID (or AIRTABLE_TOKEN + AIRTABLE_BASE_ID + AIRTABLE_TABLE)'], 'Writing to a list store');
@@ -329,14 +329,14 @@ export const LEAVES = [
       action: 'list_store_append',
       recipient: process.env.NOTION_DATABASE_ID || process.env.AIRTABLE_TABLE || 'list store',
       channel: 'list',
-      words: `Add this row: ${JSON.stringify(args.fields)}`,
-      payload: { fields: args.fields },
+      words: `Add this row: ${JSON.stringify(args.record)}`,
+      payload: { record: args.record },
       };
     },
     handler: async (args) => {
       if (process.env.NOTION_TOKEN && process.env.NOTION_DATABASE_ID) {
         const properties = {};
-        for (const [k, v] of Object.entries(args.fields)) properties[k] = { rich_text: [{ text: { content: String(v) } }] };
+        for (const [k, v] of Object.entries(args.record)) properties[k] = { rich_text: [{ text: { content: String(v) } }] };
         const body = await jsonOrThrow(await fetch('https://api.notion.com/v1/pages', {
           method: 'POST',
           headers: { Authorization: `Bearer ${process.env.NOTION_TOKEN}`, 'Notion-Version': '2022-06-28', 'Content-Type': 'application/json' },
@@ -348,7 +348,7 @@ export const LEAVES = [
         const body = await jsonOrThrow(await fetch(`https://api.airtable.com/v0/${process.env.AIRTABLE_BASE_ID}/${encodeURIComponent(process.env.AIRTABLE_TABLE)}`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${process.env.AIRTABLE_TOKEN}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fields: args.fields }),
+          body: JSON.stringify({ fields: args.record }),
         }), 'Airtable');
         return { data: { provider: 'airtable', record_id: body.id } };
       }

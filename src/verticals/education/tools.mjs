@@ -16,6 +16,7 @@ import { mergedTools } from '../../shared/merge.mjs';
 import { daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
 import * as study from './store.mjs';
 import * as everyday from '../everyday/store.mjs';
+import { canKeepDocuments } from '../../shared/doc-dir.mjs';
 
 const textFrom = ({ text, path, what }) => {
   if (String(text || '').trim()) return { body: String(text), sourcePath: null };
@@ -504,6 +505,14 @@ export const educationTools = [
 
 const wordsOf = (s) => String(s || '').trim();
 
+// Nowhere to keep a made file is a refusal before the owner is asked, not an
+// ENOENT after the yes.
+function noSinkYet() {
+  if (!canKeepDocuments()) {
+    throw new ToolError('NO_FILE_STORE', 'This deployment has no file store and no writable scratch space, so a document could not be kept or handed back. Nothing was made.');
+  }
+}
+
 export const educationDocumentTools = [
   {
     name: 'make_question_paper',
@@ -526,6 +535,7 @@ export const educationDocumentTools = [
       })).default([]).describe('The questions. Leave empty to set the structure only.'),
     },
     approvalSpec: (args) => {
+      noSinkYet();
       const syllabus = study.syllabusFor({ subject: args.subject, className: args.class_name || null });
       if (!syllabus) throw new ToolError('NO_SUBJECT', `No syllabus on file for ${args.subject}. Store it first (syllabus op add): a paper is set from a syllabus, not invented. Nothing was made.`);
       const title = wordsOf(args.title) || `${args.subject} question paper`;
@@ -602,6 +612,7 @@ export const educationDocumentTools = [
       })).default([]),
     },
     approvalSpec: (args) => {
+      noSinkYet();
       const paper = study.paperById(args.paper_id);
       if (!paper) throw new ToolError('NO_PAPER', `No paper ${args.paper_id} on file. Store it first (papers op add). Nothing was made.`);
       return {
@@ -653,6 +664,7 @@ export const educationDocumentTools = [
       from: z.string().optional().describe('YYYY-MM-DD to revise from. Defaults to today.'),
     },
     approvalSpec: (args) => {
+      noSinkYet();
       const syllabus = study.syllabusFor({ subject: args.subject, className: args.class_name || null });
       if (!syllabus) throw new ToolError('NO_SUBJECT', `No syllabus on file for ${args.subject}. Nothing was made.`);
       if (!isRealDate(String(args.exam_on || ''))) throw new ToolError('BAD_DATE', 'The exam date has to be YYYY-MM-DD. Nothing was made.');
@@ -702,6 +714,7 @@ export const educationDocumentTools = [
     source: study.SOURCE.marks,
     input: { subject: z.string().optional().describe('Leave it out for every subject on file.') },
     approvalSpec: (args) => {
+      noSinkYet();
       const rows = study.marksFor({ subject: args.subject || null });
       if (!rows.length) throw new ToolError('NO_MARKS', `No marks on file${args.subject ? ` for ${args.subject}` : ''}, so there is no sheet to make. Record a mark first (papers op mark). Nothing was made.`);
       return {

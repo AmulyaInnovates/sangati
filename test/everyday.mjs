@@ -26,6 +26,7 @@ const approvals = await import('../src/shared/approval.mjs');
 const { createRunner } = await import('../src/runner.mjs');
 import { compatTool, compatArgs } from './_compat.mjs';
 const store = await import('../src/verticals/everyday/store.mjs');
+const { docDir } = await import('../src/shared/doc-dir.mjs');
 
 await ensureSeeded();
 
@@ -285,8 +286,10 @@ await check('an approved document is a real file with the title, the blocks and 
   assert(env.data.filed.kind === 'project', `filed kind ${env.data.filed.kind}`);
   const row = all('SELECT * FROM evd_documents WHERE kind = ?', 'project')[0];
   assert(row, 'the document was not filed in the area');
-  assert(row.file_path && /^data\/documents\//.test(row.file_path), `path ${row.file_path}`);
-  const text = execFileSync('pdftotext', [join(ROOT, row.file_path), '-'], { encoding: 'utf8' });
+  // The scratch copy lives where a deployed function can write, not next to the
+  // code: the durable copy is the file store, and this is the copy on this machine.
+  assert(row.file_path, 'no copy of the file was kept');
+  const text = execFileSync('pdftotext', [join(docDir(), row.file_path), '-'], { encoding: 'utf8' });
   for (const want of ['Project on rainwater harvesting', 'Aarav · Class 9', 'What we set out to do', 'We measured the roof', '1. measure the roof', '2. count the rain', 'July', '4200', 'The tank, photographed.', 'Submitted 12 December 2026', 'Page 1 of 1', 'Made with Sangati']) {
     assert(text.includes(want), `the document is missing "${want}"`);
   }
@@ -303,7 +306,7 @@ await check('a long document says which page of how many', async () => {
   env = await docCall({ ...args, approval_token: env.approval.id });
   assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
   const row = all('SELECT * FROM evd_documents WHERE title = ?', 'A long one')[0];
-  const text = execFileSync('pdftotext', [join(ROOT, row.file_path), '-'], { encoding: 'utf8' });
+  const text = execFileSync('pdftotext', [join(docDir(), row.file_path), '-'], { encoding: 'utf8' });
   const pages = [...text.matchAll(/Page (\d+) of (\d+)/g)].map((m) => m[2]);
   assert(pages.length >= 2, `page footers: ${pages.length}`);
   assert(new Set(pages).size === 1 && Number(pages[0]) >= 2, `page counts disagree: ${pages.join(',')}`);

@@ -309,7 +309,8 @@ await check('the revision sheet payload is accepted by the everyday maker and co
   assert(made.status === 'ok', `${made.status} ${made.error?.message || ''}`);
   const row = all('SELECT * FROM evd_documents WHERE kind = ?', 'revision_sheet')[0];
   assert(row, 'the revision sheet was not filed');
-  const text = execFileSync('pdftotext', [join(ROOT, row.file_path), '-'], { encoding: 'utf8' });
+  const { docDir } = await import('../src/shared/doc-dir.mjs');
+  const text = execFileSync('pdftotext', [join(docDir(), row.file_path), '-'], { encoding: 'utf8' });
   for (const want of ['revision sheet', 'Still to do', 'Marks so far', 'average']) {
     assert(text.includes(want), `the sheet is missing "${want}"`);
   }

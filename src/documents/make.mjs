@@ -8,9 +8,7 @@
 // documents folder and the answer says where, instead of throwing after the owner
 // already said yes.
 
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { ROOT } from '../shared/db.mjs';
+import { keepScratch, publicPath } from '../shared/doc-dir.mjs';
 import { putFile } from '../shared/file-store.mjs';
 import { openLink } from '../shared/signed-link.mjs';
 import { ymd } from '../shared/time.mjs';
@@ -18,31 +16,19 @@ import { documentPdf } from './generate.mjs';
 
 const slug = (s) => String(s || 'document').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'document';
 
-function keepLocally(name, bytes) {
-  try {
-    const dir = join(ROOT, 'data', 'documents');
-    mkdirSync(dir, { recursive: true });
-    const path = join(dir, `${Date.now()}-${name}`);
-    writeFileSync(path, bytes);
-    return path;
-  } catch (err) {
-    process.stderr.write(`[sangati-docs] could not keep ${name}: ${err && err.message}\n`);
-    return null;
-  }
-}
-
 async function save(ctx, name, bytes) {
   let saved;
   try {
     saved = await putFile({ account: ctx.account, name, mime: 'application/pdf', bytes });
   } catch (err) {
     if (!(err && err.code === 'NO_FILE_STORE')) throw err;
-    const kept = keepLocally(name, bytes);
+    const kept = keepScratch(name, bytes);
     return {
-      id: null, name, mime: 'application/pdf', byte_size: bytes.length, link: null, open_link: null, stored: kept,
+      id: null, name, mime: 'application/pdf', byte_size: bytes.length, link: null, open_link: null,
+      stored: publicPath(kept),
       note: kept
-        ? `No file store is configured on this deployment, so there is no download link. The file was made and kept at ${kept}.`
-        : 'No file store is configured on this deployment and the file could not be kept here either. Nothing was handed back.',
+        ? 'No file store is configured on this deployment, so there is no download link. The file was made and a scratch copy was kept on the machine that made it.'
+        : 'No file store is configured on this deployment and the file could not be kept here either. The document was made but there is nothing to hand back.',
     };
   }
   const open_link = openLink({ id: saved.id, account: ctx.account });
