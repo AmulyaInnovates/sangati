@@ -9,7 +9,9 @@ import { readFileSync } from 'node:fs';
 // metrics pdfkit reads at run time) inside the function bundle. A require() at
 // run time is invisible to it, and the first cold start failed on exactly that.
 import PDFDocument from 'pdfkit';
-import PptxGenJS from 'pptxgenjs';
+// The CJS build, named explicitly: the package's ESM entry is served as .js from a
+// tree with no "type" of its own, and the host's loader refused it at cold start.
+import PptxGenJS from 'pptxgenjs/dist/pptxgen.cjs.js';
 
 // The site's own logo, rendered once from its own SVG by tools/build-doc-logo.mjs.
 const LOGO = readFileSync(new URL('./assets/sangati-logo.png', import.meta.url));
