@@ -124,6 +124,7 @@
   .rows .mk{width:.62rem;height:.62rem;background:var(--acc);transform:scale(1);
             transition:transform .3s cubic-bezier(.2,1.4,.4,1),background .3s}
   .rows li.off .mk{transform:scale(.2);background:transparent;border:1px solid var(--hair2)}
+  .rows input:not(:checked) + .mk{background:transparent;border:1px solid var(--hair2);transform:scale(.72)}
   .rows .name{font-size:1.12rem;font-weight:700;letter-spacing:-.012em}
   .rows .count{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
   .rows input{position:absolute;opacity:0;width:0;height:0}
@@ -329,6 +330,22 @@
 </div>
 
 <script>
+  const LADDER = [0, 99, 198, 297, 396, 495, 499];
+  const TOOLS = { business: 26, finance: 10, time: 12, health: 15, people: 16, everyday: 21 };
+  const pickEl = document.getElementById('pick');
+  const pickMeta = document.getElementById('pickmeta');
+  function paintPick(){
+    const on = Array.prototype.filter.call(document.querySelectorAll('#ledger input'), i => i.checked);
+    const n = on.length;
+    const tools = on.reduce((s, i) => s + (TOOLS[i.dataset.id] || 0), 0);
+    pickEl.textContent = '₹' + LADDER[n];
+    pickMeta.textContent = n === 0
+      ? 'a month · pick an area to see the price'
+      : 'a month · ' + (n === 1 ? 'one' : n) + ' of six areas · ' + tools + ' tools';
+  }
+  document.querySelectorAll('#ledger input').forEach(cb => cb.addEventListener('change', paintPick));
+  paintPick();
+
   const wordsEl = document.querySelector('.words');
   const typed = document.querySelector('.typed');
   const full = wordsEl.dataset.text;

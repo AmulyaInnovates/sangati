@@ -128,6 +128,7 @@
   .rows .mk{width:.62rem;height:.62rem;background:var(--acc);transform:scale(1);
             transition:transform .3s cubic-bezier(.2,1.4,.4,1),background .3s}
   .rows li.off .mk{transform:scale(.2);background:transparent;border:1px solid var(--hair2)}
+  .rows input:not(:checked) + .mk{background:transparent;border:1px solid var(--hair2);transform:scale(.72)}
   .rows .name{font-size:1.12rem;font-weight:700;letter-spacing:-.012em}
   .rows .count{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
   .rows input{position:absolute;opacity:0;width:0;height:0}
@@ -258,7 +259,7 @@
 
   <p class="kicker">Your account</p>
   <h1>Your <span class="acc">book.</span></h1>
-  <p class="a-acct">Signed in as <b>you@example.com</b></p>
+  <p class="a-acct"></p>
   <p class="a-sum" id="sum"></p>
 
   <section class="a-sec">
@@ -269,7 +270,7 @@
   <section class="a-sec">
     <p class="a-num">02 &middot; Connect</p>
     <div id="conn"></div>
-    <p class="a-fine">The licence is checked on every act, next to the scope check. A lapsed licence stops the tool, not the book.</p>
+    <p class="a-fine" id="licline">The licence is checked on every act, next to the scope check. A lapsed licence stops the tool, not the book.</p>
   </section>
 
   <section class="a-sec">
@@ -286,127 +287,125 @@
 
   <p class="colophon">Sangati &middot; one book, one yes</p>
 </div>
-<div class="a-bar">Design preview &middot; not a live app &middot; no account, no payment, nothing runs</div>
+<div class="a-bar">Live from this install’s licence records &middot; no payment is taken &middot; the pay button is a design</div>
 
 <script>
 
-const AREAS = [
-  {id:'business', name:'Business', tools:26},
-  {id:'finance',  name:'Finance',  tools:10},
-  {id:'time',     name:'Time',     tools:12},
-  {id:'health',   name:'Health',   tools:15},
-  {id:'people',   name:'People',   tools:16},
-  {id:'everyday', name:'Everyday', tools:21}
-];
-const PAISE = [0, 9900, 19800, 29700, 39600, 49500, 49900];
+// Nothing on this page is written into the HTML. It asks the server what the
+// signed-in account owns and draws only that.
 const rupee = (p) => '\u20b9' + (p / 100);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
+const short = (a) => a.id.charAt(0).toUpperCase() + a.id.slice(1);
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-const ACCTS = {
-  owned:  {email:'you@example.com', owned:[
-            {id:'business', status:'active',   renews:'12 Jan 2027'},
-            {id:'finance',  status:'active',   renews:'12 Jan 2027'}]},
-  empty:  {email:'you@example.com', owned:[]},
-  lapsed: {email:'you@example.com', owned:[
-            {id:'business', status:'past_due', renews:'4 Dec 2026'},
-            {id:'finance',  status:'active',   renews:'12 Jan 2027'}]}
-};
-const state = (new URLSearchParams(location.search).get('state') || 'owned');
-const acct = ACCTS[state] || ACCTS.owned;
-const byId = (id) => AREAS.find(a => a.id === id);
+let DATA = null;
+const picked = new Set();
 
-function block(area, masked){
-  const root = masked ? '\u2026/sangati-mcp' : '/absolute/path/to/sangati-mcp';
-  const entry = {};
-  entry['sangati-' + area.id] = {
-    command: 'node',
-    args: [root + '/src/servers/' + area.id + '.mjs'],
-    env: {
-      SANGATI_SCOPES: [area.id + ':R', area.id + ':D', area.id + ':A'].join(','),
-      SANGATI_DB: root + '/data/sangati.db'
-    }
-  };
-  return JSON.stringify({ mcpServers: entry }, null, 2);
+function dayLabel(iso) {
+  if (!iso) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso));
+  if (!m) return String(iso);
+  return Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1];
 }
 
-function render(){
-  document.querySelector('.a-acct').innerHTML = 'Signed in as <b>' + acct.email + '</b>';
-  const own = acct.owned.map(o => byId(o.id));
+function notice(kind, detail) {
+  const box = document.getElementById('app');
+  const line = kind === 'not-signed-in'
+    ? 'This page reads the account from the server, and nobody is signed in. <a href="/login">Sign in</a> and come back.'
+    : 'The page could not reach the server, so it shows nothing rather than made-up numbers. Open it at <b>/account</b> on the running app.';
+  box.innerHTML = '<section class="a-sec"><p class="a-num">Your account</p>' +
+    '<p class="a-fine" style="margin-top:.8rem">' + line + '</p>' +
+    (detail ? '<p class="a-fine" style="color:var(--mut);font-size:.78rem">' + esc(detail) + '</p>' : '') +
+    '</section>';
+}
+
+function comparison(remaining) {
+  if (remaining <= 0) return 'You own all six areas. Nothing left to add.';
+  const L = DATA.price_paise;
+  const addAll = L[remaining], set = L[6];
+  const n = remaining === 1 ? 'the one area you don\u2019t own' : 'the ' + WORDS[remaining] + ' areas you don\u2019t own';
+  if (addAll < set) return n.charAt(0).toUpperCase() + n.slice(1) + ' come to ' + rupee(addAll) +
+    ' together, ' + rupee(set - addAll) + ' less than the ' + rupee(set) + ' set.';
+  if (addAll > set) return rupee(set) + ' buys all six at once, ' + rupee(addAll - set) + ' less than ' + n + '.';
+  return rupee(set) + ' buys all six at once, ' + rupee(6 * L[1] - set) + ' less than six at ' + rupee(L[1]) + ' each.';
+}
+
+function render() {
+  const own = DATA.areas || [];
   const tools = own.reduce((n, a) => n + a.tools, 0);
+  const s = DATA.summary || {};
+
+  document.querySelector('.a-acct').innerHTML = 'Signed in as <b>' + esc(DATA.account.name) + '</b>';
+
+  const seg = (list) => list.map((t) => '<span class="s">' + t + '</span>').join('');
   const sum = document.getElementById('sum');
-  const seg = list => list.map(t => '<span class="s">' + t + '</span>').join('');
   if (!own.length) {
     sum.innerHTML = seg(["You don't own any areas yet."]);
   } else {
-    const money = PAISE[own.length];
-    const dates = [...new Set(acct.owned.map(o => o.renews))];
-    const due = acct.owned.filter(o => o.status !== 'active').length;
-    const parts = [own.length + (own.length === 1 ? ' area' : ' areas'), tools + ' tools', rupee(money) + ' a month'];
+    const parts = [own.length + (own.length === 1 ? ' area' : ' areas'), tools + ' tools', rupee(s.price_paise) + ' a month'];
+    const dates = (s.renews_at || []).map(dayLabel).filter(Boolean);
     if (dates.length === 1) parts.push('renews ' + dates[0]);
-    if (due) parts.push(due === 1 ? 'one past due' : due + ' past due');
+    if (s.past_due) parts.push(s.past_due === 1 ? 'one past due' : s.past_due + ' past due');
     sum.innerHTML = seg(parts);
   }
 
   document.getElementById('own').innerHTML = own.length
-    ? acct.owned.map(o => {
-        const a = byId(o.id);
-        const lapsed = o.status !== 'active';
-        return '<div class="a-row"><span class="nm">' + a.name + '</span>' +
+    ? own.map((a) => {
+        const lapsed = a.status !== 'active';
+        const due = dayLabel(a.renews_at);
+        const passed = due && a.renews_at && Date.parse(a.renews_at) < Date.now();
+        const when = a.status === 'canceled' ? 'canceled'
+          : a.status === 'past_due' ? (due ? (passed ? 'past due since ' + due : 'past due \u00b7 renews ' + due) : 'past due')
+          : 'renews ' + (due || 'monthly');
+        return '<div class="a-row"><span class="nm">' + esc(short(a)) + '</span>' +
           '<span class="tl">' + a.tools + ' tools</span>' +
           '<span class="meta"><span class="chip ' + (lapsed ? 'off' : 'on') + '">' +
-          (lapsed ? 'past due' : 'active') + '</span>' +
-          '<span class="d">' + (lapsed ? 'past due since ' : 'renews ') + o.renews + '</span></span></div>';
+          (lapsed ? (a.status === 'canceled' ? 'canceled' : 'past due') : 'active') + '</span>' +
+          '<span class="d">' + esc(when) + '</span></span></div>';
       }).join('')
     : '<p class="a-fine" style="margin-top:0">Nothing yet. An area is one line here once it is bought.</p>';
 
   document.getElementById('conn').innerHTML = own.length
-    ? acct.owned.map(o => {
-        const a = byId(o.id);
-        const lapsed = o.status !== 'active';
+    ? own.map((a) => {
+        const lapsed = a.status !== 'active';
         return '<div class="a-conn' + (lapsed ? ' lapsed' : '') + '">' +
-          '<p class="hd"><b>' + a.name + '</b><span class="tl">' + a.id + '.mjs</span></p>' +
-          '<div class="vis">' + block(a, true).split('\n').map(l => '<div class="ln">' + escapeHtml(l) + '</div>').join('') + '</div>' +
-          '<button class="a-copy" type="button" data-copy="' + a.id + '">copy the entry</button>' +
-          (lapsed ? '<p class="a-refuse">past due, so this area refuses: LICENCE_REQUIRED \u00b7 ' +
-            escapeHtml(a.id) + ' is not licensed on this account. Buy the area, then ask again. Nothing ran.</p>' : '') +
+          '<p class="hd"><b>' + esc(short(a)) + '</b><span class="tl">' + esc(a.id) + '.mjs</span></p>' +
+          '<div class="vis">' + esc(a.entry.text).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
+          '<button class="a-copy" type="button" data-copy="' + esc(a.id) + '">copy the entry</button>' +
+          (lapsed ? '<p class="a-refuse">' + esc(a.refusal || 'This area is not active, so it refuses. Nothing ran.') + '</p>' : '') +
           '</div>';
       }).join('')
     : '<p class="a-fine" style="margin-top:0">Nothing to connect yet. An area\u2019s entry is issued when you buy it.</p>';
 
-  document.querySelectorAll('[data-copy]').forEach(btn => {
+  document.querySelectorAll('[data-copy]').forEach((btn) => {
     btn.addEventListener('click', () => copyEntry(btn.dataset.copy));
   });
 
-  const remaining = 6 - acct.owned.length;
+  const fine = document.getElementById('licline');
+  fine.textContent = DATA.licence_enforced
+    ? 'The licence is checked on every act, next to the scope check. A lapsed licence stops the tool, not the book.'
+    : 'No licence is recorded on this install, so the tools run open. Grant one with sangati licence grant to see the licensed path.';
+
+  const remaining = DATA.catalogue.length - own.length;
   document.getElementById('cmp').textContent = comparison(remaining);
-  document.getElementById('pickwrap').hidden = !(acct.owned.length === 0);
-  document.getElementById('addbtn').hidden = !(acct.owned.length > 0);
+  document.getElementById('pickwrap').hidden = !(own.length === 0);
+  document.getElementById('addbtn').hidden = !(own.length > 0);
   renderPick();
-  window.__a.state = state;
+  window.__a.ready = true;
 }
 
-const WORDS = ['zero','one','two','three','four','five','six'];
-function comparison(remaining){
-  if (remaining <= 0) return 'You own all six areas. Nothing left to add.';
-  const addAll = PAISE[remaining], set = PAISE[6];
-  const n = remaining === 1 ? 'the one area you don\u2019t own' : 'the ' + WORDS[remaining] + ' areas you don\u2019t own';
-  if (addAll < set) return n.charAt(0).toUpperCase() + n.slice(1) + ' come to ' + rupee(addAll) +
-    ' together, ' + rupee(set - addAll) + ' less than the ' + rupee(set) + ' set.';
-  if (addAll > set) return rupee(set) + ' buys all six at once, ' + rupee(addAll - set) +
-    ' less than ' + n + '.';
-  return rupee(set) + ' buys all six at once, ' + rupee(6 * PAISE[1] - set) + ' less than six at ' +
-    rupee(PAISE[1]) + ' each.';
-}
+const pickedIds = () => new Set((DATA.areas || []).map((a) => a.id));
 
-const picked = new Set();
-function renderPick(){
-  const ownedIds = new Set(acct.owned.map(o => o.id));
-  const rest = AREAS.filter(a => !ownedIds.has(a.id));
+function renderPick() {
+  const owned = pickedIds();
+  const rest = (DATA.catalogue || []).filter((a) => !owned.has(a.id));
   const list = document.getElementById('pick');
-  list.innerHTML = rest.map(a =>
-    '<li data-id="' + a.id + '"' + (picked.has(a.id) ? ' class="on"' : '') + '>' +
-    '<span class="mk"></span><span class="nm">' + a.name + '</span>' +
+  list.innerHTML = rest.map((a) =>
+    '<li data-id="' + esc(a.id) + '"' + (picked.has(a.id) ? ' class="on"' : '') + '>' +
+    '<span class="mk"></span><span class="nm">' + esc(short(a)) + '</span>' +
     '<span class="tl">' + a.tools + ' tools</span></li>').join('');
-  list.querySelectorAll('li').forEach(li => {
+  list.querySelectorAll('li').forEach((li) => {
     li.addEventListener('click', () => {
       const id = li.dataset.id;
       if (picked.has(id)) picked.delete(id); else picked.add(id);
@@ -414,21 +413,20 @@ function renderPick(){
     });
   });
   const n = picked.size;
-  const fig = document.getElementById('pfig'), meta = document.getElementById('pmeta');
+  const L = DATA.price_paise;
+  const fig = document.getElementById('pfig');
   if (n === 0) {
-    const next = PAISE[1];
-    fig.innerHTML = rupee(next) + '<span class="u" id="pmeta">' +
-      (acct.owned.length ? 'the next area, a month' : 'one area, a month') + '</span>';
+    fig.innerHTML = rupee(0) + '<span class="u" id="pmeta">pick an area to see the price</span>';
   } else {
-    fig.innerHTML = rupee(PAISE[n]) + '<span class="u" id="pmeta">' + n +
+    fig.innerHTML = rupee(L[n]) + '<span class="u" id="pmeta">' + n +
       (n === 1 ? ' area' : ' of six areas') + ', a month</span>';
   }
   window.__a.picked = [...picked];
 }
 
-function legacyCopy(text){
+function legacyCopy(text) {
   const ta = document.createElement('textarea');
-  ta.value = text; ta.setAttribute('readonly','');
+  ta.value = text; ta.setAttribute('readonly', '');
   ta.style.position = 'fixed'; ta.style.top = '-1000px';
   document.body.appendChild(ta); ta.select();
   let ok = false;
@@ -437,9 +435,12 @@ function legacyCopy(text){
   return ok;
 }
 
-async function copyEntry(id){
-  const text = block(byId(id), false);
+const entryText = (id) => ((DATA.areas || []).find((a) => a.id === id) || {}).entry?.text || null;
+
+async function copyEntry(id) {
+  const text = entryText(id);
   const btn = document.querySelector('[data-copy="' + id + '"]');
+  if (!text) { btn.textContent = 'nothing to copy'; return false; }
   let wrote = false;
   try { await navigator.clipboard.writeText(text); wrote = true; }
   catch (e) { wrote = legacyCopy(text); }
@@ -460,29 +461,40 @@ async function copyEntry(id){
   return ok;
 }
 
-function escapeHtml(s){
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
-
-window.__a = { state, block, copyEntry, picked: [], copied: null, copiedId: null,
-  openPicker(){ document.getElementById('pickwrap').hidden = false; },
-  pick(id){ const li = document.querySelector('.a-pick li[data-id="' + id + '"]'); if (li) li.click(); },
-  pay(){ document.getElementById('pay').click(); },
-  expected(){ return acct.owned.map(o => ({ id: o.id, text: block(byId(o.id), false) })); } };
+window.__a = {
+  ready: false, picked: [], copied: null, copiedId: null, verified: null,
+  data: () => DATA,
+  openPicker() { document.getElementById('pickwrap').hidden = false; },
+  pick(id) { const li = document.querySelector('.a-pick li[data-id="' + id + '"]'); if (li) li.click(); },
+  pay() { document.getElementById('pay').click(); },
+  expected() { return (DATA.areas || []).map((a) => ({ id: a.id, text: a.entry.text })); },
+};
 
 document.getElementById('addbtn').addEventListener('click', () => {
   document.getElementById('pickwrap').hidden = false;
   document.getElementById('addbtn').hidden = true;
-  document.getElementById('pickwrap').scrollIntoView({ behavior:'smooth', block:'start' });
+  document.getElementById('pickwrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 document.getElementById('pay').addEventListener('click', () => {
   const n = picked.size;
   document.getElementById('msg').textContent = n
-    ? 'Design only. ' + (n === 1 ? 'One area' : n + ' areas') + ' at ' + rupee(PAISE[n]) + ' a month: nothing was charged and nothing was opened.'
-    : 'Design only. Pick an area first: nothing was charged and nothing was opened.';
+    ? 'Not built yet: payment is the last piece. ' + (n === 1 ? 'One area' : n + ' areas') + ' at ' + rupee(DATA.price_paise[n]) + ' a month. Nothing was charged and nothing was opened.'
+    : 'Not built yet: payment is the last piece. Pick an area first. Nothing was charged and nothing was opened.';
 });
 
-render();
+(async () => {
+  try {
+    const res = await fetch('/api/account', { headers: { accept: 'application/json' }, credentials: 'same-origin' });
+    if (res.status === 401 || res.redirected) { notice('not-signed-in'); return; }
+    if (!res.ok) { notice('no-server', 'the server answered HTTP ' + res.status); return; }
+    DATA = await res.json();
+  } catch (e) {
+    notice('no-server', e && e.message ? e.message : null);
+    return;
+  }
+  render();
+})();
+
 
 </script>
 </body>

@@ -21,6 +21,7 @@ import { nowIso } from './time.mjs';
 import { dbLabel } from './db.mjs';
 import { syncNote } from '../connectors/importer.mjs';
 import { fireTriggered } from './rules.mjs';
+import * as licence from './licence.mjs';
 
 export class ToolError extends Error {
   constructor(code, message, extra = {}) {
@@ -110,6 +111,21 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
       message: `${tool.name} needs ${needed.join(', ')}. This connection holds ${grants.list().join(', ') || 'nothing'}.`,
       extra: { missing_scopes: missing, granted_scopes: grants.list() },
     });
+  }
+
+  // Licence: an area that was not bought does not run, whatever the scopes say.
+  // A book with no licence rows at all is the demo and runs open; see licence.mjs.
+  if (licence.AREAS.includes(vertical.id)) {
+    const lic = licence.checkFor(vertical.id);
+    if (lic.enforced && !lic.ok) {
+      record({ decision: audit.DECISION.DENIED, code: 'LICENCE_REQUIRED', summary: lic.message });
+      return denied({
+        ...base,
+        code: 'LICENCE_REQUIRED',
+        message: lic.message,
+        extra: { licence_status: lic.row ? lic.row.status : 'none', area: vertical.id },
+      });
+    }
   }
 
   // Stubs stop here, honestly, before any approval theatre.

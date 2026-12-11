@@ -6,7 +6,7 @@
 // It is a local tool for one person: bind to 127.0.0.1 unless told otherwise.
 
 import { createServer } from 'node:http';
-import { ensureSeeded, setting } from '../shared/db.mjs';
+import { ensureSeeded, ROOT, setting } from '../shared/db.mjs';
 import * as store from '../verticals/business/store.mjs';
 import { shop as shopInfo } from '../verticals/business/seed.mjs';
 import { inr } from '../shared/format.mjs';
@@ -22,11 +22,13 @@ import * as hltStore from '../verticals/health/store.mjs';
 import { isRuleEnabled, listRules, recentRuns, runRule, setRuleEnabled } from '../shared/rules.mjs';
 import * as approvals from '../shared/approval.mjs';
 import { ScopeSet } from '../shared/scopes.mjs';
-import { VERTICALS_BY_ID } from '../shared/verticals.mjs';
+import { VERTICALS, VERTICALS_BY_ID } from '../shared/verticals.mjs';
 import { dispatch } from '../shared/registry.mjs';
 import { lastRunByRule, runnerLogTail } from '../runner.mjs';
 import { loadMapping, mappingPath, recentImports, runImport, sources } from '../connectors/importer.mjs';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import * as licence from '../shared/licence.mjs';
 
 const MAX_BODY = 1_000_000;
 
@@ -59,6 +61,12 @@ function send(res, status, body, headers = {}) {
   res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'content-length': buf.length, 'cache-control': 'no-store', ...headers });
   res.end(buf);
 }
+function sendJson(res, status, obj) {
+  const buf = Buffer.from(JSON.stringify(obj));
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'content-length': buf.length, 'cache-control': 'no-store' });
+  res.end(buf);
+}
+
 function redirect(res, to, headers = {}) {
   res.writeHead(303, { location: to, ...headers });
   res.end();
@@ -119,6 +127,50 @@ export function createWebApp() {
     if (!session) return redirect(res, '/login');
     const user = { name: session.user.display_name, csrf: session.session.csrf, id: session.user.id };
     const page = { shop, user };
+
+    // ---- what the account page reads -------------------------------------
+    // Public product facts: the six areas and their real tool counts, straight
+    // from the registry the servers are built from.
+    if (path === '/api/areas' && req.method === 'GET') {
+      return sendJson(res, 200, {
+        areas: VERTICALS.map((v) => ({ id: v.id, name: v.name, tools: v.tools.length })),
+        total_tools: VERTICALS.reduce((n, v) => n + v.tools.length, 0),
+        price_paise: licence.PAISE,
+      });
+    }
+
+    // The signed-in account: what it owns, the licence state and date of each
+    // area, and the connect entry built from this install's own paths.
+    if (path === '/api/account' && req.method === 'GET') {
+      const rows = licence.listFor(user.id);
+      const byArea = new Map(rows.map((r) => [r.area, r]));
+      const areas = VERTICALS.map((v) => {
+        const row = byArea.get(v.id);
+        if (!row) return null;
+        return {
+          id: v.id, name: v.name, tools: v.tools.length,
+          licence_id: row.id, status: row.status, renews_at: row.renews_at,
+          started_at: row.started_at, price_paise: row.price_paise,
+          entry: licence.entryFor({ area: v.id, row }),
+          refusal: row.status === 'active' ? null : licence.checkFor(v.id).message,
+        };
+      }).filter(Boolean);
+      return sendJson(res, 200, {
+        signed_in: true,
+        account: { id: user.id, name: user.name },
+        areas,
+        summary: licence.summary(rows),
+        catalogue: VERTICALS.map((v) => ({ id: v.id, name: v.name, tools: v.tools.length })),
+        price_paise: licence.PAISE,
+        licence_enforced: licence.anyRows(),
+      });
+    }
+
+    // The design page itself, served from here so it can read the API above
+    // same-origin. It holds no data of its own.
+    if (path === '/account' && req.method === 'GET') {
+      return send(res, 200, readFileSync(resolve(ROOT, 'web/landing/02-account.html'), 'utf8'));
+    }
 
     if (path === '/' ) return redirect(res, '/dashboard');
     if (path === '/logout' && req.method === 'POST') {

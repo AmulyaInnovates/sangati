@@ -295,6 +295,63 @@ async function main() {
       break;
     }
 
+    case 'licence': {
+      const licence = await import('../src/shared/licence.mjs');
+      const auth = await import('../src/web/auth.mjs');
+      const owner = auth.ownerUser();
+      const account = owner ? owner.id : 'owner';
+      const sub = positional()[0] || 'list';
+      const area = positional()[1];
+      if (sub === 'list') {
+        const rows = licence.listFor(account);
+        if (!rows.length) {
+          console.log(C.dim('no licences on this account. The book runs open, as the demo.'));
+          console.log(C.dim(`grant one: sangati licence grant <${licence.AREAS.join('|')}> --renews 2027-01-12`));
+          break;
+        }
+        for (const r of rows) {
+          const price = inr(r.price_paise);
+          console.log(`${C.bold(r.area.padEnd(9))} ${r.status.padEnd(9)} ${price.padStart(8)}  renews ${r.renews_at || '-'}  ${C.dim(r.id)}`);
+        }
+        const sum = licence.summary(rows);
+        console.log(C.dim(`${sum.areas} area(s) · ${inr(sum.price_paise)} a month` + (sum.past_due ? ` · ${sum.past_due} past due` : '')));
+        break;
+      }
+      if (sub === 'grant') {
+        if (!area) { console.error(`usage: sangati licence grant <${licence.AREAS.join('|')}> [--renews YYYY-MM-DD] [--price 99]`); process.exit(2); }
+        const renews = flag('renews');
+        const price = flag('price');
+        const row = licence.grant({
+          account, area,
+          renewsAt: renews && renews !== true ? String(renews) : null,
+          pricePaise: price && price !== true ? Math.round(Number(price) * 100) : null,
+        });
+        console.log(C.green(`${row.created ? 'granted' : 'updated'} ${area} · ${row.id}`) + C.dim(` renews ${row.renews_at || '-'}`));
+        break;
+      }
+      if (sub === 'lapse' || sub === 'cancel') {
+        if (!area) { console.error('usage: sangati licence lapse|cancel <area>'); process.exit(2); }
+        const row = licence.setStatus(account, area, sub === 'lapse' ? 'past_due' : 'canceled');
+        console.log(C.green(`${area} is now ${row.status}`));
+        break;
+      }
+      if (sub === 'revoke') {
+        if (!area) { console.error('usage: sangati licence revoke <area>'); process.exit(2); }
+        const out = licence.revoke(account, area);
+        console.log(C.green(out.removed ? `${area} removed` : `${area} had no licence`));
+        break;
+      }
+      if (sub === 'entry') {
+        if (!area) { console.error(`usage: sangati licence entry <${licence.AREAS.join('|')}>`); process.exit(2); }
+        const row = licence.rowFor(account, area);
+        console.log(licence.entryFor({ area, row }).text);
+        break;
+      }
+      console.error('usage: sangati licence list|grant|lapse|cancel|revoke|entry [area]');
+      process.exit(2);
+      break;
+    }
+
     case 'runner': {
       const { createRunner } = await import('../src/runner.mjs');
       const tickSec = Number(flag('tick', 30));
@@ -466,7 +523,7 @@ ${C.bold('rules and switches')}
   sangati switch business/send_whatsapp_message off
 
 ${C.bold('the billing tool')}
-  sangati web [--port 7788] [--login-link]     the shop's own billing pages
+  sangati web [--port 7788] [--login-link]     the shop's own billing pages\n  sangati licence list                         what this account owns\n  sangati licence grant <area> [--renews YYYY-MM-DD]\n  sangati licence lapse|cancel|revoke <area>   move a licence out of active
   sangati web --set-password <new>             change the owner login
 
 ${C.bold('where the books come from')}

@@ -251,6 +251,12 @@ CREATE TABLE IF NOT EXISTS runner_log (
 CREATE TABLE IF NOT EXISTS rule_runs (
   id INTEGER PRIMARY KEY AUTOINCREMENT, rule_id TEXT NOT NULL, ran_at TEXT NOT NULL,
   outcome TEXT NOT NULL, detail TEXT, audit_id INTEGER);
+
+-- ---- licences: one row per account per area, as docs/licensing.md describes ----
+CREATE TABLE IF NOT EXISTS licence_rows (
+  id TEXT PRIMARY KEY, account TEXT NOT NULL, area TEXT NOT NULL,
+  status TEXT NOT NULL, price_paise INTEGER NOT NULL, started_at TEXT NOT NULL,
+  renews_at TEXT, UNIQUE(account, area));
 `;
 
 const db = new DatabaseSync(dbPath);
