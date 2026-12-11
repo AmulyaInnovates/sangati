@@ -3,6 +3,34 @@
 Short lines, newest first. Counts are the whole tree: tools, then the actions
 behind them. The page's numbers are generated from the same catalogue.
 
+## 12 December, before dawn
+
+**People can start from a conversation.** `contacts` gains op `add`: a name, a
+phone or an email, how they are known, the language they are written to in,
+whether they are one of the important few, a birthday. Everything else in the area
+needs a person to already exist, and the only way in was a CSV through the CLI, so
+an agent talking to a buyer could not create the rows that messages, promises,
+intros and groups all need. It stops for one yes, and refuses a duplicate name or a
+contact with no way to reach them before it asks.
+
+**Two writes in finance stop for a yes.** `bills` op `add` and op `mark_paid` used
+to write the book with no approval, while the page said nothing is written without
+one. Now they ask, bound to the exact vendor, amount and date, and validate first:
+no vendor, no amount, or a date that is not YYYY-MM-DD refuses before the owner is
+asked.
+
+**The schema says what each action needs.** A merged tool carried one loose shape
+with only `op` required, so a client that read the schema and followed it exactly
+was refused with "needs title". Every merged tool now publishes
+`x-required-per-op`, generated from the same schema that refuses the call, and the
+description names it too. Two bugs fell out of the same work: one action's default
+was leaking into the shared shape and making a different action refuse a field
+nobody sent, and an action with its own actions told the caller to send `op` when
+the field is `sub_op`.
+
+**Counts.** Tools 52. Actions 208 (People 24 -> 25). Areas 7. Suite: 421
+assertions, 26 scripts, 0 failed.
+
 ## 12 December, night
 
 **A seventh area: Education.** Its own key, its own endpoint, gated like the other

@@ -84,7 +84,13 @@ console.log('\nthe bills');
 let bill = null;
 await check('a bill is recorded and shows how long is left', async () => {
   const due = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
-  const added = await call('manage_bills_and_payments', { op: 'add', vendor: 'BSES Electricity', description: 'November bill', amount_paise: 187000, due_on: due });
+  // A bill changes what the owner owes, so it stops for a yes like every other
+  // write to the book: ask, approve as the owner, then run it.
+  const args = { op: 'add', vendor: 'BSES Electricity', description: 'November bill', amount_paise: 187000, due_on: due };
+  const asked = await call('manage_bills_and_payments', args);
+  assert(asked.error?.code === 'APPROVAL_REQUIRED', `${asked.status} ${asked.error?.code || ''}`);
+  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
+  const added = await call('manage_bills_and_payments', { ...args, approval_token: asked.approval.id });
   assert(added.status === 'ok', `${added.status} ${added.error?.message || ''}`);
   bill = store.billById(added.data.bill.id);
   assert(bill && bill.due_on === due, JSON.stringify(bill));
@@ -119,7 +125,10 @@ await check('asking the customer for money stops for one yes, then lands in the 
 });
 
 await check('a paid bill leaves the due list, and marking it paid moves no money', async () => {
-  const marked = await call('manage_bills_and_payments', { op: 'mark_paid', bill_id: bill.id });
+  const asked = await call('manage_bills_and_payments', { op: 'mark_paid', bill_id: bill.id });
+  assert(asked.error?.code === 'APPROVAL_REQUIRED', `${asked.status} ${asked.error?.code || ''}`);
+  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
+  const marked = await call('manage_bills_and_payments', { op: 'mark_paid', bill_id: bill.id, approval_token: asked.approval.id });
   assert(marked.status === 'ok', `${marked.status} ${marked.error?.message || ''}`);
   assert(/moved no money/.test(marked.data.note), marked.data.note);
   const env = await call('manage_bills_and_payments', { op: 'list', status: 'due' });

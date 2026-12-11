@@ -19,6 +19,61 @@ import { daysBetween, ymd } from '../../shared/time.mjs';
 
 export const peopleTools = [
   {
+    name: 'add_contact',
+    title: 'Add one person to the list',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Adds one person to the owner\'s own contact list: name, phone or email, how they are known, the language they are written to in, whether they are one of the important few, and a birthday if it is given. Everything else in this area needs a person to already exist, so this is the way a list gets started from a conversation. It stops for one yes.',
+    source: store.SOURCE.contacts,
+    input: {
+      name: z.string().describe('Their name, as the owner would say it.'),
+      phone: z.string().optional().describe('Phone number with the country code, e.g. +919560661100. Give this or email.'),
+      email: z.string().optional().describe('Email address. Give this or phone.'),
+      relation: z.string().optional().describe('How they are known: "cousin", "client", "landlord".'),
+      language: z.string().optional().describe('The language to write to them in: en, hi, ta.'),
+      important: z.boolean().optional().describe('One of the few the owner does not want to lose touch with.'),
+      birthday: z.string().optional().describe('YYYY-MM-DD, if it is known.'),
+      notes: z.string().optional().describe('Anything worth remembering, in one line.'),
+    },
+    approvalSpec: (args) => {
+      // Look before asking: a name already on the list, or a contact with no way
+      // to reach them, refuses here rather than after the owner said yes.
+      const name = String(args.name || '').trim();
+      if (!name) throw new ToolError('NO_NAME', 'A contact needs a name. Nothing was added.');
+      if (!String(args.phone || '').trim() && !String(args.email || '').trim()) {
+        throw new ToolError('NO_WAY_TO_REACH', 'A contact needs a phone number or an email address. Nothing was added.');
+      }
+      if (args.birthday && !/^\d{4}-\d{2}-\d{2}$/.test(args.birthday)) {
+        throw new ToolError('BAD_DATE', 'A birthday has to be YYYY-MM-DD. Nothing was added.');
+      }
+      if (store.contactByName(name)) {
+        throw new ToolError('CONTACT_EXISTS', `${name} is already on the list. Nothing was added.`);
+      }
+      return {
+        action: 'add_contact',
+        recipient: 'your contacts',
+        channel: 'own-store',
+        words: `Add ${name}${args.relation ? ` (${args.relation})` : ''} to your contacts${args.phone ? `, on ${args.phone}` : ''}${args.email ? `, at ${args.email}` : ''}.`,
+        payload: { name, phone: args.phone || null, email: args.email || null },
+      };
+    },
+    handler: (args) => {
+      const row = store.addContact({
+        name: args.name, phone: args.phone || null, email: args.email || null,
+        relation: args.relation || null, language: args.language || 'en',
+        important: Boolean(args.important), notes: args.notes || null, birthday: args.birthday || null,
+      });
+      return {
+        data: {
+          contact: { id: row.id, name: row.name, phone: row.phone, email: row.email, relation: row.relation, important: Boolean(row.important), language: row.language },
+          next: 'messages, promises, intros and groups can all use this person now. Nothing was sent to them.',
+        },
+      };
+    },
+    summary: (a) => `${a.name} added to contacts`,
+  },
+  {
     name: 'read_contacts',
     title: 'Read contacts',
     scope: 'R',

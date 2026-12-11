@@ -138,8 +138,8 @@ await check('a payment cannot be approved over MCP', async () => {
   const grants = new ScopeSet(mcpScopes('finance'));
   const billId = aBill();
   const asked = await dispatch({ vertical, tool: tool('finance', 'bills'), args: { op: 'mark_paid', bill_id: billId }, grants, caller: 'test' });
-  if (asked.status !== 'approval_required') return; // not gated yet: covered by its own item
-  assert(asked.approval.decidable_in_chat === false || /pay/i.test(String(asked.approval.action)), 'a payment must not be decidable in a chat');
+  assert(asked.status === 'approval_required', `expected a yes, got ${asked.status} ${asked.error && asked.error.code}`);
+  assert(asked.approval.decidable_in_chat === false, 'a payment must not be decidable in a chat');
   const decided = await decideOverMcp(financeGate, asked.approval.id);
   assert(decided.ok !== true && decided.error.code === 'PAGE_REQUIRED', `expected PAGE_REQUIRED, got ${JSON.stringify(decided).slice(0, 160)}`);
 });

@@ -109,8 +109,37 @@ export const financeTools = [
       status: z.enum(['due', 'paid', 'all']).default('due').describe('list: which bills.'),
       to: z.string().optional().describe('request_payment: the customer phone number.'),
     },
-    requiresApproval: (args) => args.op === 'request_payment',
+    // Every op that writes the book stops for a yes: adding a bill and recording a
+    // payment change what the owner owes or has paid, so they are writes like any
+    // other. Reading and drafting do not.
+    requiresApproval: (args) => ['request_payment', 'add', 'mark_paid'].includes(args.op),
     approvalSpec: (args) => {
+      if (args.op === 'add') {
+        // Look before asking: a bill with no vendor, no amount or an unreadable
+        // date refuses here rather than after the owner said yes.
+        const vendor = String(args.vendor || '').trim();
+        if (!vendor) throw new ToolError('NO_VENDOR', 'A bill needs the vendor it is from. Nothing was written.');
+        const amount = Number(args.amount_paise);
+        if (!Number.isFinite(amount) || amount <= 0) throw new ToolError('NO_AMOUNT', 'A bill needs an amount in paise, more than zero. Nothing was written.');
+        if (!args.due_on || !/^\d{4}-\d{2}-\d{2}$/.test(String(args.due_on))) {
+          throw new ToolError('BAD_DATE', 'A bill needs its due date as YYYY-MM-DD. Nothing was written.');
+        }
+        return {
+          action: 'add_bill', recipient: 'your bills', channel: 'own-store',
+          words: `Record the ${vendor} bill for ${inr(amount)}${args.description ? ` (${args.description})` : ''}, due ${args.due_on}.`,
+          payload: { vendor, amount_paise: amount, due_on: args.due_on },
+        };
+      }
+      if (args.op === 'mark_paid') {
+        if (!args.bill_id) throw new ToolError('NO_BILL', 'mark_paid needs bill_id: the bill the owner paid.');
+        const bill = store.billById(args.bill_id);
+        if (!bill) throw new ToolError('BILL_NOT_FOUND', `No bill ${args.bill_id}. Nothing was changed.`);
+        return {
+          action: 'mark_bill_paid', recipient: 'your bills', channel: 'own-store',
+          words: `Mark the ${bill.vendor} bill for ${inr(bill.amount_paise)} paid.`,
+          payload: { bill_id: bill.id },
+        };
+      }
       if (args.op !== 'request_payment') return null;
       if (!args.to) throw new ToolError('NO_RECIPIENT', 'request_payment needs the phone number to send to.');
       const built = buildPaymentMessage(args);

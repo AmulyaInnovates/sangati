@@ -40,8 +40,8 @@ const CHAT = [
   ['business', 'invoices', 'mark_paid', 'it records money already received'],
   // Money the owner records, not money that moves.
   ['finance', 'bills', 'add', 'it records a bill owed, and pays nothing'],
+  ['finance', 'bills', 'add_bill', 'it records a bill owed, and pays nothing'],
   ['finance', 'bills', 'add_credit_note', 'it records a credit note in the book'],
-  ['finance', 'bills', 'mark_paid', 'it records a payment the owner already made'],
   ['finance', 'gst', '*', 'it records tax rows in the book'],
   ['finance', 'savings', '*', 'it records a goal or a set-aside in the book'],
   ['finance', 'loans', 'add_loan', 'it records a loan in the book'],
@@ -50,6 +50,8 @@ const CHAT = [
   // Time. Note what is NOT here: calendar move and tasks add reach Google when a
   // token is set, so they need the page whether or not one is.
   ['time', 'blocks', '*', 'it protects a block in the owner\'s own week plan'],
+  // The owner's own contact list.
+  ['people', 'contacts', '*', 'it writes a row in the owner\'s own contact list'],
   // Health records kept in the book. book_appointment is not here: it books at a
   // clinic, which is an act outside.
   ['health', 'family', '*', 'it writes a family row in the book'],
@@ -89,6 +91,7 @@ const PAGE = [
   ['*', 'connect', 'fill_form', 'it fills a form on another site'],
   ['*', 'connect', 'payment_link', 'it makes a payment link'],
   ['*', 'connect', 'fetch_page', 'it reaches a page outside this book'],
+  ['finance', 'bills', 'mark_bill_paid', 'it records money as paid'],
   ['finance', 'bills', 'request_payment', 'it sends a payment request'],
   ['finance', 'bills', 'payment_link', 'it makes a payment link'],
   ['finance', 'loans', 'pay_emi', 'it moves money'],

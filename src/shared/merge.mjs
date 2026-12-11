@@ -153,7 +153,7 @@ export const GROUPS = {
 
   people: [
     { name: 'contacts', title: 'Contacts, dates and what is remembered', description: 'The list, the birthdays and anniversaries coming, and one thing remembered about a person.', ops: [
-      ['read', 'read_contacts'], ['dates', 'read_birthdays_and_dates'], ['remember', 'remember_about_person', 'remember'], ['remembered', 'remember_about_person', 'read'],
+      ['add', 'add_contact'], ['read', 'read_contacts'], ['dates', 'read_birthdays_and_dates'], ['remember', 'remember_about_person', 'remember'], ['remembered', 'remember_about_person', 'read'],
     ] },
     { name: 'messages', title: 'Messages to people', description: 'A birthday message, a message about one thing, an email, and the send itself.', ops: [
       ['birthday', 'draft_birthday_message'], ['draft', 'draft_message_to_one_person'],

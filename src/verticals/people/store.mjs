@@ -115,6 +115,32 @@ export function drafts({ limit = 20 } = {}) {
   return all('SELECT * FROM ppl_drafts ORDER BY created_at DESC LIMIT ?', limit);
 }
 
+// One contact, typed in or given by an agent. The same row shape importContacts
+// writes, so a person added here and a person imported are the same kind of row.
+export function addContact({ name, phone = null, email = null, relation = null, language = 'en', important = false, notes = null, birthday = null }) {
+  const clean = String(name || '').trim();
+  if (!clean) throw new Error('A contact needs a name.');
+  if (!phone && !email) throw new Error('A contact needs a phone number or an email address: without one there is nothing to reach them on.');
+  const id = newId('p');
+  run('INSERT INTO ppl_people (id, name, phone, email, language, important, relation, notes, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
+    id, clean,
+    phone ? String(phone).trim() : null,
+    email ? String(email).trim() : null,
+    String(language || 'en').slice(0, 2) || 'en',
+    important ? 1 : 0,
+    relation ? String(relation).trim() : null,
+    notes ? String(notes).trim() : null,
+    nowIso());
+  if (birthday && /^\d{4}-\d{2}-\d{2}$/.test(String(birthday))) {
+    run('INSERT INTO ppl_dates (id, person_id, kind, on_date, label) VALUES (?,?,?,?,?)', newId('dt'), id, 'birthday', String(birthday), 'Birthday');
+  }
+  return get('SELECT * FROM ppl_people WHERE id = ?', id);
+}
+
+export function contactByName(name) {
+  return get('SELECT * FROM ppl_people WHERE lower(name) = lower(?)', String(name || '').trim()) || null;
+}
+
 // A contacts CSV: name, phone, email, relation, language, important, birthday.
 export function importContacts({ filePath }) {
   const rows = parseCsv(readFileSync(filePath, 'utf8'));

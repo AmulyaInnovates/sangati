@@ -57,3 +57,8 @@ stops for a yes. `state` is whether this build can run the rule or only declare 
 | AUTO | `everyday-expiry-30d` | Daily 9am | `read_what_expires_next` | runnable | Expiry in 30 days: a heads-up naming the document and the day |
 | AUTO | `everyday-missing-bills` | Monthly, on the 1st | `read_bill` | runnable | Bills expected but never received |
 | AUTO | `everyday-vendor-silent` | Daily 9am | `draft_request_with_photos` | runnable | Vendor silent for 2 days after a request: it is worth a follow-up |
+
+## Education
+
+| kind | rule | when | tool | state | what happens |
+|---|---|---|---|---|---|
