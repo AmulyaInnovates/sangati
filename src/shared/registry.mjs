@@ -13,6 +13,7 @@
 //   built:  'real' | 'partial' | 'stub'
 
 import { z } from 'zod';
+import { ToolError } from './tool-error.mjs';
 import { A, D, R, requiredGrants, SCOPE_LABEL } from './scopes.mjs';
 import * as audit from './audit.mjs';
 import * as approvals from './approval.mjs';
@@ -23,13 +24,7 @@ import { syncNote } from '../connectors/importer.mjs';
 import { fireTriggered } from './rules.mjs';
 import * as licence from './licence.mjs';
 
-export class ToolError extends Error {
-  constructor(code, message, extra = {}) {
-    super(message);
-    this.code = code;
-    this.extra = extra;
-  }
-}
+export { ToolError } from './tool-error.mjs';
 
 export function describeForClient(tool) {
   const label = tool.scope.split(/[·+]/).map((s) => `${s} ${SCOPE_LABEL[s]}`).join(' + ');
@@ -62,8 +57,11 @@ function summarise(tool, args, env) {
 export function registerVerticalTools({ server, vertical, grants, caller = 'mcp-client', log = () => {}, account = 'demo' }) {
   for (const tool of vertical.tools) {
     const isAct = String(tool.scope).includes(A);
+    // A merged tool carries a Zod object; the older ones carry a plain shape.
+    // Either way the SDK is handed fields, never the schema object itself.
+    const shape = !tool.input ? {} : (typeof tool.input.parse === 'function' ? (tool.input.shape || {}) : tool.input);
     const inputSchema = {
-      ...(tool.input || {}),
+      ...shape,
       ...(isAct ? {
         approval_token: z.string().optional().describe('Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.'),
       } : {}),
@@ -363,5 +361,8 @@ export function catalog(verticals) {
 }
 
 export function inputJsonSchema(tool) {
-  try { return z.toJSONSchema(z.object(tool.input || {})); } catch { return null; }
+  try {
+    if (!tool.input) return z.toJSONSchema(z.object({}));
+    return z.toJSONSchema(typeof tool.input.parse === 'function' ? tool.input : z.object(tool.input));
+  } catch { return null; }
 }

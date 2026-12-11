@@ -69,9 +69,12 @@ async function call(client, name, args = {}) {
 
 const biz = VERTICALS_BY_ID.business;
 const toolByName = (n) => biz.tools.find((t) => t.name === n);
-const readTool = toolByName('read_unpaid_invoices');
-const draftTool = toolByName('draft_followup_message');
-const actTool = toolByName('send_whatsapp_message');
+// One tool per noun, with an op: reading the unpaid invoices is invoices+unpaid,
+// drafting a reminder is invoices+draft.
+const readTool = toolByName('invoices');
+const readArgs = { op: 'unpaid' };
+const draftTool = toolByName('invoices');
+const actTool = toolByName('messages');
 const openClients = [];
 
 console.log('the login layer');
@@ -154,7 +157,7 @@ await check('a business:R token connects over HTTP and lists the tools', async (
 
 let anInvoice = null;
 await check('and it reads the shop\'s own book through a tool', async () => {
-  const { env } = await call(readClient, readTool.name);
+  const { env } = await call(readClient, readTool.name, readArgs);
   assert(env.status === 'ok', `${env.status} ${env.message || ''}`);
   assert(env.source, 'no source on the result');
   assert(env.timestamp, 'no timestamp on the result');
@@ -163,7 +166,7 @@ await check('and it reads the shop\'s own book through a tool', async () => {
 });
 
 await check('the same token is refused a draft tool, and says which scope it lacks', async () => {
-  const { env } = await call(readClient, draftTool.name, { customer_id: 'c1', invoice_id: 'i1', kind: 'dues_reminder' });
+  const { env } = await call(readClient, draftTool.name, { op: 'draft', customer_id: 'c1', invoice_id: 'i1', kind: 'dues_reminder' });
   assert(env.error?.code === 'SCOPE_DENIED', `${env.error?.code} ${env.error?.message || ''}`);
   assert(String(env.error.message).includes('business:D'), env.error.message);
 });
@@ -173,18 +176,18 @@ await check('a second token with D and A reaches further, and the gate still sto
   assert(out.status === 201, `status ${out.status}`);
   draftToken = out.body.token;
   const client = await connect(draftToken, 'business');
-  const draft = await call(client, draftTool.name, { customer_id: anInvoice.customer_id, invoice_id: anInvoice.invoice_id, kind: 'dues_reminder' });
+  const draft = await call(client, draftTool.name, { op: 'draft', customer_id: anInvoice.customer_id, invoice_id: anInvoice.invoice_id, kind: 'dues_reminder' });
   assert(draft.env.status === 'ok', `draft: ${draft.env.error?.code} ${draft.env.error?.message || ''}`);
   const draftId = draft.env.data?.draft_id;
   assert(draftId, 'no draft id');
 
-  const ask = await call(client, actTool.name, { draft_id: draftId });
+  const ask = await call(client, actTool.name, { op: 'send_whatsapp', draft_id: draftId });
   assert(ask.env.error?.code === 'APPROVAL_REQUIRED', `${ask.env.error?.code} ${ask.env.error?.message || ''}`);
   assert(ask.env.approval?.id, 'no approval id');
 
   approvals.decide(ask.env.approval.id, 'approved', { by: 'owner' });
   const before = all('SELECT * FROM biz_outbox').length;
-  const sent = await call(client, actTool.name, { draft_id: draftId, approval_token: ask.env.approval.id });
+  const sent = await call(client, actTool.name, { op: 'send_whatsapp', draft_id: draftId, approval_token: ask.env.approval.id });
   assert(sent.env.status === 'ok', `${sent.env.status} ${sent.env.error?.message || ''}`);
   assert(all('SELECT * FROM biz_outbox').length === before + 1, 'nothing was written to the outbox');
   await client.close();
@@ -200,8 +203,8 @@ await check('gate_approvals is not reachable with a client token', async () => {
 
 await check('a business token cannot reach the finance server', async () => {
   const client = await connect(readToken, 'finance');
-  const financeRead = VERTICALS_BY_ID.finance.tools.find((t) => t.name === 'understand_cash_flow_and_budgets');
-  const { env } = await call(client, financeRead.name, { months: 3 });
+  const financeRead = VERTICALS_BY_ID.finance.tools.find((t) => t.name === 'books');
+  const { env } = await call(client, financeRead.name, { op: 'cash_flow', months: 3 });
   assert(env.error?.code === 'SCOPE_DENIED', `${env.error?.code} ${JSON.stringify(env).slice(0, 200)}`);
   await client.close();
 });

@@ -173,7 +173,7 @@ await check('a draft is sent from the messages page, through the same gate an ag
   assert(ob, 'nothing reached the outbox');
   assert(ob.transport === 'outbox', `transport ${ob.transport}`);
   assert(getRow('SELECT status FROM biz_drafts WHERE id = ?', d.id).status === 'sent', 'the draft is not marked sent');
-  const appr = getRow("SELECT * FROM gate_approvals WHERE tool = 'send_whatsapp_message' ORDER BY created_at DESC LIMIT 1");
+  const appr = getRow("SELECT * FROM gate_approvals WHERE tool = 'messages' ORDER BY created_at DESC LIMIT 1");
   assert(appr, 'the gate recorded nothing');
   assert(appr.status !== 'pending', `the approval is still ${appr.status}`);
 });
