@@ -29,3 +29,4 @@ demo/video/out/*/concat.txt
 keys/
 *.pem
 .vercel
+.env*

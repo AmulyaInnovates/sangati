@@ -16,6 +16,7 @@ import { verifyToken, areasOf } from '../src/shared/licence-key.mjs';
 import { VERTICALS_BY_ID } from '../src/shared/verticals.mjs';
 import { ensureSeeded } from '../src/shared/db.mjs';
 import { ScopeSet } from '../src/shared/scopes.mjs';
+import { withBook } from '../src/shared/book-store.mjs';
 
 export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
 
@@ -81,7 +82,9 @@ export function verticalFor(area) {
 export function guard(handler) {
   return async function guarded(req, res) {
     try {
-      await handler(req, res);
+      // Every hosted request runs with the book in the state the durable store
+      // says it is in, and any write is persisted before the response is done.
+      await withBook(() => handler(req, res));
     } catch (err) {
       process.stderr.write(`[sangati-remote] ${req.method} ${req.url} failed: ${err && err.stack || err}\n`);
       if (!res.headersSent) {

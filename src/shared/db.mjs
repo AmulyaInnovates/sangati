@@ -13,7 +13,7 @@ process.emitWarning = function patched(warning, ...rest) {
 };
 
 const { DatabaseSync } = await import('node:sqlite');
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { nowIso } from './time.mjs';
@@ -259,25 +259,67 @@ CREATE TABLE IF NOT EXISTS licence_rows (
   renews_at TEXT, token TEXT, UNIQUE(account, area));
 `;
 
-const db = new DatabaseSync(dbPath);
-db.exec('PRAGMA journal_mode = WAL;');
-db.exec('PRAGMA foreign_keys = ON;');
-// Two requests can land in one serverless instance at the same moment. Wait for
-// the lock instead of failing the invocation.
-db.exec('PRAGMA busy_timeout = 5000;');
-db.exec(SCHEMA);
-
-// Columns added after the first build. SQLite has no IF NOT EXISTS for a column,
-// so each one is tried once and the "already there" error is ignored.
-for (const ddl of ['ALTER TABLE biz_drafts ADD COLUMN payload_json TEXT']) {
-  try { db.exec(ddl); } catch { /* already there */ }
-}
+let db = new DatabaseSync(dbPath);
+openSchema();
 
 export { db };
 
 export function all(sql, ...params) { return db.prepare(sql).all(...params); }
 export function get(sql, ...params) { return db.prepare(sql).get(...params); }
-export function run(sql, ...params) { return db.prepare(sql).run(...params); }
+
+// Every write marks the book dirty. The hosted surface uses that to decide
+// whether it has anything to persist; a read-only request uploads nothing.
+let dirty = false;
+export function run(sql, ...params) {
+  const out = db.prepare(sql).run(...params);
+  dirty = true;
+  return out;
+}
+export const isDirty = () => dirty;
+
+// ---- durability ----------------------------------------------------------
+// The book is one SQLite file. On a host with no writable disk it lives in
+// /tmp, which survives nothing, so the file is snapshotted to Postgres and put
+// back on a cold start. These three functions are the whole of that seam; no
+// store and no tool knows it exists.
+
+let bookVersion = 0;
+export const version = () => bookVersion;
+export const setVersion = (v) => { bookVersion = Number(v) || 0; };
+
+function openSchema() {
+  db.exec('PRAGMA journal_mode = WAL;');
+  db.exec('PRAGMA foreign_keys = ON;');
+  db.exec('PRAGMA busy_timeout = 5000;');
+  db.exec(SCHEMA);
+  for (const ddl of ['ALTER TABLE biz_drafts ADD COLUMN payload_json TEXT']) {
+    try { db.exec(ddl); } catch { /* already there */ }
+  }
+}
+
+// Replace the local book with a snapshot from the durable store.
+export function reloadFrom(bytes) {
+  const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
+  try { db.close(); } catch { /* already closed */ }
+  for (const suffix of ['', '-wal', '-shm']) {
+    try { rmSync(dbPath + suffix, { force: true }); } catch { /* not there */ }
+  }
+  writeFileSync(dbPath, buf);
+  db = new DatabaseSync(dbPath);
+  openSchema();
+  dirty = false;
+  return true;
+}
+
+// The bytes to persist, or null when nothing has been written since the last
+// snapshot. The WAL is folded into the file first, so the snapshot is complete.
+export function snapshot() {
+  if (!dirty) return null;
+  try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); } catch { /* not in WAL mode */ }
+  const buf = readFileSync(dbPath);
+  dirty = false;
+  return buf;
+}
 
 export function tx(fn) {
   db.exec('BEGIN');
