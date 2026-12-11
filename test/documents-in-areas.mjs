@@ -34,12 +34,14 @@ async function check(name, fn) {
 }
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
+// One tool per noun now: each area's files are the ops of that area's
+// `documents` tool, and the op list is what a host reads to find them.
 const expected = {
-  business: ['make_invoice', 'make_quote', 'make_receipt', 'make_statement', 'make_deck', 'make_challan'],
-  finance: ['make_statement', 'make_deck', 'make_gst_summary', 'make_ageing_sheet'],
-  health: ['make_visit_summary', 'make_prescription_sheet', 'make_claim_pack'],
-  time: ['make_week_plan', 'make_week_review'],
-  everyday: ['make_notice_sheet', 'make_warranty_sheet'],
+  business: ['invoice', 'quote', 'receipt', 'statement', 'deck', 'challan'],
+  finance: ['statement', 'deck'],
+  health: ['visit_summary', 'medicine_sheet', 'claim_pack'],
+  time: ['plan_file', 'review_file'],
+  everyday: ['notice_sheet', 'warranty_sheet'],
   people: [],
 };
 
@@ -47,25 +49,31 @@ console.log('the shape of it');
 await check('there is no seventh area, and six areas hold every tool', async () => {
   assert(VERTICALS.length === 6, `${VERTICALS.length} area(s)`);
   assert(!VERTICALS_BY_ID.documents, 'documents is still an area');
-  assert(totalTools() === 175, `${totalTools()} tools`);
+  assert(totalTools() === 51, `${totalTools()} tools`);
 });
 
 await check('each area carries its own documents and none of another area\'s', async () => {
   for (const [area, names] of Object.entries(expected)) {
-    const mine = VERTICALS_BY_ID[area].tools.map((t) => t.name).filter((n) => n.startsWith('make_'));
+    const docs = VERTICALS_BY_ID[area].tools.find((t) => t.name === 'documents');
+    const mine = docs ? docs.ops.filter((op) => op !== 'expiring' && op !== 'find' && op !== 'file' && op !== 'index' && op !== 'index_one' && op !== 'index_search') : [];
     assert(JSON.stringify(mine.sort()) === JSON.stringify([...names].sort()), `${area}: ${mine.join(', ') || '(none)'}`);
   }
+  // Finance keeps its two sheet-makers on the tools whose rows they print.
+  assert(VERTICALS_BY_ID.finance.tools.find((t) => t.name === 'gst').ops.includes('summary_file'), 'the GST sheet went missing');
+  assert(VERTICALS_BY_ID.finance.tools.find((t) => t.name === 'receivables').ops.includes('ageing_file'), 'the ageing sheet went missing');
   // The one that would be wrong: a health key must not be able to make an invoice.
-  assert(!VERTICALS_BY_ID.health.tools.some((t) => t.name === 'make_invoice'), 'health can make an invoice');
-  assert(!VERTICALS_BY_ID.people.tools.some((t) => t.name.startsWith('make_')), 'people grew a document tool nobody asked for');
+  assert(!VERTICALS_BY_ID.health.tools.find((t) => t.name === 'documents').ops.includes('invoice'), 'health can make an invoice');
+  assert(!VERTICALS_BY_ID.people.tools.some((t) => t.name === 'documents'), 'people grew a document tool nobody asked for');
 });
 
 await check('every file tool is A, stops for a yes, and writes only after it', async () => {
   for (const [area, names] of Object.entries(expected)) {
     for (const name of names) {
-      const tool = VERTICALS_BY_ID[area].tools.find((t) => t.name === name);
-      assert(tool, `${area}/${name} is missing`);
-      assert(tool.scope === 'A', `${area}/${name} is ${tool.scope}`);
+      const tool = VERTICALS_BY_ID[area].tools.find((t) => t.name === 'documents');
+      assert(tool && tool.ops.includes(name), `${area}/${name} is missing`);
+      // Scope and the yes are decided per action now, not by the tool's union.
+      assert(tool.scopeFor({ op: name }) === 'A', `${area}/${name} is ${tool.scopeFor({ op: name })}`);
+      assert(tool.requiresApproval({ op: name }) === true, `${area}/${name} has no approval step`);
       assert(typeof tool.approvalSpec === 'function', `${area}/${name} has no approval step`);
       assert(/file/i.test(tool.description), `${area}/${name} does not say it writes a file`);
     }
@@ -74,9 +82,9 @@ await check('every file tool is A, stops for a yes, and writes only after it', a
 
 await check('a health document stops for a yes, and the words say what will be made', async () => {
   const V = VERTICALS_BY_ID.health;
-  const tool = V.tools.find((t) => t.name === 'make_visit_summary');
+  const tool = V.tools.find((t) => t.name === 'documents');
   const G = new ScopeSet(['health:R', 'health:D', 'health:A']);
-  const env = await dispatch({ vertical: V, tool, args: { months: 4 }, grants: G, caller: 'test' });
+  const env = await dispatch({ vertical: V, tool, args: { op: 'visit_summary', months: 4 }, grants: G, caller: 'test' });
   assert(env.error?.code === 'APPROVAL_REQUIRED', `${env.error?.code} ${env.error?.message || ''}`);
   assert(/visit summary/i.test(env.approval.words), env.approval.words);
 });

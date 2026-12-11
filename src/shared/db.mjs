@@ -16,6 +16,7 @@ const { DatabaseSync } = await import('node:sqlite');
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { nowIso } from './time.mjs';
 
 // Paths are anchored to the repo, not to the working directory, because an MCP
@@ -357,39 +358,90 @@ CREATE TABLE IF NOT EXISTS licence_rows (
   renews_at TEXT, token TEXT, UNIQUE(account, area));
 `;
 
-let db = new DatabaseSync(dbPath);
-openSchema();
+// One book per account. A book is a SQLite file with its own dirty flag and its
+// own version, so two buyers never share a row. Until a request names an
+// account, the process runs on the book this build has always had, which keeps
+// scripts, tests and a single-tenant run exactly as they were.
+const DEFAULT_BOOK = '';
 
-export { db };
+const books = new Map();
+const bookContext = new AsyncLocalStorage();
 
-export function all(sql, ...params) { return db.prepare(sql).all(...params); }
-export function get(sql, ...params) { return db.prepare(sql).get(...params); }
+function bookKey(account) {
+  const raw = String(account || '').trim();
+  if (!raw) return DEFAULT_BOOK;
+  // An account id becomes a file name, so anything that is not a letter, digit,
+  // dash or underscore is folded rather than trusted as a path.
+  return raw.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80);
+}
+
+export function bookPathFor(account) {
+  const key = bookKey(account);
+  return key === DEFAULT_BOOK ? dbPath : resolve(dirname(dbPath), 'books', `${key}.db`);
+}
+
+export function bookFor(account) {
+  const key = bookKey(account);
+  const open = books.get(key);
+  if (open) return open;
+  const path = bookPathFor(account);
+  mkdirSync(dirname(path), { recursive: true });
+  const book = { key, path, db: new DatabaseSync(path), dirty: false, version: 0 };
+  books.set(key, book);
+  openSchema(book.db);
+  return book;
+}
+
+// Run fn with this account's book as the current one. Everything inside that
+// calls all/get/run reads and writes that book and no other.
+export function withAccount(account, fn) {
+  return bookContext.run(bookFor(account), fn);
+}
+
+export function currentBook() {
+  return bookContext.getStore() || bookFor(null);
+}
+
+export function bookLabel() {
+  const book = currentBook();
+  const rel = relative(ROOT, book.path);
+  return !rel || rel.startsWith('..') || isAbsolute(rel) ? book.path : rel;
+}
+
+export const db = new Proxy({}, {
+  get(_t, prop) {
+    const handle = currentBook().db;
+    const value = handle[prop];
+    return typeof value === 'function' ? value.bind(handle) : value;
+  },
+});
+
+export function all(sql, ...params) { return currentBook().db.prepare(sql).all(...params); }
+export function get(sql, ...params) { return currentBook().db.prepare(sql).get(...params); }
 
 // Every write marks the book dirty. The hosted surface uses that to decide
 // whether it has anything to persist; a read-only request uploads nothing.
-let dirty = false;
 export function run(sql, ...params) {
-  const out = db.prepare(sql).run(...params);
-  dirty = true;
+  const book = currentBook();
+  const out = book.db.prepare(sql).run(...params);
+  book.dirty = true;
   return out;
 }
-export const isDirty = () => dirty;
+export const isDirty = () => currentBook().dirty;
 
 // ---- durability ----------------------------------------------------------
-// The book is one SQLite file. On a host with no writable disk it lives in
-// /tmp, which survives nothing, so the file is snapshotted to Postgres and put
-// back on a cold start. These three functions are the whole of that seam; no
-// store and no tool knows it exists.
+// A book is one SQLite file. On a host with no writable disk it lives in /tmp,
+// which survives nothing, so the file is snapshotted to Postgres, under that
+// account's own key, and put back before a request that reads.
 
-let bookVersion = 0;
-export const version = () => bookVersion;
-export const setVersion = (v) => { bookVersion = Number(v) || 0; };
+export const version = () => currentBook().version;
+export const setVersion = (v) => { currentBook().version = Number(v) || 0; };
 
-function openSchema() {
-  db.exec('PRAGMA journal_mode = WAL;');
-  db.exec('PRAGMA foreign_keys = ON;');
-  db.exec('PRAGMA busy_timeout = 5000;');
-  db.exec(SCHEMA);
+function openSchema(handle = currentBook().db) {
+  handle.exec('PRAGMA journal_mode = WAL;');
+  handle.exec('PRAGMA foreign_keys = ON;');
+  handle.exec('PRAGMA busy_timeout = 5000;');
+  handle.exec(SCHEMA);
   for (const ddl of [
     'ALTER TABLE biz_drafts ADD COLUMN payload_json TEXT',
     // Health rows learned to name whose they are, so a family's records can be
@@ -407,42 +459,45 @@ function openSchema() {
     // happened to name, so the owner's page can list all of them together.
     'ALTER TABLE gate_approvals ADD COLUMN account TEXT',
   ]) {
-    try { db.exec(ddl); } catch { /* already there */ }
+    try { handle.exec(ddl); } catch { /* already there */ }
   }
 }
 
 // Replace the local book with a snapshot from the durable store.
 export function reloadFrom(bytes) {
+  const book = currentBook();
   const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
-  try { db.close(); } catch { /* already closed */ }
+  try { book.db.close(); } catch { /* already closed */ }
   for (const suffix of ['', '-wal', '-shm']) {
-    try { rmSync(dbPath + suffix, { force: true }); } catch { /* not there */ }
+    try { rmSync(book.path + suffix, { force: true }); } catch { /* not there */ }
   }
-  writeFileSync(dbPath, buf);
-  db = new DatabaseSync(dbPath);
-  openSchema();
-  dirty = false;
+  writeFileSync(book.path, buf);
+  book.db = new DatabaseSync(book.path);
+  openSchema(book.db);
+  book.dirty = false;
   return true;
 }
 
 // The bytes to persist, or null when nothing has been written since the last
 // snapshot. The WAL is folded into the file first, so the snapshot is complete.
 export function snapshot() {
-  if (!dirty) return null;
-  try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); } catch { /* not in WAL mode */ }
-  const buf = readFileSync(dbPath);
-  dirty = false;
+  const book = currentBook();
+  if (!book.dirty) return null;
+  try { book.db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); } catch { /* not in WAL mode */ }
+  const buf = readFileSync(book.path);
+  book.dirty = false;
   return buf;
 }
 
 export function tx(fn) {
-  db.exec('BEGIN');
+  const handle = currentBook().db;
+  handle.exec('BEGIN');
   try {
     const out = fn();
-    db.exec('COMMIT');
+    handle.exec('COMMIT');
     return out;
   } catch (err) {
-    db.exec('ROLLBACK');
+    handle.exec('ROLLBACK');
     throw err;
   }
 }
