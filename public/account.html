@@ -340,6 +340,13 @@ const picked = new Set();
 
 // An expiry a person can read at a glance: "at 2:15 am", "tomorrow at 9:00 am",
 // "on 14 Dec at 6:30 pm". Never a raw ISO string.
+// A date a person reads: "11 Dec 2027". A bare ISO string is a machine's date.
+function friendlyDate(iso) {
+  const t = Date.parse(iso || '');
+  if (!Number.isFinite(t)) return 'when the key ends';
+  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 function shortWhen(iso) {
   const t = Date.parse(iso || '');
   if (!Number.isFinite(t)) return 'soon';
@@ -388,7 +395,7 @@ function render() {
   const tools = own.reduce((n, a) => n + a.tools, 0);
   const s = DATA.summary || {};
 
-  document.querySelector('.a-acct').innerHTML = DATA.account && DATA.account.id ? 'Licensed to <b>' + esc(DATA.account.id) + '</b>' : '';
+  document.querySelector('.a-acct').innerHTML = DATA.account && DATA.account.id ? 'Key for <b>' + esc(DATA.account.id) + '</b>' : '';
 
   const seg = (list) => list.map((t) => '<span class="s">' + t + '</span>').join('');
   const sum = document.getElementById('sum');
@@ -411,7 +418,7 @@ function render() {
       '<div class="vis" id="keyvis">' + esc(lic.key).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
       '<p class="a-fine" style="margin-top:.5rem">Unlocks ' +
         (lic.covers || []).map((id) => '<b>' + esc(short({ id })) + '</b>').join(', ') +
-        ' \u00b7 expires ' + esc(lic.expires || 'when the key ends') + '. ' +
+        ' \u00b7 expires ' + esc(friendlyDate(lic.expires)) + '. ' +
         (lic.signed_to_user
           ? 'Signed to this account.'
           : 'Filed under this account in this browser. It is not signed to your user id yet: a real purchase issues a key signed to your account.') +
