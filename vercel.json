@@ -4,7 +4,7 @@
   "cleanUrls": true,
   "functions": {
     "api/**/*.mjs": {
-      "includeFiles": "src/**"
+      "includeFiles": "{src/**,node_modules/pdfkit/**,node_modules/pptxgenjs/**,node_modules/fontkit/**}"
     }
   }
 }
