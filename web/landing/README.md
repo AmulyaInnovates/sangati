@@ -1,7 +1,9 @@
 # Landing pages
 
-Three versions of the same page, for a shop owner rather than a developer. Pick
-one; they are not meant to be merged.
+Three versions of the same page, for one person's whole book rather than a
+developer. A shop owner, a freelancer, a student, anyone: business and finance
+are for the person who runs something, time, health, people and everyday are for
+everyone. Pick one; they are not meant to be merged.
 
 | file | what leads it | the picker |
 |---|---|---|

@@ -29,6 +29,14 @@
   .logo-horizontal{width:clamp(190px,50vw,200px)}   /* 0.85 of the box is ink: 162px at the floor */
 
   .hero{padding:1.6rem 0 1.2rem}
+
+  /* the problem, in the visitor's words, before the answer */
+  .problem{margin:1.4rem 0 0;padding:1.1rem 0 0;border-top:1px solid var(--line)}
+  .problem h2{margin:0 0 .5rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.18em;
+              text-transform:uppercase;font-weight:400;color:var(--lime)}
+  .problem p.q{margin:0 0 .55rem;max-width:33rem;font-size:1.18rem;line-height:1.35;
+               color:var(--ink);letter-spacing:-.01em}
+  .problem p{margin:0;max-width:34rem;color:var(--muted);font-size:.98rem;line-height:1.55}
   .kicker{font-family:var(--mono);font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;
           color:var(--lime);margin:0 0 1rem}
   h1{margin:0;font-size:clamp(2.6rem,11vw,5.6rem);line-height:.94;letter-spacing:-.04em;font-weight:760}
@@ -152,13 +160,19 @@
     <span class="logo logo-horizontal" role="img" aria-label="Sangati">
       <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-230.00 -238.00 1223.00 476.00"><g  fill="none" stroke="#F3F2ED" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(227.9 -52.0) scale(1)" fill="none" stroke="#F3F2ED" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="#F3F2ED"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg>
     </span>
-    <span>for a shop, not a developer</span>
+    <span>for one person, not a developer</span>
   </div>
 
   <section class="hero">
     <p class="kicker">Runs on your machine · your keys</p>
     <h1><span class="num">06</span> areas.<br>One book.<br><span class="lime">One yes.</span></h1>
-    <p class="deck">A small business, run through your own AI agent. <b>Nothing is written, sent, shared or paid without one yes</b>, and the yes is bound to the exact words.</p>
+    <p class="deck">One person's whole book, run through your own AI agent: a shop if you run one, and the calendar, the medicines, the people and the paperwork either way. <b>Nothing is written, sent, shared or paid without one yes</b>, and the yes is bound to the exact words.</p>
+  </section>
+
+  <section class="problem" aria-labelledby="prob">
+    <h2 id="prob">The problem</h2>
+    <p class="q">Can you actually manage all of it on your own: your time, your health, your business details, invoicing, your finance? Or does it stay scattered across apps, half done?</p>
+    <p>The pieces live in different apps and on paper. Invoices in one, bills in another, documents in a drawer, dates in your head. The AI you already talk to can discuss all of it, but it cannot open any of it, so nothing actually gets done. You copy things across by hand, and something still slips: a due date, a warranty, a reply you owed.</p>
   </section>
 
   <section class="pick" aria-labelledby="pickhead">
@@ -177,13 +191,13 @@
       <button class="tile" type="button" aria-pressed="true" data-id="business">
         <span class="n">01</span><span class="mark">✓</span>
         <span class="name">Business</span>
-        <span class="line">Dues, invoices, stock, enquiries, drafts, sending that waits for one yes.</span>
+        <span class="line">If you sell anything: dues, invoices, stock, enquiries, drafts, a send that waits for one yes.</span>
         <span class="count">26 tools</span>
       </button>
       <button class="tile" type="button" aria-pressed="true" data-id="finance">
         <span class="n">02</span><span class="mark">✓</span>
         <span class="name">Finance</span>
-        <span class="line">The statement, bills, budgets, the cash-flow forecast, provider tariffs.</span>
+        <span class="line">If you run something: spending and subscriptions, bills, budgets, the cash-flow forecast.</span>
         <span class="count">10 tools</span>
       </button>
       <button class="tile" type="button" aria-pressed="true" data-id="time">
@@ -207,7 +221,7 @@
       <button class="tile" type="button" aria-pressed="true" data-id="everyday">
         <span class="n">06</span><span class="mark">✓</span>
         <span class="name">Everyday</span>
-        <span class="line">Documents and expiry, bills, vendors and visits.</span>
+        <span class="line">Documents and expiry, bills, finding a vendor, booking a visit.</span>
         <span class="count">21 tools</span>
       </button>
     </div>
@@ -231,7 +245,7 @@
     <h2>How it works</h2>
     <ol>
       <li><span class="n">01</span><h3>Connect it</h3><p>One config block on your machine. Cursor, Claude Desktop, any MCP client.</p></li>
-      <li><span class="n">02</span><h3>Talk to it</h3><p>What is overdue, what is low on the shelf, who is waiting on a reply. It reads your book.</p></li>
+      <li><span class="n">02</span><h3>Talk to it</h3><p>What is overdue, what expires this month, who is waiting on a reply. It reads your book.</p></li>
       <li><span class="n">03</span><h3>Approve</h3><p>Read the action, the person and the words. One yes covers exactly that, once.</p></li>
     </ol>
   </section>

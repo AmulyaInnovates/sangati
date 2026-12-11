@@ -32,6 +32,15 @@
 
   /* hero */
   .hero{padding:1.4rem 0 .6rem}
+
+  /* the problem, in the visitor's words, before the answer */
+  .problem{margin:1.2rem auto .2rem;background:var(--panel);border:1px solid var(--line);
+           border-radius:var(--radius);padding:1rem 1.1rem;text-align:left}
+  .problem .lab{margin:0 0 .45rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;
+                text-transform:uppercase;color:var(--amber);font-weight:600}
+  .problem p.q{margin:0 0 .5rem;font-size:1.08rem;line-height:1.4;font-weight:620;
+               color:var(--ink);letter-spacing:-.01em}
+  .problem .txt{margin:0;font-size:.92rem;line-height:1.55;color:#39404a}
   .pill{display:inline-flex;align-items:center;gap:.4rem;background:var(--accent-soft);color:var(--accent);
         font-size:.74rem;font-weight:600;padding:.35rem .7rem;border-radius:999px;letter-spacing:.01em}
   .pill::before{content:"";width:.42rem;height:.42rem;border-radius:50%;background:var(--accent)}
@@ -153,13 +162,19 @@
     <span class="logo logo-horizontal" role="img" aria-label="Sangati">
       <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-230.00 -238.00 1223.00 476.00"><g  fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(227.9 -52.0) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg>
     </span>
-    <span class="tag">six areas · one book</span>
+    <span class="tag">one life · one book</span>
   </div>
 
   <section class="hero center narrow">
     <span class="pill">Nothing goes out without one yes</span>
     <h1>You talk. It works.<br>It <span>asks you back</span>.</h1>
-    <p class="sub">Six areas of a small business, run through your own AI agent, on one SQLite file on your own machine. Every act arrives as one request you can read before you allow it.</p>
+    <p class="sub">Six areas of one person's life, run through your own AI agent, on one SQLite file on your own machine. A shop if you run one, or just your own week in order. Every act arrives as one request you can read before you allow it.</p>
+  </section>
+
+  <section class="narrow problem" aria-labelledby="prob">
+    <p class="lab" id="prob">The problem</p>
+    <p class="q">Can you actually manage all of it on your own: your time, your health, your business details, invoicing, your finance? Or does it stay scattered across apps, half done?</p>
+    <p class="txt">The pieces live in different apps and on paper. Invoices in one, bills in another, documents in a drawer, dates in your head. The AI you already talk to can discuss all of it, but it cannot open any of it, so nothing actually gets done. You copy things across by hand, and something still slips: a due date, a warranty, a reply you owed.</p>
   </section>
 
   <section class="narrow" aria-labelledby="gate">
@@ -209,7 +224,7 @@
     <h2>Three steps</h2>
     <ol>
       <li><span class="n">1</span><div><h3>Connect it to your agent</h3><p>One config block, on your machine. Cursor, Claude Desktop, or any MCP client.</p></div></li>
-      <li><span class="n">2</span><div><h3>Talk to it</h3><p>Ask what is overdue, what is low on the shelf, who is waiting on a reply. It reads your own book.</p></div></li>
+      <li><span class="n">2</span><div><h3>Talk to it</h3><p>Ask what is overdue, what expires this month, who is waiting on a reply. It reads your own book.</p></div></li>
       <li><span class="n">3</span><div><h3>Approve what it wants to do</h3><p>Read the action, the person and the words. One yes covers exactly that, once.</p></div></li>
     </ol>
   </section>
@@ -237,15 +252,15 @@
     {id:'business', name:'Business', tools:26, act:'Send a WhatsApp reply', to:'the rice supplier',
      words:"Tuesday's delivery is confirmed. Same quantity as last week."},
     {id:'finance', name:'Finance', tools:10, act:'Record a bill as paid', to:'the electricity bill',
-     words:'Electricity bill for this month, marked paid from the shop account.'},
+     words:'Electricity bill for this month, marked paid from the household account.'},
     {id:'time', name:'Time', tools:12, act:'Hold a slot in the calendar', to:'Thursday afternoon',
      words:'Thursday afternoon held for the stock count. No other bookings.'},
     {id:'health', name:'Health', tools:15, act:'Set the morning reminders', to:'the medicines on the list',
      words:'Every morning, for the medicines on the list, until the course ends.'},
     {id:'people', name:'People', tools:16, act:'Draft a reply', to:'the message from yesterday',
      words:'Replying to say yes, Saturday works, and to ask what time.'},
-    {id:'everyday', name:'Everyday', tools:21, act:'File a document', to:'the shop licence',
-     words:'Shop licence filed under expiry, with its renewal date.'}
+    {id:'everyday', name:'Everyday', tools:21, act:'File a document', to:'the insurance policy',
+     words:'Insurance policy filed under expiry, with its renewal date.'}
   ];
   const $ = (s) => document.querySelector(s);
 
