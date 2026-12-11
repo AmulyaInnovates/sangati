@@ -22,6 +22,7 @@ export const SOURCE = {
   syllabus: 'sangati.education.store: edu_syllabus (SQLite, the syllabus as it was stored)',
   papers: 'sangati.education.store: edu_papers (SQLite, the papers on file)',
   exams: 'sangati.education.store: edu_exams + edu_exam_work (SQLite), with the exam in tim_events and its work in tim_tasks',
+  marks: 'sangati.education.store: edu_marks (SQLite, one row per paper sat)',
 };
 
 function listOf(topics) {
@@ -181,4 +182,211 @@ export function examsAhead({ daysAhead = 60 } = {}) {
         WHERE w.exam_id = ? ORDER BY COALESCE(w.due_on, '9999-12-31') ASC`, r.id)
         .map((w) => ({ ...w, done: Boolean(w.done_at) })),
     }));
+}
+
+// ---- marks, and the trend they make ---------------------------------------
+
+export function addMark({ subject, paperId = null, title = null, scored, outOf, onDate = null }) {
+  const subj = subjectOf(subject);
+  const s1 = Number(scored);
+  const o1 = Number(outOf);
+  if (!Number.isFinite(s1) || !Number.isFinite(o1) || o1 <= 0) {
+    throw new Error('A mark needs the score and what it was out of, both numbers, and the total has to be more than zero. Nothing was stored.');
+  }
+  if (s1 < 0 || s1 > o1) {
+    throw new Error(`A score of ${s1} out of ${o1} does not fit: the score has to be between zero and the total. Nothing was stored.`);
+  }
+  const id = newId('mrk');
+  run('INSERT INTO edu_marks (id, subject, paper_id, title, scored, out_of, on_date, created_at) VALUES (?,?,?,?,?,?,?,?)',
+    id, subj, paperId || null, title || null, s1, o1, onDate || ymd(), nowIso());
+  return get('SELECT * FROM edu_marks WHERE id = ?', id);
+}
+
+const pct = (m) => Math.round((Number(m.scored) / Number(m.out_of)) * 1000) / 10;
+
+export function marksFor({ subject = null } = {}) {
+  const rows = all('SELECT * FROM edu_marks ORDER BY on_date ASC, created_at ASC')
+    .filter((m) => !subject || String(m.subject).toLowerCase() === String(subject).trim().toLowerCase());
+  const bySubject = new Map();
+  for (const m of rows) {
+    if (!bySubject.has(m.subject)) bySubject.set(m.subject, []);
+    bySubject.get(m.subject).push(m);
+  }
+  const out = [];
+  for (const [subj, list] of bySubject) {
+    const points = list.map((m) => ({ id: m.id, title: m.title, on_date: m.on_date, scored: m.scored, out_of: m.out_of, percent: pct(m) }));
+    const first = points[0].percent;
+    const last = points[points.length - 1].percent;
+    const change = Math.round((last - first) * 10) / 10;
+    out.push({
+      subject: subj,
+      papers: points.length,
+      first, last, change,
+      direction: points.length < 2 ? 'not enough marks to say' : (change > 0 ? 'up' : change < 0 ? 'down' : 'flat'),
+      best: Math.max(...points.map((p) => p.percent)),
+      worst: Math.min(...points.map((p) => p.percent)),
+      average: Math.round((points.reduce((n, p) => n + p.percent, 0) / points.length) * 10) / 10,
+      marks: points,
+    });
+  }
+  return out;
+}
+
+// ---- revision: what is done, what slipped ---------------------------------
+
+function workRow(id) {
+  return get(`SELECT w.*, t.done_at, t.planned_on, t.title AS task_title, t.notes AS task_notes
+    FROM edu_exam_work w LEFT JOIN tim_tasks t ON t.id = w.task_id WHERE w.id = ?`, String(id)) || null;
+}
+
+export function markRevised({ workId, done = true, note = null }) {
+  const row = workRow(workId);
+  if (!row) throw new Error(`No piece of work ${workId}. Nothing was written.`);
+  if (!row.task_id) throw new Error('That work has no task behind it, so there is nothing to mark. Nothing was written.');
+  const at = done ? nowIso() : null;
+  const notes = note ? `${row.task_notes ? `${row.task_notes} ` : ''}${done ? 'Revised' : 'Not done'}: ${String(note).trim()}` : row.task_notes;
+  run('UPDATE tim_tasks SET done_at = ?, notes = ? WHERE id = ?', at, notes || null, row.task_id);
+  return workRow(workId);
+}
+
+// What slipped is the work whose day has passed and whose task was never marked
+// done. Nothing is inferred from silence beyond that.
+export function slippedWork({ examId = null, today = null } = {}) {
+  const day = today || ymd();
+  return all(`SELECT w.id, w.exam_id, w.what, w.due_on, w.task_id, t.done_at, t.planned_on, e.subject, e.on_date
+    FROM edu_exam_work w
+    LEFT JOIN tim_tasks t ON t.id = w.task_id
+    JOIN edu_exams e ON e.id = w.exam_id
+    ORDER BY COALESCE(w.due_on, '9999-12-31') ASC`)
+    .filter((r) => !examId || r.exam_id === examId)
+    .filter((r) => !r.done_at && r.due_on && r.due_on < day)
+    .map((r) => ({ ...r, days_late: -daysBetween(r.due_on, day) }));
+}
+
+export function revisedWork({ examId }) {
+  return all(`SELECT w.id, w.what, w.due_on, t.done_at, t.planned_on
+    FROM edu_exam_work w LEFT JOIN tim_tasks t ON t.id = w.task_id
+    WHERE w.exam_id = ? ORDER BY COALESCE(w.due_on, '9999-12-31') ASC`, String(examId))
+    .map((r) => ({ ...r, done: Boolean(r.done_at) }));
+}
+
+// ---- the plan, backwards from the exam ------------------------------------
+
+// The work that is already written down, spread over the days that are left. It
+// plans nothing that is not on file: no topic appears here that the owner or the
+// syllabus did not put there.
+export function planBackwards({ examId, from = null, skipWeekends = false }) {
+  const exam = examById(examId);
+  if (!exam) throw new Error(`No exam ${examId}. Nothing was planned.`);
+  const start = from || ymd();
+  const work = revisedWork({ examId }).filter((w) => !w.done);
+  let items = work.map((w) => ({ work_id: w.id, what: w.what }));
+  let source = 'the work written down for this exam';
+  if (!items.length) {
+    const syl = syllabusFor({ subject: exam.subject, className: exam.class_name });
+    const topics = syl && syl.topics ? String(syl.topics).split(',').map((t) => t.trim()).filter(Boolean) : [];
+    if (!topics.length) {
+      throw new Error('There is no work left to plan for this exam, and no syllabus with topics to plan from. Nothing was written: this build does not invent what to revise.');
+    }
+    items = topics.map((t) => ({ work_id: null, what: `Revise ${t}` }));
+    source = 'the topics named in the syllabus on file';
+  }
+  const days = [];
+  let cursor = start;
+  while (cursor < exam.on_date) {
+    const dow = new Date(`${cursor}T00:00:00Z`).getUTCDay();
+    if (!(skipWeekends && (dow === 0 || dow === 6))) days.push(cursor);
+    cursor = ymd(addDays(1, new Date(`${cursor}T00:00:00Z`)));
+  }
+  if (!days.length) {
+    throw new Error(`The exam is on ${exam.on_date} and there is no day left between ${start} and then to plan into. Nothing was written.`);
+  }
+  // Latest work first, so the last days hold the things due last.
+  const ordered = [...items];
+  const perDay = Math.ceil(ordered.length / days.length);
+  const plan = [];
+  let i = 0;
+  for (const day of days) {
+    const slice = ordered.slice(i, i + Math.max(1, perDay));
+    if (!slice.length) break;
+    i += slice.length;
+    plan.push({ day, items: slice });
+  }
+  // Anything that did not fit goes on the last day before the exam, named as extra.
+  const left = ordered.slice(i);
+  if (left.length) plan[plan.length - 1].items.push(...left);
+  const written = [];
+  for (const entry of plan) {
+    for (const item of entry.items) {
+      if (!item.work_id) continue;
+      const row = get('SELECT task_id FROM edu_exam_work WHERE id = ?', item.work_id);
+      if (row && row.task_id) {
+        run('UPDATE tim_tasks SET planned_on = ? WHERE id = ?', entry.day, row.task_id);
+        written.push({ work_id: item.work_id, what: item.what, planned_on: entry.day, task_id: row.task_id });
+      }
+    }
+  }
+  return {
+    exam: { id: exam.id, subject: exam.subject, class_name: exam.class_name, on_date: exam.on_date },
+    from: start,
+    days_left: -daysBetween(exam.on_date),
+    planned_from: source,
+    plan,
+    written,
+    reading: `The work that is already on file, spread over the ${days.length} day(s) left before the exam. Nothing was added: this build does not invent what to revise.`,
+  };
+}
+
+// ---- the hand-off to the one document maker -------------------------------
+
+// Education keeps the records; the everyday area sets the file. This returns the
+// exact payload that maker takes, built from this exam's own rows, so a revision
+// sheet comes out as a real file without a second maker in this area.
+export function revisionSheet({ examId }) {
+  const exam = examById(examId);
+  if (!exam) throw new Error(`No exam ${examId}. Nothing was built.`);
+  const work = revisedWork({ examId });
+  const slipped = slippedWork({ examId });
+  const syl = syllabusFor({ subject: exam.subject, className: exam.class_name });
+  const topics = syl && syl.topics ? String(syl.topics).split(',').map((t) => t.trim()).filter(Boolean) : [];
+  const trend = marksFor({ subject: exam.subject })[0] || null;
+  const blocks = [];
+  const left = work.filter((w) => !w.done);
+  const done = work.filter((w) => w.done);
+  if (left.length) {
+    blocks.push({ type: 'heading', text: 'Still to do' });
+    blocks.push({ type: 'list', items: left.map((w) => `${w.what}${w.due_on ? ` — by ${w.due_on}` : ''}`) });
+  }
+  if (slipped.length) {
+    blocks.push({ type: 'heading', text: 'Slipped' });
+    blocks.push({ type: 'list', items: slipped.map((w) => `${w.what} — was due ${w.due_on}, ${w.days_late} day(s) late`) });
+  }
+  if (done.length) {
+    blocks.push({ type: 'heading', text: 'Done' });
+    blocks.push({ type: 'list', items: done.map((w) => `${w.what}${w.due_on ? ` — ${w.due_on}` : ''}`) });
+  }
+  if (topics.length) {
+    blocks.push({ type: 'heading', text: `The syllabus: ${syl.subject}${syl.class_name ? ` (${syl.class_name})` : ''}` });
+    blocks.push({ type: 'list', items: topics });
+  }
+  if (trend) {
+    blocks.push({ type: 'heading', text: 'Marks so far' });
+    blocks.push({
+      type: 'table',
+      columns: [{ header: 'When', width: 110 }, { header: 'Paper', width: 260 }, { header: 'Score', width: 129, align: 'right' }],
+      rows: trend.marks.map((m) => [m.on_date, m.title || m.subject, `${m.scored} / ${m.out_of} (${m.percent}%)`]),
+    });
+    blocks.push({ type: 'paragraph', text: `${trend.papers} paper(s), average ${trend.average}%, ${trend.direction === 'not enough marks to say' ? 'too few marks to say which way it is going' : `${trend.direction} by ${Math.abs(trend.change)} points from the first to the last`}.` });
+  }
+  if (!blocks.length) {
+    throw new Error('There is nothing on file for this exam yet: no work, no syllabus, no marks. Nothing was built.');
+  }
+  return {
+    kind: 'revision_sheet',
+    title: `${exam.subject} revision sheet`,
+    subtitle: `${exam.class_name ? `${exam.class_name} · ` : ''}exam on ${exam.on_date} · ${-daysBetween(exam.on_date)} day(s) left`,
+    meta: [],
+    footer_note: 'Every line here comes from the exam, the work, the syllabus and the marks kept in Education. The document maker sets and files it.',
+    blocks,
+  };
 }

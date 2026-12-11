@@ -307,6 +307,10 @@ CREATE TABLE IF NOT EXISTS edu_exams (
   id TEXT PRIMARY KEY, subject TEXT NOT NULL, class_name TEXT, title TEXT, on_date TEXT NOT NULL,
   start_time TEXT, duration_minutes INTEGER, event_id TEXT, created_at TEXT NOT NULL);
 
+CREATE TABLE IF NOT EXISTS edu_marks (
+  id TEXT PRIMARY KEY, subject TEXT NOT NULL, paper_id TEXT, title TEXT,
+  scored REAL NOT NULL, out_of REAL NOT NULL, on_date TEXT NOT NULL, created_at TEXT NOT NULL);
+
 CREATE TABLE IF NOT EXISTS edu_exam_work (
   id TEXT PRIMARY KEY, exam_id TEXT NOT NULL, task_id TEXT, what TEXT NOT NULL, due_on TEXT,
   created_at TEXT NOT NULL);

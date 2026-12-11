@@ -306,6 +306,158 @@ export const educationTools = [
     },
     summary: (a, env) => `${env?.data?.found ?? 0} exam(s) ahead`,
   },
+  {
+    name: 'record_mark',
+    title: 'Record a mark for a paper',
+    description: 'One score against one paper: the subject, what it was out of, the score and the date. It refuses a score outside the total, and it stores nothing else. It stops for one yes because a mark is a record someone will look back at.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.marks,
+    input: {
+      subject: z.string(),
+      scored: z.number().min(0).describe('What was scored.'),
+      out_of: z.number().min(1).describe('What it was out of.'),
+      title: z.string().optional().describe('Which paper: "Physics 2023 board paper", "Unit test 2".'),
+      paper_id: z.string().optional().describe('The stored paper it belongs to, when it is one of the papers on file.'),
+      on_date: z.string().optional().describe('YYYY-MM-DD it was sat. Defaults to today.'),
+    },
+    approvalSpec: (args) => ({
+      action: 'record_mark', recipient: 'your marks', channel: 'own-store',
+      words: `Record ${args.scored} out of ${args.out_of} in ${args.subject}${args.title ? ` for ${args.title}` : ''}.`,
+      payload: { subject: args.subject, scored: args.scored, out_of: args.out_of },
+    }),
+    handler: (args) => {
+      const row = study.addMark({
+        subject: args.subject, paperId: args.paper_id || null, title: args.title || null,
+        scored: args.scored, outOf: args.out_of, onDate: args.on_date || null,
+      });
+      return { data: { mark: row, percent: Math.round((Number(row.scored) / Number(row.out_of)) * 1000) / 10 } };
+    },
+    summary: (a) => `${a.scored}/${a.out_of} in ${a.subject}`,
+  },
+  {
+    name: 'read_marks_trend',
+    title: 'Marks per subject, and which way they are going',
+    description: 'Every mark on file, grouped by subject, with the average, the best and the worst, and the change from the first paper to the last. It says "not enough marks to say" when there is only one, rather than calling a single mark a trend.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.marks,
+    input: { subject: z.string().optional() },
+    handler: ({ subject }) => {
+      const rows = study.marksFor({ subject: subject || null });
+      return {
+        data: {
+          found: rows.length,
+          subjects: rows,
+          reading: rows.length
+            ? 'A percentage of what each paper was out of, compared paper by paper in the order they were sat. Nothing is predicted from it.'
+            : 'No marks are on file. Recording one is a separate call that stops for one yes.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.found ?? 0} subject(s) with marks`,
+  },
+  {
+    name: 'plan_revision',
+    title: 'Plan the revision backwards from the exam date',
+    description: 'Takes the work already written down for an exam (or the topics named in the syllabus on file when no work is left) and spreads it over the days that remain before the exam, writing each piece onto its day so the week plan shows it. It plans nothing that is not on file. It stops for one yes because it writes dates.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.exams,
+    input: {
+      exam_id: z.string(),
+      from: z.string().optional().describe('YYYY-MM-DD to plan from. Defaults to today.'),
+      skip_weekends: z.boolean().default(false),
+    },
+    approvalSpec: (args) => ({
+      action: 'plan_revision', recipient: 'your week', channel: 'own-store',
+      words: `Plan the revision for that exam over the days that are left${args.from ? ` from ${args.from}` : ''}.`,
+      payload: { exam_id: args.exam_id },
+    }),
+    handler: (args) => {
+      const out = study.planBackwards({ examId: args.exam_id, from: args.from || null, skipWeekends: Boolean(args.skip_weekends) });
+      return {
+        data: {
+          ...out,
+          next: 'The plan is in the task list as planned days, so week (op plan) in the time area shows it. Nothing was added to the work itself.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.plan?.length ?? 0} day(s) planned`,
+  },
+  {
+    name: 'mark_revised',
+    title: 'Mark a piece of exam work revised, or say what slipped',
+    description: 'Marks one piece of work as revised (or back to not revised), and writes the note against it when there is one. The note is kept with the task, so what slipped and why is on the record rather than in a message.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.exams,
+    input: {
+      work_id: z.string().describe('The work id from exams (op read) or exams (op slipped).'),
+      done: z.boolean().default(true),
+      note: z.string().optional().describe('What happened: "half of it", "moved to Sunday".'),
+    },
+    approvalSpec: (args) => ({
+      action: 'mark_revised', recipient: 'your task list', channel: 'own-store',
+      words: `${args.done === false ? 'Put back as not revised' : 'Mark as revised'}${args.note ? `: "${args.note}"` : ''}.`,
+      payload: { work_id: args.work_id },
+    }),
+    handler: (args) => {
+      const row = study.markRevised({ workId: args.work_id, done: args.done !== false, note: args.note || null });
+      return { data: { work: row, done: Boolean(row.done_at), note: row.task_notes || null } };
+    },
+    summary: (a, env) => `${env?.data?.done ? 'revised' : 'not revised'}: ${a.work_id}`,
+  },
+  {
+    name: 'read_what_slipped',
+    title: 'What slipped',
+    description: 'The work whose day has passed and whose task was never marked revised, with how many days late it is. It reads the task list, so a task marked done somewhere else is not reported as slipped.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.exams,
+    input: {
+      exam_id: z.string().optional(),
+      today: z.string().optional().describe('YYYY-MM-DD to measure against. Defaults to today.'),
+    },
+    handler: ({ exam_id, today }) => {
+      const rows = study.slippedWork({ examId: exam_id || null, today: today || null });
+      return {
+        data: {
+          found: rows.length,
+          slipped: rows,
+          reading: rows.length
+            ? 'Work with a date that has passed and no revision marked. Marking it revised, or moving its day, is a separate call.'
+            : 'Nothing has slipped: every piece of work with a date has either been marked revised or is not due yet.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.found ?? 0} slipped`,
+  },
+  {
+    name: 'revision_sheet_for_document_maker',
+    title: 'Hand the exam to the document maker as a revision sheet',
+    description: 'Builds the exact payload the everyday area\'s document maker takes — title, subtitle, blocks — from this exam\'s own rows: what is still to do, what slipped, what is done, the syllabus topics and the marks with their trend. It writes no file itself: pass the payload to the everyday area\'s documents (op make) and a real PDF comes back. Reads only.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.exams,
+    input: { exam_id: z.string() },
+    handler: ({ exam_id }) => {
+      const payload = study.revisionSheet({ examId: exam_id });
+      return {
+        data: {
+          document: payload,
+          next: 'Give this object to the everyday area\'s documents (op make): title, subtitle, meta, blocks and footer_note. That call stops for one yes, sets the PDF and files it.',
+        },
+      };
+    },
+    summary: (a) => `revision sheet payload for ${a.exam_id}`,
+  },
 ];
 
 export const educationVertical = {

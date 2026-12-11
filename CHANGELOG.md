@@ -37,10 +37,30 @@ areas. Six is exactly the 499 that was live before Education existed.
 
 **Reverted.** Nothing tonight.
 
+## 12 December, later that night
+
+**Education does more, behind the three nouns it already had.** No new tool names.
+
+- `exams` (7 actions now): a revision plan backwards from the exam date, spread over
+  the days that are left; one piece of work marked revised or put back, with a note;
+  what slipped, with the days late; and `sheet`, which builds the exact payload the
+  everyday document maker takes, from the exam's own rows.
+- `papers` (5 actions now): a mark recorded for a paper, and the marks per subject
+  with the average, the best, the worst and the way they are going. One mark reads
+  as "not enough marks to say", never as a trend.
+- `syllabus`: unchanged, two actions.
+
+The plan plans only what is already on file. With no work left and no syllabus with
+topics, it refuses and says it does not invent what to revise. The revision sheet
+writes no file itself: it hands title and blocks to the one document maker in
+Everyday, which stops for a yes, sets the PDF and files it. A test makes that file
+end to end and reads the text back out of the PDF.
+
+**Counts.** Education 3 tools 8 actions -> 3 tools 14 actions. Whole tree
+52 tools 197 actions -> 52 tools 203 actions. Suite: 394 assertions, 0 failed.
+
+**Reverted.** Nothing.
+
 ## Next
 
-More actions behind the existing nouns, starting with Education, which is the
-thinnest area: a revision plan backwards from the exam date, what has been revised
-and what slipped, marks per subject and their trend, and a hand-off to the document
-maker so a revision sheet comes out as a real file. Then the same treatment for the
-other six areas.
+More actions behind the existing nouns in the other six areas.

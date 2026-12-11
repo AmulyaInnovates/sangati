@@ -10,6 +10,7 @@
 //   node test/education.mjs
 
 import { mkdtempSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -19,7 +20,7 @@ process.env.SANGATI_OUTBOX = join(dir, 'outbox');
 process.env.SANGATI_LOG_DIR = join(dir, 'logs');
 process.env.SANGATI_ROOT = dir;
 
-const { ensureSeeded, all } = await import('../src/shared/db.mjs');
+const { ensureSeeded, all, ROOT } = await import('../src/shared/db.mjs');
 const { dispatch } = await import('../src/shared/registry.mjs');
 const { VERTICALS, VERTICALS_BY_ID, totalTools } = await import('../src/shared/verticals.mjs');
 const { ScopeSet } = await import('../src/shared/scopes.mjs');
@@ -61,7 +62,11 @@ await check('education is its own area, and the seven areas hold every tool', as
   assert(totalTools() === 52, `${totalTools()} tools`);
   assert(!V.tools.some((t) => t.name === 'documents'), 'education grew a documents tool: making files is the everyday area\'s job');
   assert(VERTICALS_BY_ID.everyday.tools.find((t) => t.name === 'documents').ops.includes('make'), 'the everyday document maker went missing');
-  for (const [name, ops] of [['syllabus', ['add', 'read']], ['papers', ['add', 'list', 'match']], ['exams', ['add', 'add_work', 'read']]]) {
+  for (const [name, ops] of [
+    ['syllabus', ['add', 'read']],
+    ['papers', ['add', 'list', 'match', 'mark', 'trend']],
+    ['exams', ['add', 'add_work', 'read', 'plan', 'revise', 'slipped', 'sheet']],
+  ]) {
     const t = tool(name);
     assert(t, `${name} is missing`);
     assert(JSON.stringify(t.ops) === JSON.stringify(ops), `${name}: ${t.ops.join(', ')}`);
@@ -69,8 +74,8 @@ await check('education is its own area, and the seven areas hold every tool', as
 });
 
 await check('every education write is A and asks for a yes; every read is R', async () => {
-  const writes = [['syllabus', 'add'], ['papers', 'add'], ['exams', 'add'], ['exams', 'add_work']];
-  const reads = [['syllabus', 'read'], ['papers', 'list'], ['papers', 'match'], ['exams', 'read']];
+  const writes = [['syllabus', 'add'], ['papers', 'add'], ['papers', 'mark'], ['exams', 'add'], ['exams', 'add_work'], ['exams', 'plan'], ['exams', 'revise']];
+  const reads = [['syllabus', 'read'], ['papers', 'list'], ['papers', 'match'], ['papers', 'trend'], ['exams', 'read'], ['exams', 'slipped'], ['exams', 'sheet']];
   for (const [name, op] of writes) {
     const t = tool(name);
     assert(t.scopeFor({ op }) === 'A', `${name}/${op} is ${t.scopeFor({ op })}`);
@@ -213,6 +218,94 @@ await check('the exams ahead carry their work and whether it is done', async () 
   const exam = env.data.exams[0];
   assert(exam.work.length === 2, `${exam.work.length} work row(s)`);
   assert(exam.work.every((w) => w.done === false), 'work reported done that nobody did');
+});
+
+console.log('\nthe revision');
+await check('a plan is written backwards from the exam date, and only over work already on file', async () => {
+  const exam = all("SELECT * FROM edu_exams WHERE subject = 'Physics'")[0];
+  const env = await write('exams', { op: 'plan', exam_id: exam.id, from: day(4) });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(env.data.plan.length >= 2, `${env.data.plan.length} day(s)`);
+  assert(env.data.plan.every((d) => d.day < exam.on_date), 'a day on or after the exam');
+  assert(/written down|syllabus/.test(env.data.planned_from), env.data.planned_from);
+  const tasks = all('SELECT * FROM tim_tasks WHERE source = ? AND planned_on >= ?', 'everyday', day(4));
+  assert(tasks.length >= 1, 'nothing was written into the task list');
+  assert(tasks.every((t) => t.planned_on < exam.on_date), 'a task planned on or after the exam');
+});
+
+await check('a plan with no work and no syllabus is refused: this build does not invent what to revise', async () => {
+  const env = await write('exams', { op: 'add', subject: 'Geography', on: day(3) });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  const out = await write('exams', { op: 'plan', exam_id: env.data.exam.id, from: today });
+  assert(/does not invent what to revise/.test(out.error?.message || ''), `${out.status} ${out.error?.message || ''}`);
+});
+
+await check('marking work revised takes it off the slipped list, and putting it back returns it', async () => {
+  const exam = all("SELECT * FROM edu_exams WHERE subject = 'Physics'")[0];
+  const work = all('SELECT * FROM edu_exam_work WHERE exam_id = ?', exam.id)[0];
+  const before = await call('exams', { op: 'slipped', today: day(11) });
+  assert(before.data.found >= 1, 'nothing reads as slipped once the day has passed');
+  assert(before.data.slipped.some((w) => w.id === work.id), 'the work with a passed date is not on the list');
+  let env = await write('exams', { op: 'revise', work_id: work.id, done: true, note: 'done on the train' });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(env.data.done === true, 'the task was not marked done');
+  assert(/done on the train/.test(env.data.note || ''), `note: ${env.data.note}`);
+  const after = await call('exams', { op: 'slipped', today: day(11) });
+  assert(!after.data.slipped.some((w) => w.id === work.id), 'revised work is still reported as slipped');
+  env = await write('exams', { op: 'revise', work_id: work.id, done: false });
+  assert(env.data.done === false, 'putting it back did not clear the done mark');
+});
+
+console.log('\nmarks and the trend');
+await check('a mark outside the total is refused, and nothing is stored', async () => {
+  const env = await write('papers', { op: 'mark', subject: 'Physics', scored: 12, out_of: 10 });
+  assert(/does not fit/.test(env.error?.message || ''), `${env.status} ${env.error?.message || ''}`);
+  assert(!all('SELECT * FROM edu_marks').length, 'a bad mark was stored');
+});
+
+await check('three marks in one subject read as a trend, in the order they were sat', async () => {
+  await write('papers', { op: 'mark', subject: 'Physics', title: 'Unit test 1', scored: 30, out_of: 50, on_date: day(-20) });
+  await write('papers', { op: 'mark', subject: 'Physics', title: 'Unit test 2', scored: 38, out_of: 50, on_date: day(-10) });
+  await write('papers', { op: 'mark', subject: 'Physics', title: 'Unit test 3', scored: 44, out_of: 50, on_date: day(-2) });
+  const env = await call('papers', { op: 'trend', subject: 'Physics' });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  const row = env.data.subjects[0];
+  assert(row.papers === 3, `${row.papers} paper(s)`);
+  assert(row.marks.map((m) => m.percent).join(',') === '60,76,88', row.marks.map((m) => m.percent).join(','));
+  assert(row.direction === 'up' && row.change === 28, `${row.direction} ${row.change}`);
+  assert(row.average === 74.7, `average ${row.average}`);
+});
+
+await check('one mark is not a trend, and the read says so', async () => {
+  await write('papers', { op: 'mark', subject: 'Chemistry', scored: 20, out_of: 25 });
+  const env = await call('papers', { op: 'trend', subject: 'Chemistry' });
+  const row = env.data.subjects[0];
+  assert(row.direction === 'not enough marks to say', row.direction);
+});
+
+console.log('\nthe hand-off to the one document maker');
+await check('the revision sheet payload is accepted by the everyday maker and comes back as a real file', async () => {
+  const exam = all("SELECT * FROM edu_exams WHERE subject = 'Physics'")[0];
+  const env = await call('exams', { op: 'sheet', exam_id: exam.id });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  const payload = env.data.document;
+  assert(payload.title && payload.blocks.length, 'the payload has no title or blocks');
+
+  const E = VERTICALS_BY_ID.everyday;
+  const docs = E.tools.find((t) => t.name === 'documents');
+  const EG = new ScopeSet(['everyday:R', 'everyday:D', 'everyday:A']);
+  const args = { op: 'make', title: payload.title, subtitle: payload.subtitle, meta: payload.meta, blocks: payload.blocks, kind: payload.kind, footer_note: payload.footer_note };
+  let made = await dispatch({ vertical: E, tool: docs, args, grants: EG, caller: 'test' });
+  assert(made.error?.code === 'APPROVAL_REQUIRED', `${made.error?.code} ${made.error?.message || ''}`);
+  approvals.decide(made.approval.id, 'approved', { by: 'test-owner' });
+  made = await dispatch({ vertical: E, tool: docs, args: { ...args, approval_token: made.approval.id }, grants: EG, caller: 'test' });
+  assert(made.status === 'ok', `${made.status} ${made.error?.message || ''}`);
+  const row = all('SELECT * FROM evd_documents WHERE kind = ?', 'revision_sheet')[0];
+  assert(row, 'the revision sheet was not filed');
+  const text = execFileSync('pdftotext', [join(ROOT, row.file_path), '-'], { encoding: 'utf8' });
+  for (const want of ['revision sheet', 'Still to do', 'Marks so far', 'average']) {
+    assert(text.includes(want), `the sheet is missing "${want}"`);
+  }
 });
 
 console.log(`\n${pass} passed, ${fail} failed\n`);
