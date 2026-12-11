@@ -12,7 +12,7 @@
 
 import '../_env.mjs';
 import { cors, guard, keyFrom, ready } from '../_remote.mjs';
-import { verifyToken } from '../../src/shared/licence-key.mjs';
+import { verifyToken, areasOf } from '../../src/shared/licence-key.mjs';
 import { listFor } from '../../src/shared/licence.mjs';
 import { verifySession } from '../_clerk.mjs';
 import { pending, decide, getApproval, recentDecided } from '../../src/shared/approval.mjs';
@@ -47,7 +47,7 @@ export default guard(async (req, res) => {
   if (!check.ok) { res.status(403).json({ error: 'LICENCE_INVALID', message: `That licence key is not usable: ${check.reason}.` }); return; }
   await ready();
   const account = check.payload.account || 'buyer';
-  const areas = areasOfAccount(account, check.payload.areas || []);
+  const areas = areasOfAccount(account, areasOf(check.payload));
 
   const shape = (r) => ({
     id: r.id, area: r.vertical, tool: r.tool, action: r.action, recipient: r.recipient, channel: r.channel,
