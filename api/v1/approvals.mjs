@@ -10,12 +10,12 @@
 // Listing needs only the licence key (the agent's side). Deciding needs the
 // signed-in owner as well, exactly as the per-area endpoint does.
 
-import '../../_env.mjs';
-import { cors, guard, keyFrom, ready } from '../../_remote.mjs';
-import { verifyToken } from '../../../src/shared/licence-key.mjs';
-import { listFor } from '../../../src/shared/licence.mjs';
-import { verifySession } from '../../_clerk.mjs';
-import { pending, decide, getApproval, recentDecided } from '../../../src/shared/approval.mjs';
+import '../_env.mjs';
+import { cors, guard, keyFrom, ready } from '../_remote.mjs';
+import { verifyToken } from '../../src/shared/licence-key.mjs';
+import { listFor } from '../../src/shared/licence.mjs';
+import { verifySession } from '../_clerk.mjs';
+import { pending, decide, getApproval, recentDecided } from '../../src/shared/approval.mjs';
 
 const INCLUDED_ALWAYS = ['documents'];
 
