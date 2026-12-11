@@ -104,10 +104,10 @@ export function outcomeFor(row) {
   const sentence = sentenceFor(row).sentence;
   const how = via === 'host-chat' ? ' in the chat' : via === 'host-page' ? ' on this page' : '';
   if (status === 'denied') return { sentence: `You said no${how}: ${sentence}`, after: 'Nothing was written.' };
-  if (status === 'approved') {
+  if (status === 'approved' || status === 'used') {
     return {
       sentence: `You said yes${how}: ${sentence}`,
-      after: row && row.used_at ? 'It ran once.' : 'It has not run yet.',
+      after: status === 'used' || (row && row.used_at) ? 'It ran once.' : 'It has not run yet.',
       words: words || null,
     };
   }
