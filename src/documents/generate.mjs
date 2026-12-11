@@ -196,7 +196,31 @@ function render(build) {
 }
 
 // A receipt for one payment, handed to the customer who paid.
-export function receiptPdf({ shop = {}, customer = {}, amountPaise = 0, forWhat = '', paidOn = '', mode = '', serial = '' }) {
+// ---- the payment QR ------------------------------------------------------
+//
+// A QR built for one document: the NPCI UPI intent with the payee, the exact
+// amount on this paper and a note naming it. No UPI id on file means no QR and
+// no empty box where one would go.
+const QRCode = requireCjs('qrcode');
+
+export function upiIntent({ pa, pn, amountPaise, note }) {
+  if (!pa) return null;
+  const parts = [`pa=${encodeURIComponent(pa)}`];
+  if (pn) parts.push(`pn=${encodeURIComponent(pn)}`);
+  if (amountPaise) parts.push(`am=${(Number(amountPaise) / 100).toFixed(2)}`);
+  parts.push('cu=INR');
+  if (note) parts.push(`tn=${encodeURIComponent(String(note).slice(0, 50))}`);
+  return `upi://pay?${parts.join('&')}`;
+}
+
+export async function qrPng(text) {
+  if (!text) return null;
+  return QRCode.toBuffer(text, { type: 'png', width: 300, margin: 1, errorCorrectionLevel: 'M' });
+}
+
+export async function receiptPdf({ shop = {}, customer = {}, amountPaise = 0, forWhat = '', paidOn = '', mode = '', serial = '' }) {
+  const intent = upiIntent({ pa: shop.upi, pn: shop.name, amountPaise, note: forWhat || serial || 'Payment' });
+  const qr = await qrPng(intent);
   // Four things make a receipt: who paid, how much, what for, and the date. Every
   // other line is printed only when the row carries it, and nothing is printed as
   // an empty box. A shop with a name and nothing else still gets a finished page.
@@ -223,6 +247,11 @@ export function receiptPdf({ shop = {}, customer = {}, amountPaise = 0, forWhat 
     doc.fontSize(9.5).fillColor(MUTED).text(rupeesInWords(amountPaise), 48, doc.y + 2, { width: 480 });
     y = doc.y + 24;
 
+    if (qr) {
+      // Beside the amount, not below the fold: the QR is what the payer looks for.
+      doc.image(qr, 400, y - 62, { width: 96 });
+      doc.fontSize(7.5).fillColor(MUTED).text('Scan to pay on UPI', 380, y + 38, { width: 150, align: 'center' });
+    }
     const lines = [];
     if (forWhat) lines.push(['For', forWhat]);
     if (mode) lines.push(['Paid by', mode]);
@@ -235,10 +264,13 @@ export function receiptPdf({ shop = {}, customer = {}, amountPaise = 0, forWhat 
   });
 }
 
-export function invoicePdf({
+export async function invoicePdf({
   shop = {}, customer = {}, number = '', issuedOn = '', dueOn = '', lines = [],
   taxPaise = 0, terms = '', heading = 'Invoice', note = '', gst = null,
 }) {
+  const totalForQr = gst && gst.grand_total_paise !== undefined ? gst.grand_total_paise : null;
+  const intent = upiIntent({ pa: shop.upi, pn: shop.name, amountPaise: totalForQr, note: number ? `${heading} ${number}` : heading });
+  const qr = await qrPng(intent);
   // A bill that looks like the paper it is: the shop's own block, the customer's,
   // the lines with qty and rate, and the tax shown the way a GST invoice shows it,
   // CGST and SGST apart (or IGST when the sale crosses a state line). A field the
@@ -301,8 +333,13 @@ export function invoicePdf({
     if (gst && gst.round_off_paise) row('Round off', money(gst.round_off_paise));
     const total = gst && gst.grand_total_paise !== undefined ? gst.grand_total_paise : subtotal + Number(taxPaise || 0);
     row('Total', money(total), true);
-    doc.fontSize(9).fillColor(MUTED).text(rupeesInWords(total), 48, y, { width: 480 });
-    y = doc.y + 12;
+    doc.fontSize(9).fillColor(MUTED).text(rupeesInWords(total), 48, y, { width: 300 });
+    // Under the totals and clear of them, so the tax lines are never covered.
+    if (qr) {
+      doc.image(qr, 448, y + 8, { width: 88 });
+      doc.fontSize(7.5).fillColor(MUTED).text('Scan to pay on UPI', 420, y + 100, { width: 144, align: 'right' });
+    }
+    y = doc.y + (qr ? 120 : 12);
     doc.fontSize(9).fillColor(MUTED);
     if (terms) doc.text(terms, 48, y, { width: 480 });
     if (note) doc.text(note, 48, y + 14, { width: 480 });
