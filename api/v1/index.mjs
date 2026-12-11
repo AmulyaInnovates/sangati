@@ -26,5 +26,8 @@ export default async function handler(req, res) {
       call: `${base}/api/v1/${a.id}/<tool_name>`,
     })),
     note: 'A preview key covers the areas it names. A tool that needs a value it was not given says so and runs nothing.',
+    durability: 'Reads are real. The book is SQLite in the function instance (/tmp), seeded on a cold start, so a write '
+      + 'lands in the instance that took it and is not kept across instances. Treat writes as preview until the book has a '
+      + 'real database.',
   });
 }
