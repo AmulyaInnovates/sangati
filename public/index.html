@@ -92,27 +92,27 @@
        letter-spacing:.06em;line-height:1.5}
   .rec b{font-weight:700;letter-spacing:.13em;border-bottom:2px solid var(--acc)}
   .rec.off{color:var(--mut)}
-  section{padding:3.4rem 0 0}
-  .label{margin:0 0 1.3rem;font-family:var(--mono);font-size:.64rem;letter-spacing:.2em;
+  section{padding:2.2rem 0 0}
+  .label{margin:0 0 1rem;font-family:var(--mono);font-size:.64rem;letter-spacing:.2em;
          text-transform:uppercase;color:var(--mut)}
 
   /* proof strip */
-  .proof{margin:2.6rem 0 0;display:grid;grid-template-columns:1fr 1fr;
+  .proof{margin:1.8rem 0 0;display:grid;grid-template-columns:1fr 1fr;
          border-top:1px solid var(--hair2);border-bottom:1px solid var(--hair2)}
-  .proof .cell{padding:1.1rem 0}
+  .proof .cell{padding:.85rem 0}
   .proof .cell:nth-child(odd){padding-right:1.1rem}
   .proof .cell:nth-child(even){padding-left:1.1rem;border-left:1px solid var(--hair)}
   .proof .cell:nth-child(n+3){border-top:1px solid var(--hair)}
   .proof .v{font-size:1.7rem;line-height:1;font-weight:700;letter-spacing:-.035em}
   .proof .k{margin:.45rem 0 0;font-family:var(--mono);font-size:.56rem;letter-spacing:.13em;
             text-transform:uppercase;color:var(--mut);line-height:1.4}
-  .proof .cap{grid-column:1/-1;padding:1rem 0;border-top:1px solid var(--hair);
+  .proof .cap{grid-column:1/-1;padding:.8rem 0;border-top:1px solid var(--hair);
               font-size:.86rem;line-height:1.5;color:var(--mut)}
 
   /* three blocks: a visual and one line */
   .blocks{padding:0}
-  .block{padding:2.2rem 0 0;margin:2.2rem 0 0;border-top:1px solid var(--hair2)}
-  .block:first-child{border-top:0;margin-top:0;padding-top:2.8rem}
+  .block{padding:1.6rem 0 0;margin:1.6rem 0 0;border-top:1px solid var(--hair2)}
+  .block:first-child{border-top:0;margin-top:0;padding-top:1.6rem}
   .block .bl{margin:0 0 .9rem;font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;
              text-transform:uppercase;color:var(--mut)}
   .vis{border:1px solid var(--ink);padding:.95rem 1rem;font-family:var(--mono);
@@ -141,7 +141,7 @@
                text-transform:uppercase;color:var(--mut)}
   .doccard .line{margin:0;font-size:1.24rem;line-height:1.3;font-weight:700;letter-spacing:-.022em}
   .doccard:not([data-pos="0"]){cursor:pointer}
-  .docnav{display:flex;align-items:center;gap:.55rem;margin:2.6rem 0 0}
+  .docnav{display:flex;align-items:center;gap:.55rem;margin:1.9rem 0 0}
   .docnav button{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;
                  border:1px solid var(--ink);background:transparent;color:var(--ink);
                  padding:.45rem .6rem;cursor:pointer;line-height:1}
@@ -187,7 +187,7 @@
              text-transform:uppercase;color:var(--mut);line-height:1.6}
 
   /* band */
-  .band{margin:3.6rem 0 0;background:var(--acc);color:var(--ink);padding:2.2rem 0 2.4rem;
+  .band{margin:2.4rem 0 0;background:var(--acc);color:var(--ink);padding:1.7rem 0 1.9rem;
         position:relative;overflow:hidden}
   .band .halftone{position:absolute;inset:0;opacity:.16;
     background-image:radial-gradient(var(--ink) 1.1px,transparent 1.3px);background-size:7px 7px}
@@ -211,7 +211,7 @@
   .faq details{border-bottom:1px solid var(--hair)}
   .faq details:first-of-type{border-top:1px solid var(--hair2)}
   .faq summary{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;
-               padding:1.05rem 0;cursor:pointer;font-size:1.02rem;font-weight:700;
+               padding:.85rem 0;cursor:pointer;font-size:1.02rem;font-weight:700;
                letter-spacing:-.012em;list-style:none}
   .faq summary::-webkit-details-marker{display:none}
   .faq summary:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
@@ -220,7 +220,7 @@
   .faq p{margin:0 0 1.1rem;font-size:.94rem;line-height:1.55;color:var(--mut);max-width:24rem}
 
   /* close */
-  .close{margin:3.6rem 0 0;background:var(--ink);color:var(--paper);padding:2.1rem 1.3rem 2.3rem}
+  .close{margin:2.4rem 0 0;background:var(--ink);color:var(--paper);padding:1.7rem 1.3rem 1.9rem}
   .close .label2{margin:0;font-family:var(--mono);font-size:.64rem;letter-spacing:.2em;
                  text-transform:uppercase;opacity:.7}
   .close h2{margin:.8rem 0 0;font-size:2.1rem;line-height:1.04;letter-spacing:-.04em;font-weight:700}
@@ -731,12 +731,17 @@ if (hasSessionHint()) loadClerk();
     const next = document.getElementById('docnext');
     let at = 0;
 
+    // The card in front sets the room the stack takes: the ones behind are cut to
+    // its height, so what peeks out is their edge, not a line of their text.
     const layout = () => {
-      const tallest = Math.max(...cards.map((c) => c.scrollHeight));
-      stack.style.height = tallest + 34 + 'px';
+      const front = cards[at];
+      const h = front ? front.scrollHeight : 0;
+      cards.forEach((card) => { card.style.maxHeight = h + 'px'; card.style.overflow = 'hidden'; });
+      stack.style.height = (h + 30) + 'px';
     };
 
     const paint = () => {
+      layout();
       cards.forEach((card, i) => {
         const pos = (i - at + cards.length) % cards.length;
         card.dataset.pos = String(pos);
@@ -759,7 +764,6 @@ if (hasSessionHint()) loadClerk();
       if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); go(-1); }
     });
 
-    layout();
     paint();
     window.addEventListener('resize', layout);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
