@@ -29,6 +29,7 @@ import { loadMapping, mappingPath, recentImports, runImport, sources } from '../
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as licence from '../shared/licence.mjs';
+import { accountPayload } from '../shared/account-payload.mjs';
 
 const MAX_BODY = 1_000_000;
 
@@ -106,6 +107,18 @@ export function createWebApp() {
     // ---- open routes ------------------------------------------------------
     if (path === '/healthz') return send(res, 200, 'ok');
 
+    // The account page is not secret; the key is. It reads whichever key the
+    // visitor holds, exactly as the deployed copy does.
+    if (path === '/account' && req.method === 'GET') {
+      return send(res, 200, readFileSync(resolve(ROOT, 'web/landing/02-account.html'), 'utf8'));
+    }
+
+    // The contract the deployed site uses: a key the visitor holds, checked with
+    // the public half only. No session, no database, nothing to steal.
+    if (path === '/api/account' && req.method === 'GET' && url.searchParams.has('key')) {
+      return sendJson(res, 200, accountPayload(url.searchParams.get('key')));
+    }
+
     if (path === '/login' && req.method === 'GET') {
       return send(res, 200, views.loginPage({ shop }));
     }
@@ -168,9 +181,6 @@ export function createWebApp() {
 
     // The design page itself, served from here so it can read the API above
     // same-origin. It holds no data of its own.
-    if (path === '/account' && req.method === 'GET') {
-      return send(res, 200, readFileSync(resolve(ROOT, 'web/landing/02-account.html'), 'utf8'));
-    }
 
     if (path === '/' ) return redirect(res, '/dashboard');
     if (path === '/logout' && req.method === 'POST') {

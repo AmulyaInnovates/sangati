@@ -246,6 +246,9 @@
   .a-cmp{margin:1rem 0 0;font-size:.95rem;line-height:1.45;max-width:27rem}
   .a-msg{margin:.9rem 0 0;font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;
          text-transform:uppercase;color:var(--mut)}
+  .a-key{margin:1.2rem 0 0;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+  .a-key input{font-family:var(--mono);font-size:.78rem;padding:.7rem .8rem;border:1px solid var(--ink);background:transparent;color:var(--ink);min-width:0;flex:1 1 14rem}
+  .a-key button{flex:0 0 auto}
   .a-bar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--ink);color:var(--paper);
          font-family:var(--mono);font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;
          padding:.62rem .8rem;text-align:center}
@@ -261,6 +264,7 @@
   <h1>Your <span class="acc">book.</span></h1>
   <p class="a-acct"></p>
   <p class="a-sum" id="sum"></p>
+  <div id="app"></div>
 
   <section class="a-sec">
     <p class="a-num">01 &middot; What you own</p>
@@ -335,7 +339,7 @@ function render() {
   const tools = own.reduce((n, a) => n + a.tools, 0);
   const s = DATA.summary || {};
 
-  document.querySelector('.a-acct').innerHTML = 'Signed in as <b>' + esc(DATA.account.name) + '</b>';
+  document.querySelector('.a-acct').innerHTML = DATA.account && DATA.account.id ? 'Licensed to <b>' + esc(DATA.account.id) + '</b>' : '';
 
   const seg = (list) => list.map((t) => '<span class="s">' + t + '</span>').join('');
   const sum = document.getElementById('sum');
@@ -479,14 +483,38 @@ document.getElementById('pay').addEventListener('click', () => {
     : 'Payment is not open yet. Pick an area first. Nothing was charged.';
 });
 
+const KEY = (new URLSearchParams(location.search).get('key') || localStorage.getItem('sangati_key') || '').trim();
+if (KEY) { try { localStorage.setItem('sangati_key', KEY); } catch (e) {} }
+
+function keyForm(why) {
+  const box = document.getElementById('app');
+  box.innerHTML = '<section class="a-sec"><p class="a-num">Your licence</p>' +
+    (why ? '<p class="a-fine" style="margin-top:.8rem">That key could not be used: ' + esc(why) + '</p>' : '') +
+    '<p class="a-fine" style="margin-top:.8rem">Paste the licence key from your purchase. It stays in this browser.</p>' +
+    '<form class="a-key" id="keyform"><input id="keyin" name="key" autocomplete="off" spellcheck="false" placeholder="sgl1.…">' +
+    '<button class="a-btn" type="submit">use this key</button></form></section>';
+  document.getElementById('keyform').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = document.getElementById('keyin').value.trim();
+    if (v) location.href = '?key=' + encodeURIComponent(v);
+  });
+}
+
 (async () => {
+  let payload = null;
   try {
-    const res = await fetch('/api/account', { headers: { accept: 'application/json' }, credentials: 'same-origin' });
-    if (res.status === 401 || res.redirected) { notice('not-signed-in'); return; }
+    const res = await fetch('/api/account?key=' + encodeURIComponent(KEY), { headers: { accept: 'application/json' } });
     if (!res.ok) { notice('no-server'); return; }
-    DATA = await res.json();
+    payload = await res.json();
   } catch (e) {
-    notice('no-server', e && e.message ? e.message : null);
+    notice('no-server');
+    return;
+  }
+  DATA = payload;
+  if (!payload.signed_in) {
+    if (payload.reason && payload.reason !== 'no key') { keyForm(payload.reason); return; }
+    render();
+    keyForm(null);
     return;
   }
   render();
