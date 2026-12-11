@@ -39,14 +39,14 @@ export function bindingOf({ vertical, tool, action, recipient, channel, words, p
   return hash({ vertical, tool, action, recipient: recipient || null, channel: channel || null, words: words || null, payload: payload || null });
 }
 
-export function createApproval({ vertical, tool, action, recipient, channel, words, payload, binding, ttlMin = APPROVAL_TTL_MIN, caller = 'mcp-client' }) {
+export function createApproval({ account = null, vertical, tool, action, recipient, channel, words, payload, binding, ttlMin = APPROVAL_TTL_MIN, caller = 'mcp-client' }) {
   const id = newId('apr');
   const createdAt = new Date();
   const expiresAt = plusMinutes(ttlMin, createdAt);
   run(
-    `INSERT INTO gate_approvals (id, vertical, tool, action, recipient, channel, words, payload_json, binding, created_at, expires_at, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    id, vertical, tool, action, recipient || null, channel || null, words || null,
+    `INSERT INTO gate_approvals (id, account, vertical, tool, action, recipient, channel, words, payload_json, binding, created_at, expires_at, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id, account || null, vertical, tool, action, recipient || null, channel || null, words || null,
     payload ? JSON.stringify(payload) : null, binding, nowIso(createdAt), nowIso(expiresAt),
     APPROVAL_STATUS.PENDING,
   );
@@ -61,6 +61,14 @@ export function getApproval(id) {
 
 export function isExpired(row) {
   return Date.parse(row.expires_at) <= Date.now();
+}
+
+// Every approval this account owns, whatever key raised it. Rows written before
+// an approval carried its account are matched by the areas the caller's licence
+// names, so an older pending row is not lost.
+export function pendingForAccount(account, areas = []) {
+  const rows = all(`SELECT * FROM gate_approvals WHERE status = 'pending' AND (account = ? OR (account IS NULL AND vertical IN (${areas.map(() => '?').join(',') || "''"}))) ORDER BY created_at DESC`, account || '', ...areas);
+  return rows.filter((r) => !isExpired(r)).map((r) => ({ ...r, expired: false }));
 }
 
 export function pending(vertical = null) {

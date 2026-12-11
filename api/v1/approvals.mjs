@@ -15,7 +15,7 @@ import { cors, guard, keyFrom, ready } from '../_remote.mjs';
 import { verifyToken, areasOf } from '../../src/shared/licence-key.mjs';
 import { listFor } from '../../src/shared/licence.mjs';
 import { verifySession } from '../_clerk.mjs';
-import { pending, decide, getApproval, recentDecided } from '../../src/shared/approval.mjs';
+import { pending, pendingForAccount, decide, getApproval, recentDecided } from '../../src/shared/approval.mjs';
 
 const INCLUDED_ALWAYS = [];
 
@@ -56,7 +56,9 @@ export default guard(async (req, res) => {
   });
 
   if (req.method === 'GET') {
-    const rows = areas.flatMap((area) => pending(area).map(shape));
+    // Every approval this account owns, whatever key raised it. A key that names
+    // one area still lists the others: the owner is one person, not one key.
+    const rows = pendingForAccount(account, areas).map(shape);
     const decided = areas.flatMap((area) => recentDecided(area, 1).map(shape))
       .sort((a, b) => String(b.decided_at || '').localeCompare(String(a.decided_at || '')))
       .slice(0, 3);
@@ -80,7 +82,8 @@ export default guard(async (req, res) => {
     return;
   }
   const row = getApproval(id);
-  if (!row || !areas.includes(row.vertical)) {
+  const mine = row && (row.account ? row.account === account : areas.includes(row.vertical));
+  if (!row || !mine) {
     res.status(404).json({ error: 'APPROVAL_NOT_FOUND', message: `No approval ${id} in this account.` });
     return;
   }

@@ -190,6 +190,7 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
       log(`standing rule ${standing.id} covers ${spec.action} -> ${spec.recipient}`);
     } else if (!args.approval_token) {
       const created = approvals.createApproval({
+        account: ctx.account || null,
         vertical: vertical.id, tool: tool.name, action: spec.action,
         recipient: spec.recipient, channel: spec.channel, words: spec.words,
         payload: spec.payload, binding, caller,

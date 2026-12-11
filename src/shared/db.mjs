@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS biz_outbox (
   delivered_at TEXT, approval_id TEXT);
 
 CREATE TABLE IF NOT EXISTS gate_approvals (
-  id TEXT PRIMARY KEY, vertical TEXT NOT NULL, tool TEXT NOT NULL,
+  id TEXT PRIMARY KEY, account TEXT, vertical TEXT NOT NULL, tool TEXT NOT NULL,
   action TEXT NOT NULL, recipient TEXT, channel TEXT, words TEXT,
   payload_json TEXT, binding TEXT NOT NULL, created_at TEXT NOT NULL,
   expires_at TEXT NOT NULL, status TEXT NOT NULL, decided_at TEXT,
@@ -403,6 +403,9 @@ function openSchema() {
     // reconciled instead of re-read by eye.
     'ALTER TABLE fin_transactions ADD COLUMN matched_ref TEXT',
     'ALTER TABLE fin_transactions ADD COLUMN matched_kind TEXT',
+    // An approval belongs to the account that raised it, not to the area its key
+    // happened to name, so the owner's page can list all of them together.
+    'ALTER TABLE gate_approvals ADD COLUMN account TEXT',
   ]) {
     try { db.exec(ddl); } catch { /* already there */ }
   }
