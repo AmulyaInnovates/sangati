@@ -203,6 +203,14 @@
   .cta:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
   .colophon{margin:1.9rem 0 0}
   .logo-stacked{width:clamp(120px,28vw,138px);color:var(--paper)}
+  /* On a wide screen the column was 34rem and the hero paragraph only 23rem, so
+     it wrapped every two or three words. The column opens up, the paragraph gets a
+     readable measure, and nothing changes below 1100px. */
+  @media (min-width:1100px){
+    .wrap{max-width:40rem}
+    .deck{max-width:32rem}
+    .lead{max-width:30rem}
+  }
   @media (max-width:360px){
     .stamp{top:-1.15rem;right:-.1rem;font-size:1rem;letter-spacing:.1em;padding:.28rem .5rem;border-width:2px}
     .card{padding-top:2.7rem}
@@ -319,6 +327,7 @@
     <p class="hint">Tap an area to leave it out. Documents is the seventh and is not on this price list yet.</p>
     <p class="pick" id="pick">₹499</p>
     <p class="pick-meta" id="pickmeta">a month · 6 of six areas · 158 tools</p>
+    <p class="price-mono" id="ladder">₹99 an area, a month · all six ₹499<br>Documents comes with any area while its price is being decided</p>
     <p><button class="cta pay" id="paybtn" type="button">pay · preview</button></p>
     <div class="paybox" id="paybox" hidden>
       <p class="paylab">Preview payment</p>
@@ -339,14 +348,6 @@
     </div>
   </section>
 
-  <section class="price">
-    <p class="label">the price</p>
-    <div class="price-block">
-      <p class="price-big"><span class="price-one" id="p-one">₹99</span><span class="price-unit">an area, a month</span></p>
-      <p class="price-line">Or all six for <b id="p-six">₹499</b>. The book stays on your machine.</p>
-      <p class="price-mono">Paying gets you the areas you picked<br>Node 22.13 or newer</p>
-    </div>
-  </section>
 
   <section class="faq">
     <p class="label">questions</p>
