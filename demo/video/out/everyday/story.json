@@ -1,0 +1,51 @@
+{
+  "domain": "everyday",
+  "name": "A warranty found from the paper",
+  "scenes": [
+    {
+      "kind": "title",
+      "big": "A warranty, nine days from running out.",
+      "sub": "Everyday · the papers in his drawer"
+    },
+    {
+      "kind": "step",
+      "label": "What expires next",
+      "big": "Rice cooker warranty · 9 days",
+      "sub": "Ends 20 December. Filed with its date, so it surfaces before it lapses.",
+      "foot": "read_what_expires_next · the documents he filed"
+    },
+    {
+      "kind": "step",
+      "label": "The paper itself",
+      "big": "\"File \"Rice cooker cash memo\" expiring 2026-12-20\"",
+      "sub": "Filing writes to his record, so it stops for one yes first.",
+      "foot": "file_document · APPROVAL_REQUIRED"
+    },
+    {
+      "kind": "yes",
+      "label": "Your yes",
+      "big": "Yes.",
+      "sub": "Said in his own terminal.",
+      "foot": "owner approved apr_773bd5a0 · 2026-12-11T09:16:15+05:30"
+    },
+    {
+      "kind": "step",
+      "label": "Filed",
+      "big": "Rice cooker cash memo · 840f00590027…",
+      "sub": "The hash is kept with it: if the paper on disk changes, the hash stops matching.",
+      "foot": "file_document · status ok"
+    },
+    {
+      "kind": "step",
+      "label": "Found by its own words",
+      "big": "\"Warranty: two years from the date of purchase, parts and labour.\"",
+      "sub": "Searched inside the paper itself, not just its title. The memo is filed with its date.",
+      "foot": "index_documents · search"
+    },
+    {
+      "kind": "close",
+      "big": "Filed with its date and its words.",
+      "sub": "Nothing was renewed and nothing was paid. The reminder before it lapses is a draft."
+    }
+  ]
+}

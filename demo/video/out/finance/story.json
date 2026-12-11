@@ -1,0 +1,44 @@
+{
+  "domain": "finance",
+  "name": "Bills and subscriptions",
+  "scenes": [
+    {
+      "kind": "title",
+      "big": "What is due, and what quietly repeats.",
+      "sub": "Finance · read from his own statements"
+    },
+    {
+      "kind": "step",
+      "label": "Bills due",
+      "big": "3 bills · ₹9,139.00",
+      "sub": "The next one in 13 days: Airtel Xstream Fiber, ₹799.00.",
+      "foot": "manage_bills_and_payments · the bills he typed in"
+    },
+    {
+      "kind": "step",
+      "label": "Three months of statements",
+      "big": "8 subscriptions\n₹1,997.00",
+      "sub": "Money that leaves every month without a bill arriving for it.",
+      "foot": "track_expenses_and_subscriptions · the imported statements"
+    },
+    {
+      "kind": "step",
+      "label": "One of them went up",
+      "big": "Netflix ₹649.00 → ₹699.00",
+      "sub": "On 9 December, found in the same statement. Nobody wrote to say so.",
+      "foot": "track_expenses_and_subscriptions · price rises"
+    },
+    {
+      "kind": "step",
+      "label": "The worst month",
+      "big": "-₹35,448.00",
+      "sub": "December 2026: money out minus money in. A floor on outgoings, not a full budget.",
+      "foot": "understand_cash_flow_and_budgets"
+    },
+    {
+      "kind": "close",
+      "big": "Every number came from his statements.",
+      "sub": "Cash never appears in a bank statement, and the tool says so instead of pretending."
+    }
+  ]
+}

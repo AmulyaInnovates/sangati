@@ -1,0 +1,51 @@
+{
+  "domain": "health",
+  "name": "A lab report against the last one",
+  "scenes": [
+    {
+      "kind": "title",
+      "big": "A new lab report, against the last one.",
+      "sub": "Health · two papers, three weeks apart"
+    },
+    {
+      "kind": "step",
+      "label": "Already on file",
+      "big": "HbA1c 7.4 % · 17 November",
+      "sub": "The range written on that paper was 4-5.6, so it was already outside it.",
+      "foot": "compare_lab_values · the November report"
+    },
+    {
+      "kind": "step",
+      "label": "A new paper arrives",
+      "big": "\"File lab_report: HbA1c and lipid profile, December taken 2026-12-11\"",
+      "sub": "Filing it into his record is a write, so it stops for one yes.",
+      "foot": "file_new_report · APPROVAL_REQUIRED"
+    },
+    {
+      "kind": "yes",
+      "label": "Your yes",
+      "big": "Yes.",
+      "sub": "Said in his own terminal.",
+      "foot": "owner approved apr_992d3def · 2026-12-11T09:16:18+05:30"
+    },
+    {
+      "kind": "step",
+      "label": "Filed",
+      "big": "HbA1c and lipid profile, December",
+      "sub": "Hash 8b9980ea9828… · not encrypted: no key on this machine",
+      "foot": "file_new_report · status ok"
+    },
+    {
+      "kind": "step",
+      "label": "Compared, line by line",
+      "big": "HbA1c 7.4 → 7.6",
+      "sub": "Up 0.2%. Range on the paper 4-5.6.",
+      "foot": "compare_lab_values · older against newer"
+    },
+    {
+      "kind": "close",
+      "big": "Arithmetic on the two papers, not a diagnosis.",
+      "sub": "The ranges are the ones the lab wrote. The tool says to take it to the doctor, and it does not guess."
+    }
+  ]
+}

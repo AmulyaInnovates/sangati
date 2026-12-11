@@ -18,3 +18,10 @@ demo/terminal/outbox/
 demo/terminal/logs/
 demo/terminal/health/
 data/health/
+data/documents/
+demo/video/books/
+demo/video/outbox/
+demo/video/logs/
+demo/video/health/
+demo/video/out/*/frames/
+demo/video/out/*/concat.txt

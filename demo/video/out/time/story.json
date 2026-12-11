@@ -1,0 +1,44 @@
+{
+  "domain": "time",
+  "name": "What is late and where the room is",
+  "scenes": [
+    {
+      "kind": "title",
+      "big": "What is late, and where the day has room.",
+      "sub": "Time · one calendar, one task list"
+    },
+    {
+      "kind": "step",
+      "label": "Late",
+      "big": "3 tasks overdue",
+      "sub": "The oldest since 3 December: Photograph the insurance policy and file it.",
+      "foot": "build_daily_brief · the task list"
+    },
+    {
+      "kind": "step",
+      "label": "Today",
+      "big": "3 meetings · 2 tasks due",
+      "sub": "First: Shop opens, stock check, 09:00.",
+      "foot": "build_daily_brief · the calendar"
+    },
+    {
+      "kind": "step",
+      "label": "Room",
+      "big": "12:00–17:00",
+      "sub": "3 free stretches between 10:00-20:00, an hour or more each.",
+      "foot": "find_free_slots · the same calendar"
+    },
+    {
+      "kind": "step",
+      "label": "So it plans one",
+      "big": "10:00–11:00 for the oldest thing",
+      "sub": "\"Photograph the insurance policy and file it\", 8 days late. Putting it on the calendar is another yes.",
+      "foot": "plan_focus_block · it picks, it does not book"
+    },
+    {
+      "kind": "close",
+      "big": "One read: what is late, what is today, where the gaps are.",
+      "sub": "From one calendar and one task list. A meeting booked in another app is not here."
+    }
+  ]
+}

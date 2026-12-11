@@ -1,0 +1,58 @@
+{
+  "domain": "people",
+  "name": "A reply still owed",
+  "scenes": [
+    {
+      "kind": "title",
+      "big": "A reply he still owes.",
+      "sub": "People · the threads on his phone"
+    },
+    {
+      "kind": "step",
+      "label": "Who is waiting",
+      "big": "3 people",
+      "sub": "The oldest has been waiting 9 days: Anita Gupta.",
+      "foot": "read_who_you_owe_a_reply · the imported thread log"
+    },
+    {
+      "kind": "step",
+      "label": "What Anita asked",
+      "big": "\"Are you coming to Pune in January? We have a spare room.\"",
+      "sub": "Sent 9 days ago, and nothing has gone back.",
+      "foot": "read_who_you_owe_a_reply · the last message in the thread"
+    },
+    {
+      "kind": "step",
+      "label": "Drafted",
+      "big": "\"Following up on the Pune trip in January. Let me know when you have a moment.\"",
+      "sub": "To Anita Gupta. A template, not his voice, and it says so.",
+      "foot": "draft_message_to_one_person · drafting sends nothing"
+    },
+    {
+      "kind": "step",
+      "label": "It stops before it sends",
+      "big": "One yes, to these exact words.",
+      "sub": "\"Hello Anita, Following up on the Pune trip in January. Let me know when you have a moment. From Sharma General Store.…\"",
+      "foot": "send_message · APPROVAL_REQUIRED"
+    },
+    {
+      "kind": "yes",
+      "label": "Your yes",
+      "big": "Yes.",
+      "sub": "Said in his own terminal. The agent cannot approve its own request.",
+      "foot": "owner approved apr_239a368c · 2026-12-11T09:16:16+05:30"
+    },
+    {
+      "kind": "step",
+      "label": "It left, into the outbox",
+      "big": "out_982d9b84 · outbox",
+      "sub": "The exact payload that would be posted, held because no WhatsApp account is linked.",
+      "foot": "send_message · status ok"
+    },
+    {
+      "kind": "close",
+      "big": "Drafted from what he told me about her.",
+      "sub": "Nothing left his phone without his yes, and nothing was posted anywhere."
+    }
+  ]
+}
