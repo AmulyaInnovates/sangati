@@ -50,6 +50,7 @@ const CHAT = [
   // Time. Note what is NOT here: calendar move and tasks add reach Google when a
   // token is set, so they need the page whether or not one is.
   ['time', 'blocks', '*', 'it protects a block in the owner\'s own week plan'],
+  ['time', 'calendar', 'focus_block', 'it holds a block in the owner\'s own calendar, and writes to no other'],
   // The owner's own contact list.
   ['people', 'contacts', '*', 'it writes a row in the owner\'s own contact list'],
   // Health records kept in the book. book_appointment is not here: it books at a
@@ -67,11 +68,13 @@ const CHAT = [
   ['everyday', 'notices', '*', 'it writes a row in the owner\'s own list'],
   ['everyday', 'parcels', '*', 'it writes a row in the owner\'s own list'],
   ['everyday', 'household_list', '*', 'it writes a row in the owner\'s own list'],
+  ['everyday', 'forms', '*', 'it makes a filled form and files it in the owner\'s own store'],
+  ['everyday', 'letters', '*', 'it writes drafts and sends nothing'],
   ['everyday', 'vendors', 'add_vendor', 'it adds a name to the owner\'s own list'],
   ['everyday', 'vendors', 'set_rate', 'it writes a rate the owner typed in'],
   // Study.
   ['education', 'syllabus', '*', 'it stores the words in the owner\'s own store'],
-  ['education', 'papers', '*', 'it stores a paper or a mark in the owner\'s own store'],
+  ['education', 'papers', '*', 'it stores a paper or a mark in the owner\'s own store, or sets a file from them'],
   ['education', 'exams', '*', 'it writes an exam or its work in the owner\'s own book'],
   // Words in a box until someone sends them.
   ['*', 'connect', 'draft_email', 'it drafts an email and sends nothing'],
@@ -106,7 +109,6 @@ const PAGE = [
   // must not change meaning because a token appeared after it was given.
   ['time', 'calendar', 'create_event', 'it writes to Google Calendar when a token is set'],
   ['time', 'calendar', 'move_event', 'it writes to Google Calendar when a token is set'],
-  ['time', 'calendar', 'focus', 'it moves a block on Google Calendar when a token is set'],
   ['time', 'tasks', 'add', 'it writes to Google Tasks when a token is set'],
   ['time', 'tasks', 'create_task', 'it writes to Google Tasks when a token is set'],
   ['time', 'tasks', 'complete', 'it writes to Google Tasks when a token is set'],
@@ -118,11 +120,16 @@ const matches = (rule, vertical, tool, action) => {
   return rule[2] === '*' || rule[2] === action;
 };
 
+// Money, by the verb alone. This sits in front of the allow list so that no tool
+// rule, however broad, can make a payment chat-decidable.
+const MONEY = /(^|_)(pay|pay_emi|payment|payment_link|send_payment_link|request_payment|transfer|refund|withdraw|checkout|upi)(_|$)/i;
+
 // Where this one can be decided, and one sentence saying why.
 export function decideWhere({ vertical = '', tool = '', action = '' } = {}) {
   const v = String(vertical);
   const t = String(tool);
   const a = String(action);
+  if (MONEY.test(a)) return { where: 'page', why: 'it moves money' };
   for (const rule of CHAT) {
     if (matches(rule, v, t, a)) return { where: 'chat', why: rule[3] };
   }

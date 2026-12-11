@@ -12,7 +12,7 @@ import { mergedTools } from '../../shared/merge.mjs';
 import { leavesFor } from '../../shared/leaves.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import { callUpstream, upstreamStatus } from '../../shared/upstream.mjs';
-import { daysBetween, nowIso, ymd } from '../../shared/time.mjs';
+import { daysBetween, nowIso, ymd, isRealDate } from '../../shared/time.mjs';
 import * as store from './store.mjs';
 import { documentToolsFor } from '../../documents/area-tools.mjs';
 import { timeExtraTools } from './tools-extra.mjs';
@@ -31,6 +31,32 @@ function eventsFrom(upstream) {
 
 function sourceFor(localSource) {
   return useGoogle() ? CAL_SOURCE : localSource;
+}
+
+// The task that most deserves a block and the first free slot that fits it. Used
+// by the approval spec and the handler, so the words the owner approved are the
+// block that gets written, and a plan that cannot be made refuses before the yes.
+function planFocus({ minutes = 120, within_days = 7, date } = {}) {
+  const open = store.tasks().filter((t) => !t.done_at);
+  if (!open.length) throw new ToolError('NO_TASKS', 'There is no open task to plan a block for. Nothing was written.');
+  const ranked = [...open].sort((a, b) => {
+    const overdueA = a.due_on ? daysBetween(a.due_on) : -999;
+    const overdueB = b.due_on ? daysBetween(b.due_on) : -999;
+    if (overdueB !== overdueA) return overdueB - overdueA;
+    if ((b.priority || 0) !== (a.priority || 0)) return (b.priority || 0) - (a.priority || 0);
+    return String(a.due_on || '9999').localeCompare(String(b.due_on || '9999'));
+  });
+  const day = date || ymd();
+  if (!isRealDate(day)) throw new ToolError('BAD_DATE', 'A date has to be a real day as YYYY-MM-DD. Nothing was written.');
+  const out = store.freeSlots({ date: day, durationMinutes: minutes, workStart: '10:00', workEnd: '20:00' });
+  const free = out.free_slots[0] || null;
+  if (!free) throw new ToolError('NO_SLOT', `No free ${minutes} minute slot is left in working hours on ${day}. Nothing was written.`);
+  // The store gives a window; the block is the window's start plus the minutes.
+  const startMin = Number(String(free.from).slice(0, 2)) * 60 + Number(String(free.from).slice(3, 5));
+  const endMin = startMin + Number(minutes);
+  const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const slot = { start_at: `${day}T${free.from}`, end_at: `${day}T${hhmm(endMin)}`, free_from: free.from, free_to: free.to };
+  return { task: ranked[0], slot, date: day, minutes, alternatives: ranked.slice(1, 4).map((t) => t.title) };
 }
 
 export const timeTools = [
@@ -238,39 +264,46 @@ export const timeTools = [
   {
     name: 'plan_focus_block',
     title: 'Plan a focus block',
-    scope: 'D',
+    scope: 'A',
     status: 'ours',
     built: 'real',
-    description: 'Picks the task that most deserves a block (overdue first, then due soonest, then priority) and proposes the earliest free slot that fits it. A proposal only: nothing is written to the calendar.',
+    description: 'Picks the task that most deserves a block (overdue first, then due soonest, then priority), finds the earliest free slot that fits it, and writes the block into this book\'s own calendar. It stops for one yes bound to the task and the time, because a block on the calendar is a claim on the owner\'s hours. This build writes the block to its own calendar, not to Google\'s: moving it there is a separate act.',
     source: store.SOURCE.tasks,
     input: {
       minutes: z.number().int().min(30).max(240).default(120),
       within_days: z.number().int().min(1).max(14).default(7),
       date: z.string().optional().describe('YYYY-MM-DD to look at. Defaults to today.'),
     },
-    handler: ({ minutes = 120, within_days = 7, date }) => {
-      const open = store.tasks().filter((t) => !t.done_at);
-      if (!open.length) throw new ToolError('NO_TASKS', 'There is no open task to plan a block for.');
-      const ranked = [...open].sort((a, b) => {
-        const overdueA = a.due_on ? daysBetween(a.due_on) : -999;
-        const overdueB = b.due_on ? daysBetween(b.due_on) : -999;
-        if (overdueB !== overdueA) return overdueB - overdueA;
-        if ((b.priority || 0) !== (a.priority || 0)) return (b.priority || 0) - (a.priority || 0);
-        return String(a.due_on || '9999').localeCompare(String(b.due_on || '9999'));
+    // The same pick and the same slot, before and after the yes, so the words the
+    // owner approved are the block that gets written.
+    approvalSpec: (args) => {
+      const plan = planFocus(args);
+      return {
+        action: 'focus_block',
+        recipient: `calendar:${plan.slot.start_at}`,
+        channel: 'local-calendar',
+        words: `Hold ${plan.minutes} minutes for "${plan.task.title}" on ${plan.date} from ${plan.slot.start_at} to ${plan.slot.end_at}.`,
+        payload: { task_id: plan.task.id, start_at: plan.slot.start_at, end_at: plan.slot.end_at },
+      };
+    },
+    handler: ({ minutes = 120, within_days = 7, date }, ctx) => {
+      const plan = planFocus({ minutes, within_days, date });
+      const ev = store.addEvent({
+        summary: `Focus: ${plan.task.title}`,
+        startAt: plan.slot.start_at,
+        endAt: plan.slot.end_at,
+        notes: 'Planned as a focus block from the task list.',
+        source: 'agent',
       });
-      const chosen = ranked[0];
-      const day = date || ymd();
-      const out = store.freeSlots({ date: day, durationMinutes: minutes, workStart: '10:00', workEnd: '20:00' });
       return {
         data: {
-          task: { id: chosen.id, title: chosen.title, due_on: chosen.due_on, priority: chosen.priority, overdue_days: chosen.due_on ? Math.max(0, daysBetween(chosen.due_on)) : 0 },
+          task: { id: plan.task.id, title: plan.task.title, due_on: plan.task.due_on, priority: plan.task.priority, overdue_days: plan.task.due_on ? Math.max(0, daysBetween(plan.task.due_on)) : 0 },
           why: 'Chosen because it is the most overdue, then the highest priority, then the soonest due. Nothing cleverer than that.',
-          slot: out.free_slots[0] || null,
-          date: day,
-          alternatives: ranked.slice(1, 4).map((t) => t.title),
-          next: out.free_slots.length
-            ? 'To put it on the calendar, call create_or_move_event with this slot. That stops for one yes.'
-            : `No free ${minutes} minute slot is left in working hours on ${day}. Try another date.`,
+          slot: plan.slot,
+          date: plan.date,
+          event: { id: ev.id, summary: ev.summary, start_at: ev.start_at, end_at: ev.end_at },
+          alternatives: plan.alternatives,
+          note: 'The block is in this book\'s own calendar. Nothing was written to Google\'s calendar: that is create_or_move_event, and it stops for its own yes.',
           within_days,
         },
       };

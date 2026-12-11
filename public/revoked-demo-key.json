@@ -1,0 +1,14 @@
+{
+  "key": "sgl1.eyJ2IjoyLCJhY2NvdW50IjoicmV2b2tlZC1kZW1vIiwiYXJlYXMiOlsiYnVzaW5lc3MiXSwic3RhdHVzIjoiYWN0aXZlIiwicHJpY2VfcGFpc2UiOjk5MDAsImlzc3VlZF9hdCI6IjIwMjYtMTItMTFUMDA6MDA6MDBaIiwiZXhwIjoiMjAyNy0xMi0xMVQwMDowMDowMFoifQ.GXiVNjKJmmUMNYJ3DAURnjdwi98bl4UMLaKcTHkwnqGuAtDjBebdzA7mYGV9hBzSJCbR6tXBbN_W94OQNdBhDA",
+  "key_id": "kid_ds7G-xmkzKb8xyaM",
+  "account": "revoked-demo",
+  "areas": [
+    "business"
+  ],
+  "exp": "2027-12-11T00:00:00Z",
+  "revoked": {
+    "not_after": "2026-12-11T00:00:00Z",
+    "reason": "published as a test of the revocation list"
+  },
+  "note": "A real signed key that has been called back. It verifies on its own; the revocation list is what refuses it. Use it to test that the gate and the CLI both say the key was called back."
+}

@@ -218,6 +218,46 @@ await check('every action that can raise an approval is on one list or the other
   assert(seen.size >= 30, `only ${seen.size} approvals were reached: the walk is not covering the tree`);
 });
 
+await check('the page_required flag on the list is what the gate would decide', async () => {
+  // An agent reads the list and tells the person "I can approve this here". If the
+  // flag and the enforcement come from different places they disagree, and the
+  // agent says something that is not true. This walks every approval any op can
+  // raise and holds the two together.
+  const { sentenceFor } = await import('../src/shared/approval-sentence.mjs');
+  const CANDIDATES = ['test', 'A test value', 1, 10, true, [], {}, '2026-01-01'];
+  const SKIP = /^(to|phone|email|address|channel|from)$/i;
+  const shapeOf = (t) => (!t.input ? {} : (typeof t.input.parse === 'function' ? (t.input.shape || {}) : t.input));
+  const valueFor = (f) => { for (const c of CANDIDATES) { try { if (f.safeParse(c).success) return c; } catch { /* next */ } } return null; };
+  const disagree = [];
+  let seen = 0;
+  for (const vertical of Object.values(VERTICALS_BY_ID)) {
+    const grants = new ScopeSet([`${vertical.id}:R`, `${vertical.id}:D`, `${vertical.id}:A`]);
+    for (const t of vertical.tools) {
+      for (const op of t.ops) {
+        const args = { op };
+        for (const [k, f] of Object.entries(shapeOf(t))) {
+          if (k === 'op' || SKIP.test(k) || !f || typeof f.safeParse !== 'function') continue;
+          const v = valueFor(f);
+          if (v !== null) args[k] = v;
+        }
+        let env;
+        try { env = await dispatch({ vertical, tool: t, args, grants, caller: 'test' }); } catch { continue; }
+        if (!env || !env.error || env.error.code !== 'APPROVAL_REQUIRED') continue;
+        seen += 1;
+        const row = approvals.getApproval(env.approval.id);
+        const flag = sentenceFor(row).page_required;
+        const gate = !approvals.chatDecidable(row).ok;
+        if (flag !== gate) disagree.push(`${vertical.id}/${t.name}:${op} list says page_required=${flag}, gate says ${gate ? 'page' : 'chat'}`);
+        if (env.approval.decidable_in_chat === flag) disagree.push(`${vertical.id}/${t.name}:${op} decidable_in_chat=${env.approval.decidable_in_chat} but page_required=${flag}`);
+        approvals.decide(env.approval.id, 'approved', { by: 'owner', via: 'page' });
+        try { await dispatch({ vertical, tool: t, args: { ...args, approval_token: env.approval.id }, grants, caller: 'test' }); } catch { /* only the flag matters here */ }
+      }
+    }
+  }
+  assert(seen >= 30, `only ${seen} approvals were reached`);
+  assert(disagree.length === 0, disagree.slice(0, 6).join(' | '));
+});
+
 await check('the outbound-looking actions are all on the page side', async () => {
   const { decideWhere } = await import('../src/shared/chat-tier.mjs');
   // Named with a vertical and tool that no other rule covers, so the answer comes
@@ -237,6 +277,20 @@ await check('a calendar move or a task add needs the page even with no Google to
   ]) {
     assert(decideWhere(row).where === 'page', `${row.tool}.${row.action} was chat-approvable`);
   }
+});
+
+await check('the published test key is refused, and a live demo key is not', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { verifyToken } = await import('../src/shared/licence-key.mjs');
+  const published = JSON.parse(readFileSync('public/revoked-demo-key.json', 'utf8'));
+  const check = verifyToken(published.key);
+  assert(check.ok === false, 'the published revoked key still verifies');
+  assert(/called back/.test(String(check.reason)), check.reason);
+  assert(check.key_id === published.key_id, `${check.key_id} vs ${published.key_id}`);
+  // And a key nobody revoked still works, so the check is not refusing everything.
+  const live = JSON.parse(readFileSync('public/demo-keys.json', 'utf8')).keys.business;
+  const liveCheck = verifyToken(live);
+  assert(liveCheck.ok === true, `a live demo key was refused: ${liveCheck.reason}`);
 });
 
 await check('every rule still names a tool that exists, so a rename cannot quietly drop a guard', async () => {

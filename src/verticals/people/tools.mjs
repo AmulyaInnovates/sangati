@@ -15,7 +15,7 @@ import { peopleExtraTools } from './tools-extra.mjs';
 import { birthdayMessage, followupMessage } from './messages.mjs';
 import { deliver } from '../../shared/transports.mjs';
 import { shop } from '../business/seed.mjs';
-import { daysBetween, ymd } from '../../shared/time.mjs';
+import { daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
 
 export const peopleTools = [
   {
@@ -44,7 +44,7 @@ export const peopleTools = [
       if (!String(args.phone || '').trim() && !String(args.email || '').trim()) {
         throw new ToolError('NO_WAY_TO_REACH', 'A contact needs a phone number or an email address. Nothing was added.');
       }
-      if (args.birthday && !/^\d{4}-\d{2}-\d{2}$/.test(args.birthday)) {
+      if (args.birthday && !isRealDate(args.birthday)) {
         throw new ToolError('BAD_DATE', 'A birthday has to be YYYY-MM-DD. Nothing was added.');
       }
       if (store.contactByName(name)) {

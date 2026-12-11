@@ -13,7 +13,7 @@
 import { z } from 'zod';
 import { ToolError } from '../../shared/registry.mjs';
 import { mergedTools } from '../../shared/merge.mjs';
-import { daysBetween, ymd } from '../../shared/time.mjs';
+import { daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
 import * as study from './store.mjs';
 import * as everyday from '../everyday/store.mjs';
 
@@ -237,7 +237,7 @@ export const educationTools = [
     },
     approvalSpec: (args) => {
       // The date is checked here so a wrong one refuses before the yes.
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(args.on || '')) || Number.isNaN(Date.parse(String(args.on)))) {
+      if (!isRealDate(String(args.on || ''))) {
         throw new ToolError('BAD_DATE', `An exam needs its date as YYYY-MM-DD, not "${args.on}". Nothing was written.`);
       }
       for (const w of Array.isArray(args.work) ? args.work : []) {
@@ -493,12 +493,255 @@ export const educationTools = [
   },
 ];
 
+
+// ---- the documents an exam season actually needs ---------------------------
+//
+// Four makers that turn what is already stored into a real file: a question
+// paper from the syllabus and the papers on file, the answer key for a paper, a
+// revision sheet backwards from the exam, and a marks sheet. None of them writes
+// a question or an answer: the words come from the caller, the structure comes
+// from the book, and what the book could not supply is listed rather than made up.
+
+const wordsOf = (s) => String(s || '').trim();
+
+export const educationDocumentTools = [
+  {
+    name: 'make_question_paper',
+    title: 'Set a question paper from the syllabus and the papers on file',
+    description: 'Builds a question paper as a real PDF: the topics come from the syllabus stored for the subject, the shape comes from the papers already on file for it, and the questions are the ones the caller writes. Given no questions, it sets the paper as numbered blank space under each topic, with the marks, and says plainly that the questions are still to be written. Files the paper in this area. Writes a file, so it stops for one yes.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.papers,
+    input: {
+      subject: z.string().describe('The subject the paper is for.'),
+      class_name: z.string().optional(),
+      title: z.string().optional().describe('What to call the paper. Defaults to "<subject> question paper".'),
+      duration_minutes: z.number().int().min(10).max(360).optional().describe('How long the paper is.'),
+      total_marks: z.number().int().min(1).max(500).optional(),
+      questions: z.array(z.object({
+        topic: z.string().optional().describe('Which topic it comes from, when it maps to one.'),
+        text: z.string().describe('The question itself, in the caller\'s words.'),
+        marks: z.number().int().min(1).optional(),
+      })).default([]).describe('The questions. Leave empty to set the structure only.'),
+    },
+    approvalSpec: (args) => {
+      const syllabus = study.syllabusFor({ subject: args.subject, className: args.class_name || null });
+      if (!syllabus) throw new ToolError('NO_SUBJECT', `No syllabus on file for ${args.subject}. Store it first (syllabus op add): a paper is set from a syllabus, not invented. Nothing was made.`);
+      const title = wordsOf(args.title) || `${args.subject} question paper`;
+      return {
+        action: 'make_paper', recipient: 'your documents', channel: 'own-store',
+        words: `Set the ${title}${Array.isArray(args.questions) && args.questions.length ? `, ${args.questions.length} question(s) as written` : ', structure only'}.`,
+        payload: { subject: args.subject, questions: Array.isArray(args.questions) ? args.questions.length : 0 },
+      };
+    },
+    handler: async (args, ctx) => {
+      const syllabus = study.syllabusFor({ subject: args.subject, className: args.class_name || null });
+      if (!syllabus) throw new ToolError('NO_SUBJECT', `No syllabus on file for ${args.subject}. Nothing was made.`);
+      const topics = String(syllabus.topics || '').split(',').map((t) => t.trim()).filter(Boolean);
+      const papers = study.papersOnFile({ subject: args.subject, className: args.class_name || null });
+      const questions = Array.isArray(args.questions) ? args.questions.filter((q) => wordsOf(q && q.text)) : [];
+      const title = wordsOf(args.title) || `${args.subject} question paper`;
+      const blocks = [];
+      const used = new Set();
+      if (questions.length) {
+        blocks.push({ type: 'heading', text: 'Questions' });
+        questions.forEach((q, i) => {
+          const marks = q.marks ? ` [${q.marks} marks]` : '';
+          blocks.push({ type: 'paragraph', text: `${i + 1}. ${wordsOf(q.text)}${marks}` });
+          if (q.topic && topics.includes(q.topic)) used.add(q.topic);
+        });
+      } else {
+        const list = topics.length ? topics : ['The syllabus on file names no topics'];
+        list.forEach((topic, i) => {
+          blocks.push({ type: 'heading', text: `${i + 1}. ${topic}` });
+          blocks.push({ type: 'paragraph', text: 'Questions for this topic: ______________________________' });
+        });
+      }
+      const gaps = [];
+      if (!questions.length) gaps.push('the questions: this build sets the paper, it does not write them');
+      if (!topics.length) gaps.push('the topic list: the syllabus on file names none');
+      if (!papers.length) gaps.push('past papers: none on file for this subject, so the shape was not modelled on any');
+      const { makeAndFile } = await import('../../documents/make.mjs');
+      const made = await makeAndFile(ctx, {
+        title,
+        subtitle: [args.subject, args.class_name, args.duration_minutes ? `${args.duration_minutes} minutes` : null, args.total_marks ? `${args.total_marks} marks` : null].filter(Boolean).join(' · '),
+        meta: [
+          `Topics from the syllabus on file: ${topics.length}`,
+          `Past papers on file for this subject: ${papers.length}`,
+          questions.length ? `Questions written by the caller: ${questions.length}` : 'Questions: still to be written',
+        ],
+        blocks,
+        kind: 'question_paper',
+        footerNote: 'Set by Sangati from the syllabus and papers on file. The questions are the caller\'s.',
+      });
+      return {
+        data: {
+          ...made,
+          paper: { subject: args.subject, topics_from_syllabus: topics, topics_used: [...used], papers_on_file: papers.length, questions: questions.length },
+          could_not_fill: gaps,
+        },
+      };
+    },
+    summary: (a) => `question paper for ${a.subject}`,
+  },
+  {
+    name: 'make_answer_key',
+    title: 'Set the answer key for a paper already stored',
+    description: 'Takes a paper already on file and sets its answer key as a real PDF: the paper\'s own text, question by question, with the answers the caller gives. Given no answers it sets the questions with space for each answer and says the answers are still to be written. Nothing is invented. Writes a file, so it stops for one yes.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.papers,
+    input: {
+      paper_id: z.string().describe('The paper on file, from papers op list.'),
+      answers: z.array(z.object({
+        question: z.string().optional().describe('The question, when it is short enough to repeat.'),
+        answer: z.string().describe('The answer, in the caller\'s words.'),
+        marks: z.number().int().min(1).optional(),
+      })).default([]),
+    },
+    approvalSpec: (args) => {
+      const paper = study.paperById(args.paper_id);
+      if (!paper) throw new ToolError('NO_PAPER', `No paper ${args.paper_id} on file. Store it first (papers op add). Nothing was made.`);
+      return {
+        action: 'make_answer_key', recipient: 'your documents', channel: 'own-store',
+        words: `Set the answer key for "${paper.title}"${Array.isArray(args.answers) && args.answers.length ? `, ${args.answers.length} answer(s)` : ', answers still to be written'}.`,
+        payload: { paper_id: paper.id, answers: Array.isArray(args.answers) ? args.answers.length : 0 },
+      };
+    },
+    handler: async (args, ctx) => {
+      const paper = study.paperById(args.paper_id);
+      if (!paper) throw new ToolError('NO_PAPER', `No paper ${args.paper_id} on file. Nothing was made.`);
+      const answers = Array.isArray(args.answers) ? args.answers.filter((a) => wordsOf(a && a.answer)) : [];
+      const blocks = [{ type: 'heading', text: 'The paper it keys' }, { type: 'paragraph', text: `${paper.title}${paper.year ? ` · ${paper.year}` : ''}` }];
+      if (answers.length) {
+        blocks.push({ type: 'heading', text: 'Answers' });
+        answers.forEach((a, i) => {
+          if (wordsOf(a.question)) blocks.push({ type: 'paragraph', text: `Q${i + 1}. ${wordsOf(a.question)}` });
+          blocks.push({ type: 'paragraph', text: `A${i + 1}. ${wordsOf(a.answer)}${a.marks ? ` [${a.marks} marks]` : ''}` });
+        });
+      } else {
+        blocks.push({ type: 'heading', text: 'Answers' });
+        blocks.push({ type: 'paragraph', text: 'The answers are still to be written: this build sets the key, it does not solve the paper.' });
+      }
+      const { makeAndFile } = await import('../../documents/make.mjs');
+      const made = await makeAndFile(ctx, {
+        title: `Answer key · ${paper.title}`,
+        subtitle: [paper.subject, paper.year ? String(paper.year) : null].filter(Boolean).join(' · '),
+        meta: [`Answers written by the caller: ${answers.length}`],
+        blocks,
+        kind: 'answer_key',
+        footerNote: 'Set by Sangati from the paper on file. The answers are the caller\'s.',
+      });
+      return { data: { ...made, key: { paper: paper.title, answers: answers.length }, could_not_fill: answers.length ? [] : ['the answers: this build sets the key, it does not solve the paper'] } };
+    },
+    summary: (a) => `answer key for ${a.paper_id}`,
+  },
+  {
+    name: 'make_revision_sheet',
+    title: 'Set a revision sheet backwards from the exam',
+    description: 'Builds a revision sheet as a real PDF from the syllabus on file and the exam date: the days that are left, and the topics split across them in the order they are written in the syllabus. It decides no content and adds no advice. Writes a file, so it stops for one yes.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.syllabus,
+    input: {
+      subject: z.string(),
+      exam_on: z.string().describe('YYYY-MM-DD, the day of the exam.'),
+      class_name: z.string().optional(),
+      from: z.string().optional().describe('YYYY-MM-DD to revise from. Defaults to today.'),
+    },
+    approvalSpec: (args) => {
+      const syllabus = study.syllabusFor({ subject: args.subject, className: args.class_name || null });
+      if (!syllabus) throw new ToolError('NO_SUBJECT', `No syllabus on file for ${args.subject}. Nothing was made.`);
+      if (!isRealDate(String(args.exam_on || ''))) throw new ToolError('BAD_DATE', 'The exam date has to be YYYY-MM-DD. Nothing was made.');
+      if (!String(syllabus.topics || '').trim()) throw new ToolError('NO_TOPICS', `The syllabus for ${args.subject} names no topics, so there is nothing to spread across the days. Nothing was made.`);
+      return {
+        action: 'make_revision_sheet', recipient: 'your documents', channel: 'own-store',
+        words: `Set the revision sheet for ${args.subject} backwards from ${args.exam_on}.`,
+        payload: { subject: args.subject, exam_on: args.exam_on },
+      };
+    },
+    handler: async (args, ctx) => {
+      const syllabus = study.syllabusFor({ subject: args.subject, className: args.class_name || null });
+      if (!syllabus) throw new ToolError('NO_SUBJECT', `No syllabus on file for ${args.subject}. Nothing was made.`);
+      const topics = String(syllabus.topics || '').split(',').map((t) => t.trim()).filter(Boolean);
+      if (!topics.length) throw new ToolError('NO_TOPICS', `The syllabus for ${args.subject} names no topics. Nothing was made.`);
+      const from = args.from || ymd();
+      const days = Math.max(1, daysBetween(args.exam_on, from) + 1);
+      const perDay = Math.ceil(topics.length / days);
+      const rows = [];
+      for (let d = 0; d < days; d += 1) {
+        const dayTopics = topics.slice(d * perDay, (d + 1) * perDay);
+        rows.push([String(d + 1), dayTopics.length ? dayTopics.join(', ') : '—']);
+      }
+      const { makeAndFile } = await import('../../documents/make.mjs');
+      const made = await makeAndFile(ctx, {
+        title: `Revision sheet · ${args.subject}`,
+        subtitle: `${from} to ${args.exam_on} · ${days} day(s) · ${topics.length} topic(s)`,
+        meta: [`From the syllabus on file for ${args.subject}`],
+        blocks: [
+          { type: 'paragraph', text: 'The topics below are the ones the syllabus on file names, in its order, split evenly across the days that are left. What to do on each day is the reader\'s, not this build\'s.' },
+          { type: 'table', columns: [{ header: 'Day', width: 40 }, { header: 'Topics', width: 460 }], rows },
+        ],
+        kind: 'revision_sheet',
+        footerNote: 'Set by Sangati from the syllabus on file.',
+      });
+      return { data: { ...made, revision: { subject: args.subject, days, topics: topics.length, exam_on: args.exam_on } } };
+    },
+    summary: (a) => `revision sheet for ${a.subject}`,
+  },
+  {
+    name: 'make_marksheet',
+    title: 'Set the marks sheet for a subject',
+    description: 'Every mark on file for a subject as one page: each paper, what was scored, out of what, the percentage, and the average with the best and the worst. It prints only marks that were recorded; a paper nobody marked is absent, not a zero. Writes a file, so it stops for one yes.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.marks,
+    input: { subject: z.string().optional().describe('Leave it out for every subject on file.') },
+    approvalSpec: (args) => {
+      const rows = study.marksFor({ subject: args.subject || null });
+      if (!rows.length) throw new ToolError('NO_MARKS', `No marks on file${args.subject ? ` for ${args.subject}` : ''}, so there is no sheet to make. Record a mark first (papers op mark). Nothing was made.`);
+      return {
+        action: 'make_marksheet', recipient: 'your documents', channel: 'own-store',
+        words: `Set the marks sheet${args.subject ? ` for ${args.subject}` : ''}, ${rows.length} mark(s) on file.`,
+        payload: { subject: args.subject || null, marks: rows.length },
+      };
+    },
+    handler: async (args, ctx) => {
+      const rows = study.marksFor({ subject: args.subject || null });
+      if (!rows.length) throw new ToolError('NO_MARKS', 'No marks on file. Nothing was made.');
+      const table = rows.map((r) => [r.subject, r.title || '—', r.on_date || '—', String(r.scored), String(r.out_of), `${Math.round((Number(r.scored) / Number(r.out_of)) * 1000) / 10}%`]);
+      const scored = rows.reduce((n, r) => n + Number(r.scored), 0);
+      const outOf = rows.reduce((n, r) => n + Number(r.out_of), 0);
+      const { makeAndFile } = await import('../../documents/make.mjs');
+      const made = await makeAndFile(ctx, {
+        title: `Marks sheet${args.subject ? ` · ${args.subject}` : ''}`,
+        subtitle: `${rows.length} mark(s) on file · overall ${Math.round((scored / outOf) * 1000) / 10}%`,
+        meta: ['Only marks recorded in this book. A paper nobody marked is absent, not a zero.'],
+        blocks: [
+          { type: 'table', columns: [{ header: 'Subject', width: 110 }, { header: 'Paper', width: 170 }, { header: 'On', width: 80 }, { header: 'Scored', width: 60, align: 'right' }, { header: 'Out of', width: 60, align: 'right' }, { header: 'Percent', width: 60, align: 'right' }], rows: table },
+          { type: 'paragraph', text: `Total: ${scored} out of ${outOf}, ${Math.round((scored / outOf) * 1000) / 10}%.` },
+        ],
+        kind: 'marks_sheet',
+        footerNote: 'Set by Sangati from the marks on file.',
+      });
+      return { data: { ...made, marks: { count: rows.length, scored, out_of: outOf } } };
+    },
+    summary: (a) => `marks sheet${a.subject ? ` for ${a.subject}` : ''}`,
+  },
+];
+
+// The vertical, declared once the tools are: the four makers below belong to it.
 export const educationVertical = {
   id: 'education',
   name: 'Education',
   mcpName: 'sangati-education',
-  summary: 'The syllabus a subject is taught from, the past papers on file and the ones that match a topic, and the exam dates with the work due before them written into the week plan.',
+  summary: 'The syllabus a subject is taught from, the past papers on file and the ones that match a topic, the exam dates with the work due before them written into the week plan, and the documents an exam season needs: a question paper, an answer key, a revision sheet and a marks sheet.',
   tools: mergedTools('education', [
     ...educationTools,
+    ...educationDocumentTools,
   ]),
 };

@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { mergedTools } from '../../shared/merge.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import { inr } from '../../shared/format.mjs';
-import { ymd } from '../../shared/time.mjs';
+import { ymd, isRealDate } from '../../shared/time.mjs';
 import * as store from './store.mjs';
 import { documentToolsFor } from '../../documents/area-tools.mjs';
 import { financeExtraTools } from './tools-extra.mjs';
@@ -121,7 +121,7 @@ export const financeTools = [
         if (!vendor) throw new ToolError('NO_VENDOR', 'A bill needs the vendor it is from. Nothing was written.');
         const amount = Number(args.amount_paise);
         if (!Number.isFinite(amount) || amount <= 0) throw new ToolError('NO_AMOUNT', 'A bill needs an amount in paise, more than zero. Nothing was written.');
-        if (!args.due_on || !/^\d{4}-\d{2}-\d{2}$/.test(String(args.due_on))) {
+        if (!args.due_on || !isRealDate(String(args.due_on))) {
           throw new ToolError('BAD_DATE', 'A bill needs its due date as YYYY-MM-DD. Nothing was written.');
         }
         return {

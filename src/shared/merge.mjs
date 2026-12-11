@@ -26,6 +26,7 @@ export const GROUPS = {
   business: [
     { name: 'invoices', title: 'Invoices and what is owed', description: 'The shop\'s invoices: what is unpaid, a draft, the invoice itself, a reminder, and a payment link for one.', ops: [
       ['unpaid', 'read_unpaid_invoices'], ['draft', 'draft_invoice'], ['create', 'create_invoice_in_billing'],
+      ['draft_from_text', 'draft_invoice_from_text'],
       ['remind', 'draft_followup_message'], ['payment_link', 'payment_link'],
     ] },
     { name: 'customers', title: 'Customers and enquiries', description: 'One customer\'s history, a new customer, and a new enquiry logged.', ops: [
@@ -205,6 +206,12 @@ export const GROUPS = {
     { name: 'household_list', title: 'The list that comes round', description: 'An item added, the list as it stands, and one marked bought.', ops: [
       ['add', 'add_list_item'], ['read', 'read_household_list'], ['bought', 'mark_list_item_bought'],
     ] },
+    { name: 'forms', title: 'A form filled from the book', description: 'A form\'s fields filled from what this book already knows, set as a real PDF, with every field it could not fill named rather than guessed.', ops: [
+      ['fill', 'fill_form_from_book'],
+    ] },
+    { name: 'letters', title: 'One letter to a list of people', description: 'A letter merged against the contact list: one personalised draft per person, nothing sent, and no way to send the batch on one approval.', ops: [
+      ['merge', 'merge_letter'],
+    ] },
     { name: 'links', title: 'Links out to other apps', description: 'An Uber link with the trip filled in, a search on Swiggy, Blinkit, BigBasket or Flipkart, and which platforms are wired.', ops: [
       ['ride', 'ride_link'], ['search', 'open_platform_search'], ['platforms', 'read_platform_links'],
     ] },
@@ -217,16 +224,17 @@ export const GROUPS = {
 
   education: [
     { name: 'syllabus', title: 'The syllabus a subject is taught from', description: 'A syllabus stored as it was given, with its topics, and read back so an agent can write a paper or a plan from it. Nothing is written from it here.', ops: [
-      ['add', 'store_syllabus'], ['read', 'read_syllabus'],
+      ['add', 'store_syllabus'], ['read', 'read_syllabus'], ['revise', 'make_revision_sheet'],
     ] },
     { name: 'papers', title: 'Past papers and the marks for them', description: 'A paper kept on file, the ones on file, the ones that mention a topic with the count of hits and the sentence around it, a mark recorded for a paper, and the marks per subject with the way they are going.', ops: [
       ['add', 'store_paper'], ['list', 'list_papers'], ['match', 'match_papers'],
       ['mark', 'record_mark'], ['trend', 'read_marks_trend'],
+      ['make', 'make_question_paper'], ['key', 'make_answer_key'],
     ] },
     { name: 'exams', title: 'Exams, the work before them, and the revision', description: 'An exam written into the calendar with the work due before it in the task list, one more piece of work, the exams ahead with the days left, a revision plan backwards from the exam date, one piece of work marked revised or put back, what slipped, and the revision sheet handed to the document maker as a payload.', ops: [
       ['add', 'add_exam'], ['add_work', 'add_exam_work'], ['read', 'read_exams'],
       ['plan', 'plan_revision'], ['revise', 'mark_revised'], ['slipped', 'read_what_slipped'],
-      ['sheet', 'revision_sheet_for_document_maker'],
+      ['sheet', 'revision_sheet_for_document_maker'], ['marksheet', 'make_marksheet'],
     ] },
   ],
 };

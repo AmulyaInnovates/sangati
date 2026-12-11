@@ -573,8 +573,11 @@ async function loadAccount() {
   const headers = { accept: 'application/json' };
   if (token) headers.authorization = 'Bearer ' + token;
   const bound = boundKey();
-  const key = KEY || bound || '';
-  usedBoundKey = !KEY && !!bound;
+  // The key this account just bought is the one on screen. A key pasted earlier in
+  // this browser is a fallback for someone who bought elsewhere, not an override:
+  // showing the old one after a purchase is how a buyer copies the wrong key.
+  const key = bound || KEY || '';
+  usedBoundKey = !!bound;
   let payload = null;
   try {
     const res = await fetch('/api/account', { headers: { ...headers, 'x-licence-key': key } });

@@ -13,10 +13,11 @@ import { ToolError } from '../../shared/registry.mjs';
 import * as store from './store.mjs';
 import { documentToolsFor } from '../../documents/area-tools.mjs';
 import { everydayExtraTools } from './tools-extra.mjs';
+import { everydayAutomationTools } from './automation.mjs';
 import * as finStore from '../finance/store.mjs';
 import * as timeStore from '../time/store.mjs';
 import { inr } from '../../shared/format.mjs';
-import { daysBetween, ymd } from '../../shared/time.mjs';
+import { daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
 import { upiLink, upiExplain } from '../../shared/paylink.mjs';
 import { deliver } from '../../shared/transports.mjs';
 import { shop } from '../business/seed.mjs';
@@ -328,7 +329,7 @@ export const everydayTools = [
       // filed, and the owner should not be asked to approve that.
       const { fileInfo } = await import('../../shared/files.mjs');
       fileInfo(args.file_path);
-      if (args.expires_on && !/^\d{4}-\d{2}-\d{2}$/.test(args.expires_on)) throw new ToolError('BAD_DATE', 'An expiry date has to be YYYY-MM-DD. Nothing was filed.');
+      if (args.expires_on && !isRealDate(args.expires_on)) throw new ToolError('BAD_DATE', 'An expiry date has to be YYYY-MM-DD. Nothing was filed.');
       return {
         action: 'file_document', recipient: 'own-store', channel: 'own-store',
         words: `File "${args.title}"${args.expires_on ? ` expiring ${args.expires_on}` : ''}`,
@@ -506,6 +507,7 @@ export const everydayVertical = {
   tools: mergedTools('everyday', [
     ...everydayTools,
     ...everydayExtraTools,
+    ...everydayAutomationTools,
     ...documentToolsFor('everyday'),
     ...commonFor('everyday', ['draft_email', 'send_email', 'fill_form']),
     ...leavesFor('everyday', ['zapier_action', 'google_read', 'google_write', 'payment_link', 'list_store_read', 'list_store_append', 'fetch_page']),

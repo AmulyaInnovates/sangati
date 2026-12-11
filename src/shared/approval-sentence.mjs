@@ -9,6 +9,7 @@
 
 const MESSAGE_CHANNELS = new Set(['email', 'whatsapp', 'sms', 'outbox', 'message']);
 const MONEY_ACTION = /(^|_)(pay|pay_emi|transfer|refund|withdraw|checkout|upi|request_payment)(_|$)/;
+import { decideWhere } from './chat-tier.mjs';
 
 // Only for a record whose words are not a sentence. It names the action and the
 // recipient the record itself carries; it never adds an amount or a date.
@@ -80,18 +81,20 @@ export function sentenceFor(row) {
   }
   if (!/[.!?]$/.test(sentence)) sentence += '.';
 
-  const isMoney = MONEY_ACTION.test(String(action || ''));
+  const where = decideWhere({ vertical: row && row.vertical, tool: row && row.tool, action: row && row.action });
   let why;
-  if (isMoney) why = 'This one moves money, so it needs your yes on this page.';
-  else if (MESSAGE_CHANNELS.has(channel)) why = 'This one goes out as a message, so it needs your yes on this page.';
-  else if (channel === 'file' || /document/.test(String((row && row.tool) || ''))) why = 'A document in your own records. Nothing leaves your account.';
-  else why = 'A change to your own book. Nothing leaves your account.';
+  if (where.where === 'page') why = `This one needs your yes on this page, because ${where.why}.`;
+  else if (channel === 'file' || /document/.test(String((row && row.tool) || ''))) why = 'A document in your own records. Nothing leaves your account, so a yes in the chat is enough.';
+  else why = 'A change to your own book. Nothing leaves your account, so a yes in the chat is enough.';
 
   const now = Date.now();
   const expires = row && row.expires_at ? Date.parse(row.expires_at) : NaN;
   const expired = Number.isFinite(expires) ? expires <= now : false;
 
-  return { sentence, why, detail, expired, page_required: isMoney || isMessage };
+  // Which yes this needs comes from the one function the gate itself uses, so the
+  // sentence on the page, the flag on the list and the refusal an agent gets can
+  // never disagree.
+  return { sentence, why, detail, expired, page_required: where.where === 'page' };
 }
 
 // One line about what happened, for a decision already made. The bound sentence

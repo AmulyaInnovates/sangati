@@ -1,4 +1,4 @@
-# The 52 tools, as declared
+# The 54 tools, as declared
 
 Generated from the registry (`sangati docs`), so it cannot drift from the code.
 
@@ -13,7 +13,7 @@ A shop's dues, stock and customers, on a real store.
 
 | scope | tool | plan | built | source | what it does / what blocks it |
 |---|---|---|---|---|---|
-| R·D·A | `invoices` | ours | real | sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db) | The shop's invoices: what is unpaid, a draft, the invoice itself, a reminder, and a payment link for one. Actions: unpaid (R), draft (D), create (A), remind (D), payment_link (D). Each action needs its own fields: unpaid needs nothing but op; draft needs customer_id, lines; create needs nothing but op; remind needs nothing but op; payment_link needs nothing but op. |
+| R·D·A | `invoices` | ours | real | sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db) | The shop's invoices: what is unpaid, a draft, the invoice itself, a reminder, and a payment link for one. Actions: unpaid (R), draft (D), create (A), draft_from_text (D), remind (D), payment_link (D). Each action needs its own fields: unpaid needs nothing but op; draft needs customer_id, lines; create needs nothing but op; draft_from_text needs sentence; remind needs nothing but op; payment_link needs nothing but op. |
 | R·A | `customers` | ours | real | sangati.business.store: biz_customers (SQLite, data/sangati.db) | One customer's history, a new customer, and a new enquiry logged. Actions: history (R), add (A), enquiry (A). Each action needs its own fields: history needs customer_id; add needs name; enquiry needs customer_name, message. |
 | R·D·A | `stock` | ours | real | sangati.business.store: biz_stock + biz_suppliers (SQLite, data/sangati.db) | What is on hand, what to reorder, what the suppliers charge, and a purchase order drafted. Actions: check (R), add_line (A), set_qty (A), compare_rates (R), purchase_order (D). Each action needs its own fields: check needs nothing but op; add_line needs sku, name; set_qty needs sku, qty; compare_rates needs nothing but op; purchase_order needs nothing but op. |
 | R·D·A | `messages` | ours | real | sangati.business.store: biz_drafts (SQLite, data/sangati.db) | A broadcast, one WhatsApp message, an email, and what came back. Actions: broadcast (D), send_whatsapp (A), results (R), draft_email (D), send_email (A). Each action needs its own fields: broadcast needs message; send_whatsapp needs draft_id; results needs nothing but op; draft_email needs to; send_email needs draft_id. |
@@ -47,7 +47,7 @@ Runs on our own calendar and task list; Google's Calendar and Tasks are optional
 
 | scope | tool | plan | built | source | what it does / what blocks it |
 |---|---|---|---|---|---|
-| R·D·A | `calendar` | ours | real | sangati.time.store: tim_events (SQLite, the local calendar) | What is on, the free slots, an event made or moved, and a focus block planned. Actions: read (R), free_slots (D), move (A), focus (D). Each action needs its own fields: read needs nothing but op; free_slots needs nothing but op; move needs summary, start, end; focus needs nothing but op. |
+| R·D·A | `calendar` | ours | real | sangati.time.store: tim_events (SQLite, the local calendar) | What is on, the free slots, an event made or moved, and a focus block planned. Actions: read (R), free_slots (D), move (A), focus (A). Each action needs its own fields: read needs nothing but op; free_slots needs nothing but op; move needs summary, start, end; focus needs nothing but op. |
 | R·A | `tasks` | ours | real | sangati.time.store: tim_tasks (SQLite, the local task list, with its plan history) | The list, a task added, and what slipped. Actions: read (R), add (A), slipped (R). Each action needs its own fields: read needs nothing but op; add needs title; slipped needs nothing but op. |
 | R·D | `week` | ours | real | sangati.time.store: tim_events + tim_tasks (SQLite) | The week planned with the travel between places, what got done against what was planned, the review, and today. Actions: plan (D), planned_vs_done (R), review (R), today (R). |
 | A | `blocks` | ours | real | sangati.time.store: tim_blocks + tim_events (SQLite) | A recurring block written to the calendar, and a block protected by moving what clashes. Actions: recurring (A), protect (A). Each action needs its own fields: recurring needs summary, days, start_time, end_time; protect needs day, start_time, end_time. |
@@ -91,7 +91,7 @@ Contacts, dates, replies owed, promises and drafts on our own store, plus the le
 
 built: 7 real, 0 partial, 0 upstream, 0 stub.
 
-## Everyday operations · sangati-everyday · 10 tools
+## Everyday operations · sangati-everyday · 12 tools
 
 Documents, bills read from a file, vendors and repair requests on our own store, plus the leaves everyday needs.
 
@@ -105,19 +105,21 @@ Documents, bills read from a file, vendors and repair requests on our own store,
 | R·A | `notices` | ours | real | sangati.everyday.store: evd_notices (SQLite) | One filed with the date it asks something by, the ones still open, and one marked dealt with. Actions: file (A), read (R), done (A). Each action needs its own fields: file needs source, title; read needs nothing but op; done needs notice. |
 | R·A | `parcels` | ours | real | sangati.everyday.store: evd_deliveries (SQLite) | One tracked, the ones on their way with the return window, and one marked received. Actions: add (A), read (R), received (A). Each action needs its own fields: add needs item; read needs nothing but op; received needs parcel. |
 | R·A | `household_list` | ours | real | sangati.everyday.store: evd_list (SQLite) | An item added, the list as it stands, and one marked bought. Actions: add (A), read (R), bought (A). Each action needs its own fields: add needs item; read needs nothing but op; bought needs item. |
+| A | `forms` | ours | real | sangati.everyday.forms: the settings and contacts in this book, and the document store | A form's fields filled from what this book already knows, set as a real PDF, with every field it could not fill named rather than guessed. Actions: fill (A). Each action needs its own fields: fill needs form_title, fields. |
+| A | `letters` | ours | real | sangati.everyday.letters: the contact list and the drafts store | A letter merged against the contact list: one personalised draft per person, nothing sent, and no way to send the batch on one approval. Actions: merge (A). Each action needs its own fields: merge needs template. |
 | R | `links` | ours | real | Uber deep link format, developer.uber.com/docs/riders/ride-requests/tutorials/deep-links, opened and followed on 2026-12-11 | An Uber link with the trip filled in, a search on Swiggy, Blinkit, BigBasket or Flipkart, and which platforms are wired. Actions: ride (R), search (R), platforms (R). Each action needs its own fields: ride needs to; search needs query; platforms needs nothing but op. |
 | R·D·A | `connect` | ours | real | sangati.business.store: biz_drafts (SQLite, data/sangati.db) · through the everyday server | Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, and a page read off the web. Actions: draft_email (D), send_email (A), fill_form (D), google_read (R), google_write (A), zapier (A), payment_link (D), list_read (R), list_append (A), fetch_page (R). Each action needs its own fields: draft_email needs to; send_email needs draft_id; fill_form needs form_name, fields, answers; google_read needs sub_op; google_write needs sub_op; zapier needs action; payment_link needs nothing but op; list_read needs nothing but op; list_append needs fields; fetch_page needs url. |
 
-built: 10 real, 0 partial, 0 upstream, 0 stub.
+built: 12 real, 0 partial, 0 upstream, 0 stub.
 
 ## Education · sangati-education · 3 tools
 
-The syllabus a subject is taught from, the past papers on file and the ones that match a topic, and the exam dates with the work due before them written into the week plan.
+The syllabus a subject is taught from, the past papers on file and the ones that match a topic, the exam dates with the work due before them written into the week plan, and the documents an exam season needs: a question paper, an answer key, a revision sheet and a marks sheet.
 
 | scope | tool | plan | built | source | what it does / what blocks it |
 |---|---|---|---|---|---|
-| R·A | `syllabus` | ours | real | sangati.education.store: edu_syllabus (SQLite, the syllabus as it was stored) | A syllabus stored as it was given, with its topics, and read back so an agent can write a paper or a plan from it. Nothing is written from it here. Actions: add (A), read (R). Each action needs its own fields: add needs subject; read needs nothing but op. |
-| R·A | `papers` | ours | real | sangati.education.store: edu_papers (SQLite, the papers on file) | A paper kept on file, the ones on file, the ones that mention a topic with the count of hits and the sentence around it, a mark recorded for a paper, and the marks per subject with the way they are going. Actions: add (A), list (R), match (R), mark (A), trend (R). Each action needs its own fields: add needs subject, title; list needs nothing but op; match needs topic; mark needs subject, scored, out_of; trend needs nothing but op. |
-| R·A | `exams` | ours | real | sangati.education.store: edu_exams + edu_exam_work (SQLite), with the exam in tim_events and its work in tim_tasks | An exam written into the calendar with the work due before it in the task list, one more piece of work, the exams ahead with the days left, a revision plan backwards from the exam date, one piece of work marked revised or put back, what slipped, and the revision sheet handed to the document maker as a payload. Actions: add (A), add_work (A), read (R), plan (A), revise (A), slipped (R), sheet (R). Each action needs its own fields: add needs subject, on; add_work needs exam_id, what; read needs nothing but op; plan needs exam_id; revise needs work_id; slipped needs nothing but op; sheet needs exam_id. |
+| R·A | `syllabus` | ours | real | sangati.education.store: edu_syllabus (SQLite, the syllabus as it was stored) | A syllabus stored as it was given, with its topics, and read back so an agent can write a paper or a plan from it. Nothing is written from it here. Actions: add (A), read (R), revise (A). Each action needs its own fields: add needs subject; read needs nothing but op; revise needs subject, exam_on. |
+| R·A | `papers` | ours | real | sangati.education.store: edu_papers (SQLite, the papers on file) | A paper kept on file, the ones on file, the ones that mention a topic with the count of hits and the sentence around it, a mark recorded for a paper, and the marks per subject with the way they are going. Actions: add (A), list (R), match (R), mark (A), trend (R), make (A), key (A). Each action needs its own fields: add needs subject, title; list needs nothing but op; match needs topic; mark needs subject, scored, out_of; trend needs nothing but op; make needs subject; key needs paper_id. |
+| R·A | `exams` | ours | real | sangati.education.store: edu_exams + edu_exam_work (SQLite), with the exam in tim_events and its work in tim_tasks | An exam written into the calendar with the work due before it in the task list, one more piece of work, the exams ahead with the days left, a revision plan backwards from the exam date, one piece of work marked revised or put back, what slipped, and the revision sheet handed to the document maker as a payload. Actions: add (A), add_work (A), read (R), plan (A), revise (A), slipped (R), sheet (R), marksheet (A). Each action needs its own fields: add needs subject, on; add_work needs exam_id, what; read needs nothing but op; plan needs exam_id; revise needs work_id; slipped needs nothing but op; sheet needs exam_id; marksheet needs nothing but op. |
 
 built: 3 real, 0 partial, 0 upstream, 0 stub.

@@ -80,6 +80,8 @@ export function addPaper({ subject, className = null, year = null, examOn = null
   return get('SELECT * FROM edu_papers WHERE id = ?', id);
 }
 
+export function paperById(id) { return get('SELECT * FROM edu_papers WHERE id = ?', String(id)) || null; }
+
 export function papersOnFile({ subject = null, className = null, year = null } = {}) {
   let rows = all('SELECT id, subject, class_name, year, exam_on, title, topics, length(COALESCE(body, \'\')) AS chars, added_on FROM edu_papers ORDER BY COALESCE(exam_on, added_on) DESC');
   if (subject) rows = rows.filter((r) => String(r.subject).toLowerCase() === String(subject).trim().toLowerCase());

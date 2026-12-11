@@ -59,13 +59,13 @@ const day = (n) => ymd(addDays(n));
 console.log('the shape of the area');
 await check('education is its own area, and the seven areas hold every tool', async () => {
   assert(VERTICALS.length === 7, `${VERTICALS.length} area(s)`);
-  assert(totalTools() === 52, `${totalTools()} tools`);
+  assert(totalTools() === 54, `${totalTools()} tools`);
   assert(!V.tools.some((t) => t.name === 'documents'), 'education grew a documents tool: making files is the everyday area\'s job');
   assert(VERTICALS_BY_ID.everyday.tools.find((t) => t.name === 'documents').ops.includes('make'), 'the everyday document maker went missing');
   for (const [name, ops] of [
-    ['syllabus', ['add', 'read']],
-    ['papers', ['add', 'list', 'match', 'mark', 'trend']],
-    ['exams', ['add', 'add_work', 'read', 'plan', 'revise', 'slipped', 'sheet']],
+    ['syllabus', ['add', 'read', 'revise']],
+    ['papers', ['add', 'list', 'match', 'mark', 'trend', 'make', 'key']],
+    ['exams', ['add', 'add_work', 'read', 'plan', 'revise', 'slipped', 'sheet', 'marksheet']],
   ]) {
     const t = tool(name);
     assert(t, `${name} is missing`);
@@ -73,8 +73,15 @@ await check('education is its own area, and the seven areas hold every tool', as
   }
 });
 
+await check('a date that does not exist is refused, not just a date of the wrong shape', async () => {
+  const env = await call('exams', { op: 'add', subject: 'Physics', on: '1980-02-31' });
+  assert(env.error?.code === 'BAD_DATE', `${env.status} ${env.error?.code || ''} ${env.error?.message || ''}`);
+  const good = await call('exams', { op: 'add', subject: 'Physics', on: '2027-02-28' });
+  assert(good.status === 'approval_required', `${good.status} ${good.error?.code || ''}`);
+});
+
 await check('every education write is A and asks for a yes; every read is R', async () => {
-  const writes = [['syllabus', 'add'], ['papers', 'add'], ['papers', 'mark'], ['exams', 'add'], ['exams', 'add_work'], ['exams', 'plan'], ['exams', 'revise']];
+  const writes = [['syllabus', 'add'], ['syllabus', 'revise'], ['papers', 'add'], ['papers', 'mark'], ['papers', 'make'], ['papers', 'key'], ['exams', 'add'], ['exams', 'add_work'], ['exams', 'plan'], ['exams', 'revise'], ['exams', 'marksheet']];
   const reads = [['syllabus', 'read'], ['papers', 'list'], ['papers', 'match'], ['papers', 'trend'], ['exams', 'read'], ['exams', 'slipped'], ['exams', 'sheet']];
   for (const [name, op] of writes) {
     const t = tool(name);

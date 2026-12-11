@@ -43,3 +43,15 @@ export function daysBetween(fromYmd, toYmd = ymd()) {
   const b = Date.parse(`${toYmd}T00:00:00Z`);
   return Math.round((b - a) / 86_400_000);
 }
+
+// A date that exists. The shape being right is not enough: 1980-02-31 is the right
+// shape and not a day, and a form that accepts it has accepted a lie. Every date
+// a tool takes is checked with this, not with a regex.
+export function isRealDate(value) {
+  const text = String(value || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const [y, m, d] = text.split('-').map(Number);
+  if (m < 1 || m > 12 || d < 1) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}

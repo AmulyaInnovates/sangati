@@ -68,13 +68,20 @@ await check('free slots are the gaps between the events, and looking books nothi
   assert(all('SELECT count(*) AS n FROM tim_events')[0].n === before, 'finding a slot created an event');
 });
 
-await check('a focus block is proposed and writes nothing', async () => {
+await check('a focus block stops for one yes, and then holds the time', async () => {
+  // A block on the calendar is a claim on the owner's hours, so it asks first,
+  // like every other write, and the block it writes is the one the yes named.
   const before = all('SELECT count(*) AS n FROM tim_events')[0].n;
-  const env = await call('plan_focus_block', { minutes: 60 });
+  const asked = await call('plan_focus_block', { minutes: 60 });
+  assert(asked.error?.code === 'APPROVAL_REQUIRED', `${asked.status} ${asked.error?.code || ''}`);
+  assert(all('SELECT count(*) AS n FROM tim_events')[0].n === before, 'the proposal wrote to the calendar before the yes');
+  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
+  const env = await call('plan_focus_block', { minutes: 60, approval_token: asked.approval.id });
   assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
   assert(env.data.task.title, 'no task was chosen');
   assert(/Nothing cleverer/.test(env.data.why), env.data.why);
-  assert(all('SELECT count(*) AS n FROM tim_events')[0].n === before, 'planning a block wrote to the calendar');
+  assert(env.data.event && env.data.event.id, 'no block was written');
+  assert(all('SELECT count(*) AS n FROM tim_events')[0].n === before + 1, 'the block was not written');
 });
 
 await check('putting a meeting on the calendar stops for one yes', async () => {

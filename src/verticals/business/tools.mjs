@@ -231,6 +231,85 @@ export const businessTools = [
     summary: (a, env) => `invoice draft for ${env?.data?.customer || a.customer_id}`,
   },
   {
+    name: 'draft_invoice_from_text',
+    title: 'Read a sentence into an invoice draft',
+    description: 'Takes a plain sentence, like "invoice Ravi 4500 for the plumbing work, due in 14 days", and reads the fields out of it: who, how much, what for, when it is due. It writes nothing and creates no invoice: it returns each field it inferred with the words it took it from, names the fields it could not find, and gives the exact call that turns it into a real numbered invoice, which stops for one yes. Nothing is guessed silently: a field with no clear reading is left empty.',
+    scope: 'D',
+    status: 'ours',
+    built: 'real',
+    source: store.SOURCE.invoices,
+    input: {
+      sentence: z.string().describe('The sentence to read, as the owner said or typed it.'),
+      document_kind: z.enum(['invoice', 'receipt']).default('invoice').describe('What to draft. A receipt is for money already received.'),
+    },
+    handler: ({ sentence, document_kind = 'invoice' }) => {
+      const text = String(sentence || '');
+      const kind = document_kind;
+      const inferred = {};
+      const couldNotRead = [];
+
+      // The amount: a currency mark wins, otherwise the largest plain number with
+      // two decimals or a rupee word near it.
+      const money = /(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/i.exec(text) || /([\d,]+(?:\.\d{1,2})?)\s*(?:rupees|rs\b)/i.exec(text);
+      if (money) {
+        inferred.amount_paise = Math.round(Number(String(money[1]).replace(/,/g, '')) * 100);
+        inferred.amount_from = money[0].trim();
+      } else {
+        // No currency mark: a single bare figure of three digits or more is the
+        // amount, unless it is the "N days" of a due clause.
+        const bare = [...text.matchAll(/(?<![\d.])([\d,]{3,}(?:\.\d{1,2})?)(?!\s*(?:days?|%|per\s?cent))/gi)]
+          .map((m) => ({ raw: m[0], value: Number(String(m[0]).replace(/,/g, '')) }))
+          .filter((m) => Number.isFinite(m.value) && m.value > 0);
+        const distinct = [...new Set(bare.map((m) => m.value))];
+        if (distinct.length === 1) {
+          inferred.amount_paise = Math.round(distinct[0] * 100);
+          inferred.amount_from = bare[0].raw;
+        } else if (distinct.length > 1) {
+          couldNotRead.push(`the amount: more than one figure in the sentence (${distinct.join(', ')}), so it was not picked`);
+        } else {
+          couldNotRead.push('the amount: no rupee figure in the sentence');
+        }
+      }
+
+      // The customer: "to X", "invoice X", "bill X", "for X" before the amount.
+      const customer = /(?:invoice|bill|receipt)\s+(?:to\s+)?([A-Z][\w.'-]*(?:\s+[A-Z][\w.'-]*){0,2})/.exec(text)
+        || /\bto\s+([A-Z][\w.'-]*(?:\s+[A-Z][\w.'-]*){0,2})/.exec(text);
+      if (customer) inferred.customer = customer[1].trim();
+      else couldNotRead.push('the customer: no name after invoice/to');
+
+      // What it is for: "for X", up to the amount or the due clause.
+      const forWhat = /\bfor\s+(.+?)(?:,|\bdue\b|\b₹|\brs\.?\b|\binr\b|$)/i.exec(text);
+      if (forWhat && forWhat[1].trim()) inferred.description = forWhat[1].trim().replace(/\s+/g, ' ').slice(0, 200);
+      else couldNotRead.push('what it is for: no "for ..." in the sentence');
+
+      // The due date: an explicit date, or "due in N days".
+      const explicit = /\bdue\s+(?:on\s+)?(\d{4}-\d{2}-\d{2})/i.exec(text);
+      const inDays = /\bdue\s+in\s+(\d{1,3})\s+days?/i.exec(text);
+      if (explicit) inferred.due_on = explicit[1];
+      else if (inDays) {
+        const d = new Date();
+        d.setDate(d.getDate() + Number(inDays[1]));
+        inferred.due_on = d.toISOString().slice(0, 10);
+      } else couldNotRead.push('the due date: no date and no "due in N days"');
+
+      const ready = Boolean(inferred.customer && inferred.amount_paise);
+      return {
+        data: {
+          kind,
+          sentence: text,
+          inferred,
+          could_not_read: couldNotRead,
+          ready,
+          next: ready
+            ? `If the fields are right, call invoices (op create) with customer_id or the customer name and lines of [{description, qty: 1, unit_price_paise: ${inferred.amount_paise}}]${inferred.due_on ? `, due_on "${inferred.due_on}"` : ''}. That stops for one yes; nothing is in the books yet.`
+            : 'A customer and an amount are the least it takes. Say it again with those, or fill them in and call invoices (op create) yourself.',
+          note: 'Nothing was written. This reads a sentence; it does not create an invoice.',
+        },
+      };
+    },
+    summary: (a) => `read "${String(a.sentence || '').slice(0, 30)}"`,
+  },
+  {
     name: 'create_invoice_in_billing',
     title: 'Create the invoice in the shop\'s books',
     scope: 'A',

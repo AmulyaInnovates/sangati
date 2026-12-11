@@ -3,6 +3,42 @@
 Short lines, newest first. Counts are the whole tree: tools, then the actions
 behind them. The page's numbers are generated from the same catalogue.
 
+## 12 December, before dawn, second pass
+
+**The document batch.** Seven new actions, every one of which makes a file or a
+draft from what is already stored and writes none of the words itself.
+
+- Education: `papers` op `make` sets a question paper from the syllabus on file
+  and the papers already stored, `papers` op `key` sets the answer key for a paper,
+  `syllabus` op `revise` sets a revision sheet backwards from the exam date, and
+  `exams` op `marksheet` sets the marks sheet. Each one lists what the book could
+  not supply (the questions, the answers) instead of inventing it.
+- Everyday: `forms` op `fill` fills a form's fields from the book, sets it as a
+  PDF and names every field it could not fill; `letters` op `merge` writes one
+  personalised draft per person and sends nothing. There is no batch send, on
+  purpose: each message is its own yes.
+- Business: `invoices` op `draft_from_text` reads a sentence into a draft and shows
+  every field it inferred, with the words it took each from, so a person can
+  correct it before it becomes a real invoice. It writes nothing.
+
+**The approval list tells the truth.** `/api/v1/approvals` carried a
+`page_required` flag computed from a different rule than the gate enforced, so four
+shapes were listed as chat-decidable and refused when tried. The flag, the page
+sentence and the gate now all come from one function, and a test walks every
+approval any op can raise and fails if they disagree.
+
+**A focus block is a write.** `calendar` op `focus` was scope D and wrote to the
+calendar with no yes. It is A now, asks first, and writes the block it named.
+
+**Real dates.** A date is checked for existing, not for looking right: 1980-02-31
+is refused everywhere a date is taken.
+
+**A revoked key anyone can test.** `public/revoked-demo-key.json` holds a real
+signed key that has been called back, with its id and the date it stopped working.
+Both the hosted gate and the CLI refuse it, and a test holds that.
+
+**Counts.** Tools 54. Actions 215. Suite: 424 assertions, 26 scripts, 0 failed.
+
 ## 12 December, before dawn
 
 **People can start from a conversation.** `contacts` gains op `add`: a name, a

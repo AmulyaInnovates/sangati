@@ -24,7 +24,10 @@ import { createHash } from 'node:crypto';
 // which key and when. An empty list is the normal state.
 
 export const REVOKED = [
-  // none yet
+  // The published test key: signed on 11 Dec 2026 for the account "revoked-demo",
+  // then called back before it was ever published, so anyone can prove the list
+  // works. The key is in public/revoked-demo-key.json with this id beside it.
+  { kid: 'kid_ds7G-xmkzKb8xyaM', not_after: '2026-12-11T00:00:00Z', reason: 'published as a test of the revocation list' },
 ];
 
 // The key's id: a hash of the exact signed payload, so two keys for the same

@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import { ToolError } from '../../shared/registry.mjs';
 import { inr } from '../../shared/format.mjs';
-import { daysBetween, ymd } from '../../shared/time.mjs';
+import { daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
 import * as store from './store.mjs';
 import * as extra from './extras.mjs';
 import { PLATFORMS, DROPPED, VERIFIED, platformsFor, uberLinks } from './links.mjs';
@@ -470,7 +470,7 @@ export const everydayExtraTools = [
     approvalSpec: (a) => {
       const row = extra.noticeByRef(a.notice);
       if (!row) throw new ToolError('NO_NOTICE', `No notice "${a.notice}". Nothing was changed.`);
-      if (a.on && !/^\d{4}-\d{2}-\d{2}$/.test(a.on)) throw new ToolError('BAD_DATE', 'A date has to be YYYY-MM-DD. Nothing was changed.');
+      if (a.on && !isRealDate(a.on)) throw new ToolError('BAD_DATE', 'A date has to be YYYY-MM-DD. Nothing was changed.');
       return { action: 'close_notice', recipient: 'your notices', channel: 'own-store', words: `Close the notice "${row.title}"${a.action ? `: ${a.action}` : ''}.`, payload: { notice: row.id } };
     },
     handler: (a) => ({ data: { notice: extra.closeNotice({ ref: a.notice, action: a.action || null, on: a.on || null }) } }),
@@ -488,7 +488,7 @@ export const everydayExtraTools = [
     approvalSpec: (a) => {
       const row = extra.parcelByRef(a.parcel);
       if (!row) throw new ToolError('NO_PARCEL', `No parcel "${a.parcel}". Nothing was changed.`);
-      if (a.on && !/^\d{4}-\d{2}-\d{2}$/.test(a.on)) throw new ToolError('BAD_DATE', 'A date has to be YYYY-MM-DD. Nothing was changed.');
+      if (a.on && !isRealDate(a.on)) throw new ToolError('BAD_DATE', 'A date has to be YYYY-MM-DD. Nothing was changed.');
       return { action: 'receive_parcel', recipient: 'your parcels', channel: 'own-store', words: `Mark "${row.item}" received.`, payload: { parcel: row.id } };
     },
     handler: (a) => ({ data: { parcel: extra.receiveParcel({ ref: a.parcel, on: a.on || null }) } }),
@@ -508,7 +508,7 @@ export const everydayExtraTools = [
     approvalSpec: (a) => {
       const row = extra.renewalByRef(a.renewal);
       if (!row) throw new ToolError('NO_RENEWAL', `No renewal "${a.renewal}". Nothing was changed.`);
-      if (a.due_on && !/^\d{4}-\d{2}-\d{2}$/.test(a.due_on)) throw new ToolError('BAD_DATE', 'A new date has to be YYYY-MM-DD. Nothing was changed.');
+      if (a.due_on && !isRealDate(a.due_on)) throw new ToolError('BAD_DATE', 'A new date has to be YYYY-MM-DD. Nothing was changed.');
       if (!a.due_on && a.amount_paise === undefined && !a.notes) throw new ToolError('NOTHING_TO_CHANGE', 'Nothing was given to change: a date, an amount or a note. Nothing was changed.');
       return { action: 'edit_renewal', recipient: 'your renewals', channel: 'own-store', words: `Change ${row.what}${a.due_on ? ` to ${a.due_on}` : ''}${a.amount_paise !== undefined ? `, ${inr(a.amount_paise)}` : ''}.`, payload: { renewal: row.id } };
     },

@@ -46,11 +46,15 @@ export async function limited(req, res, key) {
   const byIp = await RATE.limitedBy(`ip:${ip}`, PER_IP);
   const byKey = key ? await RATE.limitedBy(RATE.keyBucket(key), PER_KEY) : { ok: true, mode: byIp.mode, retry: 0 };
   const hit = !byIp.ok ? byIp : (!byKey.ok ? byKey : null);
+  // The budget is on every answer, not only on the refusal: an agent that can see
+  // how much room is left slows down before it is stopped, which is the point of a
+  // limit that is meant to stop loops without punishing a busy book.
+  const remaining = Math.max(0, Math.min(byIp.left ?? PER_IP, byKey.left ?? PER_KEY));
+  res.setHeader('x-ratelimit-limit', String(key ? PER_KEY : PER_IP));
+  res.setHeader('x-ratelimit-remaining', String(hit ? 0 : remaining));
+  res.setHeader('x-ratelimit-where', byIp.mode);
   if (!hit) return null;
   res.setHeader('retry-after', String(Math.max(1, hit.retry)));
-  res.setHeader('x-ratelimit-limit', String(key ? PER_KEY : PER_IP));
-  res.setHeader('x-ratelimit-remaining', '0');
-  res.setHeader('x-ratelimit-where', byIp.mode);
   res.status(429).json({
     error: 'RATE_LIMITED',
     message: `Too many requests in a minute. Wait ${Math.max(1, hit.retry)} second(s) and try again. Nothing ran.`,
