@@ -801,6 +801,7 @@ async function paintGate() {
   box.innerHTML = waiting.map((a) => (
     '<div class="a-conn">' +
       '<p class="s">' + esc(said(a)) + '</p>' +
+      (a.detail ? '<div class="vis">' + esc(a.detail).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' : '') +
       (why(a) ? '<p class="why">' + esc(why(a)) + '</p>' : '') +
       '<p class="a-fine" style="margin-top:.5rem">' + esc(areaName(a.area)) +
         ' \u00b7 ' + (a.answered ? 'answered' : 'expires ' + esc(shortWhen(a.expires_at))) + '</p>' +

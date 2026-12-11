@@ -56,8 +56,22 @@ export function sentenceFor(row) {
   const recipient = String((row && row.recipient) || '').trim();
   const words = String((row && row.words) || '').trim();
 
+  const channel = String((row && row.channel) || '').toLowerCase();
+  const isMessage = MESSAGE_CHANNELS.has(channel);
+  const subject = (/^\s*subject:\s*(.+)$/im.exec(words) || [])[1];
+
   let sentence;
-  if (looksLikeASentence(words)) sentence = words;
+  let detail = null;
+  if (isMessage) {
+    // A message is not its body. The sentence names who it goes to and what it is
+    // about; the body stays below it as the thing that would be sent, word for
+    // word, because that is what the yes is bound to.
+    const what = channel === 'email' ? 'email' : channel === 'whatsapp' ? 'WhatsApp message' : channel === 'sms' ? 'text' : 'message';
+    sentence = recipient ? `Send the ${what} to ${recipient}` : `Send the ${what}`;
+    if (subject) sentence += `: "${String(subject).trim()}"`;
+    sentence += '.';
+    detail = words || null;
+  } else if (looksLikeASentence(words)) sentence = words;
   else {
     const verb = humaniseAction(action);
     sentence = recipient && !/^(your|the)\b/i.test(recipient)
@@ -66,7 +80,6 @@ export function sentenceFor(row) {
   }
   if (!/[.!?]$/.test(sentence)) sentence += '.';
 
-  const channel = String((row && row.channel) || '').toLowerCase();
   const isMoney = MONEY_ACTION.test(String(action || ''));
   let why;
   if (isMoney) why = 'This one moves money, so it needs your yes on this page.';
@@ -78,7 +91,7 @@ export function sentenceFor(row) {
   const expires = row && row.expires_at ? Date.parse(row.expires_at) : NaN;
   const expired = Number.isFinite(expires) ? expires <= now : false;
 
-  return { sentence, why, expired, page_required: isMoney || MESSAGE_CHANNELS.has(channel) };
+  return { sentence, why, detail, expired, page_required: isMoney || isMessage };
 }
 
 // One line about what happened, for a decision already made. The bound sentence

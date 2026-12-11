@@ -14,8 +14,9 @@ ok('a document says nothing leaves the account', /Nothing leaves your account/.t
 ok('a document is not page-only', s.page_required === false);
 ok('a live approval is not expired', s.expired === false);
 
-const mail = sentenceFor({ ...base, tool: 'messages', action: 'send_email', recipient: 'customer@example.com', channel: 'email', words: 'Send the reminder for invoice INV-2418: 8,200 due on 17 October.' });
-ok('a mail send reads as its own words', /Send the reminder for invoice INV-2418/.test(mail.sentence), mail.sentence);
+const mail = sentenceFor({ ...base, tool: 'messages', action: 'send_email', recipient: 'customer@example.com', channel: 'email', words: 'Subject: Invoice INV-2418: 8,200 due on 17 October\n\nHello Anjali Traders, this is a reminder.' });
+ok('a mail send names who and what it is about', mail.sentence === 'Send the email to customer@example.com: "Invoice INV-2418: 8,200 due on 17 October".', mail.sentence);
+ok('a mail send keeps the body word for word', /Hello Anjali Traders/.test(mail.detail || ''), String(mail.detail));
 ok('a mail send says it needs the page', /needs your yes on this page/.test(mail.why), mail.why);
 ok('a mail send is page-only', mail.page_required === true);
 
