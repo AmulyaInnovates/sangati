@@ -357,7 +357,7 @@ const health = [
           `Lab reports in the window: ${d.lab_reports.length}`,
           d.missing.length ? `Missing from the record: ${d.missing.join(' ')}` : 'The record has something in every section',
         ],
-        columns: [{ header: 'What', width: 110 }, { header: 'Detail', width: 250 }, { header: 'How much', width: 90 }, { header: 'Severity', width: 60, align: 'right' }, { header: 'When', width: 80, align: 'right' }],
+        columns: [{ header: 'What', width: 100 }, { header: 'Detail', width: 199 }, { header: 'How much', width: 65 }, { header: 'Severity', width: 55, align: 'right' }, { header: 'When', width: 80, align: 'right' }],
         rows: rows.length ? rows : [['—', 'Nothing recorded in this window', '', '', '']],
         note: 'Every line is pulled from what is stored. A visit nobody wrote down, a test done elsewhere and not filed, and a dose nobody logged are all absent rather than assumed.',
         footerLeft: 'Made with Sangati · health record',

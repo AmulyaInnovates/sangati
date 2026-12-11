@@ -273,7 +273,11 @@ export function sheetPdf({
     }
     if (columns.length) {
       y += 8;
-      const widths = columns.map((c) => c.width || 100);
+      // The sheet is 499pt wide between the margins. A table that asks for
+      // more than that is scaled down rather than run off the page edge.
+      const asked = columns.map((c) => c.width || 100);
+      const total = asked.reduce((n, w) => n + w, 0);
+      const widths = total > 499 ? asked.map((w) => Math.floor((w * 499) / total)) : asked;
       let x = 48;
       doc.fontSize(8.5).fillColor(MUTED);
       columns.forEach((c, i) => { doc.text(String(c.header), x, y, { width: widths[i], align: c.align || 'left' }); x += widths[i]; });
