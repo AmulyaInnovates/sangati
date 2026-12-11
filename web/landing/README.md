@@ -7,9 +7,27 @@ everyone. Pick one; they are not meant to be merged.
 
 | file | what leads it | the picker |
 |---|---|---|
-| `01-ledger.html` | A statement in serif on paper. The page reads like a printed ledger: rules, numbers, small caps. | Six ledger rows with real checkboxes. The summary strip and the setup sheet under it follow the ticks. |
-| `02-gate.html` | The approval card. The first thing on the page is one act waiting for a yes, and the words in it are editable. | Six chips. The card above changes to the first area picked, and the config follows. |
-| `03-doors.html` | Six doors. A dark poster where the six areas are the page. | Six tiles in a grid, all on by default, with a sticky bar that counts what is on and opens the config. |
+| `01-ledger.html` | One column, read like a spec sheet: a ruled index, square checkboxes, numbers in mono. The problem sits in a ruled band under the headline. | Six ruled rows with real checkboxes. The count strip and the setup sheet under them follow the ticks. |
+| `02-gate.html` | Two columns. The headline and the problem on the left, the approval card on the right, sticky as you scroll. | Six square chips, two up on a phone and six across on a desktop, each with a green baseline when picked. The card above changes to the first area picked and the config follows. |
+| `03-doors.html` | The deep blue page. Six areas as a hairline grid, all on by default, with a green band carrying the one-yes promise. | Six tiles in a hairline grid, three by two on a desktop and two by three on a phone, with a sticky bar counting what is on. |
+
+## The look
+
+- Colours, exactly three: Wicked Green `#9ED14B`, Morrow White `#FBFBCC`, Orient
+  Blue `#006887`. Green and cream carry the calm, blue anchors. Nothing else, no
+  tints invented beyond opacity on a hairline.
+- Green is never used for small text on cream (it fails contrast). It is a fill,
+  a mark, a rule or a band, with blue on top.
+- Type: TeX Gyre Adventor, a geometric face in the Futura line, in two weights.
+  It is subset to Latin and embedded as a base64 WOFF data URI, about 7 KB each,
+  so there is still no external request and no CDN. Licence is the GUST Font
+  License, which allows embedding. The stack falls back to Century Gothic,
+  Futura, Avenir Next, then system-ui if the embedded face ever fails.
+- Shapes are square. No rounded corners on cards, chips, buttons or inputs, no
+  shadows, no gradients, no pills, no emoji. Hairlines do the separating.
+- Space is generous and the contrast is deliberately low in the body copy
+  (opacity .85 to .92 on blue over cream); only the headline and the one-yes
+  promise are loud.
 
 All three: one HTML file each, no external assets, no web fonts, system stacks
 only, mobile first, and every number on the page comes from this repo (100
