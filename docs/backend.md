@@ -17,7 +17,8 @@ src/
   servers/        one file per vertical, three lines each, plus factory.mjs
   verticals/      one folder per vertical: tools.mjs, store.mjs, seed.mjs, messages.mjs
   shared/         the framework: registry, scopes, approval, audit, envelope, db,
-                  rules, leaves, transports, common-tools, sealed, files, paylink
+                  rules, leaves, transports, common-tools, sealed, files, paylink,
+                  tokens, upstream, verticals
   connectors/     the import door: importer.mjs, csv, xlsx, sheets, tally-xml
   http/           the same six servers over HTTP with bearer tokens
   web/            the owner's console: auth, server, views, domain-views
@@ -77,6 +78,9 @@ approval and are not counted above: `gate_pending_approvals`, `gate_decide`,
 | `leaves.mjs` | the seven external leaves and the refusal each one gives without a key |
 | `transports.mjs` | delivery: the outbox (default) or WhatsApp Cloud API; Resend or the outbox for email |
 | `common-tools.mjs` | the tools every vertical can take: `draft_email`, `send_email`, `fill_form`, `register_person` |
+| `tokens.mjs` | the HTTP surface's bearer tokens: create, hash, list, revoke, and the scope set each token carries |
+| `upstream.mjs` | the optional proxy to Google's own MCP servers (Calendar, Tasks), and the refusal when it is not configured |
+| `verticals.mjs` | the tree as a value: the six verticals, their tools, `totalTools()`, and the build-state count the CLI prints |
 | `files.mjs`, `sealed.mjs`, `paylink.mjs`, `csv.mjs`, `format.mjs`, `time.mjs` | the small, single-purpose helpers |
 
 ### 1.4 Where the data lives
@@ -433,6 +437,9 @@ not otherwise.
 
 ## 10. The boundaries, stated plainly
 
+- **Nothing is declared and unbuilt.** All 100 tools run against a real store; the
+  framework still has a `stub` build state so a future tool can refuse honestly,
+  and no tool is in it today (`sangati docs` prints the count per vertical).
 - **No money moves.** The payment path builds a UPI intent link that a person taps,
   or a Razorpay link that a person taps. No tool charges, holds a card or debits an
   account.
