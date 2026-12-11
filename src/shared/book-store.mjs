@@ -84,7 +84,10 @@ export async function withBook(fn) {
     const { rows } = await client.query(`SELECT version, bytes FROM ${TABLE} WHERE id = 1`);
     const remote = rows[0] || null;
     if (remote && remote.bytes && Number(remote.version) !== db.version()) {
-      db.reloadFrom(gunzipSync(Buffer.from(remote.bytes, 'base64')));
+      // Snapshots written before compression are stored raw; the gzip magic tells
+      // the two apart, so an older row still loads.
+      const stored = Buffer.from(remote.bytes, 'base64');
+      db.reloadFrom(stored[0] === 0x1f && stored[1] === 0x8b ? gunzipSync(stored) : stored);
       db.setVersion(remote.version);
     } else if (!remote) {
       db.setVersion(0);
