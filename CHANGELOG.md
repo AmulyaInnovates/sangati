@@ -31,13 +31,15 @@ numbers are regenerated from the catalogue, not typed.
 - A refusal that names an op which does not exist is now a test failure: every
   "<tool> (op <name>)" string in the tree is held to the catalogue.
 
-**Still open.**
-- The account page's purchase path is code-verified but not yet proven by a real
-  signed-in purchase click.
-- The demo book on the live site starts empty, so a first look shows zeros. That is
-  the design, not a fault; the seeded household is local only.
-- Time's calendar and tasks writes still need the page whenever a Google token is
-  set, because the code path exists whether or not one is.
+**Settled.**
+- The signed-in purchase is proven. The tester pasted a key into the browser, bought
+  Business and Education at Rs 189, and landed on /account with the block reading
+  "Key for preview · 2 areas · 10 tools". Nothing about that path is open.
+- The live book is not seeded, and will not be. A buyer's book starting empty is
+  correct; the preview account is what shows a full book. Seeding a real book to
+  look busy would teach the wrong lesson.
+- Time's calendar and task writes still need the page whenever a Google token is
+  set, because the code path exists whether or not one is. That is deliberate.
 
 # What changed, and when
 
