@@ -12,7 +12,7 @@
 import { z } from 'zod';
 import { ToolError } from '../../shared/registry.mjs';
 import { nowIso } from '../../shared/time.mjs';
-import { statementPdf, reviewPptx } from '../../documents/generate.mjs';
+import { statementPdf, reviewPptx, receiptPdf, invoicePdf, rupeesInWords } from '../../documents/generate.mjs';
 import { putFile, listFiles, getFile } from '../../shared/file-store.mjs';
 import { all } from '../../shared/db.mjs';
 
@@ -25,9 +25,34 @@ function outstanding(limit = 12) {
     WHERE i.amount_paise > i.paid_paise ORDER BY i.due_on ASC LIMIT ?`, limit);
 }
 
-function shopName() {
-  const row = all("SELECT value FROM settings WHERE key = 'shop_name'")[0];
-  return (row && row.value) || 'The shop';
+function setting(key) {
+  const row = all('SELECT value FROM settings WHERE key = ?', key)[0];
+  return (row && row.value) || null;
+}
+
+function shopName() { return setting('shop_name') || 'The shop'; }
+
+// What the page may print about the shop: only what the book actually holds. No
+// GSTIN row, no GSTIN line.
+function shopMeta() {
+  return {
+    name: shopName(),
+    address: setting('shop_address'),
+    phone: setting('shop_phone'),
+    upi: setting('shop_upi'),
+  };
+}
+
+function invoiceById(id) {
+  return all(`SELECT i.*, c.name AS customer_name, c.phone AS customer_phone
+    FROM biz_invoices i JOIN biz_customers c ON c.id = i.customer_id
+    WHERE i.id = ? OR i.number = ?`, id, id)[0] || null;
+}
+
+function paymentById(id) {
+  return all(`SELECT p.*, i.number, i.description, i.customer_id, c.name AS customer_name, c.phone AS customer_phone
+    FROM biz_payments p JOIN biz_invoices i ON i.id = p.invoice_id JOIN biz_customers c ON c.id = i.customer_id
+    WHERE p.id = ? ORDER BY p.paid_on DESC`, id)[0] || null;
 }
 
 const documentsTools = [
@@ -102,6 +127,120 @@ const documentsTools = [
         slides: 3,
         made_from: { invoices: rows.length, total_paise: rows.reduce((n, r) => n + r.due_paise, 0) },
       };
+    },
+  },
+  {
+    name: 'make_receipt',
+    title: 'Make a receipt for one payment, to hand to the customer',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'A receipt the shop gives the customer who paid: who paid, how much in figures and in words, what it was for, the date and a serial. Writes a file, so it stops for one yes.',
+    source: SOURCE,
+    input: {
+      payment_id: z.string().optional().describe('The payment to receipt. Omit for the most recent payment.'),
+    },
+    approvalSpec: (args) => ({
+      action: 'make_receipt',
+      recipient: 'the customer it names',
+      channel: 'file',
+      words: `Make a receipt${args.payment_id ? ` for payment ${args.payment_id}` : ' for the latest payment'}.`,
+      payload: { payment_id: args.payment_id || null },
+    }),
+    handler: async (args, ctx) => {
+      const payment = args.payment_id
+        ? paymentById(args.payment_id)
+        : all(`SELECT p.*, i.number, i.description, i.customer_id, c.name AS customer_name, c.phone AS customer_phone
+               FROM biz_payments p JOIN biz_invoices i ON i.id = p.invoice_id JOIN biz_customers c ON c.id = i.customer_id
+               ORDER BY p.paid_on DESC LIMIT 1`)[0];
+      if (!payment) throw new ToolError('PAYMENT_NOT_FOUND', 'No payment to receipt on this book.');
+      const bytes = await receiptPdf({
+        shop: shopMeta(),
+        customer: { name: payment.customer_name, phone: payment.customer_phone },
+        amountPaise: payment.amount_paise,
+        forWhat: `${payment.number}${payment.description ? ' · ' + payment.description : ''}`,
+        paidOn: payment.paid_on,
+        mode: payment.mode,
+        serial: payment.id.replace('_', '-').toUpperCase(),
+      });
+      const name = `receipt-${payment.id}-${payment.paid_on}.pdf`;
+      const saved = await putFile({ account: ctx.account, name, mime: 'application/pdf', bytes });
+      return {
+        document: { ...saved, link: `/api/v1/files/${saved.id}` },
+        receipt: { serial: payment.id, paid_on: payment.paid_on, amount_paise: payment.amount_paise, in_words: rupeesInWords(payment.amount_paise) },
+      };
+    },
+  },
+  {
+    name: 'make_invoice',
+    title: 'Make an invoice for one bill, to hand to the customer',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'A proper invoice for one of the book\'s invoices: the shop, the customer, the line, tax only if the row carries it, the total and the pay-by date. Writes a file, so it stops for one yes.',
+    source: SOURCE,
+    input: { invoice_id: z.string().describe('The invoice id or number, e.g. INV-2411.') },
+    approvalSpec: (args) => ({
+      action: 'make_invoice',
+      recipient: 'the customer it names',
+      channel: 'file',
+      words: `Make the invoice ${args.invoice_id} to hand to the customer.`,
+      payload: { invoice_id: args.invoice_id },
+    }),
+    handler: async (args, ctx) => {
+      const inv = invoiceById(args.invoice_id);
+      if (!inv) throw new ToolError('INVOICE_NOT_FOUND', `No invoice ${args.invoice_id}.`);
+      const lines = [{ description: inv.description || 'Goods supplied', amountPaise: inv.amount_paise }];
+      const bytes = await invoicePdf({
+        shop: shopMeta(),
+        customer: { name: inv.customer_name, phone: inv.customer_phone },
+        number: inv.number,
+        issuedOn: inv.issued_on,
+        dueOn: inv.due_on,
+        lines,
+        heading: 'Invoice',
+      });
+      const name = `${inv.number.toLowerCase()}-${inv.issued_on}.pdf`;
+      const saved = await putFile({ account: ctx.account, name, mime: 'application/pdf', bytes });
+      return { document: { ...saved, link: `/api/v1/files/${saved.id}` }, invoice: { number: inv.number, total_paise: inv.amount_paise } };
+    },
+  },
+  {
+    name: 'make_quote',
+    title: 'Make a quotation for the same work, to hand to the customer',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'A quotation with the same shape as the invoice, headed Quotation, with a valid-until date instead of a pay-by date. Writes a file, so it stops for one yes.',
+    source: SOURCE,
+    input: {
+      invoice_id: z.string().describe('The invoice to quote the same work as.'),
+      valid_days: z.number().int().optional().describe('How many days the quote holds. Default 15.'),
+    },
+    approvalSpec: (args) => ({
+      action: 'make_quote',
+      recipient: 'the customer it names',
+      channel: 'file',
+      words: `Make a quotation for ${args.invoice_id} to hand to the customer.`,
+      payload: { invoice_id: args.invoice_id, valid_days: args.valid_days || 15 },
+    }),
+    handler: async (args, ctx) => {
+      const inv = invoiceById(args.invoice_id);
+      if (!inv) throw new ToolError('INVOICE_NOT_FOUND', `No invoice ${args.invoice_id}.`);
+      const days = args.valid_days || 15;
+      const validUntil = new Date(Date.parse(inv.issued_on) + days * 86400000).toISOString().slice(0, 10);
+      const bytes = await invoicePdf({
+        shop: shopMeta(),
+        customer: { name: inv.customer_name, phone: inv.customer_phone },
+        number: `Q-${inv.number}`,
+        issuedOn: inv.issued_on,
+        dueOn: validUntil,
+        lines: [{ description: inv.description || 'Goods supplied', amountPaise: inv.amount_paise }],
+        heading: 'Quotation',
+      });
+      const name = `quotation-${inv.number.toLowerCase()}-${inv.issued_on}.pdf`;
+      const saved = await putFile({ account: ctx.account, name, mime: 'application/pdf', bytes });
+      return { document: { ...saved, link: `/api/v1/files/${saved.id}` }, quotation: { number: `Q-${inv.number}`, valid_until: validUntil } };
     },
   },
   {

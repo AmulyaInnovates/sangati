@@ -111,3 +111,132 @@ export const MAKERS = {
   pdf: { ext: 'pdf', mime: 'application/pdf', make: statementPdf },
   pptx: { ext: 'pptx', mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', make: reviewPptx },
 };
+
+// ---- the shop's own paperwork ---------------------------------------------
+// A receipt, an invoice and a quotation are the shop's documents, handed to the
+// shop's customer. The shop leads the page; Sangati is the maker, small, in the
+// footer. Nothing is addressed to the owner and nothing is invented: a field the
+// book does not hold (a GSTIN, a tax rate) is simply not printed.
+
+const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+
+function under1000(n) {
+  if (n === 0) return '';
+  if (n < 20) return ONES[n];
+  if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : '');
+  const rest = n % 100;
+  return ONES[Math.floor(n / 100)] + ' hundred' + (rest ? ' and ' + under1000(rest) : '');
+}
+
+// Indian grouping: crore, lakh, thousand, hundred.
+function wholeInWords(n) {
+  if (n === 0) return 'zero';
+  const crore = Math.floor(n / 10000000);
+  const lakh = Math.floor((n % 10000000) / 100000);
+  const thousand = Math.floor((n % 100000) / 1000);
+  const rest = n % 1000;
+  const parts = [];
+  if (crore) parts.push(wholeInWords(crore) + ' crore');
+  if (lakh) parts.push(under1000(lakh) + ' lakh');
+  if (thousand) parts.push(under1000(thousand) + ' thousand');
+  if (rest) parts.push(under1000(rest));
+  return parts.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+// Rupees in words, the way an Indian receipt writes them.
+export function rupeesInWords(paise) {
+  const total = Math.max(0, Math.round(Number(paise) || 0));
+  const rupees = Math.floor(total / 100);
+  const paiseLeft = total % 100;
+  const head = wholeInWords(rupees);
+  const tail = paiseLeft ? ` and ${under1000(paiseLeft)} paise` : '';
+  return `${head.charAt(0).toUpperCase()}${head.slice(1)} rupees${tail} only`;
+}
+
+// The shop's paperwork leads with the shop, not with us: the Sangati mark is the
+// small one in the footer ("Made with Sangati"), never the header.
+function letterhead(doc, shop) {
+  doc.y = 56;
+  doc.fontSize(22).fillColor(INK).text(shop.name || 'The shop');
+  const line = [shop.address, shop.phone].filter(Boolean).join(' · ');
+  if (line) doc.moveDown(0.15).fontSize(9).fillColor(MUTED).text(line);
+  if (shop.upi) doc.fontSize(9).fillColor(MUTED).text(`UPI ${shop.upi}`);
+}
+
+function docFooter(doc, { left = 'Made with Sangati', right = new Date().toISOString().slice(0, 10) } = {}) {
+  const footY = doc.page.height - 62;
+  doc.moveTo(48, footY - 12).lineTo(547, footY - 12).stroke('#DDDDDD');
+  doc.image(LOGO, 48, footY, { height: 10 });
+  doc.fontSize(7.5).fillColor(MUTED).text(left, 118, footY + 1, { width: 300 })
+    .text(right, 430, footY + 1, { width: 110, align: 'right' });
+}
+
+function render(build) {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'A4', margin: 48 });
+    const chunks = [];
+    doc.on('data', (c) => chunks.push(c));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+    build(doc);
+    doc.end();
+  });
+}
+
+// A receipt for one payment, handed to the customer who paid.
+export function receiptPdf({ shop = {}, customer = {}, amountPaise = 0, forWhat = '', paidOn = '', mode = '', serial = '' }) {
+  return render((doc) => {
+    letterhead(doc, shop);
+    doc.moveDown(1.4).fontSize(16).fillColor(INK).text('Receipt');
+    if (serial) doc.fontSize(9).fillColor(MUTED).text(`No. ${serial}`);
+    doc.moveDown(0.8).fontSize(11).fillColor(INK).text(`Received with thanks from ${customer.name || 'the customer'}`, { width: 480 });
+    doc.moveDown(0.6).fontSize(13).text(rupees(amountPaise), { width: 480 });
+    doc.fontSize(10).fillColor(MUTED).text(rupeesInWords(amountPaise), { width: 480 });
+    doc.moveDown(0.8).fontSize(10).fillColor(INK);
+    if (forWhat) doc.text(`For: ${forWhat}`, { width: 480 });
+    if (paidOn) doc.text(`Date: ${paidOn}`, { width: 480 });
+    if (mode) doc.text(`Paid by: ${mode}`, { width: 480 });
+    docFooter(doc, { right: paidOn || undefined });
+  });
+}
+
+// An invoice or a quotation: same shape, different heading and dates.
+export function invoicePdf({ shop = {}, customer = {}, number = '', issuedOn = '', dueOn = '', lines = [], taxPaise = 0, terms = '', heading = 'Invoice', note = '' }) {
+  return render((doc) => {
+    letterhead(doc, shop);
+    doc.moveDown(1.2).fontSize(16).fillColor(INK).text(`${heading} ${number}`.trim());
+    if (issuedOn) doc.fontSize(9).fillColor(MUTED).text(`Dated ${issuedOn}`);
+    doc.moveDown(0.7).fontSize(10).fillColor(INK).text('To', { width: 480 });
+    doc.fontSize(12).text(customer.name || 'The customer', { width: 480 });
+    if (customer.phone) doc.fontSize(9).fillColor(MUTED).text(customer.phone, { width: 480 });
+
+    doc.moveDown(0.9).fillColor(INK).fontSize(11);
+    let y = doc.y;
+    doc.text('Description', 48, y);
+    doc.text('Amount', 430, y, { width: 110, align: 'right' });
+    doc.moveTo(48, y + 15).lineTo(547, y + 15).stroke('#999999');
+    y += 24;
+    let subtotal = 0;
+    for (const l of lines) {
+      doc.text(String(l.description || ''), 48, y, { width: 370 });
+      doc.text(rupees(l.amountPaise || 0), 430, y, { width: 110, align: 'right' });
+      subtotal += Number(l.amountPaise || 0);
+      y += 20;
+    }
+    doc.moveTo(48, y + 2).lineTo(547, y + 2).stroke('#999999');
+    y += 10;
+    if (taxPaise) {
+      doc.text('Tax', 330, y).text(rupees(taxPaise), 430, y, { width: 110, align: 'right' });
+      y += 18;
+    }
+    doc.fontSize(13).text('Total', 330, y).text(rupees(subtotal + Number(taxPaise || 0)), 430, y, { width: 110, align: 'right' });
+    y += 26;
+    doc.fontSize(10).fillColor(MUTED);
+    if (dueOn) doc.text(heading === 'Quotation' ? `Valid until ${dueOn}` : `Pay by ${dueOn}`, 48, y, { width: 480 });
+    if (terms) doc.text(terms, 48, y + 16, { width: 480 });
+    if (note) doc.text(note, 48, y + 32, { width: 480 });
+    docFooter(doc);
+  });
+}
