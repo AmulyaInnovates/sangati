@@ -31,23 +31,24 @@
   .kbar{display:block;height:7px;width:0;background:var(--acc);margin:0 0 .9rem;
         animation:sweep .9s .15s cubic-bezier(.2,.85,.2,1) forwards}
   @keyframes sweep{to{width:3.6rem}}
-  h1{margin:.5rem 0 0;font-size:clamp(2.9rem,13.6vw,4.6rem);line-height:.92;letter-spacing:-.05em;
-     font-weight:700;margin-left:-.09em;clip-path:inset(0 0 100% 0);
+  h1{margin:.5rem -1.3rem 0 -.14em;font-size:clamp(48px,12.3vw,76px);line-height:.94;
+     letter-spacing:-1.5px;font-weight:800;clip-path:inset(0 0 100% 0);
      animation:rise 1.15s .25s cubic-bezier(.2,.85,.2,1) forwards}
   @keyframes rise{to{clip-path:inset(-12% 0 -12% 0)}}
+  h1 .hl{display:block}
   h1 .acc{color:var(--acc)}
   .deck{margin:1.15rem 0 0;font-size:1.06rem;line-height:1.55;max-width:23rem}
   .lead{margin:2.5rem 0 1.1rem;font-size:1rem;line-height:1.5;max-width:22rem}
   .card-rule{height:16px;background:var(--acc);margin:0 -1.3rem;transform:scaleX(0);transform-origin:0 50%}
   .card-rule.in{transform:scaleX(1);transition:transform .9s cubic-bezier(.2,.85,.2,1)}
-  .card{position:relative;margin:-1.7rem 0 0;background:var(--paper);border:1px solid var(--ink);
-        border-left:9px solid var(--acc);padding:1.15rem 1.05rem 1.2rem;
+  .card{position:relative;margin:-1.7rem -.6rem 0 -.3rem;background:var(--paper);border:1px solid var(--ink);
+        border-left:14px solid var(--acc);padding:1.15rem 1.25rem 1.2rem;
         animation:cardIn .7s .55s cubic-bezier(.2,.85,.2,1) both}
   @keyframes cardIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
   .card-top{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;
             font-family:var(--mono);font-size:.6rem;letter-spacing:.13em;text-transform:uppercase;
             color:var(--mut);padding-bottom:.85rem;border-bottom:1px solid var(--hair)}
-  .words{margin:1rem 0 .9rem;font-size:1.02rem;line-height:1.6}
+  .words{margin:1rem 0 .9rem;font-size:1.12rem;line-height:1.55}
   .caret{display:inline-block;width:.5em;height:1.02em;background:var(--acc);vertical-align:-.14em;
          margin-left:.06em;animation:blink .75s steps(1) infinite}
   @keyframes blink{50%{opacity:0}}
@@ -60,15 +61,15 @@
        transition:transform .16s ease,background .16s ease,color .16s ease}
   .yes.press{background:var(--ink);color:var(--paper);transform:scale(.955)}
   .no{padding:.72rem .95rem;border:1px solid var(--hair2);font-size:.98rem}
-  .stamp{position:absolute;right:-.7rem;top:-1.25rem;font-family:var(--mono);font-size:.92rem;
-         letter-spacing:.16em;font-weight:700;background:var(--acc);color:var(--ink);
-         border:2px solid var(--ink);padding:.3rem .55rem;opacity:0;
+  .stamp{position:absolute;right:-.4rem;top:-2rem;font-family:var(--mono);font-size:1.22rem;
+         letter-spacing:.15em;font-weight:700;background:var(--acc);color:var(--ink);
+         border:2.5px solid var(--ink);padding:.36rem .7rem;opacity:0;
          transform:rotate(-16deg) scale(2.6);transform-origin:50% 50%;pointer-events:none}
   .stamp.hit{animation:stamp .66s cubic-bezier(.2,1.5,.35,1) forwards}
   @keyframes stamp{
-    0%{opacity:0;transform:rotate(-16deg) scale(2.6)}
-    58%{opacity:1;transform:rotate(-7.5deg) scale(.93)}
-    78%{transform:rotate(-9.6deg) scale(1.04)}
+    0%{opacity:0;transform:rotate(-17deg) scale(2.9)}
+    56%{opacity:1;transform:rotate(-7deg) scale(.9)}
+    76%{transform:rotate(-10.4deg) scale(1.06)}
     100%{opacity:1;transform:rotate(-8.6deg) scale(1)}}
   .after{margin:1rem 0 0;display:grid;gap:.35rem;opacity:0;transform:translateY(8px)}
   .after.in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s ease}
@@ -170,10 +171,10 @@
                  text-transform:uppercase;opacity:.7}
   .close h2{margin:.8rem 0 0;font-size:2.1rem;line-height:1.04;letter-spacing:-.04em;font-weight:700}
   .close .cl-line{margin:.9rem 0 0;font-size:.98rem;line-height:1.5;max-width:22rem;opacity:.85}
-  .copy{margin:1.4rem 0 0;display:inline-block;background:var(--acc);color:var(--ink);
+  .cta{margin:1.4rem 0 0;display:inline-block;background:var(--acc);color:var(--ink);
         border:0;font-family:var(--sans);font-size:.98rem;font-weight:700;letter-spacing:-.01em;
         padding:.8rem 1.15rem;cursor:pointer;transition:background .18s ease,color .18s ease}
-  .copy.done{background:var(--paper);color:var(--ink)}
+  .cta:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
   .colophon{margin:1.9rem 0 0}
   .logo-stacked{width:clamp(120px,28vw,138px);color:var(--paper)}
 </style>
@@ -188,7 +189,7 @@
   </header>
 
   <p class="kicker"><span class="kbar" aria-hidden="true"></span>For one person's book</p>
-  <h1>One book. <span class="acc">One yes.</span></h1>
+  <h1><span class="hl">One book.</span> <span class="hl acc">One yes.</span></h1>
   <p class="deck">One book for everything, run through your own agent.</p>
 
   <p class="lead">When it wants to do something, this is all it asks.</p>
@@ -222,11 +223,11 @@
         <div><span class="kw">"mcpServers"</span>: {</div>
         <div>&nbsp;&nbsp;<span class="kw">"sangati-business"</span>: {</div>
         <div>&nbsp;&nbsp;&nbsp;&nbsp;"command": "node",</div>
-        <div>&nbsp;&nbsp;&nbsp;&nbsp;"args": ["…/business.mjs"]</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;"args": ["••••••••••••••••"]</div>
         <div>&nbsp;&nbsp;}</div>
         <div>}</div>
       </div>
-      <p class="line">One config block, on your own machine.</p>
+      <p class="line">The real entry for each area is issued to your account after you buy that area.</p>
     </div>
 
     <div class="block">
@@ -312,106 +313,44 @@
 
   <section class="close">
     <p class="label2">For the person connecting it</p>
-    <h2>Connect it.</h2>
-    <p class="cl-line">One block in your client's config file. Copy it, paste it, done.</p>
-    <button class="copy" id="copy" type="button">copy the config block</button>
+    <h2>Pick your areas.</h2>
+    <p class="cl-line">The connect entry for each area is issued to your account after you buy it.</p>
+    <button class="cta" id="cta" type="button">pick your areas</button>
     <div class="colophon"><span class="logo logo-stacked" role="img" aria-label="Sangati"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-423.00 -377.00 846.00 753.00"><g transform="translate(0 -139.00)" fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(-341.5 140.50) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg></span></div>
   </section>
 
 </div>
 
 <script>
-  const CONFIG = {
-  "mcpServers": {
-    "sangati-business": {
-      "command": "node",
-      "args": ["/absolute/path/to/sangati-mcp/src/servers/business.mjs"],
-      "env": {
-        "SANGATI_SCOPES": "business:R,business:D,business:A",
-        "SANGATI_DB": "/absolute/path/to/sangati-mcp/data/sangati.db"
-      }
-    }
-  }
-};
-
-  const CONFIG_TEXT = JSON.stringify(CONFIG, null, 2);
-
-  const AREAS = [
-    {id:'business', name:'Business', tools:26},
-    {id:'finance',  name:'Finance',  tools:10},
-    {id:'time',     name:'Time',     tools:12},
-    {id:'health',   name:'Health',   tools:15},
-    {id:'people',   name:'People',   tools:16},
-    {id:'everyday', name:'Everyday', tools:21}
-  ];
-  // One place for the money: the ladder by area count, so the picker and the
-  // price block cannot drift apart. Index 0 is the empty selection.
-  const PRICING = { symbol: '₹', ladder: [0, 99, 198, 297, 396, 495, 499] };
-  const money = (n) => PRICING.symbol + n.toLocaleString('en-IN');
-  document.getElementById('p-one').textContent = money(PRICING.ladder[1]);
-  document.getElementById('p-six').textContent = money(PRICING.ladder[6]);
-
-  const boxes = [...document.querySelectorAll('#ledger input')];
-  const pick = document.getElementById('pick');
-  const pickMeta = document.getElementById('pickmeta');
-
-  function render(animate){
-    const list = AREAS.filter(a => boxes.find(b => b.dataset.id === a.id).checked);
-    const tools = list.reduce((s,a) => s + a.tools, 0);
-    pick.textContent = money(PRICING.ladder[list.length]);
-    const count = list.length === 0 ? 'no areas picked'
-      : list.length === 6 ? '6 of six areas'
-      : list.length + ' of six areas';
-    pickMeta.textContent = 'a month · ' + count + (list.length ? ' · ' + tools + ' tools' : '');
-    if (animate){ pick.classList.add('pop'); setTimeout(() => pick.classList.remove('pop'), 260); }
-  }
-  boxes.forEach(b => b.addEventListener('change', () => {
-    b.closest('li').classList.toggle('off', !b.checked);
-    render(true);
-  }));
-
-  const copyBtn = document.getElementById('copy');
-  function fallbackCopy(text){
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.top = '-1000px';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    document.body.removeChild(ta);
-    return ok;
-  }
-  let copyTimer = null;
-  copyBtn.addEventListener('click', () => {
-    copyBtn.textContent = 'copied';
-    copyBtn.classList.add('done');
-    if (copyTimer) clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => { copyBtn.textContent = 'copy the config block'; copyBtn.classList.remove('done'); }, 6000);
-    const done = () => {};
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(CONFIG_TEXT).then(done, () => {
-        if (!fallbackCopy(CONFIG_TEXT)) {
-          copyBtn.textContent = 'copy failed, select it above';
-          copyBtn.classList.remove('done');
-        }
-      });
-    } else if (!fallbackCopy(CONFIG_TEXT)) {
-      copyBtn.textContent = 'copy failed, select it above';
-      copyBtn.classList.remove('done');
-    }
-  });
-
   const wordsEl = document.querySelector('.words');
   const typed = document.querySelector('.typed');
   const full = wordsEl.dataset.text;
   wordsEl.style.minHeight = Math.ceil(wordsEl.getBoundingClientRect().height) + 'px';
   typed.textContent = '';
 
+  // The connect entry is issued after purchase, so the page does not hand one out.
+  // The one action is the first step of buying: pick the areas.
+  document.getElementById('cta').addEventListener('click', () => {
+    document.querySelector('.areas').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+  // The card performs once, by itself, the first time it is properly in view.
+  // It never restarts on scroll, and no tap is needed.
+  window.__performed = false;
+  function performOnce(){
+    if (window.__performed) return;
+    window.__d.card();
+  }
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting && e.intersectionRatio >= 0.5) { io.disconnect(); performOnce(); }
+      }
+    }, { threshold: [0.5] });
+    io.observe(document.querySelector('.card'));
+  }
 
   window.__d = {
     wait,
@@ -455,7 +394,12 @@
       await wait(700);
       document.querySelector('.after').classList.add('in');
       await wait(900);
+      window.__performed = true;
     },
+    replay(){ window.__performed = false; document.querySelector('.card-rule').classList.remove('in');
+      document.querySelector('.stamp').classList.remove('hit');
+      document.querySelector('.after').classList.remove('in');
+      typed.textContent = ''; return this.card(); },
     async tap(id){
       const li = document.querySelector('.rows li[data-id="' + id + '"]');
       const cb = li.querySelector('input');
