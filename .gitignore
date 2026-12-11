@@ -25,3 +25,6 @@ demo/video/logs/
 demo/video/health/
 demo/video/out/*/frames/
 demo/video/out/*/concat.txt
+# never ship or commit the issuer key
+keys/
+*.pem

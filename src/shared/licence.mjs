@@ -12,9 +12,12 @@
 // The row is the local record. When licensing gets a server, the same row is
 // what the server hands back and this file is the cache; nothing else changes.
 
+import { readFileSync } from 'node:fs';
+import { createPrivateKey } from 'node:crypto';
 import { resolve } from 'node:path';
 import { all, dbPath, get, newId, ROOT, run } from './db.mjs';
 import { nowIso } from './time.mjs';
+import { signPayload, verifyToken } from './licence-key.mjs';
 
 export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
 
@@ -98,22 +101,78 @@ export function entryFor({ area, row = null }) {
     SANGATI_SCOPES: `${area}:R,${area}:D,${area}:A`,
     SANGATI_DB: dbPath,
   };
-  if (row) env.SANGATI_LICENCE = row.id;
+  // The key is the signed token, not the row id: the row is the page's state,
+  // the token is what the tool trusts.
+  if (row && row.token) env.SANGATI_LICENCE = row.token;
   const config = { mcpServers: { [`sangati-${area}`]: { command: 'node', args: [serverPath], env } } };
   return { area, config, text: JSON.stringify(config, null, 2) };
 }
 
-// Called from dispatch(). A book with no licence rows is the demo and runs open.
-export function checkFor(area) {
-  if (!anyRows()) return { enforced: false, ok: true, row: null, message: null };
-  const row = get("SELECT * FROM licence_rows WHERE area = ? AND status = 'active' ORDER BY started_at LIMIT 1", area);
-  if (row) return { enforced: true, ok: true, row, message: null };
-  const seen = get('SELECT * FROM licence_rows WHERE area = ? ORDER BY started_at LIMIT 1', area);
-  const why = seen ? (seen.status === 'past_due' ? 'past due' : 'canceled') : 'not licensed';
-  return {
-    enforced: true,
-    ok: false,
-    row: seen || null,
-    message: `${area} is not licensed on this account (${why}). Buy the area, then ask again. Nothing ran.`,
+// Where the issuer keeps the private key. Outside the repo, never in the package.
+export const KEY_PATH = process.env.SANGATI_LICENCE_KEY || '/downloads/sangati-keys/licence-private.pem';
+
+// Signs a key for one area and stores it on the row, so the page can hand it out.
+export function issue({ account, area, days = 365, status = 'active', pricePaise = null, keyPath = KEY_PATH }) {
+  if (!AREAS.includes(area)) throw new Error(`Unknown area "${area}". Try: ${AREAS.join(', ')}.`);
+  let privateKey;
+  try {
+    privateKey = createPrivateKey(readFileSync(keyPath));
+  } catch (err) {
+    throw new Error(`No issuer key at ${keyPath}. Create one with: sangati licence keygen (${err.code || err.message}).`);
+  }
+  const now = new Date();
+  const exp = new Date(now.getTime() + Number(days) * 86_400_000);
+  const row = rowFor(account, area);
+  const payload = {
+    v: 1,
+    account,
+    area,
+    status,
+    price_paise: pricePaise == null ? (row ? row.price_paise : PAISE[1]) : Number(pricePaise),
+    issued_at: now.toISOString(),
+    exp: exp.toISOString(),
   };
+  const token = signPayload(payload, privateKey);
+  const stored = grant({ account, area, pricePaise: payload.price_paise, renewsAt: exp.toISOString().slice(0, 10), status });
+  run('UPDATE licence_rows SET token = ? WHERE id = ?', token, stored.id);
+  return { token, payload, row: byId(stored.id) };
+}
+
+// Called from dispatch(). Only a key that verifies grants an area. The row in
+// the book is what the page shows; it grants nothing on its own.
+//
+// A book with no licence rows and no key is the demo and runs open, which is
+// what an unconfigured clone should do.
+export function checkFor(area) {
+  const raw = String(process.env.SANGATI_LICENCE || '').trim();
+  if (!raw) {
+    if (!anyRows()) return { enforced: false, ok: true, row: null, message: null, reason: 'demo' };
+    return {
+      enforced: true,
+      ok: false,
+      row: null,
+      reason: 'no key',
+      message: `${area} is not licensed on this account (no licence key). Buy the area, then ask again. Nothing ran.`,
+    };
+  }
+  const check = verifyToken(raw);
+  if (!check.ok) {
+    return {
+      enforced: true,
+      ok: false,
+      row: null,
+      reason: check.reason,
+      message: `${area} is not licensed on this account (${check.reason}). Buy the area, then ask again. Nothing ran.`,
+    };
+  }
+  if (check.payload.area !== area) {
+    return {
+      enforced: true,
+      ok: false,
+      row: null,
+      reason: 'wrong area',
+      message: `This licence key is for ${check.payload.area}, not ${area}. Nothing ran.`,
+    };
+  }
+  return { enforced: true, ok: true, row: null, payload: check.payload, message: null, reason: null };
 }

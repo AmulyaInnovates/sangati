@@ -256,7 +256,7 @@ CREATE TABLE IF NOT EXISTS rule_runs (
 CREATE TABLE IF NOT EXISTS licence_rows (
   id TEXT PRIMARY KEY, account TEXT NOT NULL, area TEXT NOT NULL,
   status TEXT NOT NULL, price_paise INTEGER NOT NULL, started_at TEXT NOT NULL,
-  renews_at TEXT, UNIQUE(account, area));
+  renews_at TEXT, token TEXT, UNIQUE(account, area));
 `;
 
 const db = new DatabaseSync(dbPath);

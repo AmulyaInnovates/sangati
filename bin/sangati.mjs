@@ -321,12 +321,14 @@ async function main() {
         if (!area) { console.error(`usage: sangati licence grant <${licence.AREAS.join('|')}> [--renews YYYY-MM-DD] [--price 99]`); process.exit(2); }
         const renews = flag('renews');
         const price = flag('price');
-        const row = licence.grant({
+        // A grant that cannot be proved is not a grant: issue the key with it.
+        const out = licence.issue({
           account, area,
-          renewsAt: renews && renews !== true ? String(renews) : null,
+          days: Number(flag('days', 365)),
           pricePaise: price && price !== true ? Math.round(Number(price) * 100) : null,
         });
-        console.log(C.green(`${row.created ? 'granted' : 'updated'} ${area} · ${row.id}`) + C.dim(` renews ${row.renews_at || '-'}`));
+        console.log(C.green(`granted ${area} · ${out.row.id}`) + C.dim(` renews ${out.row.renews_at} · key issued`));
+        console.log(out.token);
         break;
       }
       if (sub === 'lapse' || sub === 'cancel') {
@@ -341,13 +343,51 @@ async function main() {
         console.log(C.green(out.removed ? `${area} removed` : `${area} had no licence`));
         break;
       }
+      if (sub === 'issue') {
+        if (!area) { console.error(`usage: sangati licence issue <${licence.AREAS.join('|')}> [--days 365] [--account id] [--status active]`); process.exit(2); }
+        const days = Number(flag('days', 365));
+        const acct = flag('account');
+        try {
+          const out = licence.issue({
+            account: acct && acct !== true ? String(acct) : account,
+            area, days,
+            status: String(flag('status', 'active')),
+          });
+          console.log(C.green(`issued ${area} \u00b7 expires ${out.payload.exp.slice(0, 10)}`));
+          console.log(out.token);
+          console.log(C.dim('that token is the buyer key: it goes in SANGATI_LICENCE and nowhere else'));
+        } catch (err) { console.error(C.red(err.message)); process.exit(1); }
+        break;
+      }
+      if (sub === 'verify') {
+        const token = positional()[1] || flag('token');
+        const key = await import('../src/shared/licence-key.mjs');
+        const out = key.verifyToken(typeof token === 'string' ? token : '');
+        if (out.ok) console.log(C.green('valid') + ' ' + JSON.stringify(out.payload));
+        else console.log(C.red('refused') + ' \u00b7 ' + out.reason);
+        break;
+      }
+      if (sub === 'keygen') {
+        const fs = await import('node:fs');
+        const { generateKeyPairSync } = await import('node:crypto');
+        const path = licence.KEY_PATH;
+        if (fs.existsSync(path)) { console.log(C.dim(`an issuer key already exists at ${path}`)); break; }
+        const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+        fs.mkdirSync(path.slice(0, path.lastIndexOf('/')), { recursive: true, mode: 0o700 });
+        fs.writeFileSync(path, privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 });
+        const pub = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+        console.log(C.green(`issuer key written to ${path}`) + C.dim(' (mode 600, never printed, never packaged)'));
+        console.log('public key for src/shared/licence-key.mjs:');
+        console.log(pub);
+        break;
+      }
       if (sub === 'entry') {
         if (!area) { console.error(`usage: sangati licence entry <${licence.AREAS.join('|')}>`); process.exit(2); }
         const row = licence.rowFor(account, area);
         console.log(licence.entryFor({ area, row }).text);
         break;
       }
-      console.error('usage: sangati licence list|grant|lapse|cancel|revoke|entry [area]');
+      console.error('usage: sangati licence list|grant|issue|verify|keygen|lapse|cancel|revoke|entry [area]');
       process.exit(2);
       break;
     }
