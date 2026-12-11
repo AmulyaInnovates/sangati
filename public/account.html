@@ -296,32 +296,20 @@
     <div id="keypanel"></div>
   </section>
 
+  <section class="a-sec" id="storesec" style="display:none">
+    <p class="a-num">What the AI is working from</p>
+    <div id="store"></div>
+  </section>
+
   <section class="a-sec" id="gatesec" style="display:none">
     <p class="a-num">Waiting on your yes</p>
     <div id="gate"></div>
   </section>
 
-  <section class="a-sec">
-    <p class="a-num">01 &middot; What you own</p>
-    <div id="own"></div>
-  </section>
-
-  <section class="a-sec">
-    <p class="a-num">02 &middot; Connect</p>
+  <section class="a-sec" id="connsec" style="display:none">
+    <p class="a-num">Where to paste the key</p>
     <div id="conn"></div>
-    <p class="a-fine" id="licline">The licence is checked on every act, next to the scope check. A lapsed licence stops the tool, not the book.</p>
-  </section>
-
-  <section class="a-sec">
-    <p class="a-num">03 &middot; Add an area</p>
-    <button class="a-btn" id="addbtn" type="button">add another area</button>
-    <div id="pickwrap" hidden>
-      <ul class="a-pick" id="pick"></ul>
-      <p class="a-price" id="pfig">&#8377;99<span class="u" id="pmeta">the next area, a month</span></p>
-      <p class="a-cmp" id="cmp"></p>
-      <p><button class="a-btn" id="pay" type="button">continue to payment</button></p>
-      <p class="a-msg" id="msg"></p>
-    </div>
+    <p class="a-fine" id="licline">The licence is checked on every act. A lapsed licence stops the tool, not the book.</p>
   </section>
 
   <p class="colophon">Sangati &middot; one book, one yes</p>
@@ -383,28 +371,12 @@ function render() {
   if (!own.length) {
     sum.innerHTML = seg(["You don't own any areas yet."]);
   } else {
-    const parts = [own.length + (own.length === 1 ? ' area' : ' areas'), tools + ' tools', rupee(s.price_paise) + ' a month'];
+    const parts = [own.length + (own.length === 1 ? ' area' : ' areas'), tools + ' tools'];
     const dates = (s.renews_at || []).map(dayLabel).filter(Boolean);
-    if (dates.length === 1) parts.push('renews ' + dates[0]);
+    if (dates.length === 1) parts.push('expires ' + dates[0]);
     if (s.past_due) parts.push(s.past_due === 1 ? 'one past due' : s.past_due + ' past due');
     sum.innerHTML = seg(parts);
   }
-
-  document.getElementById('own').innerHTML = own.length
-    ? own.map((a) => {
-        const lapsed = a.status !== 'active';
-        const due = dayLabel(a.renews_at);
-        const passed = due && a.renews_at && Date.parse(a.renews_at) < Date.now();
-        const when = a.status === 'canceled' ? 'canceled'
-          : a.status === 'past_due' ? (due ? (passed ? 'past due since ' + due : 'past due \u00b7 renews ' + due) : 'past due')
-          : 'renews ' + (due || 'monthly');
-        return '<div class="a-row"><span class="nm">' + esc(short(a)) + '</span>' +
-          '<span class="tl">' + a.tools + ' tools</span>' +
-          '<span class="meta"><span class="chip ' + (lapsed ? 'off' : 'on') + '">' +
-          (lapsed ? (a.status === 'canceled' ? 'canceled' : 'past due') : 'active') + '</span>' +
-          '<span class="d">' + esc(when) + '</span></span></div>';
-      }).join('')
-    : '<p class="a-fine" style="margin-top:0">Nothing yet. An area is one line here once it is bought.</p>';
 
   const lic = DATA.licence;
   document.getElementById('keysec').style.display = lic && lic.key ? '' : 'none';
@@ -420,6 +392,8 @@ function render() {
       '</p>'
     : '';
 
+  const connsec = document.getElementById('connsec');
+  if (connsec) connsec.style.display = own.length ? '' : 'none';
   document.getElementById('conn').innerHTML = own.length
     ? own.map((a) => {
         const lapsed = a.status !== 'active';
@@ -451,115 +425,40 @@ function render() {
   document.getElementById('licline').textContent =
     'The licence is checked on every act, next to the scope check. A lapsed licence stops the tool, not the book.';
 
-  const remaining = DATA.catalogue.length - own.length;
-  document.getElementById('cmp').textContent = comparison(remaining);
-  document.getElementById('pickwrap').hidden = !(own.length === 0);
-  document.getElementById('addbtn').hidden = !(own.length > 0);
-  renderPick();
+  renderStored();
   window.__a.ready = true;
 }
 
-const pickedIds = () => new Set((DATA.areas || []).map((a) => a.id));
-
-function renderPick() {
-  const owned = pickedIds();
-  const rest = (DATA.catalogue || []).filter((a) => !owned.has(a.id));
-  const list = document.getElementById('pick');
-  list.innerHTML = rest.map((a) =>
-    '<li data-id="' + esc(a.id) + '"' + (picked.has(a.id) ? ' class="on"' : '') + '>' +
-    '<span class="mk"></span><span class="nm">' + esc(short(a)) + '</span>' +
-    '<span class="tl">' + a.tools + ' tools</span></li>').join('');
-  list.querySelectorAll('li').forEach((li) => {
-    li.addEventListener('click', () => {
-      const id = li.dataset.id;
-      if (picked.has(id)) picked.delete(id); else picked.add(id);
-      renderPick();
-    });
-  });
-  const n = picked.size;
-  const L = DATA.price_paise;
-  const fig = document.getElementById('pfig');
-  if (n === 0) {
-    fig.innerHTML = rupee(0) + '<span class="u" id="pmeta">pick an area to see the price</span>';
-  } else {
-    fig.innerHTML = rupee(L[n]) + '<span class="u" id="pmeta">' + n +
-      (n === 1 ? ' area' : ' of six areas') + ', a month</span>';
-  }
-  window.__a.picked = [...picked];
-}
-
-function legacyCopy(text) {
-  const ta = document.createElement('textarea');
-  ta.value = text; ta.setAttribute('readonly', '');
-  ta.style.position = 'fixed'; ta.style.top = '-1000px';
-  document.body.appendChild(ta); ta.select();
-  let ok = false;
-  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-  ta.remove();
-  return ok;
-}
-
-const entryText = (id) => ((DATA.areas || []).find((a) => a.id === id) || {}).entry?.text || null;
-
-async function copyEntry(id) {
-  const text = entryText(id);
-  const btn = document.querySelector('[data-copy="' + id + '"]');
-  if (!text) { btn.textContent = 'nothing to copy'; return false; }
-  let wrote = false;
-  try { await navigator.clipboard.writeText(text); wrote = true; }
-  catch (e) { wrote = legacyCopy(text); }
-  // Read it back and only claim it worked if the clipboard really holds this entry.
-  let ok = wrote, verified = null;
-  if (wrote) {
-    try {
-      const back = await navigator.clipboard.readText();
-      verified = (back === text);
-      ok = verified;
-    } catch (e) { verified = null; }
-  }
-  const unpub = DATA && DATA.package_published === false;
-  btn.textContent = ok ? (unpub ? 'copied \u00b7 not on npm yet' : 'copied') : 'copy failed';
-  btn.classList.toggle('done', ok);
-  window.__a.copied = ok ? text : null;
-  window.__a.copiedId = ok ? id : null;
-  window.__a.verified = verified;
-  return ok;
+// What the AI is working from: the counts in this account's book and the files
+// it has made. Both come from the server, from this account's own book only. A
+// new key shows nothing here, and that is the honest state of an empty account.
+function renderStored() {
+  const box = document.getElementById('store');
+  const sec = document.getElementById('storesec');
+  if (!box || !sec) return;
+  const st = DATA.stored;
+  if (!DATA.signed_in || !st) { sec.style.display = 'none'; return; }
+  const counts = (st.counts || []).map((c) =>
+    '<span class="s">' + c.count + ' ' + esc(c.label) + '</span>').join('');
+  const files = (st.files || []).map((f) =>
+    '<div class="a-row"><span class="nm">' + esc(f.name) + '</span>' +
+    '<span class="tl">' + Math.max(1, Math.round((f.byte_size || 0) / 1024)) + ' KB</span>' +
+    '<span class="meta"><span class="d">' + esc(String(f.created_at || '').slice(0, 10)) + '</span></span></div>').join('');
+  const empty = !(st.counts || []).length && !(st.files || []).length;
+  box.innerHTML =
+    (empty
+      ? '<p class="a-fine" style="margin-top:0">Nothing stored yet. As soon as the AI writes to this book, what it holds is listed here.</p>'
+      : (counts ? '<div class="seg">' + counts + '</div>' : '') +
+        (files ? '<div style="margin-top:1rem">' + files + '</div>' : '')) +
+    (st.note ? '<p class="a-fine">' + esc(st.note) + '</p>' : '');
+  sec.style.display = '';
 }
 
 window.__a = {
-  ready: false, picked: [], copied: null, copiedId: null, verified: null,
+  ready: false, copied: null, copiedId: null, verified: null,
   data: () => DATA,
-  openPicker() { document.getElementById('pickwrap').hidden = false; },
-  pick(id) { const li = document.querySelector('.a-pick li[data-id="' + id + '"]'); if (li) li.click(); },
-  pay() { document.getElementById('pay').click(); },
   expected() { return (DATA.areas || []).map((a) => ({ id: a.id, text: a.entry.text })); },
 };
-
-document.getElementById('addbtn').addEventListener('click', () => {
-  document.getElementById('pickwrap').hidden = false;
-  document.getElementById('addbtn').hidden = true;
-  document.getElementById('pickwrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-// The same preview as the landing page: no card, no charge, and it ends on a
-// real signed key for the areas this account would own afterwards.
-let payArmed = false;
-document.getElementById('pay').addEventListener('click', async () => {
-  const n = picked.size;
-  const msg = document.getElementById('msg');
-  if (!n) { msg.textContent = 'Pick an area first. Nothing was charged.'; return; }
-  if (!payArmed) {
-    payArmed = true;
-    document.getElementById('pay').textContent = 'confirm \u00b7 nothing is charged';
-    msg.textContent = 'Preview payment. Nothing is charged and no card is taken.';
-    return;
-  }
-  const ids = Array.from(new Set([...pickedIds(), ...picked]));
-  const key = await previewKeyFor(ids);
-  if (!key) { msg.textContent = 'That combination could not be prepared. Nothing was charged.'; return; }
-  msg.textContent = 'Payment done \u00b7 preview. Nothing was charged. Opening the dashboard.';
-  try { localStorage.setItem('sangati_key', key); } catch (e) { /* private mode */ }
-  setTimeout(() => { location.href = '/account'; }, 1000);
-});
 
 const AREA_ORDER = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
 let previewKeys = null;

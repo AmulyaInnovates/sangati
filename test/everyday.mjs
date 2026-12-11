@@ -134,8 +134,10 @@ await check('an email or a photograph refuses by name rather than pretending', a
   const email = await call('read_bill', { source: 'email', path: 'x' }).catch((e) => ({ error: { code: e.code, message: e.message } }));
   assert(email.error?.code === 'NOT_CONFIGURED', email.error?.code);
   assert(/GOOGLE_ACCESS_TOKEN/.test(email.error.message), email.error.message);
+  // A photograph now takes the fields read off it, and says so when it is handed
+  // none, rather than pretending it read the picture.
   const photo = await call('read_bill', { source: 'photo', path: 'x' }).catch((e) => ({ error: { code: e.code, message: e.message } }));
-  assert(photo.error?.code === 'NOT_SUPPORTED', photo.error?.code);
+  assert(photo.error?.code === 'NO_FIELDS', photo.error?.code);
 });
 
 await check('paying a bill stops for one yes, and the link is a link a person taps', async () => {

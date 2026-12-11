@@ -9,6 +9,8 @@
 // mint or extend a licence. No database, no session store, no secret key.
 
 import { accountPayload } from '../src/shared/account-payload.mjs';
+import { withBook } from '../src/shared/book-store.mjs';
+import { storedFor } from '../src/shared/stored.mjs';
 import { verifySession } from './_clerk.mjs';
 
 export default async function handler(req, res) {
@@ -28,5 +30,16 @@ export default async function handler(req, res) {
   }
 
   res.setHeader('cache-control', 'no-store');
-  res.status(200).json(accountPayload(key, { user }));
+  const payload = accountPayload(key, { user });
+  // What the AI is working from, read from this account's own book and its own
+  // files. A page that shows nothing here is an account with nothing stored yet,
+  // which is the honest state of a new key.
+  if (payload.signed_in && payload.account) {
+    try {
+      payload.stored = await withBook(() => storedFor(payload.account.id), { account: payload.account.id });
+    } catch (err) {
+      payload.stored = { counts: [], files: [], note: 'The book could not be read just now.' };
+    }
+  }
+  res.status(200).json(payload);
 }
