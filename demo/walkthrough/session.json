@@ -1,0 +1,1826 @@
+{
+  "generated_at": "2026-12-11T02:44:26.071Z",
+  "book": "demo/walkthrough/book.db",
+  "client": "walkthrough-client over the official MCP SDK, stdio transport",
+  "servers": {
+    "business": {
+      "tools": 26
+    },
+    "health": {
+      "tools": 17
+    }
+  },
+  "counts": {
+    "invoices": 1,
+    "customers": 9,
+    "records": 1,
+    "audit_rows": 10,
+    "approvals": 2
+  },
+  "log": [
+    {
+      "kind": "tools",
+      "vertical": "business",
+      "count": 26,
+      "tools": [
+        {
+          "name": "read_customer_history",
+          "title": "Read one customer's history",
+          "description": "[R read] One customer's invoices, payments, enquiries and every message we drafted or sent them, from the shop's own store. The WhatsApp thread with them is still not here: a shop WhatsApp account has no export, so replies are invisible to this tool.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "type": "string",
+                "description": "Customer id, phone number, or exact name."
+              }
+            },
+            "required": [
+              "customer_id"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "draft_followup_message",
+          "title": "Draft a follow-up message (or a dues reminder)",
+          "description": "[D draft] Composes a message to one customer from the shop's own facts and stores it as a draft. With an invoice_id it writes a dues reminder in the customer's language; without one it writes a plain follow-up. Drafting sends nothing.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "description": "Customer id, phone or name. Not needed if invoice_id is given.",
+                "type": "string"
+              },
+              "invoice_id": {
+                "description": "Invoice id or number, e.g. INV-2411. Makes this a dues reminder.",
+                "type": "string"
+              },
+              "kind": {
+                "default": "dues_reminder",
+                "description": "dues_reminder or followup",
+                "type": "string",
+                "enum": [
+                  "dues_reminder",
+                  "followup"
+                ]
+              },
+              "language": {
+                "description": "Override the customer's stored language.",
+                "type": "string",
+                "enum": [
+                  "hi",
+                  "en"
+                ]
+              },
+              "channel": {
+                "default": "whatsapp",
+                "type": "string",
+                "enum": [
+                  "whatsapp",
+                  "sms"
+                ],
+                "description": "Delivery channel. whatsapp is the only one wired."
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "log_new_enquiry",
+          "title": "Log a new enquiry",
+          "description": "[A act (needs a yes)] Writes a walk-in or phone enquiry into the shop's book, with a drafted reply. Acts on the shop's records, so it stops for one yes first.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "customer_name": {
+                "type": "string",
+                "description": "Who asked."
+              },
+              "message": {
+                "type": "string",
+                "description": "What they asked for, in their words."
+              },
+              "customer_id": {
+                "description": "Existing customer id if we know them.",
+                "type": "string"
+              },
+              "source": {
+                "default": "walk_in",
+                "type": "string",
+                "enum": [
+                  "walk_in",
+                  "whatsapp",
+                  "phone"
+                ]
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "customer_name",
+              "message"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "read_unpaid_invoices",
+          "title": "Read unpaid invoices",
+          "description": "[R read] Every invoice with money still due, oldest first, with the days past due and the customer to call. Reads the shop's own store, not a vendor system.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "min_days_overdue": {
+                "default": 0,
+                "description": "Only invoices at least this many days past due. 15 matches the shop's own rule for a reminder.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "customer_id": {
+                "description": "Limit to one customer.",
+                "type": "string"
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "draft_invoice",
+          "title": "Draft an invoice",
+          "description": "[D draft] Composes an invoice from the lines you give it and stores it as a draft in the shop's book. It does not create anything in a billing system.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "customer_id": {
+                "type": "string",
+                "description": "Customer id, phone or name."
+              },
+              "lines": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "description": {
+                      "type": "string"
+                    },
+                    "qty": {
+                      "type": "number"
+                    },
+                    "unit_price_paise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "description",
+                    "qty",
+                    "unit_price_paise"
+                  ]
+                },
+                "description": "Invoice lines. Prices in paise."
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "customer_id",
+              "lines"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "create_invoice_in_billing",
+          "title": "Create the invoice in the shop's books",
+          "description": "[A act (needs a yes)] Turns an invoice draft, or a set of lines, into a real numbered invoice in the shop's own billing store, which is the same book the billing pages read and the same numbers the shop quotes. It stops for one yes before it writes.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "draft_id": {
+                "description": "An invoice draft from draft_invoice. Its lines and customer are used.",
+                "type": "string"
+              },
+              "customer_id": {
+                "description": "Or name the customer and give the lines yourself.",
+                "type": "string"
+              },
+              "lines": {
+                "description": "Invoice lines in paise, when not using a draft.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "description": {
+                      "type": "string"
+                    },
+                    "qty": {
+                      "type": "number"
+                    },
+                    "unit_price_paise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "description",
+                    "qty",
+                    "unit_price_paise"
+                  ]
+                }
+              },
+              "due_on": {
+                "description": "YYYY-MM-DD. Defaults to 14 days from today.",
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "check_stock_level",
+          "title": "Check a stock level",
+          "description": "[R read] Current quantity, the reorder point and whether the line is below it. Reads the shop's own stock table; live stock from a billing vendor is not wired.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "sku": {
+                "description": "One SKU, e.g. RICE-5. Omit for all lines.",
+                "type": "string"
+              },
+              "below_reorder_only": {
+                "default": false,
+                "description": "Only lines at or below their reorder point.",
+                "type": "boolean"
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "draft_purchase_order",
+          "title": "Draft a purchase order",
+          "description": "[D draft] Builds a purchase order for the lines that are below their reorder point, grouped by supplier, using the cost the shop typed in, and records each one in the store so it can be found again. Sending it to a supplier is a message, and no supplier system is wired.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "supplier_id": {
+                "description": "Only this supplier. Omit for every supplier with a short line.",
+                "type": "string"
+              },
+              "skus": {
+                "description": "Specific SKUs. Omit for everything below the reorder point.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "compare_supplier_rates",
+          "title": "Compare supplier rates",
+          "description": "[R read] Compares the rates on file for a SKU, cheapest first, with the date each was quoted. A supplier whose rate nobody typed in is absent, not expensive.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "sku": {
+                "description": "One SKU to compare. Omit for every rate on file.",
+                "type": "string"
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "draft_broadcast",
+          "title": "Draft a broadcast",
+          "description": "[D draft] Writes one personalised draft per customer for an audience, and stores each. Sending them is a separate act, one yes per message unless a standing rule names them.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string",
+                "description": "The body of the announcement, e.g. \"Kal se fresh stock aa gaya hai\"."
+              },
+              "audience": {
+                "default": "all",
+                "type": "string",
+                "enum": [
+                  "all",
+                  "regular",
+                  "wholesale",
+                  "contractor"
+                ]
+              },
+              "customer_ids": {
+                "description": "An explicit list instead of an audience.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "message"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "send_whatsapp_message",
+          "title": "Send one message on WhatsApp",
+          "description": "[A act (needs a yes)] Sends exactly one stored draft to exactly one number. It stops and asks for one yes bound to those words and that number, and will not send if either changed after the yes.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "draft_id": {
+                "type": "string",
+                "description": "The draft to send, from draft_followup_message or draft_broadcast."
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "draft_id"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "read_delivery_results",
+          "title": "Read delivery and reply results",
+          "description": "[R read] Reads every message we sent from our own outbox: who it went to, the transport, the exact body, and the recorded status. Delivery receipts and replies need the WhatsApp webhook, which is not wired, and the result says so.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "default": 20,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "draft_email",
+          "title": "Draft an email",
+          "description": "[D draft] Composes an email to one address from the shop's own facts and stores it as a draft: a dues reminder from an invoice, or a plain note. Drafting sends nothing. The subject and the words are returned so the owner can read them before any send.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "to": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                "description": "The address it would go to."
+              },
+              "purpose": {
+                "default": "followup",
+                "description": "dues_reminder needs invoice_id.",
+                "type": "string",
+                "enum": [
+                  "dues_reminder",
+                  "followup"
+                ]
+              },
+              "invoice_id": {
+                "description": "Invoice id or number, e.g. INV-2411.",
+                "type": "string"
+              },
+              "customer_id": {
+                "description": "Customer id, phone or name.",
+                "type": "string"
+              },
+              "subject": {
+                "description": "Override the subject line.",
+                "type": "string"
+              },
+              "note": {
+                "description": "A line to add to the body.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "to"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "send_email",
+          "title": "Send one email",
+          "description": "[A act (needs a yes)] Sends exactly one stored email draft to exactly one address. It stops for one yes bound to those words and that address, and will not send if either changed after the yes. With RESEND_API_KEY set it posts to Resend; without it, it writes the exact request to the outbox and nothing leaves the machine.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "draft_id": {
+                "type": "string",
+                "description": "The email draft to send, from draft_email."
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "draft_id"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "fill_form",
+          "title": "Fill a form from the answers",
+          "description": "[D draft] Takes a form definition and the answers on hand, fills every field it can, and returns the filled form with the exact text that would be submitted. A field with no answer is named as missing; an answer that does not fit its field is named as refused. Nothing is submitted and nothing is invented.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "form_name": {
+                "type": "string",
+                "description": "What this form is, e.g. \"Diwali offer sign-up\"."
+              },
+              "fields": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "description": "The answer key, e.g. full_name"
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "What the form calls it, e.g. Full name"
+                    },
+                    "type": {
+                      "default": "text",
+                      "type": "string",
+                      "enum": [
+                        "text",
+                        "email",
+                        "phone",
+                        "number",
+                        "date",
+                        "choice"
+                      ]
+                    },
+                    "required": {
+                      "default": true,
+                      "type": "boolean"
+                    },
+                    "choices": {
+                      "description": "For type choice: the allowed values.",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ]
+                },
+                "description": "The form, as a list of fields."
+              },
+              "answers": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "What we know, keyed by field key."
+              }
+            },
+            "required": [
+              "form_name",
+              "fields",
+              "answers"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "register_person",
+          "title": "Register a person onto an event, course or list",
+          "description": "[A act (needs a yes)] Adds one person to one event, course or list from a form's answers, recording the consent they gave and the exact words they consented to. It stops for one yes bound to that person, that event and that consent before it creates anything.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "description": "The event, course or list, e.g. \"Diwali workshop\"."
+              },
+              "person_name": {
+                "type": "string",
+                "description": "Who is being registered."
+              },
+              "phone": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "form_name": {
+                "description": "The form the answers came from.",
+                "type": "string"
+              },
+              "answers": {
+                "description": "The filled answers, as fill_form returned them.",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "consent": {
+                "type": "boolean",
+                "description": "Whether the person said yes to being registered and contacted."
+              },
+              "consent_text": {
+                "description": "The words they said yes to, if they differ from the default.",
+                "type": "string"
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "event",
+              "person_name",
+              "consent"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "zapier_action",
+          "title": "Run a Zapier app action",
+          "description": "[A act (needs a yes)] Runs one action from a Zapier MCP server: Gmail, Slack, Sheets, HubSpot, anything the shop has connected there. The action is chosen at call time and the credentials stay on Zapier's side. It stops for one yes naming the action and its arguments. Needs ZAPIER_MCP_URL (and ZAPIER_MCP_TOKEN if the server asks for one).",
+          "input": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "description": "The Zapier action to run, e.g. \"gmail_send_email\"."
+              },
+              "args": {
+                "description": "The action's arguments.",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "google_read",
+          "title": "Read from Google (Gmail, Sheets, Drive, Calendar, Tasks, Docs)",
+          "description": "[R read] Reads from the shop's own Google account: search Gmail, read a Sheets range, search Drive, list Calendar events, list Tasks, read a Doc. Needs GOOGLE_ACCESS_TOKEN with the matching read scope; without it the tool refuses and names the token.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "enum": [
+                  "gmail_search",
+                  "sheets_read",
+                  "drive_search",
+                  "calendar_list",
+                  "tasks_list",
+                  "docs_read"
+                ],
+                "description": "Which read to do."
+              },
+              "query": {
+                "description": "gmail_search / drive_search: the search string.",
+                "type": "string"
+              },
+              "spreadsheet_id": {
+                "description": "sheets_read",
+                "type": "string"
+              },
+              "range": {
+                "description": "sheets_read: e.g. Sheet1!A1:F50",
+                "type": "string"
+              },
+              "document_id": {
+                "description": "docs_read",
+                "type": "string"
+              },
+              "calendar_id": {
+                "description": "calendar_list, default primary",
+                "type": "string"
+              },
+              "max": {
+                "description": "How many items, default 10.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50
+              }
+            },
+            "required": [
+              "op"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "google_write",
+          "title": "Write to Google (send Gmail, append a row, create an event or task)",
+          "description": "[A act (needs a yes)] Writes to the shop's own Google account: send one Gmail, append one row to a sheet, create one calendar event, create one task. It stops for one yes naming the exact words, row or event. Needs GOOGLE_ACCESS_TOKEN with the matching write scope.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "enum": [
+                  "gmail_send",
+                  "sheets_append",
+                  "calendar_create",
+                  "task_create"
+                ],
+                "description": "Which write to do."
+              },
+              "to": {
+                "description": "gmail_send: the address.",
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "body": {
+                "description": "gmail_send: the words.",
+                "type": "string"
+              },
+              "spreadsheet_id": {
+                "type": "string"
+              },
+              "range": {
+                "description": "sheets_append: e.g. Sheet1!A1",
+                "type": "string"
+              },
+              "values": {
+                "description": "sheets_append: one row.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "summary": {
+                "description": "calendar_create / task_create: the title.",
+                "type": "string"
+              },
+              "start": {
+                "description": "calendar_create: ISO start.",
+                "type": "string"
+              },
+              "end": {
+                "description": "calendar_create: ISO end.",
+                "type": "string"
+              },
+              "due": {
+                "description": "task_create: ISO due date.",
+                "type": "string"
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "op"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "payment_link",
+          "title": "Make a payment link for one invoice or bill",
+          "description": "[D draft] Builds a link the customer or the owner taps to pay one invoice or one bill, for the exact amount. With RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET it creates a real Razorpay payment link; without them it returns the shop's own UPI intent link. Either way it never charges anyone: a person taps and pays.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "invoice_id": {
+                "description": "The invoice the link is for.",
+                "type": "string"
+              },
+              "bill_id": {
+                "description": "Or the bill the link is for (a bill recorded in the finance store).",
+                "type": "string"
+              },
+              "note": {
+                "description": "What the payer sees.",
+                "type": "string"
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "list_store_read",
+          "title": "Read a list from Notion or Airtable",
+          "description": "[R read] Reads rows from one Notion database or one Airtable table. Needs NOTION_TOKEN with NOTION_DATABASE_ID, or AIRTABLE_TOKEN with AIRTABLE_BASE_ID and AIRTABLE_TABLE.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "max": {
+                "description": "How many rows, default 20.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "list_store_append",
+          "title": "Add one row to a Notion or Airtable list",
+          "description": "[A act (needs a yes)] Adds exactly one row to one Notion database or one Airtable table, after one yes naming the values. Needs the same tokens as list_store_read.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "fields": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "The row: field name to value."
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "fields"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "fetch_page",
+          "title": "Read a page or a PDF",
+          "description": "[R read] Fetches one URL and returns its text: HTML is reduced to readable text, a PDF is passed through pdftotext when it is installed. It needs no credential, so it is the one external leaf that runs here today. What it cannot read, it says.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "description": "The page to read."
+              },
+              "max_chars": {
+                "description": "How much text to return, default 8000.",
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 40000
+              }
+            },
+            "required": [
+              "url"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "gate_pending_approvals",
+          "title": "List approvals waiting on the owner",
+          "description": "[R read] Everything this vertical has stopped and asked about, with the exact words and recipient each one is bound to.",
+          "input": {
+            "type": "object",
+            "properties": {},
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "gate_decide",
+          "title": "Approve or deny one request",
+          "description": "[A act] The owner's yes or no, for one approval id. This is the tap on the phone, not an agent action.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "approval_id": {
+                "type": "string",
+                "description": "The approval id from a gate_pending_approvals row or an APPROVAL_REQUIRED result."
+              },
+              "decision": {
+                "type": "string",
+                "enum": [
+                  "approved",
+                  "denied"
+                ],
+                "description": "approved or denied"
+              },
+              "note": {
+                "description": "Optional note recorded with the decision.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "approval_id",
+              "decision"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "gate_standing_rules",
+          "title": "Standing rules",
+          "description": "[R read + A act] List, create or revoke a standing yes. A standing rule must name the action, the limit and the expiry.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "enum": [
+                  "list",
+                  "create",
+                  "revoke"
+                ],
+                "description": "list, create or revoke"
+              },
+              "action": {
+                "description": "create: the exact action name, e.g. send_reminder",
+                "type": "string"
+              },
+              "recipient": {
+                "description": "create: the one recipient it covers, or omit for any",
+                "type": "string"
+              },
+              "limit_paise": {
+                "description": "create: the amount ceiling in paise",
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "expires_at": {
+                "description": "create: ISO timestamp, e.g. 2027-01-01T00:00:00+05:30",
+                "type": "string"
+              },
+              "rule_id": {
+                "description": "revoke: the rule id",
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "op"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "say",
+      "who": "owner",
+      "text": "I just signed up. My shop is Verma Kirana Store. Who owes me money right now?"
+    },
+    {
+      "kind": "call",
+      "vertical": "business",
+      "tool": "read_unpaid_invoices",
+      "args": {},
+      "ms": 7,
+      "error": null,
+      "body": {
+        "tool": "read_unpaid_invoices",
+        "vertical": "business",
+        "scope": "R",
+        "status": "ok",
+        "ok": true,
+        "source": "sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db)",
+        "timestamp": "2026-12-11T08:14:25+05:30",
+        "data": {
+          "as_of": "2026-12-11",
+          "count": 0,
+          "total_due_paise": 0,
+          "total_due_display": "₹0.00",
+          "items": [],
+          "reading": "Outstanding = invoice total minus payments received. Days overdue counted from the due date, not the issue date."
+        },
+        "built": "real",
+        "plan_status": "close",
+        "shop": "Verma Kirana Store",
+        "sync": {
+          "sources": [],
+          "last_sync_at": null,
+          "note": "The book is ours. Nothing has been imported: every row on it was entered here."
+        }
+      }
+    },
+    {
+      "kind": "say",
+      "who": "agent",
+      "text": "Nothing yet. The book has 0 unpaid invoices, ₹0.00 outstanding, read at 2026-12-11T08:14:25+05:30."
+    },
+    {
+      "kind": "say",
+      "who": "owner",
+      "text": "Ramesh Yadav took 2 bags of rice on credit today, ₹380 a bag. Put it in the book, due in two weeks."
+    },
+    {
+      "kind": "call",
+      "vertical": "business",
+      "tool": "read_customer_history",
+      "args": {
+        "customer_id": "Ramesh Yadav"
+      },
+      "ms": 2,
+      "error": null,
+      "body": {
+        "tool": "read_customer_history",
+        "vertical": "business",
+        "scope": "R",
+        "status": "ok",
+        "ok": true,
+        "source": "sangati.business.store: biz_customers (SQLite, data/sangati.db)",
+        "timestamp": "2026-12-11T08:14:25+05:30",
+        "data": {
+          "customer": {
+            "id": "c1",
+            "name": "Ramesh Yadav",
+            "phone": "+919000000011",
+            "language": "hi",
+            "kind": "regular",
+            "notes": "Monthly ration on credit since 2021. Pays by cash."
+          },
+          "outstanding_paise": 0,
+          "outstanding_display": "₹0.00",
+          "invoices": [],
+          "payments": [],
+          "messages_drafted": [],
+          "messages_sent": [],
+          "enquiries": [],
+          "missing": "What the customer wrote back is not here. A shop WhatsApp account has no message export, so their replies never reach this store."
+        },
+        "built": "real",
+        "plan_status": "ours",
+        "sync": {
+          "sources": [],
+          "last_sync_at": null,
+          "note": "The book is ours. Nothing has been imported: every row on it was entered here."
+        }
+      }
+    },
+    {
+      "kind": "say",
+      "who": "agent",
+      "text": "Found him: Ramesh Yadav, +919000000011, 0 invoices so far. Drafting the invoice now."
+    },
+    {
+      "kind": "call",
+      "vertical": "business",
+      "tool": "create_invoice_in_billing",
+      "args": {
+        "customer_id": "Ramesh Yadav",
+        "lines": [
+          {
+            "description": "Rice 5kg",
+            "qty": 2,
+            "unit_price_paise": 38000
+          }
+        ],
+        "due_on": "2026-12-25"
+      },
+      "ms": 4,
+      "error": null,
+      "body": {
+        "tool": "create_invoice_in_billing",
+        "vertical": "business",
+        "scope": "A",
+        "status": "approval_required",
+        "ok": false,
+        "source": "sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db)",
+        "timestamp": "2026-12-11T08:14:25+05:30",
+        "error": {
+          "code": "APPROVAL_REQUIRED",
+          "message": "This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:44:25+05:30."
+        },
+        "approval": {
+          "id": "apr_0beec715",
+          "tool": "create_invoice_in_billing",
+          "action": "create_invoice",
+          "recipient": "Ramesh Yadav",
+          "channel": "shop-book",
+          "words": "Invoice for Ramesh Yadav: Rice 5kg x2 at ₹380.00. Total ₹760.00, due 2026-12-25",
+          "amount_paise": null,
+          "created_at": "2026-12-11T08:14:25+05:30",
+          "expires_at": "2026-12-11T08:44:25+05:30",
+          "binding": "0fbc70210b90a05aaf88af6e319455d921941e679c46929e16c556ba7252ced2",
+          "single_use": true,
+          "next": "Call create_invoice_in_billing again with approval_token=\"apr_0beec715\" once the owner approves."
+        }
+      }
+    },
+    {
+      "kind": "say",
+      "who": "agent",
+      "text": "This needs your yes first. The server is holding it against exactly these words: \"Invoice for Ramesh Yadav: Rice 5kg x2 at ₹380.00. Total ₹760.00, due 2026-12-25\" to Ramesh Yadav. Nothing is written until you approve."
+    },
+    {
+      "kind": "say",
+      "who": "owner",
+      "text": "Yes, that one."
+    },
+    {
+      "kind": "call",
+      "vertical": "business",
+      "tool": "create_invoice_in_billing",
+      "args": {
+        "customer_id": "Ramesh Yadav",
+        "lines": [
+          {
+            "description": "Rice 5kg",
+            "qty": 2,
+            "unit_price_paise": 38000
+          }
+        ],
+        "due_on": "2026-12-25",
+        "approval_token": "apr_0beec715"
+      },
+      "ms": 4,
+      "error": null,
+      "body": {
+        "tool": "create_invoice_in_billing",
+        "vertical": "business",
+        "scope": "A",
+        "status": "ok",
+        "ok": true,
+        "source": "sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db)",
+        "timestamp": "2026-12-11T08:14:25+05:30",
+        "data": {
+          "invoice_id": "i_cdb60d2e",
+          "invoice_number": "INV-2401",
+          "customer": "Ramesh Yadav",
+          "issued_on": "2026-12-11",
+          "due_on": "2026-12-25",
+          "total_paise": 76000,
+          "total_display": "₹760.00",
+          "lines": [
+            {
+              "description": "Rice 5kg",
+              "qty": 2,
+              "unit_price_paise": 38000,
+              "line_total_paise": 76000
+            }
+          ],
+          "where": "The shop's own billing store: the same tables the billing pages read."
+        },
+        "built": "real",
+        "plan_status": "ours",
+        "sync": {
+          "sources": [],
+          "last_sync_at": null,
+          "note": "The book is ours. Nothing has been imported: every row on it was entered here."
+        }
+      }
+    },
+    {
+      "kind": "say",
+      "who": "agent",
+      "text": "Written: invoice INV-2401 for Ramesh Yadav, ₹760.00, due 2026-12-25. It is in the same table the billing page reads."
+    },
+    {
+      "kind": "call",
+      "vertical": "business",
+      "tool": "read_unpaid_invoices",
+      "args": {},
+      "ms": 2,
+      "error": null,
+      "body": {
+        "tool": "read_unpaid_invoices",
+        "vertical": "business",
+        "scope": "R",
+        "status": "ok",
+        "ok": true,
+        "source": "sangati.business.store: biz_invoices + biz_payments + biz_customers (SQLite, data/sangati.db)",
+        "timestamp": "2026-12-11T08:14:25+05:30",
+        "data": {
+          "as_of": "2026-12-11",
+          "count": 1,
+          "total_due_paise": 76000,
+          "total_due_display": "₹760.00",
+          "items": [
+            {
+              "invoice_id": "i_cdb60d2e",
+              "invoice_number": "INV-2401",
+              "customer_id": "c1",
+              "customer_name": "Ramesh Yadav",
+              "phone": "+919000000011",
+              "language": "hi",
+              "description": "Rice 5kg",
+              "issued_on": "2026-12-11",
+              "due_on": "2026-12-25",
+              "amount_due_paise": 76000,
+              "invoice_total_paise": 76000,
+              "paid_paise": 0,
+              "status": "open",
+              "days_overdue": 0
+            }
+          ],
+          "reading": "Outstanding = invoice total minus payments received. Days overdue counted from the due date, not the issue date."
+        },
+        "built": "real",
+        "plan_status": "close",
+        "shop": "Verma Kirana Store",
+        "sync": {
+          "sources": [],
+          "last_sync_at": null,
+          "note": "The book is ours. Nothing has been imported: every row on it was entered here."
+        }
+      }
+    },
+    {
+      "kind": "say",
+      "who": "agent",
+      "text": "Now 1 unpaid invoice, ₹760.00 outstanding. It will show as late after 2026-12-25."
+    },
+    {
+      "kind": "tools",
+      "vertical": "health",
+      "count": 17,
+      "tools": [
+        {
+          "name": "read_upcoming_appointments",
+          "title": "Read upcoming appointments",
+          "description": "[R read] Appointments recorded in the owner's own store, with how many days away each is, plus any follow-up dates. It does not read a hospital system or a calendar provider.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "days_ahead": {
+                "default": 30,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 120
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "draft_booking_enquiry",
+          "title": "Draft a booking or reschedule enquiry",
+          "description": "[D draft] Writes the message to a clinic asking for a slot or a change, and stores it as a draft. It does not send anything.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "doctor": {
+                "type": "string"
+              },
+              "preferred_window": {
+                "type": "string",
+                "description": "For example \"Saturday morning\" or \"any evening this week\"."
+              },
+              "reason": {
+                "type": "string"
+              },
+              "language": {
+                "default": "en",
+                "type": "string",
+                "enum": [
+                  "hi",
+                  "en"
+                ]
+              }
+            },
+            "required": [
+              "doctor",
+              "preferred_window"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "book_appointment",
+          "title": "Record a booked appointment",
+          "description": "[A act (needs a yes)] Records an appointment the owner has already agreed on the phone, so it is in the store and can surface later. It does not call or book with the clinic; the plan is explicit that clinics take calls, not APIs.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "doctor": {
+                "type": "string"
+              },
+              "clinic": {
+                "type": "string"
+              },
+              "at_time": {
+                "type": "string",
+                "description": "YYYY-MM-DD HH:MM, the slot the clinic gave."
+              },
+              "reason": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "doctor",
+              "at_time"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "read_stored_record",
+          "title": "Read a stored record or lab report",
+          "description": "[R read] Reads one record from the owner's own store: what it is, when it was filed, the file it came from and the hash of what was filed. It does not read ABHA or any clinic system.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "record_id": {
+                "type": "string"
+              },
+              "kind": {
+                "default": "any",
+                "type": "string",
+                "enum": [
+                  "lab_report",
+                  "prescription",
+                  "discharge",
+                  "visit_note",
+                  "any"
+                ]
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "summarise_last_visit",
+          "title": "Summarise what the doctor said last visit",
+          "description": "[D draft] Writes up the last visit from the notes stored against it: what was recorded, what was prescribed, what to watch. If nothing is stored it says so instead of inventing a visit, and it never adds anything the notes do not say.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "doctor": {
+                "type": "string"
+              },
+              "visit_date": {
+                "description": "YYYY-MM-DD, to pick a specific visit.",
+                "type": "string"
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "file_new_report",
+          "title": "File a new report into the record",
+          "description": "[A act (needs a yes)] Files a lab report, prescription or discharge summary into the owner's store, copying the bytes in and keeping the hash. Sealed when SANGATI_HEALTH_KEY is set; unencrypted, and said so, when it is not.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "file_path": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "lab_report",
+                  "prescription",
+                  "discharge",
+                  "visit_note"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "taken_on": {
+                "description": "YYYY-MM-DD, the date on the report.",
+                "type": "string"
+              },
+              "doctor": {
+                "type": "string"
+              },
+              "clinic": {
+                "type": "string"
+              },
+              "notes": {
+                "type": "string"
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "file_path",
+              "kind"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "read_medicine_list",
+          "title": "Read the current medicine list",
+          "description": "[R read] Every medicine in the owner's store with dose, timing, who prescribed it and whether it is still running.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "active_only": {
+                "default": true,
+                "type": "boolean"
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "build_medicine_schedule",
+          "title": "Build a schedule with reminders",
+          "description": "[D draft] Turns the medicine list into a dated schedule with times, stored as a draft the owner can look at before any reminder exists.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "medicine_id": {
+                "description": "One medicine. Omit for every active medicine.",
+                "type": "string"
+              },
+              "times": {
+                "default": [
+                  "09:00",
+                  "21:00"
+                ],
+                "description": "Times of day, 24 hour, e.g. [\"09:00\",\"14:00\",\"21:00\"].",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "days": {
+                "default": 30,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90
+              },
+              "start_date": {
+                "type": "string"
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "set_medicine_reminders",
+          "title": "Set or change the reminders",
+          "description": "[A act (needs a yes)] Creates one reminder per medicine time from a drafted schedule. Reminders are stored here and, when a calendar is configured, also written as calendar entries. It stops for one yes.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "schedule_draft_id": {
+                "type": "string"
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "schedule_draft_id"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "read_next_followup",
+          "title": "Read when the next follow-up is due",
+          "description": "[R read] The next follow-up date in the owner's store, what it is for, and how many days away it is.",
+          "input": {
+            "type": "object",
+            "properties": {},
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "draft_visit_questions",
+          "title": "Draft the questions for the visit",
+          "description": "[D draft] Three questions for the next visit, drawn from the last stored record, the medicines running and the follow-up reason. Each question names what it came from.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "visit_date": {
+                "type": "string"
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "compare_lab_values",
+          "title": "Compare the numbers in a lab report",
+          "description": "[R read] Reads the values out of the notes stored against a report and compares two reports: what moved, by how much, and whether the newer number is inside the range written on the report. A line it cannot read is listed as unread, never guessed at, and nothing here is medical advice.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "op": {
+                "default": "compare",
+                "type": "string",
+                "enum": [
+                  "read",
+                  "compare"
+                ]
+              },
+              "record_id": {
+                "description": "read: which report.",
+                "type": "string"
+              },
+              "older_record_id": {
+                "description": "compare: the older report. Defaults to the second newest report on file.",
+                "type": "string"
+              },
+              "newer_record_id": {
+                "description": "compare: the newer report. Defaults to the newest report on file.",
+                "type": "string"
+              }
+            },
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "zapier_action",
+          "title": "Run a Zapier app action",
+          "description": "[A act (needs a yes)] Runs one action from a Zapier MCP server: Gmail, Slack, Sheets, HubSpot, anything the shop has connected there. The action is chosen at call time and the credentials stay on Zapier's side. It stops for one yes naming the action and its arguments. Needs ZAPIER_MCP_URL (and ZAPIER_MCP_TOKEN if the server asks for one).",
+          "input": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "description": "The Zapier action to run, e.g. \"gmail_send_email\"."
+              },
+              "args": {
+                "description": "The action's arguments.",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "approval_token": {
+                "description": "Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "fetch_page",
+          "title": "Read a page or a PDF",
+          "description": "[R read] Fetches one URL and returns its text: HTML is reduced to readable text, a PDF is passed through pdftotext when it is installed. It needs no credential, so it is the one external leaf that runs here today. What it cannot read, it says.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "description": "The page to read."
+              },
+              "max_chars": {
+                "description": "How much text to return, default 8000.",
+                "type": "integer",
+                "minimum": 200,
+                "maximum": 40000
+              }
+            },
+            "required": [
+              "url"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "gate_pending_approvals",
+          "title": "List approvals waiting on the owner",
+          "description": "[R read] Everything this vertical has stopped and asked about, with the exact words and recipient each one is bound to.",
+          "input": {
+            "type": "object",
+            "properties": {},
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "gate_decide",
+          "title": "Approve or deny one request",
+          "description": "[A act] The owner's yes or no, for one approval id. This is the tap on the phone, not an agent action.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "approval_id": {
+                "type": "string",
+                "description": "The approval id from a gate_pending_approvals row or an APPROVAL_REQUIRED result."
+              },
+              "decision": {
+                "type": "string",
+                "enum": [
+                  "approved",
+                  "denied"
+                ],
+                "description": "approved or denied"
+              },
+              "note": {
+                "description": "Optional note recorded with the decision.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "approval_id",
+              "decision"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "gate_standing_rules",
+          "title": "Standing rules",
+          "description": "[R read + A act] List, create or revoke a standing yes. A standing rule must name the action, the limit and the expiry.",
+          "input": {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "enum": [
+                  "list",
+                  "create",
+                  "revoke"
+                ],
+                "description": "list, create or revoke"
+              },
+              "action": {
+                "description": "create: the exact action name, e.g. send_reminder",
+                "type": "string"
+              },
+              "recipient": {
+                "description": "create: the one recipient it covers, or omit for any",
+                "type": "string"
+              },
+              "limit_paise": {
+                "description": "create: the amount ceiling in paise",
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "expires_at": {
+                "description": "create: ISO timestamp, e.g. 2027-01-01T00:00:00+05:30",
+                "type": "string"
+              },
+              "rule_id": {
+                "description": "revoke: the rule id",
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "op"
+            ],
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "say",
+      "who": "owner",
+      "text": "My doctor gave me this blood report today. Can you keep it and tell me what is off?"
+    },
+    {
+      "kind": "call",
+      "vertical": "health",
+      "tool": "file_new_report",
+      "args": {
+        "file_path": "/downloads/sangati-mcp/demo/walkthrough/blood-report.txt",
+        "kind": "lab_report",
+        "title": "Blood report, 11 December",
+        "taken_on": "2026-12-11",
+        "doctor": "Dr Harpreet Kaur",
+        "clinic": "City Diagnostics, Faridabad",
+        "notes": "HbA1c 7.6 % (4.0-5.6)\nFasting glucose 148 mg/dL (70-100)\nHaemoglobin 13.9 g/dL (13.0-17.0)\nLDL cholesterol 121 mg/dL (50-130)"
+      },
+      "ms": 7,
+      "error": null,
+      "body": {
+        "tool": "file_new_report",
+        "vertical": "health",
+        "scope": "A",
+        "status": "approval_required",
+        "ok": false,
+        "source": "sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine)",
+        "timestamp": "2026-12-11T08:14:25+05:30",
+        "error": {
+          "code": "APPROVAL_REQUIRED",
+          "message": "This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at 2026-12-11T08:44:25+05:30."
+        },
+        "approval": {
+          "id": "apr_d6853a26",
+          "tool": "file_new_report",
+          "action": "file_new_report",
+          "recipient": "own-store",
+          "channel": "own-store",
+          "words": "File lab_report: Blood report, 11 December taken 2026-12-11",
+          "amount_paise": null,
+          "created_at": "2026-12-11T08:14:25+05:30",
+          "expires_at": "2026-12-11T08:44:25+05:30",
+          "binding": "ff4fef0fd53837b43ac465a6d98380b126ade81d9baacc418c495a2c193f5800",
+          "single_use": true,
+          "next": "Call file_new_report again with approval_token=\"apr_d6853a26\" once the owner approves."
+        }
+      }
+    },
+    {
+      "kind": "say",
+      "who": "agent",
+      "text": "Saving it into your own record needs a yes: \"File lab_report: Blood report, 11 December taken 2026-12-11\"."
+    },
+    {
+      "kind": "say",
+      "who": "owner",
+      "text": "Go ahead."
+    },
+    {
+      "kind": "call",
+      "vertical": "health",
+      "tool": "file_new_report",
+      "args": {
+        "file_path": "/downloads/sangati-mcp/demo/walkthrough/blood-report.txt",
+        "kind": "lab_report",
+        "title": "Blood report, 11 December",
+        "taken_on": "2026-12-11",
+        "doctor": "Dr Harpreet Kaur",
+        "clinic": "City Diagnostics, Faridabad",
+        "notes": "HbA1c 7.6 % (4.0-5.6)\nFasting glucose 148 mg/dL (70-100)\nHaemoglobin 13.9 g/dL (13.0-17.0)\nLDL cholesterol 121 mg/dL (50-130)",
+        "approval_token": "apr_d6853a26"
+      },
+      "ms": 4,
+      "error": null,
+      "body": {
+        "tool": "file_new_report",
+        "vertical": "health",
+        "scope": "A",
+        "status": "ok",
+        "ok": true,
+        "source": "sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine)",
+        "timestamp": "2026-12-11T08:14:26+05:30",
+        "data": {
+          "record": {
+            "id": "rec_b7ee8bcc",
+            "kind": "lab_report",
+            "title": "Blood report, 11 December",
+            "taken_on": "2026-12-11",
+            "filed_at": "2026-12-11T08:14:26+05:30",
+            "file_path": "data/health/fc17bc17-blood-report.txt",
+            "sha256": "fc17bc17ed3be400ae4bd26798500463862347345a3360e542c2443c9d1abbc9",
+            "doctor": "Dr Harpreet Kaur",
+            "clinic": "City Diagnostics, Faridabad",
+            "notes": "HbA1c 7.6 % (4.0-5.6)\nFasting glucose 148 mg/dL (70-100)\nHaemoglobin 13.9 g/dL (13.0-17.0)\nLDL cholesterol 121 mg/dL (50-130)"
+          },
+          "encryption": {
+            "encrypted": false,
+            "how": "SANGATI_HEALTH_KEY is not set, so the file is stored as it is"
+          },
+          "note": "Filed, but NOT encrypted: SANGATI_HEALTH_KEY is not set, so the file is stored as it is."
+        },
+        "built": "real",
+        "plan_status": "ours"
+      }
+    },
+    {
+      "kind": "say",
+      "who": "agent",
+      "text": "Kept it: Blood report, 11 December, hash fc17bc17ed3b…, Filed, but NOT encrypted: SANGATI_HEALTH_KEY is not set, so the file is stored as it is."
+    },
+    {
+      "kind": "call",
+      "vertical": "health",
+      "tool": "compare_lab_values",
+      "args": {
+        "op": "read",
+        "record_id": "rec_b7ee8bcc"
+      },
+      "ms": 3,
+      "error": null,
+      "body": {
+        "tool": "compare_lab_values",
+        "vertical": "health",
+        "scope": "R",
+        "status": "ok",
+        "ok": true,
+        "source": "sangati.health.store: hlt_records + data/health/ (SQLite and files on this machine)",
+        "timestamp": "2026-12-11T08:14:26+05:30",
+        "data": {
+          "record": {
+            "id": "rec_b7ee8bcc",
+            "title": "Blood report, 11 December",
+            "kind": "lab_report",
+            "taken_on": "2026-12-11",
+            "doctor": "Dr Harpreet Kaur"
+          },
+          "values": [
+            {
+              "name": "HbA1c",
+              "value": 7.6,
+              "unit": "%",
+              "low": 4,
+              "high": 5.6,
+              "out_of_range": true
+            },
+            {
+              "name": "Fasting glucose",
+              "value": 148,
+              "unit": "mg/dL",
+              "low": 70,
+              "high": 100,
+              "out_of_range": true
+            },
+            {
+              "name": "Haemoglobin",
+              "value": 13.9,
+              "unit": "g/dL",
+              "low": 13,
+              "high": 17,
+              "out_of_range": false
+            },
+            {
+              "name": "LDL cholesterol",
+              "value": 121,
+              "unit": "mg/dL",
+              "low": 50,
+              "high": 130,
+              "out_of_range": false
+            }
+          ],
+          "unread": [],
+          "flagged": [
+            "HbA1c 7.6 % (range 4-5.6)",
+            "Fasting glucose 148 mg/dL (range 70-100)"
+          ],
+          "caveat": "Read only from the notes stored against this report. The ranges are the ones written on it. This is not medical advice."
+        },
+        "built": "real",
+        "plan_status": "ours"
+      }
+    },
+    {
+      "kind": "say",
+      "who": "agent",
+      "text": "Three numbers read from the report. Out of range: HbA1c 7.6 % (range 4-5.6); Fasting glucose 148 mg/dL (range 70-100). In range: Haemoglobin 13.9 g/dL; LDL cholesterol 121 mg/dL. Read only from the notes stored against this report. The ranges are the ones written on it. This is not medical advice."
+    }
+  ]
+}

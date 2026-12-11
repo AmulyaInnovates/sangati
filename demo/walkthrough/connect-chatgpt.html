@@ -1,0 +1,91 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Connect Sangati · ChatGPT</title><style>
+:root{--ink:#1c1a17;--muted:#6f6a60;--line:#e3ddd1;--bg:#faf7f1;--card:#fffdf8;--accent:#1f5d4c;--soft:#f2ede2;--warn:#8a3b1f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:34px 28px 60px}
+h1{font-size:30px;letter-spacing:-.01em;margin:0 0 6px}
+h2{font-size:19px;margin:34px 0 10px}
+h3{font-size:15px;margin:0 0 6px}
+p{margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 22px;max-width:74ch}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.pad{padding:16px 18px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 -1px}
+.tabs a{padding:9px 15px;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;background:var(--soft);color:var(--muted);text-decoration:none;font-size:14px}
+.tabs a.on{background:var(--card);color:var(--ink);font-weight:600}
+.panel{border-radius:0 12px 12px 12px}
+ol{margin:0;padding-left:20px}ol li{margin:7px 0}
+pre{margin:8px 0 0;background:#1d1c19;color:#f6f2e8;padding:12px 14px;border-radius:9px;font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11.5px;border:1px solid var(--line);background:var(--soft);color:var(--muted)}
+.tag.yes{background:#e6f0ea;border-color:#cfe0d6;color:#1f5d4c}
+.tag.no{background:#f7e9e2;border-color:#eed6c8;color:#8a3b1f}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:9px 10px}
+td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.note{color:var(--muted);font-size:13.5px}
+.msg{display:flex;gap:12px;margin:0 0 14px}
+.who{flex:0 0 62px;font-size:12px;color:var(--muted);padding-top:8px;text-transform:uppercase;letter-spacing:.05em}
+.bubble{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 15px}
+.bubble.owner{background:#eef3ef;border-color:#d6e2da}
+.call{flex:1;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.call .head{display:flex;gap:10px;align-items:baseline;padding:9px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:13px}
+.call .head b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.call .body{padding:10px 14px}
+.call pre{margin:6px 0 0;font-size:12px;max-height:280px}
+.status-ok{color:#1f5d4c}.status-approval_required{color:#8a3b1f}
+.k{color:var(--muted)}
+.foot{margin-top:34px;border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:12.5px}
+</style></head><body><div class="wrap">
+<h1>Adding Sangati to your AI agent</h1>
+<p class="sub">Sangati is six MCP servers, one per area of a shop owner's life: business, money, time, health, people, everyday.
+96 tools in all, plus the three gate tools on each server. Each server is one Node process that reads and writes the owner's own SQLite book and nothing else.
+This page is the connect step, then what the agent actually gets.</p>
+
+<div class="grid">
+  <div class="card pad"><h3>What you need</h3><p class="note" style="margin:0">Node 22.5 or newer, the repo on the machine, and the path to <span class="mono">src/servers/&lt;area&gt;.mjs</span>. No account, no key, no cloud.</p></div>
+  <div class="card pad"><h3>What the agent gets</h3><p class="note" style="margin:0">96 tools across six servers, each marked <b>R</b> read, <b>D</b> draft or <b>A</b> act. Every result carries its source and a timestamp.</p></div>
+</div>
+
+<h2>Which clients can add a custom MCP</h2>
+<table>
+  <thead><tr><th>Client</th><th>Adds a custom MCP?</th><th>Local stdio server?</th><th>What it needs</th></tr></thead>
+  <tbody>
+    <tr><td><b>ChatGPT</b></td><td><span class="tag yes">yes</span></td><td><span class="tag no">no, not directly</span></td><td>A public HTTPS endpoint, or OpenAI's Secure MCP Tunnel to reach a machine</td></tr>
+    <tr><td><b>Claude</b> (web, desktop, mobile)</td><td><span class="tag yes">yes</span></td><td><span class="tag yes">yes, via claude_desktop_config.json</span></td><td>Custom connectors want a public HTTPS URL on port 443; the desktop config file runs a local server</td></tr>
+    <tr><td><b>Cursor</b></td><td><span class="tag yes">yes</span></td><td><span class="tag yes">yes</span></td><td>The launch command, in mcp.json</td></tr>
+    <tr><td><b>VS Code</b> (Copilot agent mode)</td><td><span class="tag yes">yes</span></td><td><span class="tag yes">yes</span></td><td>The launch command, in .vscode/mcp.json</td></tr>
+  </tbody>
+</table>
+<p class="note">Read from each vendor's own documentation on 11 December 2026: OpenAI's help page, Anthropic's custom-connector page, Cursor's MCP reference, VS Code's MCP page. Clients change; check the page before you promise a customer it works.</p>
+
+<h2>The connect step</h2>
+<div class="tabs"><a href="?tab=chatgpt" class="on">ChatGPT</a><a href="?tab=claude" class="">Claude</a><a href="?tab=cursor" class="">Cursor</a><a href="?tab=vscode" class="">VS Code</a></div>
+
+<div class="card pad panel">
+  <h3>ChatGPT</h3>
+  <p style="margin:0 0 10px">Remote only. ChatGPT adds an MCP server by public HTTPS URL, or through OpenAI&#39;s Secure MCP Tunnel when the server runs on your own machine.</p>
+  <ol><li>Open Settings, then Plugins (in a workspace: the workspace&#39;s Plugins settings), and choose Add custom MCP server.</li><li>Under Connection, paste a public HTTPS MCP endpoint, or pick Tunnel and choose a Secure MCP Tunnel that points at your machine.</li><li>Select Scan tools. ChatGPT reads the tool list, then asks for your yes on the risk warning.</li><li>Start a new chat and type @ to pick the plugin, or just ask the question.</li></ol>
+  
+  <p class="note" style="margin:10px 0 0">OpenAI&#39;s own help page answers &quot;Can I connect to a local MCP server?&quot; with &quot;Not directly.&quot; A server that only speaks stdio on your laptop needs the tunnel. <span class="mono" style="font-size:11.5px">https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt</span></p>
+</div>
+
+<h2>What it looks like once it is connected</h2>
+<div class="card pad">
+  <p style="margin:0">The agent sees the six servers as tool sets. On connect it calls <span class="mono">tools/list</span> on each one and gets this back:</p>
+  <table style="margin-top:10px">
+    <thead><tr><th>Server</th><th>Area</th><th>Tools</th></tr></thead>
+    <tbody><tr><td class="mono">sangati-business</td><td>Business and entrepreneurship</td><td>23 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-finance</td><td>Money and finance</td><td>10 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-time</td><td>Time and attention</td><td>12 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-health</td><td>Health and wellbeing</td><td>14 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-people</td><td>People and relationships</td><td>16 <span class="k">+ 3 gate</span></td></tr><tr><td class="mono">sangati-everyday</td><td>Everyday life</td><td>21 <span class="k">+ 3 gate</span></td></tr>
+      <tr><td></td><td><b>all six</b></td><td><b>96</b> <span class="k">+ 18 gate</span></td></tr></tbody>
+  </table>
+</div>
+
+<h2>The boundary, said plainly</h2>
+<div class="card pad">
+  <p style="margin:0 0 8px">Everything runs on the owner's own book, on their machine. Nothing is sent to a Sangati server, because there isn't one.</p>
+  <p style="margin:0 0 8px">The outside services are optional leaves. Without a key they refuse with <span class="mono">NOT_CONFIGURED</span> and name the key they need. Nothing is paid for and nothing is faked.</p>
+  <p style="margin:0">Nothing sends, shares or pays without the owner's yes: an <b>A</b> tool stops with <span class="mono">APPROVAL_REQUIRED</span>, bound to the exact words and recipient, and writes only after that yes.</p>
+</div>
+<div class="foot">Sangati MCP · the tool counts on this page are live <span class="mono">tools/list</span> results from the six servers, read when this page was rendered.</div></div></body></html>

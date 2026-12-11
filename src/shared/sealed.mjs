@@ -20,7 +20,7 @@ export function healthKey() {
 export function encryptionState() {
   return healthKey()
     ? { encrypted: true, how: 'AES-256-GCM under SANGATI_HEALTH_KEY' }
-    : { encrypted: false, how: 'not encrypted: SANGATI_HEALTH_KEY is not set, so files are stored as they are' };
+    : { encrypted: false, how: 'SANGATI_HEALTH_KEY is not set, so the file is stored as it is' };
 }
 
 export function sealBytes(buf, passphrase = healthKey()) {

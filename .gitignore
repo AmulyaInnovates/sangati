@@ -9,3 +9,6 @@ logs/*
 demo/out/*.txt
 .env
 .DS_Store
+demo/walkthrough/book.db*
+demo/walkthrough/outbox/
+demo/walkthrough/logs/
