@@ -276,8 +276,8 @@ export function sheetPdf({
       // The sheet is 499pt wide between the margins. A table that asks for
       // more than that is scaled down rather than run off the page edge.
       const asked = columns.map((c) => c.width || 100);
-      const total = asked.reduce((n, w) => n + w, 0);
-      const widths = total > 499 ? asked.map((w) => Math.floor((w * 499) / total)) : asked;
+      const askedSum = asked.reduce((n, w) => n + w, 0);
+      const widths = askedSum > 499 ? asked.map((w) => Math.floor((w * 499) / askedSum)) : asked;
       let x = 48;
       doc.fontSize(8.5).fillColor(MUTED);
       columns.forEach((c, i) => { doc.text(String(c.header), x, y, { width: widths[i], align: c.align || 'left' }); x += widths[i]; });
@@ -287,11 +287,14 @@ export function sheetPdf({
       for (const row of rows) {
         x = 48;
         const startY = y;
+        // A cell that wraps sets the height of its whole row, so the next row
+        // starts under the tallest cell rather than over it.
+        const tallest = Math.max(...columns.map((c, i) => doc.heightOfString(String(row[i] ?? ''), { width: widths[i] })));
         columns.forEach((c, i) => {
           doc.text(String(row[i] ?? ''), x, startY, { width: widths[i], align: c.align || 'left' });
           x += widths[i];
         });
-        y = Math.max(doc.y, startY + 14) + 4;
+        y = Math.max(startY + tallest, startY + 14) + 4;
         if (y > doc.page.height - 110) { doc.addPage(); y = 60; }
       }
       if (total !== null) {
