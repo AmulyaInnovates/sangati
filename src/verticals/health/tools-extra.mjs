@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { ToolError } from '../../shared/registry.mjs';
 import { inr } from '../../shared/format.mjs';
-import { daysBetween, ymd } from '../../shared/time.mjs';
+import { daysBetween, isRealDate, ymd } from '../../shared/time.mjs';
 import * as store from './store.mjs';
 import * as extra from './extras.mjs';
 
@@ -456,6 +456,49 @@ export const healthExtraTools = [
     summary: (a, env) => `brief for ${env?.data?.member || 'the owner'}, ${a.months || 4} months`,
   },
 
+  {
+    name: 'add_medicine',
+    title: 'A medicine on the list',
+    description: 'Puts one medicine on the list with its dose and when it is taken, so a dose can be logged against it and a stop can be recorded later. Nothing is scheduled and no reminder is set by this; that is the schedule and the reminders. It adds for one yes, and refuses a second entry under a name already on the list.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: extra.SOURCE.medicines,
+    input: {
+      name: z.string().describe('The medicine as it is written on the strip, such as Metformin 500 mg.'),
+      dose: z.string().describe('How much is taken, such as 1 tablet.'),
+      timing: z.string().optional().describe('When it is taken, in words, such as after breakfast.'),
+      prescriber: z.string().optional().describe('Who prescribed it.'),
+      started_on: z.string().optional().describe('YYYY-MM-DD it started. Defaults to today.'),
+      until_on: z.string().optional().describe('YYYY-MM-DD it is meant to stop. Leave out for one that runs on.'),
+      notes: z.string().optional().describe('One line worth keeping with it.'),
+    },
+    approvalSpec: (a) => {
+      const name = String(a.name || '').trim();
+      const dose = String(a.dose || '').trim();
+      if (!name || !dose) throw new ToolError('BAD_ARGUMENTS', 'A medicine needs a name and a dose. Nothing was changed.');
+      const dup = store.medicines({ activeOnly: false }).find((m) => String(m.name).toLowerCase() === name.toLowerCase());
+      if (dup) throw new ToolError('MEDICINE_EXISTS', `${dup.name} is already on the list as ${dup.id}. A second entry under the same name would split its doses. Nothing was changed.`);
+      for (const [field, value] of [['started_on', a.started_on], ['until_on', a.until_on]]) {
+        if (value && !isRealDate(value)) throw new ToolError('BAD_DATE', `${field} has to be a real day as YYYY-MM-DD. Nothing was changed.`);
+      }
+      const start = a.started_on || ymd();
+      if (a.until_on && a.until_on < start) throw new ToolError('BAD_DATE', `It cannot stop on ${a.until_on}, before it starts on ${start}. Nothing was changed.`);
+      return {
+        action: 'add_medicine', recipient: 'your medicines', channel: 'own-store',
+        words: `Add ${name}, ${dose}${a.timing ? `, ${a.timing}` : ''}, starting ${start}${a.until_on ? ` until ${a.until_on}` : ''}.`,
+        payload: { name, dose },
+      };
+    },
+    handler: (a) => {
+      const row = store.addMedicine({
+        name: String(a.name).trim(), dose: String(a.dose).trim(), timing: a.timing || null,
+        prescriber: a.prescriber || null, startedOn: a.started_on || null, untilOn: a.until_on || null, notes: a.notes || null,
+      });
+      return { data: { medicine: row, note: 'On the list. Nothing was scheduled and no reminder was set.' } };
+    },
+    summary: (a) => `${a.name} added`,
+  },
   {
     name: 'stop_medicine',
     title: 'Stop a medicine on a day',

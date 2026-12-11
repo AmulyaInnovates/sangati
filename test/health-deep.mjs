@@ -216,6 +216,20 @@ await check('a symptom summary counts what was logged, worst first, and keeps a 
   assert(!child.data.symptoms.some((s) => /headache/i.test(s.symptom)), 'the owner\'s headache leaked into the child\'s summary');
 });
 
+await check('a medicine is added behind the yes, and the same name twice is refused before it', async () => {
+  const env = await gated('add_medicine', { name: 'Vitamin B12 500 mcg', dose: '1 tablet', timing: 'morning', prescriber: 'Dr Harpreet Kaur', started_on: '2026-11-01' });
+  const row = env.data.medicine;
+  assert(row.name === 'Vitamin B12 500 mcg', row.name);
+  assert(row.started_on === '2026-11-01', row.started_on);
+  assert(/Nothing was scheduled/.test(env.data.note), env.data.note);
+  const open = approvals.pending('health').length;
+  const dup = await call('add_medicine', { name: 'vitamin b12 500 mcg', dose: '1 tablet' });
+  assert(dup.error?.code === 'MEDICINE_EXISTS', dup.error?.code);
+  const badDate = await call('add_medicine', { name: 'Vitamin C', dose: '1 tablet', started_on: '2026-02-30' });
+  assert(badDate.error?.code === 'BAD_DATE', badDate.error?.code);
+  assert(approvals.pending('health').length === open, 'an approval was minted for a call that could not run');
+});
+
 await check('a medicine is stopped behind the yes, and the record keeps what was taken', async () => {
   const before = await call('read_medicine_list', {});
   assert(before.status === 'ok', `${before.status} ${before.error?.message || ''}`);
@@ -240,7 +254,7 @@ await check('stopping a medicine nobody has refuses before a yes is minted', asy
 
 console.log('\nthe guardrails');
 await check('every new tool is real, and every A tool stops for a yes', async () => {
-  const names = ['add_family_member', 'read_family_members', 'log_symptom', 'read_symptom_pattern', 'log_medicine_dose', 'read_adherence', 'read_lab_trend', 'add_vaccination', 'read_vaccinations_due', 'log_insurance_claim', 'read_pending_claims', 'update_claim_status', 'prepare_visit', 'stop_medicine', 'read_symptom_summary'];
+  const names = ['add_family_member', 'read_family_members', 'log_symptom', 'read_symptom_pattern', 'log_medicine_dose', 'read_adherence', 'read_lab_trend', 'add_vaccination', 'read_vaccinations_due', 'log_insurance_claim', 'read_pending_claims', 'update_claim_status', 'prepare_visit', 'stop_medicine', 'read_symptom_summary', 'add_medicine'];
   for (const n of names) {
     const t = tool(n);
     assert(t, `${n} is not on the health server`);

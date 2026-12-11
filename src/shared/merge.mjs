@@ -130,7 +130,7 @@ export const GROUPS = {
     ] },
     { name: 'medicines', title: 'Medicines, doses and reminders', description: 'The list, a schedule built, reminders set, a dose logged as taken or skipped, and the adherence read.', ops: [
       ['list', 'read_medicine_list'], ['schedule', 'build_medicine_schedule'], ['set_reminders', 'set_medicine_reminders'],
-      ['log_dose', 'log_medicine_dose'], ['adherence', 'read_adherence'], ['stop', 'stop_medicine'],
+      ['add', 'add_medicine'], ['log_dose', 'log_medicine_dose'], ['adherence', 'read_adherence'], ['stop', 'stop_medicine'],
     ] },
     { name: 'symptoms', title: 'Symptoms', description: 'One thing felt, written down, and the pattern read back.', ops: [
       ['log', 'log_symptom'], ['summary', 'read_symptom_summary'], ['pattern', 'read_symptom_pattern'],

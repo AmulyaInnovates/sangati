@@ -21,14 +21,21 @@ to fill a row; each one is a read or a write the store can already answer.
   biggest change first), `gst` op `gaps` (the invoices in a month with no GST row,
   and the usual due date, said plainly to be not a filed return).
 
+**A dead end found and fixed.** On a fresh install `medicines` had no way to add a
+medicine: the list, the schedule, a logged dose and a stop all need one, and
+nothing could create it. So the area only worked on a machine that was seeded.
+`medicines` op `add` is on the list now, gated, and it refuses a second entry under
+a name already there (that would split the doses) and a date that is not a real day
+before any yes is minted.
+
 **Two things found while doing it.** A medicine's name was matched one way when a
 dose was logged and another way when it was stopped, so "Metformin" found
 "Metformin 500 mg" in one place and not the other; both use the same lookup now.
 Both new gated actions resolve the row and check the date before a yes is minted,
 so a stop for a medicine nobody has refuses instead of spending an approval.
 
-**Counts.** Tools 54. Actions 225, up from 215: education 21, everyday 51, health
-34, finance 41. Suite: 447 assertions, 28 scripts, 0 failed.
+**Counts.** Tools 54. Actions 226, up from 215: education 21, everyday 51, health
+35, finance 41. Suite: 448 assertions, 28 scripts, 0 failed.
 
 ## 12 December, before dawn, third pass
 
