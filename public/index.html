@@ -128,15 +128,17 @@
 
   /* the three document kinds as one stack of cards: the front one is the
      reading, the two behind peek out so it is obvious there are more */
-  .docstack{position:relative;margin:.4rem 0 0}
-  .doccard{position:absolute;left:0;right:0;top:0;background:var(--paper);
+  .docstack{position:relative;margin:.4rem 0 0;padding-top:26px}
+  .doccard{position:absolute;left:0;right:0;top:26px;background:var(--paper);
            border:1px solid var(--ink);padding:1.25rem 1.3rem 1.3rem;
            box-shadow:0 10px 24px -18px rgba(20,18,16,.5);
            transition:transform .38s cubic-bezier(.2,.7,.2,1), opacity .38s ease}
   .doccard[data-pos="0"]{position:relative;z-index:3}
-  .doccard[data-pos="1"]{z-index:2;transform:translateY(14px) scale(.985);opacity:.92}
-  .doccard[data-pos="2"]{z-index:1;transform:translateY(28px) scale(.97);opacity:.8}
-  .doccard[data-pos="3"]{z-index:0;transform:translateY(40px) scale(.96);opacity:0}
+  /* The cards behind sit a little higher and a little smaller, so what shows is
+     their top edge: a stack, not a paragraph of somebody else's text. */
+  .doccard[data-pos="1"]{z-index:2;transform:translateY(-11px) scale(.985);opacity:.95}
+  .doccard[data-pos="2"]{z-index:1;transform:translateY(-19px) scale(.97);opacity:.88}
+  .doccard[data-pos="3"]{z-index:0;transform:translateY(-24px) scale(.96);opacity:0}
   .doccard .bl{margin:0 0 .7rem;font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;
                text-transform:uppercase;color:var(--mut)}
   .doccard .line{margin:0;font-size:1.24rem;line-height:1.3;font-weight:700;letter-spacing:-.022em}
@@ -737,7 +739,7 @@ if (hasSessionHint()) loadClerk();
       const front = cards[at];
       const h = front ? front.scrollHeight : 0;
       cards.forEach((card) => { card.style.maxHeight = h + 'px'; card.style.overflow = 'hidden'; });
-      stack.style.height = (h + 30) + 'px';
+      stack.style.height = (h + 34) + 'px';
     };
 
     const paint = () => {
