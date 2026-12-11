@@ -61,6 +61,42 @@ end to end and reads the text back out of the PDF.
 
 **Reverted.** Nothing.
 
+## 12 December, before dawn: the tester's list
+
+**One catalogue.** The generator now writes the price ladder into the catalogue it
+emits, copied from the licence module, so there is one ladder in the build. The
+account endpoint was serving an old six-area ladder because the generated file kept
+a stale copy of it.
+
+**A check that fails the build on drift.** `test/counts.mjs` compares the page's
+own markup, the catalogue, the licence module and the live tree: totals, every
+area's tools and actions, the picker's counts, the ladder in rupees and in paise.
+Any two disagreeing stops the suite.
+
+**Every catalogue entry is real.** The same check walks the tree and refuses a
+catalogue that counts a tool the tree does not have, or a tool with no ops.
+
+**The preview keys follow the area list.** `tools/sign-demo-keys.mjs` reads the
+areas from the catalogue and the ladder from the licence module: 127 keys now, one
+for every combination including Education on its own, where before it stopped at
+the first six areas and Education could not be bought or keyed.
+
+**A designed refusal, not an internal error.** health `medicines` (op `schedule`)
+with no medicine on file answers NO_MEDICINES with a sentence, instead of INTERNAL.
+
+**A bad body is the caller's fault.** Malformed JSON is 400 BAD_JSON, an oversize
+body is 413 BODY_TOO_LARGE, and any 4xx raised under the route keeps its status.
+
+**An approval for an empty document is impossible.** `documents` (op `make`) checks
+the title and the content before the gate, so nothing asks for a yes to make
+nothing.
+
+**A limit that stops a loop and not an agent.** 600 requests a minute per key and
+240 per address, answered with 429 and Retry-After. Counted per instance, which is
+stated in the code rather than implied.
+
+**Suite.** 400 assertions, 0 failed.
+
 ## Next
 
 More actions behind the existing nouns in the other six areas.

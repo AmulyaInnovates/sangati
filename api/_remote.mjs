@@ -24,6 +24,67 @@ import { withBook } from '../src/shared/book-store.mjs';
 export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday', 'education'];
 export const PRICED_AREAS = AREAS;
 
+// ---- the two limits -------------------------------------------------------
+//
+// A rate limit per licence key and per address, sized so a normal agent working a
+// book never notices it and a loop does. Counters live in the instance, so the
+// limit is per instance rather than global: that is stated here rather than
+// implied, and it is enough to stop a loop, which is what it is for.
+const WINDOW_MS = 60_000;
+const PER_KEY = 600;   // ten a second sustained, which no conversation needs
+const PER_IP = 240;    // a client with no key at all gets less room
+const buckets = new Map();
+
+function bump(id, limit) {
+  const now = Date.now();
+  const b = buckets.get(id);
+  if (!b || now - b.start >= WINDOW_MS) {
+    buckets.set(id, { start: now, count: 1 });
+    if (buckets.size > 5000) for (const [k, v] of buckets) if (now - v.start >= WINDOW_MS) buckets.delete(k);
+    return { ok: true, left: limit - 1, retry: 0 };
+  }
+  b.count += 1;
+  if (b.count > limit) return { ok: false, left: 0, retry: Math.ceil((WINDOW_MS - (now - b.start)) / 1000) };
+  return { ok: true, left: limit - b.count, retry: 0 };
+}
+
+function clientIp(req) {
+  const f = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return f || String(req.socket && req.socket.remoteAddress || 'unknown');
+}
+
+// Returns null when the request may proceed, or the response to send instead.
+export function limited(req, res, key) {
+  const ip = clientIp(req);
+  const byIp = bump(`ip:${ip}`, PER_IP);
+  const byKey = key ? bump(`key:${key.slice(-24)}`, PER_KEY) : { ok: true, retry: 0 };
+  const hit = !byIp.ok ? byIp : (!byKey.ok ? byKey : null);
+  if (!hit) return null;
+  res.setHeader('retry-after', String(Math.max(1, hit.retry)));
+  res.setHeader('x-ratelimit-limit', String(key ? PER_KEY : PER_IP));
+  res.setHeader('x-ratelimit-remaining', '0');
+  res.status(429).json({
+    error: 'RATE_LIMITED',
+    message: `Too many requests in a minute. Wait ${Math.max(1, hit.retry)} second(s) and try again. Nothing ran.`,
+  });
+  return true;
+}
+
+// A body bigger than this is not an arguments object, it is an upload.
+export const MAX_BODY_BYTES = 256 * 1024;
+
+export function tooBig(req, res) {
+  const given = Number(req.headers['content-length'] || 0);
+  if (given && given > MAX_BODY_BYTES) {
+    res.status(413).json({
+      error: 'BODY_TOO_LARGE',
+      message: `That body is ${given} bytes. The limit is ${MAX_BODY_BYTES}. Send arguments, not files. Nothing ran.`,
+    });
+    return true;
+  }
+  return false;
+}
+
 export function cors(res) {
   res.setHeader('access-control-allow-origin', '*');
   res.setHeader('access-control-allow-headers', 'authorization, content-type, mcp-protocol-version, mcp-session-id');
@@ -164,11 +225,22 @@ export function guard(handler) {
       // never reach our own logs.
       process.stderr.write(`[sangati-remote] ${req.method} ${String(req.url || '').split('?')[0]} failed: ${err && err.stack || err}\n`);
       const busy = err && err.code === 'BOOK_BUSY';
+      // A body the caller got wrong is the caller's to fix: 400 with a code, not a
+      // 500 that reads like our fault. Vercel's body parser marks its own parse
+      // failures with a 4xx status or a type of entity.parse.failed.
+      const given = Number(err && (err.status || err.statusCode)) || 0;
+      const badBody = (err && err.type === 'entity.parse.failed') || /invalid json|unexpected token|unexpected end of json/i.test(String(err && err.message || ''));
       if (!res.headersSent) {
-        res.status(busy ? 503 : 500).json({
-          error: busy ? 'BOOK_BUSY' : 'SERVER_ERROR',
-          message: String(err && err.message || err).slice(0, 200),
-        });
+        if (badBody) {
+          res.status(400).json({ error: 'BAD_JSON', message: 'The body was not valid JSON. Send one JSON object of arguments, for example {}. Nothing ran.' });
+        } else if (given >= 400 && given < 500) {
+          res.status(given).json({ error: 'BAD_REQUEST', message: String(err && err.message || err).slice(0, 200) });
+        } else {
+          res.status(busy ? 503 : 500).json({
+            error: busy ? 'BOOK_BUSY' : 'SERVER_ERROR',
+            message: String(err && err.message || err).slice(0, 200),
+          });
+        }
       } else {
         try { res.end(); } catch {}
       }

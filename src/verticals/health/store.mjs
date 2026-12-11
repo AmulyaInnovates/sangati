@@ -111,7 +111,9 @@ export function addMedicine({ name, dose, timing, prescriber = null, startedOn =
 
 export function buildSchedule({ medicineId = null, times = ['09:00', '21:00'], days = 30, startOn = null }) {
   const meds = medicineId ? [get('SELECT * FROM hlt_medicines WHERE id = ?', medicineId)].filter(Boolean) : medicines({ activeOnly: true });
-  if (!meds.length) throw new Error('No medicines on file, so there is no schedule to build.');
+  if (!meds.length) {
+    throw new ToolError('NO_MEDICINES', 'No medicine is on file, so there is no schedule to build. Add the medicine first with medicines (op add); nothing was drafted.');
+  }
   const start = startOn || ymd();
   const created = [];
   for (const m of meds) {

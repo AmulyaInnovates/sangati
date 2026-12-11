@@ -14,6 +14,14 @@ import { z } from 'zod';
 import { ToolError } from './tool-error.mjs';
 import { badArguments } from './arg-error.mjs';
 
+// Tool names that stopped being tools when their op moved onto a neighbouring
+// noun. A caller that learned the old path keeps working: the route reads this and
+// runs the op the name used to be.
+export const MERGED_AWAY = {
+  finance: { close: { tool: 'books', op: 'close_month' } },
+  people: { attention: { tool: 'threads', op: 'attention' } },
+};
+
 export const GROUPS = {
   business: [
     { name: 'invoices', title: 'Invoices and what is owed', description: 'The shop\'s invoices: what is unpaid, a draft, the invoice itself, a reminder, and a payment link for one.', ops: [
@@ -182,17 +190,17 @@ export const GROUPS = {
       ['find', 'find_vendor'], ['register', 'register_vendor'], ['request', 'draft_request_with_photos'],
       ['book_visit', 'book_visit'], ['visits', 'read_visits_upcoming'],
     ] },
-    { name: 'renewals', title: 'Renewals and warranties', description: 'One added with its date, and what is due or already past.', ops: [
-      ['add', 'add_renewal'], ['read', 'read_renewals'],
+    { name: 'renewals', title: 'Renewals and warranties', description: 'One added with its date, what is due or already past, and a date or amount changed later.', ops: [
+      ['add', 'add_renewal'], ['read', 'read_renewals'], ['edit', 'edit_renewal'],
     ] },
-    { name: 'subscriptions', title: 'Subscriptions', description: 'One added, and what they cost a month and a year.', ops: [
-      ['add', 'add_subscription'], ['read', 'read_subscriptions'],
+    { name: 'subscriptions', title: 'Subscriptions', description: 'One added, what they cost a month and a year, and one stopped with the day and the reason kept.', ops: [
+      ['add', 'add_subscription'], ['read', 'read_subscriptions'], ['stop', 'stop_subscription'],
     ] },
-    { name: 'notices', title: 'Notices from school and the society', description: 'One filed with the date it asks something by, and the ones still open.', ops: [
-      ['file', 'file_notice'], ['read', 'read_notices'],
+    { name: 'notices', title: 'Notices from school and the society', description: 'One filed with the date it asks something by, the ones still open, and one marked dealt with.', ops: [
+      ['file', 'file_notice'], ['read', 'read_notices'], ['done', 'close_notice'],
     ] },
-    { name: 'parcels', title: 'Parcels', description: 'One tracked, and the ones on their way with the return window.', ops: [
-      ['add', 'add_delivery'], ['read', 'read_deliveries'],
+    { name: 'parcels', title: 'Parcels', description: 'One tracked, the ones on their way with the return window, and one marked received.', ops: [
+      ['add', 'add_delivery'], ['read', 'read_deliveries'], ['received', 'receive_parcel'],
     ] },
     { name: 'household_list', title: 'The list that comes round', description: 'An item added, the list as it stands, and one marked bought.', ops: [
       ['add', 'add_list_item'], ['read', 'read_household_list'], ['bought', 'mark_list_item_bought'],

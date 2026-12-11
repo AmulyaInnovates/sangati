@@ -1,0 +1,97 @@
+#!/usr/bin/env node
+// The page and the catalogue say the same thing.
+//
+// The page is hand-written HTML; the API and the catalogue generator read
+// CATALOGUE. Those two drifted once, and a page that quotes a number the product
+// does not have is a lie in the shop window. This test reads the page's own markup
+// and holds it to the catalogue, row by row.
+//
+//   node test/counts.mjs
+
+import { readFileSync } from 'node:fs';
+import { CATALOGUE, TOTAL_TOOLS, TOTAL_ACTIONS } from '../src/shared/catalogue.mjs';
+
+let pass = 0;
+let fail = 0;
+async function check(name, fn) {
+  try { await fn(); pass += 1; console.log(`  ok    ${name}`); }
+  catch (err) { fail += 1; console.log(`  FAIL  ${name} -> ${err.message}`); }
+}
+function assert(cond, msg) { if (!cond) throw new Error(msg); }
+
+const page = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+
+console.log('the page against the catalogue');
+
+await check('the proof strip carries the real totals', () => {
+  const m = /<p class="v">(\d+)<\/p><p class="k">tools · (\d+) actions<\/p>/.exec(page);
+  assert(m, 'the proof strip was not found');
+  assert(Number(m[1]) === TOTAL_TOOLS, `page says ${m[1]} tools, catalogue has ${TOTAL_TOOLS}`);
+  assert(Number(m[2]) === TOTAL_ACTIONS, `page says ${m[2]} actions, catalogue has ${TOTAL_ACTIONS}`);
+});
+
+await check('every area row carries that area\'s real counts', () => {
+  const rows = [...page.matchAll(/<span class="name">([^<]+)<\/span><span class="docs">[^<]*<\/span><span class="count">(\d+) tools · (\d+) actions<\/span>/g)]
+    .map((m) => ({ name: m[1].toLowerCase(), tools: Number(m[2]), actions: Number(m[3]) }));
+  assert(rows.length === CATALOGUE.length, `page lists ${rows.length} areas, catalogue has ${CATALOGUE.length}`);
+  for (const area of CATALOGUE) {
+    const row = rows.find((r) => r.name === area.id);
+    assert(row, `the page has no row for ${area.id}`);
+    assert(row.tools === area.tools, `${area.id}: page says ${row.tools} tools, catalogue has ${area.tools}`);
+    assert(row.actions === area.actions, `${area.id}: page says ${row.actions} actions, catalogue has ${area.actions}`);
+  }
+});
+
+await check('the picker works from the same counts and the same ladder', () => {
+  const tools = /const TOOLS = \{([^}]+)\}/.exec(page);
+  assert(tools, 'the picker has no TOOLS map');
+  for (const area of CATALOGUE) {
+    const m = new RegExp(`${area.id}: (\\d+)`).exec(tools[1]);
+    assert(m, `the picker has no entry for ${area.id}`);
+    assert(Number(m[1]) === area.actions, `picker ${area.id}: ${m[1]} actions, catalogue has ${area.actions}`);
+  }
+  const ladder = /const LADDER = \[([^\]]+)\]/.exec(page);
+  assert(ladder, 'the page has no ladder');
+  const onPage = ladder[1].split(',').map((n) => Number(n.trim()));
+  return import('../src/shared/licence.mjs').then(({ PAISE }) => {
+    const inPaise = onPage.map((n) => Math.round(n * 100));
+    assert(inPaise.join(',') === PAISE.join(','), `page ladder ${onPage.join(',')} vs licence ${PAISE.join(',')}`);
+  });
+});
+
+
+await check('the catalogue and the licence module carry one ladder, and one set of counts', async () => {
+  const { PAISE: fromLicence, AREAS } = await import('../src/shared/licence.mjs');
+  const { PAISE: fromCatalogue } = await import('../src/shared/catalogue.mjs');
+  const { VERTICALS } = await import('../src/shared/verticals.mjs');
+  assert(fromCatalogue.join(',') === fromLicence.join(','), `catalogue ${fromCatalogue.join(',')} vs licence ${fromLicence.join(',')}`);
+  assert(fromLicence.length === VERTICALS.length + 1, `${fromLicence.length - 1} prices for ${VERTICALS.length} areas`);
+  assert(AREAS.length === VERTICALS.length, `${AREAS.length} areas in the licence module, ${VERTICALS.length} in the tree`);
+  for (const area of CATALOGUE) {
+    const v = VERTICALS.find((x) => x.id === area.id);
+    assert(v, `the catalogue lists ${area.id}, the tree does not`);
+    assert(v.tools.length === area.tools, `${area.id}: catalogue ${area.tools} tools, tree ${v.tools.length}`);
+    const ops = v.tools.reduce((n, t) => n + (t.ops ? t.ops.length : 1), 0);
+    assert(ops === area.actions, `${area.id}: catalogue ${area.actions} actions, tree ${ops}`);
+  }
+});
+
+await check('every catalogue entry is a real tool with real ops, and nothing is a phantom', async () => {
+  const { VERTICALS } = await import('../src/shared/verticals.mjs');
+  const listed = new Set();
+  for (const area of CATALOGUE) {
+    const v = VERTICALS.find((x) => x.id === area.id);
+    for (const t of v.tools) {
+      listed.add(`${area.id}/${t.name}`);
+      assert(Array.isArray(t.ops) && t.ops.length, `${area.id}/${t.name} has no ops`);
+      assert(typeof t.scopeFor === 'function', `${area.id}/${t.name} has no scopeFor`);
+      assert(typeof t.requiresApproval === 'function', `${area.id}/${t.name} has no approval check`);
+    }
+  }
+  // And the other way: nothing in the tree that the catalogue does not count.
+  const counted = CATALOGUE.reduce((n, a) => n + a.tools, 0);
+  assert(counted === listed.size, `catalogue counts ${counted} tools, the tree has ${listed.size}`);
+});
+
+console.log(`\n${pass} passed, ${fail} failed\n`);
+process.exit(fail ? 1 : 0);

@@ -618,7 +618,24 @@ const everyday = [
         caption: z.string().optional().describe('For image: the line under it.'),
       })).default([]).describe('The document, in order. An empty list is refused: this build writes none of the words.'),
     },
-    words: (a) => `Make the document "${a.title}"${Array.isArray(a.blocks) && a.blocks.length ? `, ${a.blocks.length} part(s)` : ''}.`,
+    words: (a) => {
+      // The gate is asked for before the handler runs, so the check that the
+      // document has something in it has to live here too: an approval for an
+      // empty document must not be possible.
+      const usable = (Array.isArray(a.blocks) ? a.blocks : []).filter((b) => b && b.type && (
+        (b.type === 'heading' || b.type === 'paragraph') ? String(b.text || '').trim()
+          : b.type === 'list' ? (Array.isArray(b.items) && b.items.some((i) => String(i || '').trim()))
+            : b.type === 'table' ? (Array.isArray(b.columns) && b.columns.length)
+              : b.type === 'image' ? Boolean(b.path || b.base64)
+                : true));
+      if (!String(a.title || '').trim()) {
+        throw new ToolError('NOTHING_TO_SET', 'A document needs a title. Nothing was made and nothing was filed.');
+      }
+      if (!usable.length) {
+        throw new ToolError('NOTHING_TO_SET', 'A document needs its content: a heading, a paragraph, a list, a table or an image. This build writes none of it, so nothing was made.');
+      }
+      return `Make the document "${a.title}", ${usable.length} part(s).`;
+    },
     build: async (args, ctx) => {
       const blocks = (args.blocks || []).filter((b) => {
         if (!b || !b.type) return false;

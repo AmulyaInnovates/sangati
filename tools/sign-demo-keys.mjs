@@ -4,7 +4,7 @@
 //
 //   node tools/sign-demo-keys.mjs      (writes public/demo-keys.json)
 //
-// One key per non-empty combination of the six areas, 63 in all, each carrying
+// One key per non-empty combination of the areas, each carrying
 // the real price for that combination from the one price ladder. They are real
 // signed keys, so the account page verifies them exactly like a bought one. What
 // makes them a preview is the `demo` flag and the fact that no money moved: the
@@ -27,18 +27,19 @@ const KEY_PATH = process.env.SANGATI_LICENCE_KEY || '/downloads/sangati-keys/lic
 
 // The one price ladder, read from the licence module's own source so the two
 // cannot drift apart silently.
-const LADDER = [0, 9900, 19800, 29700, 39600, 49500, 49900];
 const src = readFileSync(resolve(ROOT, 'src/shared/licence.mjs'), 'utf8');
 const found = /export const PAISE = \[([^\]]+)\]/.exec(src);
-const inSource = found ? found[1].split(',').map((n) => Number(n.trim())) : [];
-if (inSource.join(',') !== LADDER.join(',')) {
-  console.error('the ladder in src/shared/licence.mjs changed; update this script to match');
+const LADDER = found ? found[1].split(',').map((n) => Number(n.trim())) : [];
+if (LADDER.length < 2) {
+  console.error('could not read the price ladder from src/shared/licence.mjs');
   process.exit(1);
 }
 
+// The areas come from the catalogue, so adding an eighth area cannot leave the
+// preview set one area behind again.
 const AREAS = CATALOGUE.map((a) => a.id);
-if (AREAS.length !== 6) {
-  console.error(`expected six areas, found ${AREAS.length}`);
+if (LADDER.length !== AREAS.length + 1) {
+  console.error(`the ladder has ${LADDER.length - 1} prices for ${AREAS.length} areas`);
   process.exit(1);
 }
 

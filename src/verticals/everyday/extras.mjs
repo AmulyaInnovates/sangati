@@ -173,3 +173,42 @@ export function visitsUpcoming({ days = 30 } = {}) {
   const silent = store.silentRequests({ days: 2 });
   return { visits: rows, silent_requests: silent };
 }
+
+// ---- stopping, closing and receiving -------------------------------------
+//
+// The other half of a record: a subscription that was cancelled, a notice that was
+// dealt with, a parcel that arrived. Each one keeps what was there and says when
+// and why, rather than deleting the row.
+
+export function stopSubscription({ ref, on = null, reason = null }) {
+  const row = get('SELECT * FROM evd_subscriptions WHERE id = ? OR lower(service) = lower(?)', String(ref), String(ref)) || null;
+  if (!row) throw new Error(`No subscription "${ref}". Nothing was changed.`);
+  const note = [`Stopped ${on || ymd()}${reason ? `: ${reason}` : ''}`, row.notes].filter(Boolean).join(' · ');
+  run('UPDATE evd_subscriptions SET status = ?, notes = ? WHERE id = ?', 'canceled', note, row.id);
+  return get('SELECT * FROM evd_subscriptions WHERE id = ?', row.id);
+}
+
+export function closeNotice({ ref, action = null, on = null }) {
+  const row = get('SELECT * FROM evd_notices WHERE id = ? OR lower(title) = lower(?)', String(ref), String(ref)) || null;
+  if (!row) throw new Error(`No notice "${ref}". Nothing was changed.`);
+  run('UPDATE evd_notices SET status = ?, action = ?, action_by = ? WHERE id = ?',
+    'done', action || row.action, row.action_by || on || ymd(), row.id);
+  return get('SELECT * FROM evd_notices WHERE id = ?', row.id);
+}
+
+export function receiveParcel({ ref, on = null }) {
+  const row = get('SELECT * FROM evd_deliveries WHERE id = ? OR lower(item) = lower(?)', String(ref), String(ref)) || null;
+  if (!row) throw new Error(`No parcel "${ref}". Nothing was changed.`);
+  run('UPDATE evd_deliveries SET status = ?, notes = ? WHERE id = ?',
+    'delivered', [row.notes, `Received ${on || ymd()}`].filter(Boolean).join(' · '), row.id);
+  return get('SELECT * FROM evd_deliveries WHERE id = ?', row.id);
+}
+
+export function editRenewal({ ref, dueOn = null, amountPaise = null, notes = null }) {
+  const row = get('SELECT * FROM evd_renewals WHERE id = ? OR lower(what) = lower(?)', String(ref), String(ref)) || null;
+  if (!row) throw new Error(`No renewal "${ref}". Nothing was changed.`);
+  if (dueOn && !/^\d{4}-\d{2}-\d{2}$/.test(dueOn)) throw new Error('A new date has to be YYYY-MM-DD. Nothing was changed.');
+  run('UPDATE evd_renewals SET due_on = ?, amount_paise = ?, notes = ? WHERE id = ?',
+    dueOn || row.due_on, amountPaise === null ? row.amount_paise : Number(amountPaise), notes === null ? row.notes : notes, row.id);
+  return get('SELECT * FROM evd_renewals WHERE id = ?', row.id);
+}

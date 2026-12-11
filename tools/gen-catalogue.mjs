@@ -1,8 +1,19 @@
 // Writes src/shared/catalogue.mjs from the live registry, so the public
 // catalogue cannot drift from the servers. Run after changing any area's tools:
 //   node tools/gen-catalogue.mjs
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { VERTICALS } from '../src/shared/verticals.mjs';
+
+// The ladder has one home: src/shared/licence.mjs. It is copied here at generation
+// time so the deployed catalogue cannot carry an older set of prices, which is
+// exactly what it did when the seventh area was added.
+const licenceSrc = readFileSync(new URL('../src/shared/licence.mjs', import.meta.url), 'utf8');
+const ladderMatch = /export const PAISE = \[([^\]]+)\]/.exec(licenceSrc);
+if (!ladderMatch) throw new Error('could not read PAISE from src/shared/licence.mjs');
+const PAISE = ladderMatch[1].split(',').map((n) => Number(n.trim()));
+if (PAISE.length !== VERTICALS.length + 1) {
+  throw new Error(`the ladder has ${PAISE.length - 1} prices for ${VERTICALS.length} areas`);
+}
 
 const rows = VERTICALS.map((v) => ({
   id: v.id,
@@ -20,8 +31,9 @@ export const CATALOGUE = ${JSON.stringify(rows, null, 2)};
 export const TOTAL_TOOLS = CATALOGUE.reduce((n, a) => n + a.tools, 0);
 export const TOTAL_ACTIONS = CATALOGUE.reduce((n, a) => n + a.actions, 0);
 
-// The price ladder, one list, same numbers as the page and the licence doc.
-export const PAISE = [0, 9900, 19800, 29700, 39600, 49500, 49900];
+// The price ladder, copied from src/shared/licence.mjs at generation time. It is
+// the only ladder in the build; a test fails if the two ever disagree.
+export const PAISE = ${JSON.stringify(PAISE)};
 
 export const short = (a) => a.id.charAt(0).toUpperCase() + a.id.slice(1);
 `;

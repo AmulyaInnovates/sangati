@@ -18,6 +18,7 @@ process.env.SANGATI_LOG_DIR = join(dir, 'logs');
 process.env.SANGATI_ROOT = dir;
 
 const { ensureSeeded, all, get, ROOT } = await import('../src/shared/db.mjs');
+const { ymd, addDays } = await import('../src/shared/time.mjs');
 const { dispatch } = await import('../src/shared/registry.mjs');
 const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
 const { ScopeSet } = await import('../src/shared/scopes.mjs');
@@ -40,6 +41,16 @@ const V = VERTICALS_BY_ID.everyday;
 const G = new ScopeSet(['everyday:R', 'everyday:D', 'everyday:A']);
 const tool = (n) => compatTool(V, n);
 const call = (n, args = {}) => dispatch({ vertical: V, tool: tool(n), args, grants: G, caller: 'test' });
+// A write stops for one yes: approve it and run the same call again.
+const write = async (n, args) => {
+  let env = await call(n, args);
+  if (env.error?.code === 'APPROVAL_REQUIRED') {
+    approvals.decide(env.approval.id, 'approved', { by: 'test-owner' });
+    env = await call(n, { ...args, approval_token: env.approval.id });
+  }
+  return env;
+};
+const day = (n) => ymd(addDays(n));
 
 console.log('the documents');
 await check('what expires next is listed with the days left', async () => {
@@ -239,14 +250,15 @@ await check('everyday has one general maker, and it is A with a yes', async () =
   assert(/file/i.test(docs.description), 'the documents tool does not say it writes a file');
 });
 
-await check('a maker with no content is refused: this build writes none of the words', async () => {
-  const args = { op: 'make', title: 'An empty one', blocks: [] };
-  let env = await docCall(args);
-  assert(env.error?.code === 'APPROVAL_REQUIRED', `${env.error?.code} ${env.error?.message || ''}`);
-  approvals.decide(env.approval.id, 'approved', { by: 'test-owner' });
-  env = await docCall({ ...args, approval_token: env.approval.id });
-  assert(env.error?.code === 'NOTHING_TO_SET', `${env.error?.code} ${env.error?.message || ''}`);
-  assert(/writes none of it/i.test(env.error.message), env.error.message);
+await check('an empty document is refused before the gate: no approval for nothing', async () => {
+  const empty = await docCall({ op: 'make', title: 'An empty one', blocks: [] });
+  assert(empty.error?.code === 'NOTHING_TO_SET', `${empty.error?.code} ${empty.error?.message || ''}`);
+  assert(/writes none of it/i.test(empty.error.message), empty.error.message);
+  assert(!empty.approval, 'an approval was offered for an empty document');
+  const untitled = await docCall({ op: 'make', title: '   ', blocks: [{ type: 'paragraph', text: 'words' }] });
+  assert(untitled.error?.code === 'NOTHING_TO_SET', `${untitled.error?.code} ${untitled.error?.message || ''}`);
+  assert(/needs a title/.test(untitled.error.message), untitled.error.message);
+  assert(!untitled.approval, 'an approval was offered for a document with no title');
 });
 
 await check('an approved document is a real file with the title, the blocks and a page number, and it is filed', async () => {
@@ -295,6 +307,58 @@ await check('a long document says which page of how many', async () => {
   const pages = [...text.matchAll(/Page (\d+) of (\d+)/g)].map((m) => m[2]);
   assert(pages.length >= 2, `page footers: ${pages.length}`);
   assert(new Set(pages).size === 1 && Number(pages[0]) >= 2, `page counts disagree: ${pages.join(',')}`);
+});
+
+console.log('\nstopping, closing, receiving, changing');
+await check('a subscription can be stopped, and the row stays with the reason', async () => {
+  const env = await write('add_subscription', { service: 'Test OTT', amount_paise: 49900, cycle: 'monthly', next_on: day(5) });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  let out = await call('stop_subscription', { subscription: 'Test OTT', reason: 'moved to a family plan' });
+  assert(out.error?.code === 'APPROVAL_REQUIRED', `${out.error?.code} ${out.error?.message || ''}`);
+  approvals.decide(out.approval.id, 'approved', { by: 'test-owner' });
+  out = await call('stop_subscription', { subscription: 'Test OTT', reason: 'moved to a family plan', approval_token: out.approval.id });
+  assert(out.status === 'ok', `${out.status} ${out.error?.message || ''}`);
+  assert(out.data.subscription.status === 'canceled', out.data.subscription.status);
+  assert(/family plan/.test(out.data.subscription.notes || ''), `notes: ${out.data.subscription.notes}`);
+  const active = await call('read_subscriptions', {});
+  assert(!(active.data.subscriptions || active.data.items || []).some((x) => x.service === 'Test OTT'), 'a stopped one still reads as active');
+});
+
+await check('a notice can be closed with what was done, and leaves the open list', async () => {
+  const filed = await write('file_notice', { source: 'school', title: 'Fee receipt due', action: 'pay', action_by: day(3) });
+  assert(filed.status === 'ok', `${filed.status} ${filed.error?.message || ''}`);
+  let out = await call('close_notice', { notice: 'Fee receipt due', action: 'paid at the counter' });
+  approvals.decide(out.approval.id, 'approved', { by: 'test-owner' });
+  out = await call('close_notice', { notice: 'Fee receipt due', action: 'paid at the counter', approval_token: out.approval.id });
+  assert(out.status === 'ok', `${out.status} ${out.error?.message || ''}`);
+  assert(out.data.notice.status === 'done', out.data.notice.status);
+  assert(/paid at the counter/.test(out.data.notice.action || ''), out.data.notice.action);
+  const open = await call('read_notices', {});
+  const rows = open.data.notices || open.data.items || [];
+  assert(!rows.some((n) => n.title === 'Fee receipt due'), 'a closed notice still reads as open');
+});
+
+await check('a parcel can be marked received with its day', async () => {
+  await write('add_delivery', { item: 'Test parcel', expected_on: day(2) });
+  let out = await call('receive_parcel', { parcel: 'Test parcel' });
+  approvals.decide(out.approval.id, 'approved', { by: 'test-owner' });
+  out = await call('receive_parcel', { parcel: 'Test parcel', approval_token: out.approval.id });
+  assert(out.status === 'ok', `${out.status} ${out.error?.message || ''}`);
+  assert(out.data.parcel.status === 'delivered', out.data.parcel.status);
+  assert(/Received /.test(out.data.parcel.notes || ''), out.data.parcel.notes);
+});
+
+await check('a renewal date can be changed, and a bad date is refused', async () => {
+  await write('add_renewal', { what: 'Test bike insurance', due_on: day(20) });
+  let bad = await call('edit_renewal', { renewal: 'Test bike insurance', due_on: '20-12-2026' });
+  approvals.decide(bad.approval.id, 'approved', { by: 'test-owner' });
+  bad = await call('edit_renewal', { renewal: 'Test bike insurance', due_on: '20-12-2026', approval_token: bad.approval.id });
+  assert(/YYYY-MM-DD/.test(bad.error?.message || ''), `${bad.status} ${bad.error?.message || ''}`);
+  let out = await call('edit_renewal', { renewal: 'Test bike insurance', due_on: day(45) });
+  approvals.decide(out.approval.id, 'approved', { by: 'test-owner' });
+  out = await call('edit_renewal', { renewal: 'Test bike insurance', due_on: day(45), approval_token: out.approval.id });
+  assert(out.status === 'ok', `${out.status} ${out.error?.message || ''}`);
+  assert(out.data.renewal.due_on === day(45), out.data.renewal.due_on);
 });
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

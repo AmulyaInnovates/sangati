@@ -9,7 +9,7 @@
 
 import '../_env.mjs';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { authorise, cors, guard, ready } from '../_remote.mjs';
+import { authorise, cors, guard, ready, limited, tooBig, keyFrom } from '../_remote.mjs';
 import { buildServer } from '../../src/servers/factory.mjs';
 
 export const config = { api: { bodyParser: false } };
@@ -17,6 +17,7 @@ export const config = { api: { bodyParser: false } };
 export default guard(async (req, res) => {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
+  if (tooBig(req, res)) return;
 
   const area = String(req.query.area || '');
   const auth = await authorise(req, area);
@@ -25,6 +26,7 @@ export default guard(async (req, res) => {
     res.status(auth.status).json(auth.body);
     return;
   }
+  if (limited(req, res, keyFrom(req))) return;
   if (req.method !== 'POST') {
     // Stateless streamable HTTP: no server-initiated stream and no session to delete.
     res.setHeader('allow', 'POST, OPTIONS');
