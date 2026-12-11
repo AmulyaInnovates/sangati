@@ -759,7 +759,10 @@ async function paintGate() {
   if (!box || !sec) return;
   if (!lic || !lic.key || !(lic.covers || []).length) { sec.style.display = 'none'; return; }
   const rows = [];
-  for (const area of lic.covers) {
+  // documents is included with any licence while its price is undecided, so its
+  // approvals belong on the same page as the priced areas'.
+  const areasToCheck = [...new Set([...(lic.covers || []), 'documents'])];
+  for (const area of areasToCheck) {
     try {
       const res = await fetch('/api/v1/' + area + '/approvals', { headers: { authorization: 'Bearer ' + lic.key, accept: 'application/json' } });
       if (!res.ok) continue;
