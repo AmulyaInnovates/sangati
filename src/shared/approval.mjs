@@ -92,7 +92,10 @@ export function recentDecided(vertical = null, limit = 5) {
 // whole reason a chat yes is allowed at all: the cost of a wrong yes has to be
 // something the person can shrug off.
 const MESSAGING_CHANNELS = new Set(['whatsapp', 'email', 'sms', 'outbox']);
-const MONEY = /(^|_)(pay|paid|payment|transfer|spend|refund|request_payment|upi|checkout|withdraw)/i;
+// Only what moves money. Recording that a payment already happened, or making a
+// link for someone else to pay, moves nothing, so those can be decided in a chat
+// like any other small task.
+const MONEY = /(^|_)(pay|pay_emi|transfer|refund|withdraw|checkout|upi|request_payment)(_|$)/i;
 
 export function chatDecidable(row) {
   if (!row) return { ok: false, code: 'APPROVAL_NOT_FOUND', message: 'No such approval.' };
