@@ -3,6 +3,7 @@
 // here: seed, look at the registry, run a rule, approve a request, read the audit
 // log, flip a switch.
 
+import '../src/shared/env.mjs';
 import { ensureSeeded } from '../src/shared/db.mjs';
 import { VERTICALS, VERTICALS_BY_ID, builtCounts, planCounts, totalTools } from '../src/shared/verticals.mjs';
 import { catalog, inputJsonSchema } from '../src/shared/registry.mjs';

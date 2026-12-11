@@ -6,7 +6,7 @@ the two recipes (add a tool, add a domain). It is written from the code, and eve
 count in it comes from the tree, not from the plan.
 
 Numbers, so the rest can be read in context: **6 servers, 100 tools, 23 rules,
-12 test suites with 247 checks**. One SQLite file. No required paid dependency.
+12 test suites with 248 checks**. One SQLite file. No required paid dependency.
 
 ## 1. Structure
 
@@ -124,7 +124,7 @@ grouped; the ones that change behaviour:
 | `SANGATI_HEALTH_DIR` | `data/health` | where those files are kept |
 | `SANGATI_TZ` | `Asia/Kolkata` | the zone on every timestamp |
 | `SANGATI_WEB_PASSWORD`, `SANGATI_WEB_PORT` | first run creates the login, `7788` | the owner's console |
-| `SANGATI_HTTP_PORT` | `7799` | the same servers over HTTP |
+| `SANGATI_HTTP_PORT` | `7790` | the same servers over HTTP |
 
 Naming, for anyone adding to it: `SANGATI_` is ours, everything else is the
 vendor's own variable name so it is obvious what it belongs to.

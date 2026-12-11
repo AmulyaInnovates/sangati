@@ -30,7 +30,7 @@ tests and the audit trail are the same either way.
 
 ## Tests
 
-`npm test` runs twelve suites: 247 checks, all green.
+`npm test` runs twelve suites: 248 checks, all green.
 
 | suite | checks | what it proves |
 |---|---|---|
@@ -198,7 +198,7 @@ that add a medicine and a follow-up.
 ## Running it
 
 ```bash
-npm test                       # 247 checks
+npm test                       # 248 checks
 bash demo/run-demo.sh          # the whole business vertical from a clean database, one command
 sangati web                    # the billing tool on 127.0.0.1:7788
 sangati runner [--live]        # the clock for the AUTO rules

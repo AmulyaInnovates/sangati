@@ -5,7 +5,7 @@
 //
 //   node test/common.mjs
 
-import { mkdtempSync, existsSync } from 'node:fs';
+import { mkdtempSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -31,6 +31,18 @@ async function check(name, fn) {
   catch (err) { fail += 1; console.log(`  FAIL  ${name} -> ${err.message}`); }
 }
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
+
+// The .env loader: the file reaches process.env, and the environment wins.
+const { loadDotEnv } = await import('../src/shared/env.mjs');
+await check('a .env file is read, and a variable already set beats the file', () => {
+  const file = join(dir, 'test.env');
+  writeFileSync(file, 'SANGATI_FROM_DOTENV=file\nSANGATI_ALREADY_SET=file\n');
+  process.env.SANGATI_ALREADY_SET = 'env';
+  const res = loadDotEnv(file);
+  assert(res.loaded, 'loadDotEnv said it did not load the file');
+  assert(process.env.SANGATI_FROM_DOTENV === 'file', 'the file value did not reach process.env');
+  assert(process.env.SANGATI_ALREADY_SET === 'env', 'the file overrode a variable that was already set');
+});
 
 const V = VERTICALS_BY_ID.business;
 const G = new ScopeSet(['business:R', 'business:D', 'business:A']);

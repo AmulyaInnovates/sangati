@@ -5,7 +5,7 @@
   "description": "Sangati's MCP tree: six vertical servers, R/D/A scopes, a bound approval gate and an audit log. Business vertical runs on a real SQLite store.",
   "type": "module",
   "engines": {
-    "node": ">=22.5.0"
+    "node": ">=22.13.0"
   },
   "bin": {
     "sangati": "./bin/sangati.mjs"

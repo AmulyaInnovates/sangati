@@ -5,6 +5,7 @@
 // stdout is the MCP transport. Nothing here may print to it. Diagnostics go to
 // stderr.
 
+import '../shared/env.mjs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { VERTICALS_BY_ID } from '../shared/verticals.mjs';

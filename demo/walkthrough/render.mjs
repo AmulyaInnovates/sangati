@@ -173,7 +173,7 @@ ${total} tools in all, plus the three gate tools on each server. Each server is 
 This page is the connect step, then what the agent actually gets.</p>
 
 <div class="grid">
-  <div class="card pad"><h3>What you need</h3><p class="note" style="margin:0">Node 22.5 or newer, the repo on the machine, and the path to <span class="mono">src/servers/&lt;area&gt;.mjs</span>. No account, no key, no cloud.</p></div>
+  <div class="card pad"><h3>What you need</h3><p class="note" style="margin:0">Node 22.13 or newer, the repo on the machine, and the path to <span class="mono">src/servers/&lt;area&gt;.mjs</span>. No account, no key, no cloud.</p></div>
   <div class="card pad"><h3>What the agent gets</h3><p class="note" style="margin:0">${total} tools across six servers, each marked <b>R</b> read, <b>D</b> draft or <b>A</b> act. Every result carries its source and a timestamp.</p></div>
 </div>
 

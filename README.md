@@ -12,11 +12,11 @@ What needs a credential is in [`docs/status.md`](docs/status.md), written from t
 ```
 npm install
 node bin/sangati.mjs seed   # the demo shop, in data/sangati.db
-npm test                    # 12 suites, 247 checks
+npm test                    # 12 suites, 248 checks
 npm run demo                # the whole business loop against the real server
 ```
 
-Node 22.5 or newer (for `node:sqlite`, so there is no native build step and no database to
+Node 22.13 or newer (for `node:sqlite`, so there is no native build step and no database to
 install). One dependency: the official MCP SDK. No paid service is required for any of it.
 
 ## What is in here
@@ -58,7 +58,7 @@ node bin/sangati.mjs registry --vertical business --schemas
 node bin/sangati.mjs rules list                # the 23 rules and their switches
 node bin/sangati.mjs audit --last 12           # what ran, what was refused, what asked
 npm run demo                                   # the business loop, five parts
-npm test                                       # 12 suites, 247 checks
+npm test                                       # 12 suites, 248 checks
 ```
 
 ## Run a server
@@ -95,6 +95,9 @@ Any MCP client that can spawn a stdio server. For Claude Desktop, put this in
   }
 }
 ```
+
+On Windows, the PowerShell steps for both clients are in
+[`docs/windows.md`](docs/windows.md).
 
 Then the client sees the tools. Each tool's description starts with its scope, so the model
 reads `[A act (needs a yes)] Send one message on WhatsApp` before it can call it.
@@ -239,7 +242,7 @@ skip leaves a row: `rule_runs` for what a rule did, `runner_log` for why the run
 ## Tests
 
 ```bash
-npm test          # 12 suites, 247 checks
+npm test          # 12 suites, 248 checks
 node test/smoke.mjs
 ```
 
