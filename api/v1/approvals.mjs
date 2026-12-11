@@ -11,7 +11,7 @@
 // signed-in owner as well, exactly as the per-area endpoint does.
 
 import '../_env.mjs';
-import { cors, guard, keyFrom, ready } from '../_remote.mjs';
+import { cors, guard, keyFrom, ready, limited } from '../_remote.mjs';
 import { verifyToken, areasOf } from '../../src/shared/licence-key.mjs';
 import { listFor } from '../../src/shared/licence.mjs';
 import { verifySession } from '../_clerk.mjs';
@@ -41,6 +41,7 @@ export default guard(async (req, res) => {
   cors(res);
   res.setHeader('access-control-allow-headers', 'authorization, content-type, x-owner-session, mcp-protocol-version, mcp-session-id');
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
+  if (await limited(req, res, keyFrom(req))) return;
 
   const key = keyFrom(req);
   if (!key) { res.status(401).json({ error: 'LICENCE_REQUIRED', message: 'Send the licence key as "Authorization: Bearer <key>" or as ?key=<key>.' }); return; }

@@ -6,12 +6,13 @@
 //
 // The licence key goes in the same two places as on the MCP endpoint.
 
-import { AREAS, cors } from '../_remote.mjs';
+import { AREAS, cors, limited, keyFrom } from '../_remote.mjs';
 import { CATALOGUE } from '../../src/shared/catalogue.mjs';
 
 export default async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
+  if (await limited(req, res, keyFrom(req))) return;
   const base = `https://${req.headers.host || 'sangati-mcp.vercel.app'}`;
   res.status(200).json({
     name: 'sangati',

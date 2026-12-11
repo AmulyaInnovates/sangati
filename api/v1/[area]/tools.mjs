@@ -1,12 +1,13 @@
 // GET /api/v1/<area>/tools — the tool list an agent host would see, as plain JSON.
 
 import '../../_env.mjs';
-import { authorise, cors, guard, ready, verticalFor } from '../../_remote.mjs';
+import { authorise, cors, guard, ready, verticalFor, limited, keyFrom } from '../../_remote.mjs';
 import { inputJsonSchema } from '../../../src/shared/registry.mjs';
 
 export default guard(async (req, res) => {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
+  if (await limited(req, res, keyFrom(req))) return;
   const area = String(req.query.area || '');
   const auth = await authorise(req, area);
   if (!auth.ok) { res.status(auth.status).json(auth.body); return; }

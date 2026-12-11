@@ -14,6 +14,7 @@ import '../../_env.mjs';
 import { authorise, cors, guard, ready, verticalFor } from '../../_remote.mjs';
 import { verifySession } from '../../_clerk.mjs';
 import { pending, decide, getApproval, recentDecided } from '../../../src/shared/approval.mjs';
+import { sentenceFor } from '../../../src/shared/approval-sentence.mjs';
 
 async function ownerFrom(req) {
   const raw = String(req.headers['x-owner-session'] || '');
@@ -40,11 +41,17 @@ export default guard(async (req, res) => {
 
   // Listing is the agent's side: gate:read is granted to a connection.
   if (req.method === 'GET') {
-    const shape = (r) => ({
-      id: r.id, tool: r.tool, action: r.action, recipient: r.recipient, channel: r.channel,
-      words: r.words, created_at: r.created_at, expires_at: r.expires_at,
-      status: r.status, decided_at: r.decided_at || null, decided_by: r.decided_by || null,
-    });
+    // The flag comes from the same function the gate decides with, so a list can
+    // never tell an agent it may approve something the gate will refuse.
+    const shape = (r) => {
+      const said = sentenceFor(r);
+      return {
+        id: r.id, tool: r.tool, action: r.action, recipient: r.recipient, channel: r.channel,
+        words: r.words, created_at: r.created_at, expires_at: r.expires_at,
+        status: r.status, decided_at: r.decided_at || null, decided_by: r.decided_by || null,
+        sentence: said.sentence, why: said.why, page_required: said.page_required,
+      };
+    };
     const rows = pending(vertical.id).map(shape);
     // Just the last answer, so the page reads as one waiting and one done.
     const decided = recentDecided(vertical.id, 1).map(shape);
