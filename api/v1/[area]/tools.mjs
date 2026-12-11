@@ -1,0 +1,29 @@
+// GET /api/v1/<area>/tools — the tool list an agent host would see, as plain JSON.
+
+import { authorise, cors, ready, verticalFor } from '../../_remote.mjs';
+import { describeForClient, inputJsonSchema } from '../../../src/shared/registry.mjs';
+
+export default async function handler(req, res) {
+  cors(res);
+  if (req.method === 'OPTIONS') { res.status(204).end(); return; }
+  const area = String(req.query.area || '');
+  const auth = await authorise(req, area);
+  if (!auth.ok) { res.status(auth.status).json(auth.body); return; }
+  await ready();
+  const vertical = verticalFor(area);
+  const tools = vertical.tools.map((t) => ({
+    name: t.name,
+    title: t.title,
+    scope: t.scope,
+    built: t.built,
+    description: t.description,
+    input: inputJsonSchema(t),
+  }));
+  res.status(200).json({
+    area,
+    server: vertical.mcpName,
+    count: tools.length,
+    how_to_call: `POST /api/v1/${area}/<tool_name> with a JSON body of arguments. An A tool stops and returns APPROVAL_REQUIRED.`,
+    tools,
+  });
+}

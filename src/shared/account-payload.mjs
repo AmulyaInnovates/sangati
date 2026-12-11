@@ -17,11 +17,23 @@
 import { CATALOGUE, PAISE, TOTAL_TOOLS } from './catalogue.mjs';
 import { areasOf, verifyToken } from './licence-key.mjs';
 
-// The entry a buyer pastes when they run the package themselves. On a hosted
-// page there is no local install path to name, and this is the line that works
-// anywhere.
+// The entry a buyer pastes. The primary one is the hosted MCP endpoint: a URL
+// and the key, no install and no package to publish. The local npx form stays
+// beside it for anyone who would rather run the server themselves.
+export const HOSTED_BASE = process.env.SANGATI_PUBLIC_URL || 'https://sangati-mcp.vercel.app';
+
 export function entryFor(area, token) {
-  const config = {
+  const remoteUrl = `${HOSTED_BASE}/api/mcp/${area}`;
+  const remote = {
+    mcpServers: {
+      [`sangati-${area}`]: {
+        type: 'http',
+        url: remoteUrl,
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    },
+  };
+  const local = {
     mcpServers: {
       [`sangati-${area}`]: {
         command: 'npx',
@@ -30,7 +42,13 @@ export function entryFor(area, token) {
       },
     },
   };
-  return { area, config, text: JSON.stringify(config, null, 2) };
+  return {
+    area,
+    remote_url: remoteUrl,
+    config: remote,
+    text: JSON.stringify(remote, null, 2),
+    local: { config: local, text: JSON.stringify(local, null, 2), published: false },
+  };
 }
 
 const ZERO = { areas: 0, price_paise: 0, renews_at: [], past_due: 0, lapsed_areas: [] };
@@ -39,8 +57,8 @@ const ZERO = { areas: 0, price_paise: 0, renews_at: [], past_due: 0, lapsed_area
 // not on npm yet, so running it today fails. Every surface that shows the entry
 // says so until this flips. Flip it when `npm view sangati-mcp version` answers.
 const PACKAGE_PUBLISHED = false;
-const NOT_PUBLISHED = 'sangati-mcp is not on npm yet, so this command fails today. '
-  + 'It is the entry a buyer will paste once the package is published.';
+const NOT_PUBLISHED = 'sangati-mcp is not on npm yet, so this local command fails today. '
+  + 'The hosted entry above needs no install and works now.';
 
 export function accountPayload(key, { now = new Date(), user = null } = {}) {
   const raw = String(key || '').trim();
@@ -93,7 +111,7 @@ export function accountPayload(key, { now = new Date(), user = null } = {}) {
       price_paise: ids.length === 1 ? p.price_paise : null,
       entry: {
         ...entryFor(area.id, raw),
-        published: PACKAGE_PUBLISHED,
+        published: true,
         note: PACKAGE_PUBLISHED ? null : NOT_PUBLISHED,
       },
       refusal: null,

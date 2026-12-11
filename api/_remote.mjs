@@ -1,0 +1,64 @@
+// Shared ground for the hosted surface.
+//
+// The buyer holds one thing: the licence key. It is a signed token that names its
+// areas and carries its own proof, so the hosted API checks it with the public
+// key and needs no session table, no cookie and no database of accounts.
+//
+// Where the book lives on a serverless host: /tmp. Vercel's filesystem is read
+// only except /tmp, so the demo book is created there on a cold start. Reads are
+// real. Writes land in that instance's /tmp and are not durable across instances,
+// which is said on the page and in docs/remote-api.md rather than papered over.
+
+if (!process.env.SANGATI_DB) process.env.SANGATI_DB = '/tmp/sangati.db';
+
+const { verifyToken, areasOf } = await import('../src/shared/licence-key.mjs');
+const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
+const { ensureSeeded } = await import('../src/shared/db.mjs');
+const { ScopeSet } = await import('../src/shared/scopes.mjs');
+
+export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday'];
+
+export function cors(res) {
+  res.setHeader('access-control-allow-origin', '*');
+  res.setHeader('access-control-allow-headers', 'authorization, content-type, mcp-protocol-version, mcp-session-id');
+  res.setHeader('access-control-allow-methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader('access-control-expose-headers', 'mcp-session-id');
+}
+
+// The key arrives either as a bearer token (hosts that send headers) or as
+// ?key= (hosts that only take a URL). Both are the same signed token.
+export function keyFrom(req) {
+  const auth = String(req.headers.authorization || '');
+  const m = auth.match(/^Bearer\s+(.+)$/i);
+  if (m) return m[1].trim();
+  const q = req.query && (req.query.key || req.query.licence);
+  if (typeof q === 'string' && q.trim()) return q.trim();
+  return null;
+}
+
+export function refusal(status, code, message) {
+  return { status, body: { error: code, message } };
+}
+
+// One area, one key. A key that names another area is refused by name, not
+// quietly widened.
+export async function authorise(req, area) {
+  if (!AREAS.includes(area)) return refusal(404, 'UNKNOWN_AREA', `No area "${area}". Try: ${AREAS.join(', ')}.`);
+  const key = keyFrom(req);
+  if (!key) return refusal(401, 'LICENCE_REQUIRED', 'Send the licence key as "Authorization: Bearer <key>" or as ?key=<key>.');
+  const check = verifyToken(key);
+  if (!check.ok) return refusal(403, 'LICENCE_INVALID', `That licence key is not usable: ${check.reason}.`);
+  const areas = areasOf(check.payload);
+  if (!areas.includes(area)) return refusal(403, 'LICENCE_WRONG_AREA', `This licence covers ${areas.join(', ')}; ${area} is not on it.`);
+  const grants = new ScopeSet([`${area}:R`, `${area}:D`, `${area}:A`, 'gate:read']);
+  return { ok: true, key, payload: check.payload, grants, account: check.payload.account || 'buyer' };
+}
+
+export async function ready() {
+  await ensureSeeded();
+  return VERTICALS_BY_ID;
+}
+
+export function verticalFor(area) {
+  return VERTICALS_BY_ID[area] || null;
+}

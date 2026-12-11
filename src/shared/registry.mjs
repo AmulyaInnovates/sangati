@@ -244,8 +244,19 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
       record({ decision: audit.DECISION.ERROR, code: err.code, summary: err.message });
       return failure({ ...base, code: err.code, message: err.message, extra: err.extra });
     }
-    record({ decision: audit.DECISION.ERROR, code: 'INTERNAL', summary: String(err && err.message || err) });
-    return failure({ ...base, code: 'INTERNAL', message: String(err && err.message || err) });
+    const raw = String(err && err.message || err);
+    // A handler that reaches a store lookup with a value it was never given binds
+    // undefined into SQL and the driver throws. That is the caller's mistake, not
+    // an internal fault, so it is answered as one: name the tool, name the fields
+    // it takes, and say nothing ran.
+    if (/cannot be bound to SQLite parameter/i.test(raw)) {
+      const fields = Object.keys(tool.input || {});
+      const message = `${tool.name} needs a value it was not given. It takes: ${fields.join(', ') || 'no arguments'}. Nothing ran.`;
+      record({ decision: audit.DECISION.ERROR, code: 'MISSING_INPUT', summary: message.slice(0, 200) });
+      return failure({ ...base, code: 'MISSING_INPUT', message, extra: { fields } });
+    }
+    record({ decision: audit.DECISION.ERROR, code: 'INTERNAL', summary: raw });
+    return failure({ ...base, code: 'INTERNAL', message: raw });
   }
 }
 

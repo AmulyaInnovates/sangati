@@ -43,6 +43,11 @@
            border:1px solid var(--ink);background:transparent;color:var(--ink);padding:.5rem .62rem;
            cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.1}
   .authbtn:hover{background:var(--acc)}
+  .a-local{margin:.8rem 0 0;border-top:1px solid var(--hair);padding:.7rem 0 0}
+  .a-local summary{font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;
+                   color:var(--mut);cursor:pointer;list-style:none}
+  .a-local summary::-webkit-details-marker{display:none}
+  .a-local .vis{margin-top:.6rem}
   .kicker{margin:2.4rem 0 0;font-family:var(--mono);font-size:.66rem;letter-spacing:.2em;
           text-transform:uppercase;color:var(--mut)}
   .kbar{display:block;height:7px;width:0;background:var(--acc);margin:0 0 .9rem;
@@ -394,13 +399,22 @@ function render() {
   document.getElementById('conn').innerHTML = own.length
     ? own.map((a) => {
         const lapsed = a.status !== 'active';
-        const unpub = a.entry && a.entry.published === false;
+        const local = a.entry && a.entry.local;
+        const unpub = !!(local && local.published === false);
         return '<div class="a-conn' + (lapsed ? ' lapsed' : '') + '">' +
-          '<p class="hd"><b>' + esc(short(a)) + '</b><span class="tl">' + esc(a.id) + '.mjs</span></p>' +
-          (unpub ? '<p class="flag">Not published yet \u00b7 this command fails today</p>' : '') +
+          '<p class="hd"><b>' + esc(short(a)) + '</b><span class="tl">hosted \u00b7 no install</span></p>' +
           '<div class="vis">' + esc(a.entry.text).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
-          '<button class="a-copy" type="button" data-copy="' + esc(a.id) + '">' +
-          (unpub ? 'copy the entry \u00b7 not on npm yet' : 'copy the entry') + '</button>' +
+          '<button class="a-copy" type="button" data-copy="' + esc(a.id) + '">copy the entry</button>' +
+          '<p class="a-fine" style="margin-top:.7rem">Paste it into a host that takes MCP servers over http. ' +
+          'The key is the licence: it is what lets this area run, and it is the only thing to keep private. ' +
+          'Reads come from the book on the server. A write lands in the server instance that took it and is not ' +
+          'kept across instances yet, so treat writes as preview until the book has a real database.</p>' +
+          (unpub && local
+            ? '<details class="a-local"><summary>run it on your own machine instead</summary>' +
+              '<div class="vis">' + esc(local.text).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
+              '<p class="flag">Not published yet \u00b7 the npm package is not up, so this command fails today</p>' +
+              '</details>'
+            : '') +
           (lapsed ? '<p class="a-refuse">' + esc(a.refusal || 'This area is not active, so it refuses. Nothing ran.') + '</p>' : '') +
           '</div>';
       }).join('')
