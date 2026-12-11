@@ -39,11 +39,11 @@ ok('the words the person used are kept', approved.words === 'haan theek hai');
 
 const denied = outcomeFor({ ...base, status: 'denied', decided_via: 'host-page' });
 ok('a denied one says nothing was written', denied.after === 'Nothing was written.', denied.after);
-ok('a denied one quotes the words it was bound to', /^You said no on this page: Make the visit summary covering 4 months\.$/.test(denied.sentence), denied.sentence);
+ok('a denied one quotes the words it was bound to', /^You said no on this page to this: Make the visit summary covering 4 months\.$/.test(denied.sentence), denied.sentence);
 
 const ran = outcomeFor({ ...base, status: 'used', decided_via: 'host-page', used_at: '2026-12-12T01:20:00+05:30' });
 ok('a used approval says it ran', ran.after === 'It ran once.', ran.after);
-ok('a used approval still names the yes', /^You said yes on this page: /.test(ran.sentence), ran.sentence);
+ok('a used approval still names the yes', /^You said yes on this page to this: /.test(ran.sentence), ran.sentence);
 
 const unused = outcomeFor({ ...base, status: 'approved', decided_via: 'host-page', used_at: null });
 ok('an approved one that has not run says so', unused.after === 'It has not run yet.', unused.after);
