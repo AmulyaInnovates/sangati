@@ -45,7 +45,7 @@ export const GROUPS = {
   ],
 
   finance: [
-    { name: 'books', title: 'The books and the cash', description: 'Spending and subscriptions, the cash-flow read, the forecast, and what a provider charges.', ops: [
+    { name: 'books', title: 'The books and the cash', description: 'Spending and subscriptions, the cash-flow read, the forecast, what a provider charges, and the month closed with every row that does not add up.', ops: [
       ['summary', 'track_expenses_and_subscriptions', 'summary'],
       ['import', 'track_expenses_and_subscriptions', 'import'],
       ['categorise', 'track_expenses_and_subscriptions', 'categorise'],
@@ -53,6 +53,7 @@ export const GROUPS = {
       ['transactions', 'track_expenses_and_subscriptions', 'transactions'],
       ['cash_flow', 'understand_cash_flow_and_budgets'],
       ['forecast', 'forecast_cash_flow'], ['compare_providers', 'compare_service_providers'],
+      ['close_month', 'monthly_close'],
     ] },
     { name: 'bills', title: 'Bills, payments and credit notes', description: 'What is due in pay-by order, a bill added, one marked paid, a reminder, a payment link, and credit notes issued or refunded. Paying is not done here: a payment link is words for the payer\'s own UPI app, and no money moves.', ops: [
       ['payables', 'read_payables'], ['list', 'manage_bills_and_payments', 'list'], ['add', 'manage_bills_and_payments', 'add'],
@@ -75,9 +76,6 @@ export const GROUPS = {
     { name: 'savings', title: 'Savings goals and tax set aside', description: 'A goal, money into it, the progress, and the share of the month put aside for tax.', ops: [
       ['add_goal', 'add_savings_goal'], ['contribute', 'save_towards_goal'], ['goals', 'read_savings_goals'],
       ['set_aside_tax', 'set_aside_tax'], ['tax_set_aside', 'read_tax_set_aside'],
-    ] },
-    { name: 'close', title: 'Close the month', description: 'What came in and went out, and every row that does not add up yet.', ops: [
-      ['month', 'monthly_close'],
     ] },
     { name: 'documents', title: 'Statements and the review deck as files', description: 'The statement of what is owed and the month\'s review deck, each a real file behind the key.', ops: [
       ['statement', 'make_statement'], ['deck', 'make_deck'],
@@ -153,8 +151,9 @@ export const GROUPS = {
       ['birthday', 'draft_birthday_message'], ['draft', 'draft_message_to_one_person'],
       ['draft_email', 'draft_email'], ['send_email', 'send_email'], ['send', 'send_message'],
     ] },
-    { name: 'threads', title: 'Threads and who has gone quiet', description: 'Who you owe a reply to, how far an important person has drifted, and the last thing said either way.', ops: [
+    { name: 'threads', title: 'Threads, who has gone quiet, and who needs attention', description: 'Who you owe a reply to, how far an important person has drifted, the last thing said either way, and the week\'s page of everyone who needs attention: promises late, replies owed, dates coming, people gone quiet and intros worth making.', ops: [
       ['owe_a_reply', 'read_who_you_owe_a_reply'], ['drift', 'read_relationship_drift'], ['last_exchange', 'read_last_exchange'],
+      ['attention', 'weekly_attention_read'],
     ] },
     { name: 'promises', title: 'Promises', description: 'One logged, the ones open, and one marked kept.', ops: [
       ['log', 'log_a_promise'], ['read', 'read_promises'], ['kept', 'mark_promise_kept'],
@@ -164,9 +163,6 @@ export const GROUPS = {
     ] },
     { name: 'groups', title: 'Groups', description: 'A group with the people in it, and the groups read back.', ops: [
       ['create', 'create_group'], ['read', 'read_groups'],
-    ] },
-    { name: 'attention', title: 'Who needs attention this week', description: 'Promises late, replies owed, dates coming, people gone quiet, and intros worth making.', ops: [
-      ['week', 'weekly_attention_read'],
     ] },
     { name: 'connect', title: 'Another service', description: 'Google, Zapier, and a page read off the web.', ops: [
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'], ['fetch_page', 'fetch_page'],

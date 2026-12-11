@@ -58,7 +58,7 @@ const day = (n) => ymd(addDays(n));
 console.log('the shape of the area');
 await check('education is its own area, and the seven areas hold every tool', async () => {
   assert(VERTICALS.length === 7, `${VERTICALS.length} area(s)`);
-  assert(totalTools() === 54, `${totalTools()} tools`);
+  assert(totalTools() === 52, `${totalTools()} tools`);
   assert(!V.tools.some((t) => t.name === 'documents'), 'education grew a documents tool: making files is the everyday area\'s job');
   assert(VERTICALS_BY_ID.everyday.tools.find((t) => t.name === 'documents').ops.includes('make'), 'the everyday document maker went missing');
   for (const [name, ops] of [['syllabus', ['add', 'read']], ['papers', ['add', 'list', 'match']], ['exams', ['add', 'add_work', 'read']]]) {
