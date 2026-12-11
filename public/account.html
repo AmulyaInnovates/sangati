@@ -569,8 +569,14 @@ function paintAuth() {
     '<button class="authbtn" id="signout" type="button">Sign out</button>';
   document.getElementById('authwho').textContent = mail;
   document.getElementById('signout').addEventListener('click', async () => {
+    const uid = clerk.user && clerk.user.id;
     try { await clerk.signOut(); } catch (e) {}
-    location.reload();
+    // Signing out ends the session and takes the book with it: the licence filed
+    // for this account is removed from this browser, and the visitor lands on the
+    // front page with the header back to Sign in. A pasted key is a different
+    // visitor's path and is left alone.
+    try { if (uid) localStorage.removeItem('sangati_book_' + uid); } catch (e) {}
+    location.replace('/');
   });
 }
 
@@ -706,6 +712,10 @@ function heldLine(payload) {
     + 'signed to your account, and this page checks that signature.';
   app.appendChild(p);
 }
+
+// A page restored from the back/forward cache keeps the old DOM. Reload it so a
+// signed-out visitor never sees a book that was there a moment ago.
+window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
 paintAuth();
 loadAccount();
