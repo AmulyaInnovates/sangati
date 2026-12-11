@@ -75,7 +75,7 @@ export function recordText({ recordId, limit = 4000 } = {}) {
 
 // Files a report: the bytes are copied into data/health/ (sealed when a passphrase
 // is set) and the row keeps the hash of what was filed, so a later change is visible.
-export function fileRecord({ kind, title, takenOn = null, fromPath = null, doctor = null, clinic = null, notes = null }) {
+export function fileRecord({ kind, title, takenOn = null, fromPath = null, doctor = null, clinic = null, notes = null, memberId = null }) {
   if (!['lab_report', 'prescription', 'discharge', 'visit_note'].includes(kind)) throw new Error(`Unknown record kind ${kind}.`);
   if (!String(title || '').trim()) throw new Error('A record needs a title.');
   const id = newId('rec');
@@ -90,8 +90,8 @@ export function fileRecord({ kind, title, takenOn = null, fromPath = null, docto
     storedPath = `${healthDirLabel()}${info.sha256.slice(0, 8)}-${info.name}${process.env.SANGATI_HEALTH_KEY ? '.sealed' : ''}`;
     sha = info.sha256;
   }
-  run('INSERT INTO hlt_records (id, kind, title, taken_on, filed_at, file_path, sha256, doctor, clinic, notes) VALUES (?,?,?,?,?,?,?,?,?,?)',
-    id, kind, title, takenOn, nowIso(), storedPath, sha, doctor, clinic, notes);
+  run('INSERT INTO hlt_records (id, kind, title, taken_on, filed_at, file_path, sha256, doctor, clinic, notes, member_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    id, kind, title, takenOn, nowIso(), storedPath, sha, doctor, clinic, notes, memberId);
   return { record: recordById(id), encryption: encryptionState() };
 }
 

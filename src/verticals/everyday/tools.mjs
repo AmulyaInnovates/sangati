@@ -10,6 +10,7 @@ import { leavesFor } from '../../shared/leaves.mjs';
 import { commonFor } from '../../shared/common-tools.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import * as store from './store.mjs';
+import { everydayExtraTools } from './tools-extra.mjs';
 import * as finStore from '../finance/store.mjs';
 import * as timeStore from '../time/store.mjs';
 import { inr } from '../../shared/format.mjs';
@@ -367,6 +368,7 @@ export const everydayVertical = {
   summary: 'Documents, bills read from a file, vendors and repair requests on our own store, plus the leaves everyday needs.',
   tools: [
     ...everydayTools,
+    ...everydayExtraTools,
     ...commonFor('everyday', ['draft_email', 'send_email', 'fill_form']),
     ...leavesFor('everyday', ['zapier_action', 'google_read', 'google_write', 'payment_link', 'list_store_read', 'list_store_append', 'fetch_page']),
   ],

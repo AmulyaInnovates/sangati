@@ -13,6 +13,7 @@ import { ToolError } from '../../shared/registry.mjs';
 import { callUpstream, upstreamStatus } from '../../shared/upstream.mjs';
 import { daysBetween, nowIso, ymd } from '../../shared/time.mjs';
 import * as store from './store.mjs';
+import { timeExtraTools } from './tools-extra.mjs';
 
 const CAL_SOURCE = 'Google Calendar MCP server (https://calendarmcp.googleapis.com/mcp/v1)';
 const TASK_SOURCE = 'Google Tasks MCP server (https://tasksmcp.googleapis.com/mcp/v1)';
@@ -343,6 +344,7 @@ export const timeVertical = {
   summary: "Runs on our own calendar and task list; Google's Calendar and Tasks are optional leaves when the owner's token is set.",
   tools: [
     ...timeTools,
+    ...timeExtraTools,
     ...leavesFor('time', ['zapier_action', 'google_read', 'google_write', 'fetch_page']),
   ],
 };

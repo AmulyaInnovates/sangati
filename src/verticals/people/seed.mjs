@@ -60,5 +60,29 @@ export function seedPeople() {
       `pr_${personId}_${madeOn}`, personId, personName, promise, madeOn, dueOn, status, null);
   }
 
-  return { people: people.length, dates: dates.length, threads: threads.length, promises: promises.length };
+  // What is remembered about a few people, which is the only ground the intro
+  // suggestion has: two memories that use the same words.
+  const memories = [
+    ['p_anita', 'Anita Gupta', 'Wants to print the Alpha Forge posters in Pune, looking for a printer who can do short runs.', 'work'],
+    ['p_vikram', 'Vikram Singh', 'Looking for a printer for visiting cards and bill books for the contracting work.', 'work'],
+    ['p_rajesh_m', 'Mahesh Sharma', 'Keeps asking whether the shop has a CA for the accounts and the GST filing.', 'work'],
+    ['p_sunil', 'Sunil Verma', 'Wants a CA for his own accounts, the wholesale turnover has grown past what his cousin can handle.', 'work'],
+  ];
+  for (const [personId, personName, about, kind] of memories) {
+    run('INSERT INTO ppl_memory (id, person_id, person_name, about, kind, noted_on, source) VALUES (?,?,?,?,?,?,?)',
+      `mem_${personId}`, personId, personName, about, kind, ymd(addDays(-20)), 'owner');
+  }
+
+  run('INSERT INTO ppl_groups (id, name, kind, notes, created_at) VALUES (?,?,?,?,?)',
+    'grp_market', 'Sector 15 market', 'market', 'The shopkeepers in the same lane.', nowIso());
+  for (const personId of ['p_rekha', 'p_imran', 'p_sunil']) {
+    const person = get('SELECT * FROM ppl_people WHERE id = ?', personId);
+    run('INSERT OR IGNORE INTO ppl_group_members (group_id, person_id, person_name, added_on) VALUES (?,?,?,?)',
+      'grp_market', personId, person.name, ymd(addDays(-90)));
+  }
+
+  return {
+    people: people.length, dates: dates.length, threads: threads.length, promises: promises.length,
+    memories: memories.length, groups: 1,
+  };
 }

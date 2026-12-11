@@ -76,5 +76,46 @@ export function seedFinance() {
       `tar_${provider.replace(/\s+/g, '_').toLowerCase()}_${category}`, category, provider, plan, price, unit, city, ymd(addDays(-4)), 'Typed in from the provider page. Prices move; check the date.');
   }
 
-  return { transactions: rows.length, bills: bills.length, tariffs: tariffs.length };
+  // GST rows for this month, a loan, two goals, last month's tax set-aside and
+  // one open credit note, so the deeper tools read something true on a fresh book.
+  const thisMonth = ymd().slice(0, 7);
+  const lastMonth = ymd(addDays(-31)).slice(0, 7);
+  const gst = [
+    ['gst_o1', `${thisMonth}-04`, 'output', 'INV-2411', 1000000, 1800],
+    ['gst_o2', `${thisMonth}-09`, 'output', 'INV-2418', 820000, 1800],
+    ['gst_i1', `${thisMonth}-06`, 'input', 'Gupta Wholesale', 640000, 1800],
+    ['gst_i2', `${thisMonth}-11`, 'input', 'bill_electricity', 214000, 500],
+  ];
+  for (const [id, on, kind, against, taxable, rate] of gst) {
+    run('INSERT INTO fin_gst_entries (id, on_date, kind, against, taxable_paise, rate_bps, tax_paise, note, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
+      id, on, kind, against, taxable, rate, Math.round((taxable * rate) / 10000), null, nowIso());
+  }
+
+  run('INSERT INTO fin_loans (id, name, lender, principal_paise, rate_bps, emi_paise, started_on, tenure_months, emis_paid, next_due_on, notes, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+    'loan_swift', 'Swift Dzire car loan', 'HDFC Bank', 65000000, 1150, 1450000, ymd(addDays(-300)), 60, 10, ymd(addDays(6)), 'Bought for the shop deliveries.', nowIso());
+  run('INSERT INTO fin_loans (id, name, lender, principal_paise, rate_bps, emi_paise, started_on, tenure_months, emis_paid, next_due_on, notes, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+    'loan_shop', 'Shop renovation loan', 'SBI', 20000000, 0, 2000000, ymd(addDays(-120)), 10, 4, ymd(addDays(20)), 'Borrowed from the family, no interest.', nowIso());
+
+  run('INSERT INTO fin_goals (id, name, target_paise, saved_paise, by_on, monthly_plan_paise, notes, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)',
+    'goal_gst', 'GST and tax buffer', 15000000, 4200000, ymd(addDays(200)), 500000, 'Three months of tax kept aside.', nowIso(), nowIso());
+  run('INSERT INTO fin_goals (id, name, target_paise, saved_paise, by_on, monthly_plan_paise, notes, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)',
+    'goal_machine', 'Second billing machine', 4500000, 500000, ymd(addDays(-10)), 300000, 'For the counter when the queue builds.', nowIso(), nowIso());
+  for (const [id, goalId, amount, on] of [
+    ['gct_1', 'goal_gst', 2000000, ymd(addDays(-60))],
+    ['gct_2', 'goal_gst', 2200000, ymd(addDays(-30))],
+    ['gct_3', 'goal_machine', 500000, ymd(addDays(-40))],
+  ]) {
+    run('INSERT INTO fin_goal_contributions (id, goal_id, amount_paise, on_date, note) VALUES (?,?,?,?,?)', id, goalId, amount, on, null);
+  }
+
+  run('INSERT INTO fin_tax_set_asides (id, for_month, receipts_paise, rate_bps, set_aside_paise, on_date, note) VALUES (?,?,?,?,?,?,?)',
+    'tax_1', lastMonth, 4800000, 3000, 1440000, ymd(addDays(-28)), 'Thirty percent of what came in.');
+
+  run('INSERT INTO fin_credit_notes (id, number, customer, against, reason, amount_paise, issued_on, status, refunded_on, refund_mode, notes, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+    'cn_1', 'CN-1001', 'Anjali Traders', 'INV-2418', 'Two bags short in the delivery', 86000, ymd(addDays(-6)), 'open', null, null, null, nowIso());
+
+  return {
+    transactions: rows.length, bills: bills.length, tariffs: tariffs.length,
+    gst: gst.length, loans: 2, goals: 2, credit_notes: 1,
+  };
 }

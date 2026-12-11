@@ -126,6 +126,38 @@ CREATE TABLE IF NOT EXISTS fin_tariffs (
   id TEXT PRIMARY KEY, category TEXT NOT NULL, provider TEXT NOT NULL, plan_name TEXT,
   price_paise INTEGER NOT NULL, unit TEXT, city TEXT, read_on TEXT, note TEXT);
 
+-- GST rows the owner records against a bill or an invoice. The return is built
+-- from these and from nothing else: a tax figure is never computed from a total
+-- that does not say what tax it carried.
+CREATE TABLE IF NOT EXISTS fin_gst_entries (
+  id TEXT PRIMARY KEY, on_date TEXT NOT NULL, kind TEXT NOT NULL, against TEXT,
+  taxable_paise INTEGER NOT NULL, rate_bps INTEGER NOT NULL, tax_paise INTEGER NOT NULL,
+  note TEXT, created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS fin_loans (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, lender TEXT, principal_paise INTEGER NOT NULL,
+  rate_bps INTEGER NOT NULL DEFAULT 0, emi_paise INTEGER NOT NULL, started_on TEXT,
+  tenure_months INTEGER, emis_paid INTEGER NOT NULL DEFAULT 0, next_due_on TEXT,
+  notes TEXT, created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS fin_goals (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, target_paise INTEGER NOT NULL,
+  saved_paise INTEGER NOT NULL DEFAULT 0, by_on TEXT, monthly_plan_paise INTEGER,
+  notes TEXT, created_at TEXT NOT NULL, updated_at TEXT);
+
+CREATE TABLE IF NOT EXISTS fin_goal_contributions (
+  id TEXT PRIMARY KEY, goal_id TEXT NOT NULL, amount_paise INTEGER NOT NULL,
+  on_date TEXT NOT NULL, note TEXT);
+
+CREATE TABLE IF NOT EXISTS fin_tax_set_asides (
+  id TEXT PRIMARY KEY, for_month TEXT NOT NULL, receipts_paise INTEGER NOT NULL,
+  rate_bps INTEGER NOT NULL, set_aside_paise INTEGER NOT NULL, on_date TEXT NOT NULL, note TEXT);
+
+CREATE TABLE IF NOT EXISTS fin_credit_notes (
+  id TEXT PRIMARY KEY, number TEXT NOT NULL, customer TEXT, against TEXT, reason TEXT,
+  amount_paise INTEGER NOT NULL, issued_on TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open',
+  refunded_on TEXT, refund_mode TEXT, notes TEXT, created_at TEXT NOT NULL);
+
 -- ---- people ---------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS ppl_people (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT, email TEXT, language TEXT DEFAULT 'en',
@@ -152,6 +184,17 @@ CREATE TABLE IF NOT EXISTS ppl_drafts (
   id TEXT PRIMARY KEY, person_id TEXT, person_name TEXT, kind TEXT NOT NULL, channel TEXT,
   to_handle TEXT, language TEXT, body TEXT NOT NULL, created_at TEXT NOT NULL,
   created_by TEXT, status TEXT NOT NULL DEFAULT 'draft');
+
+CREATE TABLE IF NOT EXISTS ppl_groups (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT, notes TEXT, created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS ppl_group_members (
+  group_id TEXT NOT NULL, person_id TEXT NOT NULL, person_name TEXT NOT NULL, added_on TEXT NOT NULL,
+  PRIMARY KEY (group_id, person_id));
+
+CREATE TABLE IF NOT EXISTS ppl_intros (
+  id TEXT PRIMARY KEY, a_person_id TEXT, a_name TEXT NOT NULL, b_person_id TEXT, b_name TEXT NOT NULL,
+  reason TEXT, made_on TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'suggested', note TEXT);
 
 -- ---- health ---------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS hlt_records (
@@ -180,6 +223,30 @@ CREATE TABLE IF NOT EXISTS hlt_followups (
   id TEXT PRIMARY KEY, doctor TEXT, due_on TEXT NOT NULL, reason TEXT,
   status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL);
 
+CREATE TABLE IF NOT EXISTS hlt_members (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, relation TEXT, dob TEXT, blood_group TEXT,
+  notes TEXT, created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS hlt_symptoms (
+  id TEXT PRIMARY KEY, member_id TEXT, member_name TEXT, symptom TEXT NOT NULL,
+  severity INTEGER, started_on TEXT NOT NULL, ended_on TEXT, at_time TEXT,
+  notes TEXT, logged_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS hlt_doses (
+  id TEXT PRIMARY KEY, member_id TEXT, medicine_id TEXT, medicine_name TEXT NOT NULL,
+  for_date TEXT NOT NULL, at_time TEXT, status TEXT NOT NULL, reason TEXT, logged_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS hlt_vaccines (
+  id TEXT PRIMARY KEY, member_id TEXT, member_name TEXT, vaccine TEXT NOT NULL,
+  dose_no INTEGER, given_on TEXT, due_on TEXT, place TEXT, batch TEXT, notes TEXT,
+  created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS hlt_claims (
+  id TEXT PRIMARY KEY, member_id TEXT, member_name TEXT, insurer TEXT NOT NULL, policy_no TEXT,
+  hospital TEXT, claimed_paise INTEGER NOT NULL DEFAULT 0, settled_paise INTEGER,
+  filed_on TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', reference TEXT,
+  notes TEXT, created_at TEXT NOT NULL, updated_at TEXT);
+
 -- ---- everyday: documents, vendors, visits ---------------------------------
 CREATE TABLE IF NOT EXISTS evd_documents (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, kind TEXT, file_path TEXT, sha256 TEXT,
@@ -198,6 +265,31 @@ CREATE TABLE IF NOT EXISTS evd_visits (
   id TEXT PRIMARY KEY, vendor_id TEXT, vendor_name TEXT, when_at TEXT NOT NULL,
   note TEXT, created_at TEXT NOT NULL);
 
+CREATE TABLE IF NOT EXISTS evd_renewals (
+  id TEXT PRIMARY KEY, what TEXT NOT NULL, kind TEXT, with_party TEXT, reference TEXT,
+  due_on TEXT NOT NULL, remind_days INTEGER NOT NULL DEFAULT 30, amount_paise INTEGER,
+  notes TEXT, created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS evd_subscriptions (
+  id TEXT PRIMARY KEY, service TEXT NOT NULL, amount_paise INTEGER NOT NULL, cycle TEXT NOT NULL,
+  next_on TEXT, card_note TEXT, notes TEXT, status TEXT NOT NULL DEFAULT 'active',
+  created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS evd_notices (
+  id TEXT PRIMARY KEY, source TEXT NOT NULL, title TEXT NOT NULL, body TEXT,
+  received_on TEXT NOT NULL, action_by TEXT, action TEXT,
+  status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS evd_deliveries (
+  id TEXT PRIMARY KEY, item TEXT NOT NULL, vendor TEXT, tracking_no TEXT, carrier TEXT,
+  ordered_on TEXT, expected_on TEXT, return_by TEXT, status TEXT NOT NULL DEFAULT 'in_transit',
+  notes TEXT, created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS evd_list (
+  id TEXT PRIMARY KEY, item TEXT NOT NULL, qty TEXT, cadence TEXT NOT NULL DEFAULT 'once',
+  next_on TEXT, last_bought_on TEXT, status TEXT NOT NULL DEFAULT 'open', notes TEXT,
+  created_at TEXT NOT NULL);
+
 -- What was read out of each filed document, so a search hits the words inside the
 -- file and not only its title.
 CREATE TABLE IF NOT EXISTS evd_index (
@@ -209,6 +301,12 @@ CREATE TABLE IF NOT EXISTS tim_events (
   id TEXT PRIMARY KEY, calendar_id TEXT NOT NULL DEFAULT 'local', summary TEXT NOT NULL,
   start_at TEXT NOT NULL, end_at TEXT NOT NULL, location TEXT, attendees TEXT,
   notes TEXT, created_at TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'local', external_id TEXT);
+
+-- A recurring block: the shape the owner asked for, and the events it wrote.
+CREATE TABLE IF NOT EXISTS tim_blocks (
+  id TEXT PRIMARY KEY, summary TEXT NOT NULL, kind TEXT, days_csv TEXT NOT NULL,
+  start_time TEXT NOT NULL, end_time TEXT NOT NULL, weeks INTEGER NOT NULL DEFAULT 8,
+  location TEXT, notes TEXT, created_at TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS tim_tasks (
   id TEXT PRIMARY KEY, list_id TEXT NOT NULL DEFAULT 'local', title TEXT NOT NULL, notes TEXT,
@@ -292,7 +390,20 @@ function openSchema() {
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec('PRAGMA busy_timeout = 5000;');
   db.exec(SCHEMA);
-  for (const ddl of ['ALTER TABLE biz_drafts ADD COLUMN payload_json TEXT']) {
+  for (const ddl of [
+    'ALTER TABLE biz_drafts ADD COLUMN payload_json TEXT',
+    // Health rows learned to name whose they are, so a family's records can be
+    // kept apart in one store instead of three.
+    'ALTER TABLE hlt_records ADD COLUMN member_id TEXT',
+    'ALTER TABLE hlt_medicines ADD COLUMN member_id TEXT',
+    'ALTER TABLE hlt_appointments ADD COLUMN member_id TEXT',
+    'ALTER TABLE hlt_followups ADD COLUMN member_id TEXT',
+    'ALTER TABLE ppl_promises ADD COLUMN kept_on TEXT',
+    // A bank row learns which invoice or bill it settled, so a statement can be
+    // reconciled instead of re-read by eye.
+    'ALTER TABLE fin_transactions ADD COLUMN matched_ref TEXT',
+    'ALTER TABLE fin_transactions ADD COLUMN matched_kind TEXT',
+  ]) {
     try { db.exec(ddl); } catch { /* already there */ }
   }
 }

@@ -10,6 +10,7 @@ import { leavesFor } from '../../shared/leaves.mjs';
 import { commonFor } from '../../shared/common-tools.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import * as store from './store.mjs';
+import { peopleExtraTools } from './tools-extra.mjs';
 import { birthdayMessage, followupMessage } from './messages.mjs';
 import { deliver } from '../../shared/transports.mjs';
 import { shop } from '../business/seed.mjs';
@@ -310,6 +311,7 @@ export const peopleVertical = {
   summary: 'Contacts, dates, replies owed, promises and drafts on our own store, plus the leaves people needs. Sending always needs a yes.',
   tools: [
     ...peopleTools,
+    ...peopleExtraTools,
     ...commonFor('people', ['draft_email', 'send_email']),
     ...leavesFor('people', ['zapier_action', 'google_read', 'google_write', 'fetch_page']),
   ],

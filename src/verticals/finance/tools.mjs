@@ -9,6 +9,7 @@ import { ToolError } from '../../shared/registry.mjs';
 import { inr } from '../../shared/format.mjs';
 import { ymd } from '../../shared/time.mjs';
 import * as store from './store.mjs';
+import { financeExtraTools } from './tools-extra.mjs';
 import { billReminderBody, paymentRequestBody } from './messages.mjs';
 import { upiExplain, upiLink } from '../../shared/paylink.mjs';
 import { deliver } from '../../shared/transports.mjs';
@@ -340,5 +341,5 @@ export const financeVertical = {
   name: 'Financial management',
   mcpName: 'sangati-finance',
   summary: 'Position, bills and subscriptions on our own store, plus the leaves finance needs. None of them moves money.',
-  tools: [...financeTools, ...leavesFor('finance', ['payment_link', 'list_store_read', 'list_store_append', 'zapier_action', 'fetch_page'])],
+  tools: [...financeTools, ...financeExtraTools, ...leavesFor('finance', ['payment_link', 'list_store_read', 'list_store_append', 'zapier_action', 'fetch_page'])],
 };

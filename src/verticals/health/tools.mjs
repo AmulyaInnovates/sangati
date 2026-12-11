@@ -10,6 +10,8 @@ import { z } from 'zod';
 import { leavesFor } from '../../shared/leaves.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import * as store from './store.mjs';
+import * as extra from './extras.mjs';
+import { healthExtraTools } from './tools-extra.mjs';
 import { inr } from '../../shared/format.mjs';
 import { daysBetween, ymd } from '../../shared/time.mjs';
 import { encryptionState } from '../../shared/sealed.mjs';
@@ -111,9 +113,13 @@ export const healthTools = [
     input: {
       record_id: z.string().optional(),
       kind: z.enum(['lab_report', 'prescription', 'discharge', 'visit_note', 'any']).default('any'),
+      member: z.string().optional().describe('Whose records: a family member\'s name or id. Leave it out for everyone.'),
     },
-    handler: ({ record_id, kind = 'any' }) => {
-      const rows = store.records({ kind, recordId: record_id || null });
+    handler: ({ record_id, kind = 'any', member }) => {
+      const who = member ? extra.memberByRef(member) : undefined;
+      if (member && !who) throw new ToolError('MEMBER_NOT_FOUND', `No family member matching "${member}".`);
+      let rows = store.records({ kind, recordId: record_id || null, limit: 500 });
+      if (member) rows = rows.filter((r) => (r.member_id || null) === (who ? who.id : null));
       if (record_id && !rows.length) throw new ToolError('RECORD_NOT_FOUND', `No record ${record_id}.`);
       return {
         data: {
@@ -204,6 +210,7 @@ export const healthTools = [
       doctor: z.string().optional(),
       clinic: z.string().optional(),
       notes: z.string().optional(),
+      member: z.string().optional().describe('Whose report this is: a family member\'s name or id. Leave it out for the owner\'s own.'),
     },
     approvalSpec: (args) => ({
       action: 'file_new_report', recipient: 'own-store', channel: 'own-store',
@@ -211,10 +218,13 @@ export const healthTools = [
       payload: { file_path: args.file_path, kind: args.kind },
     }),
     handler: (args) => {
+      const member = args.member ? extra.memberByRef(args.member) : null;
+      if (args.member && !member) throw new ToolError('MEMBER_NOT_FOUND', `No family member matching "${args.member}". Add them with add_family_member first.`);
       const out = store.fileRecord({
         kind: args.kind, title: args.title || `${args.kind} ${args.taken_on || ymd()}`,
         takenOn: args.taken_on || null, fromPath: args.file_path,
         doctor: args.doctor || null, clinic: args.clinic || null, notes: args.notes || null,
+        memberId: member ? member.id : null,
       });
       return { data: { ...out, note: out.encryption.encrypted ? 'Filed and sealed.' : `Filed, but NOT encrypted: ${out.encryption.how}.` } };
     },
@@ -401,9 +411,10 @@ export const healthVertical = {
   id: 'health',
   name: 'Health and wellbeing',
   mcpName: 'sangati-health',
-  summary: 'Eleven tools on the owner\'s own record store. Nothing here touches a hospital system.',
+  summary: 'Twenty-six tools on the owner\'s own record store: appointments, records, medicines, doses, symptoms, vaccines, claims and the visit brief. Nothing here touches a hospital system.',
   tools: [
     ...healthTools,
+    ...healthExtraTools,
     ...leavesFor('health', ['zapier_action', 'fetch_page']),
   ],
 };
