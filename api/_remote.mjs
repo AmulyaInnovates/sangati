@@ -63,7 +63,10 @@ export async function authorise(req, area) {
   if (PRICED_AREAS.includes(area) && !areas.includes(area)) {
     return refusal(403, 'LICENCE_WRONG_AREA', `This licence covers ${areas.join(', ')}; ${area} is not on it.`);
   }
-  const grants = new ScopeSet([`${area}:R`, `${area}:D`, `${area}:A`, 'gate:read']);
+  // gate:chat lets a connection take a yes from the conversation for an everyday
+  // action. It never opens a send or a payment: that is checked per approval, and
+  // gate:owner (the signed-in page) is what those need.
+  const grants = new ScopeSet([`${area}:R`, `${area}:D`, `${area}:A`, 'gate:read', 'gate:chat']);
   return { ok: true, key, payload: check.payload, grants, account: check.payload.account || 'buyer' };
 }
 

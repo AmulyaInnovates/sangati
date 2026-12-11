@@ -289,7 +289,7 @@ export function registerGateTools({ server, vertical, grants, caller = 'owner-co
   const gateCheck = (need) => (grants.has(need) ? null : denied({
     tool: 'gate', vertical: vertical.id, scope: need, source: 'sangati.gate:approvals (SQLite)',
     code: 'SCOPE_DENIED',
-    message: `${need} is the owner's scope. An agent connection cannot approve its own request.`,
+    message: `${need} is not on this connection. The owner's own tap needs gate:owner; a yes taken in the conversation needs gate:chat.`,
   }));
 
   server.registerTool('gate_pending_approvals', {
@@ -319,7 +319,9 @@ export function registerGateTools({ server, vertical, grants, caller = 'owner-co
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
   }, async ({ approval_id, decision, said, claimed_by, note }) => {
-    const stop = gateCheck('gate:owner');
+    // A yes in the conversation is a smaller thing than the owner's own tap, so
+    // it has its own scope and its own limits: everyday actions only.
+    const stop = gateCheck('gate:chat');
     if (stop) return { content: [{ type: 'text', text: JSON.stringify(stop, null, 2) }], isError: false };
     const row = approvals.getApproval(approval_id);
     const allowed = approvals.chatDecidable(row);
