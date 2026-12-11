@@ -307,7 +307,7 @@
   </section>
 
   <section class="a-sec" id="storesec" style="display:none">
-    <p class="a-num">What the AI is working from</p>
+    <p class="a-num">In your account</p>
     <div id="store"></div>
   </section>
 
@@ -800,14 +800,16 @@ async function paintGate() {
   waiting.sort((x, y) => Number(!!x.answered) - Number(!!y.answered));
   box.innerHTML = waiting.map((a) => (
     '<div class="a-conn">' +
-      '<p class="s">' + esc(said(a)) + '</p>' +
-      (a.detail ? '<div class="vis">' + esc(a.detail).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' : '') +
-      (why(a) ? '<p class="why">' + esc(why(a)) + '</p>' : '') +
-      '<p class="a-fine" style="margin-top:.5rem">' + esc(areaName(a.area)) +
-        ' \u00b7 ' + (a.answered ? 'answered' : 'expires ' + esc(shortWhen(a.expires_at))) + '</p>' +
       (a.answered
-        ? '<p class="a-fine" style="margin-top:.5rem">' + esc(after(a)) + '</p>'
-        : '<div style="display:flex;gap:.6rem;margin-top:.7rem">' +
+        // An answered one is one sentence: what you said, and what happened.
+        ? '<p class="s">' + esc(after(a)) + '</p>' +
+          '<p class="a-fine" style="margin-top:.35rem">' + esc(areaName(a.area)) + ' \u00b7 answered</p>'
+        : '<p class="s">' + esc(said(a)) + '</p>' +
+          (a.detail ? '<div class="vis">' + esc(a.detail).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' : '') +
+          (why(a) ? '<p class="why">' + esc(why(a)) + '</p>' : '') +
+          '<p class="a-fine" style="margin-top:.5rem">' + esc(areaName(a.area)) +
+            ' \u00b7 expires ' + esc(shortWhen(a.expires_at)) + '</p>' +
+          '<div style="display:flex;gap:.6rem;margin-top:.7rem">' +
             '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="approved">yes, do it</button>' +
             '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="denied">no</button>' +
           '</div>' +
