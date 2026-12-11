@@ -42,8 +42,8 @@ const CHAT = [
   ['finance', 'bills', 'add', 'it records a bill owed, and pays nothing'],
   ['finance', 'bills', 'add_bill', 'it records a bill owed, and pays nothing'],
   ['finance', 'bills', 'add_credit_note', 'it records a credit note in the book'],
-  ['finance', 'gst', '*', 'it records tax rows in the book, or reads them'],
   ['finance', 'books', 'compare_months', 'it reads the recorded rows and writes nothing'],
+  ['finance', 'gst', '*', 'it records tax rows in the book, or reads them'],
   ['finance', 'savings', '*', 'it records a goal or a set-aside in the book'],
   ['finance', 'loans', 'add_loan', 'it records a loan in the book'],
   ['finance', 'receivables', 'record_receivable', 'it records what is owed in the book'],
@@ -62,11 +62,9 @@ const CHAT = [
   ['health', 'vaccines', '*', 'it records a vaccination in the book'],
   ['health', 'symptoms', '*', 'it records a symptom in the book'],
   ['health', 'medicines', '*', 'it records a medicine or a dose in the book'],
-  ['health', 'symptoms', 'summary', 'it reads what was logged and writes nothing'],
   ['health', 'appointments', 'followup', 'it records a follow-up in the book'],
   // The house.
   ['everyday', 'renewals', '*', 'it writes a row in the owner\'s own list'],
-  ['everyday', 'renewals', 'snooze_renewal', 'it moves a date in the owner\'s own list'],
   ['everyday', 'subscriptions', '*', 'it writes a row in the owner\'s own list'],
   ['everyday', 'notices', '*', 'it writes a row in the owner\'s own list'],
   ['everyday', 'parcels', '*', 'it writes a row in the owner\'s own list'],
@@ -79,7 +77,6 @@ const CHAT = [
   ['education', 'syllabus', '*', 'it stores the words in the owner\'s own store'],
   ['education', 'papers', '*', 'it stores a paper or a mark in the owner\'s own store, or sets a file from them'],
   ['education', 'exams', '*', 'it writes an exam or its work in the owner\'s own book'],
-  ['education', 'syllabus', 'coverage', 'it reads the syllabus and the papers and writes nothing'],
   // Words in a box until someone sends them.
   ['*', 'connect', 'draft_email', 'it drafts an email and sends nothing'],
   ['*', 'messages', 'draft', 'it writes a draft and sends nothing'],
@@ -141,6 +138,15 @@ export function decideWhere({ vertical = '', tool = '', action = '' } = {}) {
     if (matches(rule, v, t, a)) return { where: 'page', why: rule[3] };
   }
   return { where: 'page', why: 'it is not on the list of local writes this build lets a chat approve' };
+}
+
+// Both lists, for the drift test: an action that matches a rule on each side would
+// be decided by whichever loop runs first, which is a trap for the next op.
+export function bothLists({ vertical = '', tool = '', action = '' } = {}) {
+  const v = String(vertical); const t = String(tool); const a = String(action);
+  const chat = CHAT.find((rule) => matches(rule, v, t, a)) || null;
+  const page = PAGE.find((rule) => matches(rule, v, t, a)) || null;
+  return { chat, page, money: MONEY.test(a) };
 }
 
 export const CHAT_RULES = CHAT;

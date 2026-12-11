@@ -701,6 +701,58 @@ export const businessTools = [
     },
     summary: (a, env) => `${env?.data?.count ?? 0} send record(s)`,
   },
+  {
+    name: 'read_customer_ranking',
+    title: 'The customers who buy the most',
+    description: 'The customers invoiced the most in a window, what each was invoiced and paid, what is still unpaid, and how long since their last invoice. Ranked on what was invoiced, not on what was paid, so a big buyer who pays late still shows. Reads only.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: store.SOURCE.invoices,
+    input: {
+      months: z.number().int().min(1).max(60).default(12),
+      limit: z.number().int().min(1).max(50).default(10),
+    },
+    handler: ({ months = 12, limit = 10 }) => {
+      const out = store.customerRanking({ months, limit });
+      return { data: { ...out, customers: out.customers.map((c) => ({ ...c, invoiced_display: inr(c.invoiced_paise), paid_display: inr(c.paid_paise), unpaid_display: inr(c.unpaid_paise) })) } };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} customer(s) over ${a.months || 12} months`,
+  },
+  {
+    name: 'read_stock_shortfall',
+    title: 'What to reorder, and what it would cost',
+    description: 'Every item at or below its reorder point, how many are short of that point, and what refilling to the reorder point would cost at the last recorded cost. An item with no cost recorded is listed with the cost left out rather than guessed. Reads only.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: store.SOURCE.stock,
+    input: {},
+    handler: () => {
+      const rows = store.stockRows({ belowReorderOnly: true });
+      const items = rows.map((r) => {
+        const short = Math.max(0, Number(r.reorder_point) - Number(r.qty_on_hand));
+        return {
+          sku: r.sku, name: r.name, unit: r.unit, qty_on_hand: r.qty_on_hand, reorder_point: r.reorder_point,
+          short_by: short, supplier: r.supplier,
+          refill_cost_paise: r.cost_paise ? short * Number(r.cost_paise) : null,
+        };
+      });
+      const withCost = items.filter((i) => i.refill_cost_paise !== null);
+      const total = withCost.reduce((n, i) => n + i.refill_cost_paise, 0);
+      return {
+        data: {
+          count: items.length,
+          items: items.map((i) => ({ ...i, refill_cost_display: i.refill_cost_paise === null ? null : inr(i.refill_cost_paise) })),
+          refill_total_paise: total,
+          refill_total_display: inr(total),
+          costed: withCost.length,
+          reading: 'Refill is to the reorder point, at the last cost recorded for that item. Nothing is ordered here, and an item with no cost on file is left out of the total rather than priced at a guess.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} item(s) to reorder`,
+  },
 ];
 
 // Works out what invoice create_invoice_in_billing is about to write, from either a

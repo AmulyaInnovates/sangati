@@ -30,10 +30,10 @@ export const GROUPS = {
       ['remind', 'draft_followup_message'], ['payment_link', 'payment_link'],
     ] },
     { name: 'customers', title: 'Customers and enquiries', description: 'One customer\'s history, a new customer, and a new enquiry logged.', ops: [
-      ['history', 'read_customer_history'], ['add', 'add_customer'], ['enquiry', 'log_new_enquiry'],
+      ['history', 'read_customer_history'], ['add', 'add_customer'], ['enquiry', 'log_new_enquiry'], ['top', 'read_customer_ranking'],
     ] },
     { name: 'stock', title: 'Stock and suppliers', description: 'What is on hand, what to reorder, what the suppliers charge, and a purchase order drafted.', ops: [
-      ['check', 'check_stock_level'], ['add_line', 'add_stock_line'], ['set_qty', 'set_stock_qty'],
+      ['check', 'check_stock_level'], ['add_line', 'add_stock_line'], ['set_qty', 'set_stock_qty'], ['shortfall', 'read_stock_shortfall'],
       ['compare_rates', 'compare_supplier_rates'], ['purchase_order', 'draft_purchase_order'],
     ] },
     { name: 'messages', title: 'Messages to customers', description: 'A broadcast, one WhatsApp message, an email, and what came back.', ops: [

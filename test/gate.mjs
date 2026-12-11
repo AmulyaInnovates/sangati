@@ -312,5 +312,38 @@ await check('every rule still names a tool that exists, so a rename cannot quiet
   assert(missing.length === 0, `these rules name a tool that is not there: ${missing.join(', ')}`);
 });
 
+
+await check('no action is on both lists, so a wildcard can never swallow a page-only act', async () => {
+  const { bothLists } = await import('../src/shared/chat-tier.mjs');
+  const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
+  const both = [];
+  for (const [id, v] of Object.entries(VERTICALS_BY_ID)) {
+    for (const t of v.tools) {
+      for (const op of t.ops) {
+        const action = typeof op === 'string' ? op : op.name;
+        const r = bothLists({ vertical: id, tool: t.name, action });
+        if (r.chat && r.page) both.push(`${id}.${t.name}.${action} is on chat ("${r.chat[3]}") and on page ("${r.page[3]}")`);
+      }
+    }
+  }
+  assert(both.length === 0, both.join(' | '));
+});
+
+await check('a money verb is page-only even under a chat wildcard', async () => {
+  const { decideWhere } = await import('../src/shared/chat-tier.mjs');
+  const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
+  const loose = [];
+  for (const [id, v] of Object.entries(VERTICALS_BY_ID)) {
+    for (const t of v.tools) {
+      for (const op of t.ops) {
+        const action = typeof op === 'string' ? op : op.name;
+        const where = decideWhere({ vertical: id, tool: t.name, action });
+        if (/(^|_)(pay|payment|payment_link|transfer|refund|withdraw|checkout|upi)(_|$)/i.test(action) && where.where !== 'page') loose.push(`${id}.${t.name}.${action} -> ${where.where}`);
+      }
+    }
+  }
+  assert(loose.length === 0, loose.join(' | '));
+});
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

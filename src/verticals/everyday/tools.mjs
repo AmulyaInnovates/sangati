@@ -93,7 +93,7 @@ export const everydayTools = [
           reading: parsed.amount_paise === null
             ? 'No total line matched, so no amount is reported. This parser will not guess at a number.'
             : 'Amount and dates read from the text of the file. Check them against the bill before acting on them.',
-          next: 'To keep it, record it as a bill with manage_bills_and_payments (op add).',
+          next: 'To keep it, record it as a bill in the finance area: bills (op add).',
         },
       };
     },
@@ -210,7 +210,7 @@ export const everydayTools = [
           bill_id: bill.id, vendor: bill.vendor, due_on: bill.due_on, days_to_due: daysToDue,
           remind_on: ymd(new Date(Date.parse(`${bill.due_on}T00:00:00Z`) - days_before * 86_400_000)),
           link, body,
-          next: 'Nothing was sent. To message it, use manage_bills_and_payments (op request_payment), which stops for one yes.',
+          next: 'Nothing was sent. To message it, use bills (op request_payment) in the finance area, which stops for one yes.',
         },
       };
     },

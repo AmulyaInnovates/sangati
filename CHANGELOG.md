@@ -3,6 +3,29 @@
 Short lines, newest first. Counts are the whole tree: tools, then the actions
 behind them. The page's numbers are generated from the same catalogue.
 
+## 12 December, before dawn, fifth pass
+
+**Two more reads in Business.** `customers` op `top` ranks who was invoiced the most
+in a window, what they paid, what is unpaid and how long since their last invoice,
+ranked on invoiced rather than paid so a big buyer who pays late still shows.
+`stock` op `shortfall` lists every item at or below its reorder point, how many
+short, and what refilling to that point costs at the last recorded cost, with an
+item that has no cost on file left out of the total rather than priced at a guess.
+
+**The two approval lists can no longer overlap.** The chat list and the page list
+are checked against every published action, and the test fails if any action
+matches a rule on both: whichever loop ran first would have decided it, which is a
+trap for the next op. It also holds every money verb to the page whatever wildcard
+sits above it. Four entries that a wildcard on the same list already covered were
+removed, and nothing changed class because of it.
+
+**Two refusals named a thing that is not a tool.** "manage_bills_and_payments (op
+add)" and "(op request_payment)" are action names, not nouns; they now say bills
+(op add) and bills (op request_payment) in the finance area.
+
+**Counts.** Tools 54. Actions 228, up from 226: business 35. Suite: 452 assertions,
+29 scripts, 0 failed.
+
 ## 12 December, before dawn, fourth pass
 
 **Ten more actions behind the nouns that already existed**, in the order you asked

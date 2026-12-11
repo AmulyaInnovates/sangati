@@ -297,6 +297,36 @@ export function enquiries(limit = 20) {
   return all('SELECT * FROM biz_enquiries ORDER BY created_at DESC LIMIT ?', limit);
 }
 
+// The customers who have been invoiced the most in a window, what they owe, and
+// how long since their last invoice. Ranked on what was invoiced, not on what was
+// paid, so a big payer who is late still shows up.
+export function customerRanking({ months = 12, limit = 10 } = {}) {
+  const since = ymd(addDays(-30 * Math.abs(months)));
+  const people = all('SELECT * FROM biz_customers ORDER BY name');
+  const invoices = all('SELECT * FROM biz_invoices ORDER BY issued_on DESC');
+  const rows = people.map((c) => {
+    const mine = invoices.filter((i) => i.customer_id === c.id);
+    const inWindow = mine.filter((i) => String(i.issued_on || '') >= since);
+    const invoiced = inWindow.reduce((n, i) => n + Number(i.amount_paise || 0), 0);
+    const paid = inWindow.reduce((n, i) => n + Number(i.paid_paise || 0), 0);
+    const last = mine[0] ? String(mine[0].issued_on) : null;
+    return {
+      customer: c.name, customer_id: c.id, kind: c.kind,
+      invoiced_paise: invoiced, paid_paise: paid, unpaid_paise: invoiced - paid,
+      invoices: inWindow.length, last_invoice_on: last,
+      days_since_last_invoice: last ? daysBetween(last) : null,
+    };
+  }).filter((r) => r.invoices > 0)
+    .sort((a, b) => b.invoiced_paise - a.invoiced_paise || String(a.customer).localeCompare(String(b.customer)))
+    .slice(0, Math.max(1, Number(limit) || 10));
+  return {
+    window: { from: since, months },
+    count: rows.length,
+    customers: rows,
+    reading: 'Ranked on what was invoiced in the window, not on what was paid. A customer with no invoice in the window is not ranked, however old their account.',
+  };
+}
+
 export function shopTotals() {
   const invoices = all('SELECT amount_paise, paid_paise, status, due_on FROM biz_invoices');
   let outstanding = 0;
