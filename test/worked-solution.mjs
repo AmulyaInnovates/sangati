@@ -28,3 +28,8 @@ assert.deepEqual(check.data.criteria[0].evidence,[{step:1,text:'Possibly x = 2.'
 assert.equal(check.data.criteria[1].status,'not_found_review_needed');
 assert.match(check.data.note,/Review context/);
 console.log('  ok    the marking checker cites matching lines, avoids numeric partial matches and does not award points');
+const chart=await dispatch({vertical,tool,args:{op:'chart_file',chart_title:'Plant growth',chart_unit:'cm',chart_points:[{label:'Day 1',value:0},{label:'Day 2',value:4.5},{label:'Day 3',value:9}]},grants:new ScopeSet(['education:A'])});
+assert.ok(chart.made?.id, JSON.stringify(chart));
+const chartText=read(chart);
+for(const word of ['Plant growth','Day 1','Day 2','Day 3','4.5','Zero baseline']) assert.ok(chartText.includes(word),chartText);
+console.log('  ok    the bar-chart PDF opens with its exact labels, a zero baseline and the supplied decimal value');

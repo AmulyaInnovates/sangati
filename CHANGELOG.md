@@ -21,10 +21,12 @@ does not invent a figure, a paper, a customer or a topic.
 | Health and wellbeing | 9 | 36 |
 | People and relationships | 7 | 27 |
 | Everyday operations | 14 | 61 |
-| Education | 4 | 31 |
-| **All seven** | **59** | **276** |
+| Education | 4 | 32 |
+| **All seven** | **59** | **277** |
 
 ## What changed since the first draft of this file
+
+**Study charts.** Turn a short list of supplied values into a PDF with labelled bars and units. Sangati does not fill in missing values.
 
 **Check a solution.** See which lines contain the phrases or equations in a supplied marking scheme, and which criteria still need review. The check does not award a mark.
 

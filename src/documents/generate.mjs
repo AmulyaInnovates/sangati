@@ -431,6 +431,23 @@ export async function documentPdf({
         doc.y = y;
       }
       doc.moveDown(0.6);
+    } else if (b.type === 'bar_chart') {
+      const rows = b.points || [];
+      const rowHeight = 28, start = 194, width = 244;
+      ensure(rows.length * rowHeight + 36);
+      const top = doc.y;
+      const max = Math.max(0, ...rows.map(r => r.value));
+      const valueLabel = new Intl.NumberFormat('en-IN', { maximumSignificantDigits: 16 });
+      doc.save().strokeColor('#777777').moveTo(start, top).lineTo(start, top + rows.length * rowHeight).stroke().restore();
+      rows.forEach(({ label, value }, i) => {
+        const y = top + i * rowHeight + 5;
+        doc.fontSize(9.5).fillColor(INK).text(label, 48, y + 2, { width: 136, height: 17, ellipsis: true });
+        if (max > 0 && value > 0) doc.rect(start, y, width * (value / max), 16).fill('#006887');
+        doc.fontSize(9).fillColor(INK).text(valueLabel.format(value), 447, y + 2, { width: 100, lineBreak: false });
+      });
+      const bottomY = top + rows.length * rowHeight + 4;
+      doc.fontSize(8.5).fillColor(MUTED).text(`Zero baseline${b.unit ? ' · ' + b.unit : ''}`, 48, bottomY, { width: 499 });
+      doc.y = bottomY + 25;
     } else if (b.type === 'image') {
       let buf = null;
       if (b.base64) buf = Buffer.from(String(b.base64), 'base64');

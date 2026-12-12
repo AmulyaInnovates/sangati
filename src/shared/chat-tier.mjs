@@ -79,6 +79,7 @@ const CHAT = [
   ['everyday', 'vendors', 'add_vendor', 'it adds a name to the owner\'s own list'],
   ['everyday', 'vendors', 'set_rate', 'it writes a rate the owner typed in'],
   // Study.
+  ['education', 'reports', 'make_study_chart', 'it files a chart in your book'],
   ['education', 'reports', 'make_worked_solution', 'it files a study sheet in your book'],
   ['education', 'syllabus', '*', 'it stores the words in the owner\'s own store'],
   ['education', 'papers', '*', 'it stores a paper or a mark in the owner\'s own store, or sets a file from them'],
