@@ -26,6 +26,8 @@ does not invent a figure, a paper, a customer or a topic.
 
 ## What changed since the first draft of this file
 
+**Try the approval step.** A Business message in the shared preview raises a sample approval. The page records your decision and says no message was sent. The preview never uses email or WhatsApp credentials.
+
 **Health report downloads.** The signed-in owner downloads the original report, not the encrypted copy. Shared links cannot open filed health reports.
 
 **Calendar, tasks and bills.** Local calendar events, focus blocks, task adds and marking a bill paid run and are logged. Sending calendar or task changes to Google still needs your approval on the signed-in page.

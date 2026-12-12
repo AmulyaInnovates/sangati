@@ -5,7 +5,12 @@ import { upstreamStatus } from './upstream.mjs';
 export const PUBLIC_PREVIEW_ACCOUNT = 'preview';
 export const isPublicPreview = (licence) => licence.demo === true && licence.account === PUBLIC_PREVIEW_ACCOUNT;
 
+export function isPreviewSend(row) {
+  return row.vertical === 'business' && row.tool === 'messages' && row.action === 'preview_send' && row.channel === 'preview-only';
+}
+
 export function previewCanRun(row) {
+  if (isPreviewSend(row)) return true;
   if (row.vertical === 'time' && row.tool === 'calendar' && ['focus_block', 'create_event', 'move_event'].includes(row.action)) return row.channel === 'own-store';
   if (row.vertical === 'time' && row.tool === 'tasks' && row.action === 'create_task') return row.channel === 'own-store';
   return ['own-store', 'shop-book', 'file'].includes(row.channel) && decideWhere(row).where === 'chat';

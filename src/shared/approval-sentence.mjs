@@ -63,7 +63,10 @@ export function sentenceFor(row) {
 
   let sentence;
   let detail = null;
-  if (action === 'handoff_indiamart_reply') {
+  if (action === 'preview_send') {
+    sentence = 'Preview: approve a sample message.';
+    detail = `To: ${recipient}\n\n${words}`;
+  } else if (action === 'handoff_indiamart_reply') {
     let context = '';
     try { context = JSON.parse(row.payload_json || '{}').approval_context || ''; } catch { /* old row */ }
     sentence = `Prepare this ${channel === 'email' ? 'email' : 'WhatsApp message'} for ${recipient}.`;
@@ -93,7 +96,10 @@ export function sentenceFor(row) {
   // next to a YES button that clause reads as "you do not need to be here".
   let why;
   let whyOnPage;
-  if (where.where === 'page') {
+  if (action === 'preview_send') {
+    why = 'This demonstrates the approval step. No message will be sent.';
+    whyOnPage = why;
+  } else if (where.where === 'page') {
     why = `This one needs your yes on this page, because ${where.why}.`;
     whyOnPage = why;
   } else if (channel === 'file' || /document/.test(String((row && row.tool) || ''))) {
@@ -126,6 +132,7 @@ export function outcomeFor(row) {
   // Past tense, because this line is history: it is read after the fact, and
   // "you said yes to this" reads like a question still open.
   if (status === 'denied') return { sentence: `You turned this down${how}: ${sentence}`, after: 'Nothing was written.' };
+  if ((status === 'approved' || status === 'used') && row.action === 'preview_send') return { sentence: 'Preview approved.', after: 'No message was sent.' };
   if (status === 'approved' || status === 'used') {
     return {
       sentence: `You approved this${how}: ${sentence}`,

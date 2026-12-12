@@ -1,4 +1,4 @@
-import { isPublicPreview, previewCanRun, PREVIEW_ONLY } from '../../../src/shared/public-preview.mjs';
+import { isPublicPreview, isPreviewSend, previewCanRun, PREVIEW_ONLY } from '../../../src/shared/public-preview.mjs';
 // The owner's half of the gate, for the hosted surface.
 //
 // An A tool stops with APPROVAL_REQUIRED and nothing an agent holds can say yes:
@@ -71,5 +71,13 @@ export default guard(async (req, res) => {
   }
   if (decision === 'approved' && isPublicPreview(auth.payload) && !previewCanRun(row)) { res.status(403).json(PREVIEW_ONLY); return; }
   const result = decide(id, decision, { by: `owner:${owner.id}`, note: body.note || null });
+  if (result.ok && decision === 'approved' && isPreviewSend(row)) {
+    const { markUsed } = await import('../../../src/shared/approval.mjs');
+    const audit = await import('../../../src/shared/audit.mjs');
+    const summary = 'Preview approved. No message was sent.';
+    result.approval = markUsed(id, { preview: true, sent: false, summary });
+    result.preview = true;
+    audit.record({ decision: audit.DECISION.EXECUTED, approval_id: id, vertical: row.vertical, tool: row.tool, caller: 'preview-page', summary });
+  }
   res.status(result.ok ? 200 : 409).json({ ...result, decided_by: owner.id, area });
 });

@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const dir = mkdtempSync(join(tmpdir(), 'sangati-public-preview-'));
 Object.assign(process.env, { SANGATI_DB: join(dir, 'test.db'), SANGATI_LOG_DIR: join(dir, 'logs'), SANGATI_OUTBOX: join(dir, 'outbox') });
-const { withAccount } = await import('../src/shared/db.mjs');
+const { withAccount, all } = await import('../src/shared/db.mjs');
 const { dispatch } = await import('../src/shared/registry.mjs');
 const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
 const { ScopeSet } = await import('../src/shared/scopes.mjs');
-const { decide } = await import('../src/shared/approval.mjs');
+const { decide, chatDecidable, getApproval } = await import('../src/shared/approval.mjs');
 const { previewCanRun } = await import('../src/shared/public-preview.mjs');
 const { saveDraft } = await import('../src/verticals/business/store.mjs');
 const call = (area, name, args) => {
@@ -28,7 +28,6 @@ await withAccount('preview', async () => {
   globalThis.fetch = async () => { ++network; throw new Error('preview reached the network'); };
   const draft = saveDraft({ kind: 'test', channel: 'shop-book', to: '+919000000099', body: 'Fixture only' });
   const checks = [
-    ['business', 'messages', { op: 'send_whatsapp', draft_id: draft.id }],
     ['business', 'invoices', { op: 'payment_link', invoice_id: 'fixture' }],
     ['time', 'calendar', { op: 'move', summary: 'Fixture', start: '2026-12-12T15:00:00+05:30', end: '2026-12-12T16:00:00+05:30' }],
     ['time', 'tasks', { op: 'add', title: 'Fixture' }],
@@ -39,5 +38,19 @@ await withAccount('preview', async () => {
   }
   assert.equal(network, 0);
   assert.equal(previewCanRun({ vertical: 'business', tool: 'messages', action: 'send_whatsapp_message', channel: 'shop-book' }), false);
-  console.log('  ok    delivery, payment links and upstream writes are refused before any network call, even with credentials set');
+  console.log('  ok    payment links and upstream writes are refused before any network call, even with credentials set');
+  const send = { op: 'send_whatsapp', draft_id: draft.id };
+  const demo = await call('business', 'messages', send);
+  assert.equal(demo.status, 'approval_required');
+  assert.equal(demo.approval.page_required, true);
+  assert.equal(demo.approval.recipient, 'Sample customer (preview only)');
+  assert.equal(chatDecidable(getApproval(demo.approval.id)).ok, false);
+  assert.equal((await call('business', 'messages', { ...send, approval_token: demo.approval.id })).error?.code, 'APPROVAL_NOT_APPROVED');
+  decide(demo.approval.id, 'approved');
+  const done = await call('business', 'messages', { ...send, approval_token: demo.approval.id });
+  assert.deepEqual(done.data, { preview: true, sent: false, note: 'Preview approved. No message was sent.' });
+  assert.equal(all('SELECT * FROM biz_outbox').length, 0);
+  assert.equal(network, 0);
+  assert.equal(all('SELECT summary FROM audit_log WHERE approval_id = ? ORDER BY id DESC', demo.approval.id)[0].summary, 'Preview approved. No message was sent.');
+  console.log('  ok    a preview send raises a real page card and logs the approval, but never enters delivery or the outbox');
 });

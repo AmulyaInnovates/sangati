@@ -85,6 +85,7 @@ const CHAT = [
 // Tier 2 that is worth naming, so a refusal says why. Anything not in CHAT is
 // tier 2 whether or not it is named here; this list is for the message.
 const PAGE = [
+  ['business', 'messages', 'preview_send', 'the preview demonstrates one approval without sending a message'],
   ['*', 'messages', 'send_whatsapp_message', 'it sends a message to another person'],
   ['*', 'messages', 'send_email', 'it sends an email to another person'],
   ['*', 'messages', 'send', 'it sends a message to another person'],

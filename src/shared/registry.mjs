@@ -26,7 +26,7 @@ import { syncNote } from '../connectors/importer.mjs';
 import { fireTriggered } from './rules.mjs';
 import { badArguments } from './arg-error.mjs';
 import * as licence from './licence.mjs';
-import { PUBLIC_PREVIEW_ACCOUNT, previewCanRun, previewBlocksConnector, PREVIEW_ONLY } from './public-preview.mjs';
+import { PUBLIC_PREVIEW_ACCOUNT, isPreviewSend, previewCanRun, previewBlocksConnector, PREVIEW_ONLY } from './public-preview.mjs';
 
 export { ToolError } from './tool-error.mjs';
 
@@ -255,11 +255,19 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
       record({ decision: audit.DECISION.ERROR, code: 'NO_APPROVAL_SPEC', summary: 'act tool declared no approval spec' });
       return failure({ ...base, code: 'NO_APPROVAL_SPEC', message: `${tool.name} acts but declares no approval spec, so it refuses to run.` });
     }
+    if (publicPreview && vertical.id === 'business' && tool.name === 'messages' && ['send_whatsapp_message', 'send_email'].includes(spec.action)) {
+      // Do not display real recipients or draft text in this public approval.
+      spec = {
+        action: 'preview_send', channel: 'preview-only', recipient: 'Sample customer (preview only)',
+        words: 'Thanks for your enquiry. We will send your quote shortly.',
+        payload: { draft_id: cleanArgs.draft_id, demo: true },
+      };
+    }
     if (publicPreview && !previewCanRun({ ...spec, vertical: vertical.id, tool: tool.name })) return refusePreview();
     const payload = spec.context ? { ...spec.payload, approval_context: spec.context } : spec.payload;
     const binding = approvals.bindingOf({ vertical: vertical.id, tool: tool.name, action: spec.action, recipient: spec.recipient, channel: spec.channel, words: spec.words, payload });
 
-    const standing = (['google-calendar', 'google-tasks'].includes(spec.channel) || spec.action === 'pull_indiamart' || spec.action === 'handoff_indiamart_reply') ? null : approvals.matchStandingRule({
+    const standing = (publicPreview || ['google-calendar', 'google-tasks'].includes(spec.channel) || spec.action === 'pull_indiamart' || spec.action === 'handoff_indiamart_reply') ? null : approvals.matchStandingRule({
       vertical: vertical.id, action: spec.action, recipient: spec.recipient,
       channel: spec.channel, amountPaise: spec.amountPaise || 0,
     });
@@ -289,7 +297,7 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
       });
       return approvalRequired({
         ...base,
-        note: `This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at ${created.expires_at}.`,
+        note: isPreviewSend({ ...spec, vertical: vertical.id, tool: tool.name }) ? 'This is a preview. Approve the sample on the account page. Nothing will be sent.' : `This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at ${created.expires_at}.`,
         approval: {
           id: created.id, tool: tool.name, action: spec.action, recipient: spec.recipient,
           channel: spec.channel, words: spec.words, context: spec.context || null, amount_paise: spec.amountPaise ?? null,
@@ -322,7 +330,10 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
   // document build) cannot hold a SQLite transaction across an await, so it owns
   // its own writes and must use tx() itself for the rows it changes.
   try {
-    const out = (await runHandler(tool, cleanArgs, ctx)) || {};
+    const demoSend = publicPreview && isPreviewSend(approvalRow || {});
+    // The live send handler is never entered for the shared preview.
+    const out = demoSend ? { data: { preview: true, sent: false, note: 'Preview approved. No message was sent.' } }
+      : ((await runHandler(tool, cleanArgs, ctx)) || {});
     const data = out.data !== undefined ? out.data : out;
     const source = out.source || tool.source;
     const env = ok({ ...base, source, data, extra: { built: tool.built, plan_status: tool.status, ...(out.extra || {}) } });
@@ -332,8 +343,9 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     if (vertical.id === 'business') env.sync = syncNote();
 
     if (approvalRow) {
-      approvals.markUsed(approvalRow.id, { tool: tool.name, summary: summarise(tool, cleanArgs, env), ts: nowIso() });
-      record({ decision: audit.DECISION.EXECUTED, approval_id: approvalRow.id, payload_hash: approvalRow.binding, summary: summarise(tool, cleanArgs, env) });
+      const summary = demoSend ? 'Preview approved. No message was sent.' : summarise(tool, cleanArgs, env);
+      approvals.markUsed(approvalRow.id, { tool: tool.name, summary, ts: nowIso() });
+      record({ decision: audit.DECISION.EXECUTED, approval_id: approvalRow.id, payload_hash: approvalRow.binding, summary });
     } else if (ctx.approval?.mode === 'inside_book') {
       // What was made, so the owner can read it back and undo it. A maker hands
       // its file back under one of these keys; a plain record write has none.

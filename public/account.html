@@ -734,7 +734,7 @@ async function paintGate() {
         });
         const body = await res.json();
         if (out) out.textContent = res.ok
-          ? (btn.dataset.decision === 'approved' ? 'You said yes. The agent can run it once.' : 'You said no. Nothing ran.')
+          ? (body.preview ? 'Preview approved. No message was sent.' : btn.dataset.decision === 'approved' ? 'You said yes. The agent can run it once.' : 'You said no. Nothing ran.')
           : (body.message || 'That did not go through.');
         // A decided approval is not waiting on anything, so the buttons go.
         if (res.ok && btn.parentElement) btn.parentElement.remove();
