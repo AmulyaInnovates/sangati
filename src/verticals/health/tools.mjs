@@ -208,7 +208,7 @@ export const healthTools = [
     description: 'Files a lab report, prescription or discharge summary into the owner\'s store, copying the bytes in and keeping the hash. Sealed when SANGATI_HEALTH_KEY is set; unencrypted, and said so, when it is not.',
     source: store.SOURCE.records,
     input: {
-      file_path: z.string(),
+      file_path: z.string().describe('The report: a path on this machine, or a file id from POST /api/v1/files/upload.'),
       kind: z.enum(['lab_report', 'prescription', 'discharge', 'visit_note']),
       title: z.string().optional(),
       taken_on: z.string().optional().describe('YYYY-MM-DD, the date on the report.'),
@@ -217,17 +217,25 @@ export const healthTools = [
       notes: z.string().optional(),
       member: z.string().optional().describe('Whose report this is: a family member\'s name or id. Leave it out for the owner\'s own.'),
     },
-    approvalSpec: (args) => ({
-      action: 'file_new_report', recipient: 'own-store', channel: 'own-store',
-      words: `File ${args.kind}: ${args.title || args.file_path}${args.taken_on ? ` taken ${args.taken_on}` : ''}`,
-      payload: { file_path: args.file_path, kind: args.kind },
-    }),
-    handler: (args) => {
+    approvalSpec: async (args, ctx) => {
+      // An uploaded report is named by its id; it comes down to a path here, so a
+      // file that is not there refuses before the owner is asked.
+      const { refPath } = await import('../../shared/file-ref.mjs');
+      const got = await refPath(args.file_path, { account: ctx && ctx.account, what: 'report' });
+      return {
+        action: 'file_new_report', recipient: 'own-store', channel: 'own-store',
+        words: `File ${args.kind}: ${args.title || got.name}${args.taken_on ? ` taken ${args.taken_on}` : ''}`,
+        payload: { file_path: args.file_path, kind: args.kind },
+      };
+    },
+    handler: async (args, ctx) => {
+      const { refPath } = await import('../../shared/file-ref.mjs');
+      const got = await refPath(args.file_path, { account: ctx && ctx.account, what: 'report' });
       const member = args.member ? extra.memberByRef(args.member) : null;
       if (args.member && !member) throw new ToolError('MEMBER_NOT_FOUND', `No family member matching "${args.member}". Add them with add_family_member first.`);
       const out = store.fileRecord({
         kind: args.kind, title: args.title || `${args.kind} ${args.taken_on || ymd()}`,
-        takenOn: args.taken_on || null, fromPath: args.file_path,
+        takenOn: args.taken_on || null, fromPath: got.path,
         doctor: args.doctor || null, clinic: args.clinic || null, notes: args.notes || null,
         memberId: member ? member.id : null,
       });

@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { ToolError } from '../../shared/tool-error.mjs';
 import { putFile } from '../../shared/file-store.mjs';
+import { refPath } from '../../shared/file-ref.mjs';
 import { keepScratch, publicPath } from '../../shared/doc-dir.mjs';
 import { openLink } from '../../shared/signed-link.mjs';
 import { ymd } from '../../shared/time.mjs';
@@ -30,9 +31,14 @@ const save = async (ctx, name, mime, bytes) => {
   }
 };
 
-const readPdf = (path) => {
-  try { return readFileSync(path); } catch (err) {
-    throw new ToolError('NO_FILE', `Could not read ${path}: ${err.code || 'it is not there'}. Nothing was made.`);
+// A file is named either by a path on this machine or by the id the upload
+// endpoint handed back. refPath settles which, and says plainly when neither
+// works, so every job below takes the same two kinds of answer.
+const openFile = (ref, ctx, what) => refPath(ref, { account: ctx && ctx.account, what });
+
+const readBytes = (got) => {
+  try { return readFileSync(got.path); } catch (err) {
+    throw new ToolError('NO_FILE', `Could not read ${got.name}: ${err.code || 'it is not there'}. Nothing was made.`);
   }
 };
 
@@ -64,15 +70,19 @@ export const fileTools = [
     built: 'real',
     source: 'sangati.everyday.files: pdf-lib over the files named',
     input: {
-      paths: z.array(z.string()).min(1).describe('The PDF files, in the order they should appear. Two or more is a merge.'),
+      paths: z.array(z.string()).min(1).describe('The PDF files, in the order they should appear: paths on this machine, or file ids from POST /api/v1/files/upload. Two or more is a merge.'),
       title: z.string().optional().describe('What to call the result.'),
     },
     requiresApproval: () => true,
-    approvalSpec: (args) => ({
-      action: 'merge_pdfs', recipient: 'your documents', channel: 'file',
-      words: `Put ${args.paths.length} PDFs into one file, in this order: ${args.paths.map((p) => basename(p)).join(', ')}.`,
-      payload: { count: args.paths.length, title: args.title || null },
-    }),
+    approvalSpec: async (args, ctx) => {
+      const names = [];
+      for (const ref of args.paths) names.push((await openFile(ref, ctx, 'PDF')).name);
+      return {
+        action: 'merge_pdfs', recipient: 'your documents', channel: 'file',
+        words: `Put ${args.paths.length} PDFs into one file, in this order: ${names.join(', ')}.`,
+        payload: { count: args.paths.length, title: args.title || null },
+      };
+    },
     handler: async (args, ctx) => {
       if (!Array.isArray(args.paths) || args.paths.length < 2) {
         throw new ToolError('NEEDS_TWO', 'A merge needs at least two PDFs. Give the files in the order they should appear. Nothing was made.');
@@ -80,11 +90,12 @@ export const fileTools = [
       const { PDFDocument } = await import('pdf-lib');
       const out = await PDFDocument.create();
       let pages = 0;
-      for (const path of args.paths) {
-        const bytes = readPdf(path);
+      for (const ref of args.paths) {
+        const got = await openFile(ref, ctx, 'PDF');
+        const bytes = readBytes(got);
         let src;
         try { src = await PDFDocument.load(bytes, { ignoreEncryption: true }); } catch (err) {
-          throw new ToolError('NOT_A_PDF', `${basename(path)} could not be read as a PDF. Nothing was made.`);
+          throw new ToolError('NOT_A_PDF', `${got.name} could not be read as a PDF. Nothing was made.`);
         }
         const copied = await out.copyPages(src, src.getPageIndices());
         copied.forEach((p) => out.addPage(p));
@@ -107,25 +118,26 @@ export const fileTools = [
     built: 'real',
     source: 'sangati.everyday.files: pdf-lib over the file named',
     input: {
-      path: z.string().describe('The PDF to take pages from.'),
+      path: z.string().describe('The PDF to take pages from: a path on this machine, or a file id from POST /api/v1/files/upload.'),
       pages: z.string().describe('Which pages: "3", "2-4", "1,4-6".'),
       title: z.string().optional().describe('What to call the result.'),
     },
     requiresApproval: () => true,
-    approvalSpec: (args) => ({
+    approvalSpec: async (args, ctx) => ({
       action: 'split_pdf', recipient: 'your documents', channel: 'file',
-      words: `Take pages ${args.pages} out of ${basename(args.path)} into a new file. The original is left alone.`,
+      words: `Take pages ${args.pages} out of ${(await openFile(args.path, ctx, 'PDF')).name} into a new file. The original is left alone.`,
       payload: { pages: args.pages },
     }),
     handler: async (args, ctx) => {
       const { PDFDocument } = await import('pdf-lib');
-      const src = await PDFDocument.load(readPdf(args.path), { ignoreEncryption: true });
+      const got = await openFile(args.path, ctx, 'PDF');
+      const src = await PDFDocument.load(readBytes(got), { ignoreEncryption: true });
       const want = pagesOf(args.pages, src.getPageCount());
       const out = await PDFDocument.create();
       const copied = await out.copyPages(src, want);
       copied.forEach((p) => out.addPage(p));
       const made = await out.save();
-      const base = basename(args.path).replace(/\.pdf$/i, '');
+      const base = got.name.replace(/\.pdf$/i, '');
       const name = `${base}-pages-${String(args.pages).replace(/[^0-9,-]+/g, '')}-${ymd()}.pdf`;
       const doc = await save(ctx, name, 'application/pdf', Buffer.from(made));
       return { data: { document: doc, pages_taken: want.length, pages_in_file: src.getPageCount(), reading: `${want.length} of ${src.getPageCount()} page(s), copied out. The original file is untouched.` } };
@@ -142,34 +154,39 @@ export const fileTools = [
     built: 'real',
     source: 'sangati.everyday.files: pdf-lib over the images named',
     input: {
-      paths: z.array(z.string()).min(1).describe('The image files, in page order.'),
+      paths: z.array(z.string()).min(1).describe('The image files, in page order: paths on this machine, or file ids from POST /api/v1/files/upload.'),
       title: z.string().optional().describe('What to call the result.'),
     },
     requiresApproval: () => true,
-    approvalSpec: (args) => ({
-      action: 'images_to_pdf', recipient: 'your documents', channel: 'file',
-      words: `Make one PDF from ${args.paths.length} image(s), one a page, in this order: ${args.paths.map((p) => basename(p)).join(', ')}.`,
-      payload: { count: args.paths.length },
-    }),
+    approvalSpec: async (args, ctx) => {
+      const names = [];
+      for (const ref of args.paths) names.push((await openFile(ref, ctx, 'image')).name);
+      return {
+        action: 'images_to_pdf', recipient: 'your documents', channel: 'file',
+        words: `Make one PDF from ${args.paths.length} image(s), one a page, in this order: ${names.join(', ')}.`,
+        payload: { count: args.paths.length },
+      };
+    },
     handler: async (args, ctx) => {
       const { PDFDocument } = await import('pdf-lib');
       const out = await PDFDocument.create();
       const used = [];
-      for (const path of args.paths) {
-        const bytes = readPdf(path);
-        const lower = path.toLowerCase();
+      for (const ref of args.paths) {
+        const got = await openFile(ref, ctx, 'image');
+        const bytes = readBytes(got);
+        const lower = got.name.toLowerCase();
         let image;
         try {
           if (lower.endsWith('.png')) image = await out.embedPng(bytes);
           else if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) image = await out.embedJpg(bytes);
-          else throw new ToolError('NOT_AN_IMAGE', `${basename(path)} is not a PNG or a JPEG, so it was not added. Nothing was made.`);
+          else throw new ToolError('NOT_AN_IMAGE', `${got.name} is not a PNG or a JPEG, so it was not added. Nothing was made.`);
         } catch (err) {
           if (err instanceof ToolError) throw err;
-          throw new ToolError('NOT_AN_IMAGE', `${basename(path)} could not be read as an image. Nothing was made.`);
+          throw new ToolError('NOT_AN_IMAGE', `${got.name} could not be read as an image. Nothing was made.`);
         }
         const page = out.addPage([image.width, image.height]);
         page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
-        used.push(basename(path));
+        used.push(got.name);
       }
       const made = await out.save();
       const name = `${(args.title || 'photos').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}-${ymd()}.pdf`;
@@ -188,17 +205,18 @@ export const fileTools = [
     built: 'real',
     source: 'sangati.everyday.files: the file named, read locally',
     input: {
-      path: z.string().describe('The file to count: .txt, .md or .pdf.'),
+      path: z.string().describe('The file to count, .txt, .md or .pdf: a path on this machine, or a file id from POST /api/v1/files/upload.'),
     },
     requiresApproval: () => true,
-    approvalSpec: (args) => ({
+    approvalSpec: async (args, ctx) => ({
       action: 'count_words', recipient: 'your documents', channel: 'file',
-      words: `Count the words and pages in ${basename(args.path)}. The file is only read.`,
+      words: `Count the words and pages in ${(await openFile(args.path, ctx, 'file')).name}. The file is only read.`,
       payload: { path: args.path },
     }),
-    handler: async (args) => {
-      const lower = args.path.toLowerCase();
-      const bytes = readPdf(args.path);
+    handler: async (args, ctx) => {
+      const got = await openFile(args.path, ctx, 'file');
+      const lower = got.name.toLowerCase();
+      const bytes = readBytes(got);
       let text = '';
       let pages = null;
       if (lower.endsWith('.pdf')) {
@@ -214,7 +232,7 @@ export const fileTools = [
       const words = text ? text.trim().split(/\s+/).filter(Boolean).length : 0;
       return {
         data: {
-          file: basename(args.path), bytes: bytes.length, pages,
+          file: got.name, bytes: bytes.length, pages,
           words: text ? words : null, characters: text ? text.length : null,
           reading: text
             ? `${words} word(s) and ${text.length} character(s).`
@@ -315,28 +333,29 @@ export const fileTools = [
     built: 'real',
     source: 'sangati.everyday.files: jimp, in process, no network',
     input: {
-      path: z.string().describe('The image to resize: PNG, JPEG or BMP.'),
+      path: z.string().describe('The image to resize, PNG, JPEG or BMP: a path on this machine, or a file id from POST /api/v1/files/upload.'),
       width: z.number().int().min(16).max(8000).describe('The width of the copy, in pixels. Height follows the proportions.'),
       title: z.string().optional().describe('What to call the result.'),
     },
     requiresApproval: () => true,
-    approvalSpec: (args) => ({
+    approvalSpec: async (args, ctx) => ({
       action: 'resize_image', recipient: 'your documents', channel: 'file',
-      words: `Make a copy of ${basename(args.path)} ${args.width}px wide. The original is left as it is.`,
+      words: `Make a copy of ${(await openFile(args.path, ctx, 'image')).name} ${args.width}px wide. The original is left as it is.`,
       payload: { width: args.width },
     }),
     handler: async (args, ctx) => {
       const Jimp = (await import('jimp')).default;
+      const got = await openFile(args.path, ctx, 'image');
       let img;
-      try { img = await Jimp.read(readPdf(args.path)); } catch (err) {
-        throw new ToolError('NOT_AN_IMAGE', `${basename(args.path)} could not be read as an image. Nothing was made.`);
+      try { img = await Jimp.read(readBytes(got)); } catch (err) {
+        throw new ToolError('NOT_AN_IMAGE', `${got.name} could not be read as an image. Nothing was made.`);
       }
       const was = `${img.bitmap.width}x${img.bitmap.height}`;
       img.resize(args.width, Jimp.AUTO);
-      const png = String(args.path).toLowerCase().endsWith('.png');
+      const png = got.name.toLowerCase().endsWith('.png');
       const bytes = await img.getBufferAsync(png ? Jimp.MIME_PNG : Jimp.MIME_JPEG);
       const ext = png ? 'png' : 'jpg';
-      const name = `${(args.title || basename(args.path).replace(/\.[^.]+$/, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36)}-${img.bitmap.width}px-${ymd()}.${ext}`;
+      const name = `${(args.title || got.name.replace(/\.[^.]+$/, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36)}-${img.bitmap.width}px-${ymd()}.${ext}`;
       const doc = await save(ctx, name, png ? 'image/png' : 'image/jpeg', bytes);
       return { data: { document: doc, was, now: `${img.bitmap.width}x${img.bitmap.height}`, format: ext, reading: `${was} became ${img.bitmap.width}x${img.bitmap.height}, ${ext.toUpperCase()}, as a new file. The original is untouched.` } };
     },
@@ -352,26 +371,27 @@ export const fileTools = [
     built: 'real',
     source: 'sangati.everyday.files: jimp, in process, no network',
     input: {
-      path: z.string().describe('The image to convert.'),
+      path: z.string().describe('The image to convert: a path on this machine, or a file id from POST /api/v1/files/upload.'),
       to: z.enum(['png', 'jpeg', 'bmp']).default('png').describe('The format for the copy: png, jpeg or bmp. Defaults to png.'),
       title: z.string().optional().describe('What to call the result.'),
     },
     requiresApproval: () => true,
-    approvalSpec: (args) => ({
+    approvalSpec: async (args, ctx) => ({
       action: 'convert_image', recipient: 'your documents', channel: 'file',
-      words: `Write a ${args.to.toUpperCase()} copy of ${basename(args.path)}. The original is left as it is.`,
+      words: `Write a ${args.to.toUpperCase()} copy of ${(await openFile(args.path, ctx, 'image')).name}. The original is left as it is.`,
       payload: { to: args.to },
     }),
     handler: async (args, ctx) => {
       const Jimp = (await import('jimp')).default;
+      const got = await openFile(args.path, ctx, 'image');
       let img;
-      try { img = await Jimp.read(readPdf(args.path)); } catch (err) {
-        throw new ToolError('NOT_AN_IMAGE', `${basename(args.path)} could not be read as an image. Nothing was made.`);
+      try { img = await Jimp.read(readBytes(got)); } catch (err) {
+        throw new ToolError('NOT_AN_IMAGE', `${got.name} could not be read as an image. Nothing was made.`);
       }
       const MIME = { png: Jimp.MIME_PNG, jpeg: Jimp.MIME_JPEG, bmp: Jimp.MIME_BMP };
       const EXT = { png: 'png', jpeg: 'jpg', bmp: 'bmp' };
       const bytes = await img.getBufferAsync(MIME[args.to]);
-      const name = `${(args.title || basename(args.path).replace(/\.[^.]+$/, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36)}-${ymd()}.${EXT[args.to]}`;
+      const name = `${(args.title || got.name.replace(/\.[^.]+$/, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36)}-${ymd()}.${EXT[args.to]}`;
       const doc = await save(ctx, name, `image/${args.to === 'jpeg' ? 'jpeg' : args.to}`, bytes);
       return { data: { document: doc, format: args.to, size: `${img.bitmap.width}x${img.bitmap.height}`, bytes: bytes.length, reading: `A ${args.to.toUpperCase()} copy at ${img.bitmap.width}x${img.bitmap.height}. The original is untouched.` } };
     },
@@ -387,18 +407,19 @@ export const fileTools = [
     built: 'real',
     source: 'sangati.everyday.files: pdf-lib re-save, in process',
     input: {
-      path: z.string().describe('The PDF to make smaller.'),
+      path: z.string().describe('The PDF to make smaller: a path on this machine, or a file id from POST /api/v1/files/upload.'),
       title: z.string().optional().describe('What to call the result.'),
     },
     requiresApproval: () => true,
-    approvalSpec: (args) => ({
+    approvalSpec: async (args, ctx) => ({
       action: 'compress_pdf', recipient: 'your documents', channel: 'file',
-      words: `Make a smaller copy of ${basename(args.path)}. The original is left as it is, and nothing is claimed that the file does not show.`,
+      words: `Make a smaller copy of ${(await openFile(args.path, ctx, 'PDF')).name}. The original is left as it is, and nothing is claimed that the file does not show.`,
       payload: { path: args.path },
     }),
     handler: async (args, ctx) => {
       const { PDFDocument } = await import('pdf-lib');
-      const before = readPdf(args.path);
+      const got = await openFile(args.path, ctx, 'PDF');
+      const before = readBytes(got);
       const doc = await PDFDocument.load(before, { ignoreEncryption: true, updateMetadata: false });
       const after = Buffer.from(await doc.save({ useObjectStreams: true, addDefaultPage: false }));
       if (after.length >= before.length) {
@@ -409,7 +430,7 @@ export const fileTools = [
           },
         };
       }
-      const name = `${(args.title || basename(args.path).replace(/\.pdf$/i, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36)}-small-${ymd()}.pdf`;
+      const name = `${(args.title || got.name.replace(/\.pdf$/i, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36)}-small-${ymd()}.pdf`;
       const saved = await save(ctx, name, 'application/pdf', after);
       const pct = Math.round((1 - after.length / before.length) * 100);
       return { data: { document: saved, was_bytes: before.length, now_bytes: after.length, saved_bytes: before.length - after.length, reading: `${before.length} bytes became ${after.length}, ${pct}% smaller. The original is untouched.` } };

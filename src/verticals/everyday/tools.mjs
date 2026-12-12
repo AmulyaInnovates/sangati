@@ -329,18 +329,21 @@ export const everydayTools = [
     description: 'Files a document into the owner\'s store, copying the bytes in and recording its expiry date and tags so it can surface 30 days before it lapses. Stops for one yes.',
     source: store.SOURCE.documents,
     input: {
-      file_path: z.string(),
+      file_path: z.string().describe('The document: a path on this machine, or a file id from POST /api/v1/files/upload.'),
       title: z.string(),
       kind: z.string().optional().describe('insurance, licence, warranty, agreement, other.'),
       expires_on: z.string().optional().describe('YYYY-MM-DD.'),
       tags: z.string().optional().describe('Comma separated.'),
       notes: z.string().optional(),
     },
-    approvalSpec: async (args) => {
-      // The path is checked before the yes: a file that is not there cannot be
-      // filed, and the owner should not be asked to approve that.
+    approvalSpec: async (args, ctx) => {
+      // The file is checked before the yes: a file that is not there cannot be
+      // filed, and the owner should not be asked to approve that. An uploaded
+      // file is named by its id, and is brought down to a path first.
+      const { refPath } = await import('../../shared/file-ref.mjs');
+      const got = await refPath(args.file_path, { account: ctx && ctx.account, what: 'document' });
       const { fileInfo } = await import('../../shared/files.mjs');
-      fileInfo(args.file_path);
+      fileInfo(got.path);
       if (args.expires_on && !isRealDate(args.expires_on)) throw new ToolError('BAD_DATE', 'An expiry date has to be YYYY-MM-DD. Nothing was filed.');
       return {
         action: 'file_document', recipient: 'own-store', channel: 'own-store',
@@ -348,8 +351,10 @@ export const everydayTools = [
         payload: { file_path: args.file_path, title: args.title },
       };
     },
-    handler: (args) => {
-      const doc = store.fileDocument({ title: args.title, kind: args.kind || null, fromPath: args.file_path, expiresOn: args.expires_on || null, tags: args.tags || null, notes: args.notes || null });
+    handler: async (args, ctx) => {
+      const { refPath } = await import('../../shared/file-ref.mjs');
+      const got = await refPath(args.file_path, { account: ctx && ctx.account, what: 'document' });
+      const doc = store.fileDocument({ title: args.title, kind: args.kind || null, fromPath: got.path, expiresOn: args.expires_on || null, tags: args.tags || null, notes: args.notes || null });
       return { data: { document: doc, note: 'Filed. It will surface 30 days before its expiry date.' } };
     },
     summary: (a, env) => `filed "${env?.data?.document?.title || a.title}"`,
