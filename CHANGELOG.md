@@ -27,6 +27,7 @@ does not invent a figure, a paper, a customer or a topic.
 ## What changed since the first draft of this file
 
 **Meeting agenda.** Make a printable agenda from supplied topics, with room for decisions and next steps. It creates no event or invitation.
+A heading that follows a table now starts at the left margin instead of the table's right edge.
 
 **Recurring charges.** Print repeated bank debits for review, with their last amount and date. A pattern is not a confirmed subscription or renewal.
 
