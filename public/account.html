@@ -507,6 +507,10 @@ function loadClerk() {
       try {
         clerk = await window.SangatiClerk(CLERK_PUBLISHABLE_KEY);
         window.__clerk = clerk;
+        // Clerk's own modal closes itself when the sign-in completes, and this page
+        // does not reload: without this the header kept saying Sign in to someone who
+        // had just signed in, which reads as a failed sign-in.
+        if (typeof clerk.addListener === 'function') clerk.addListener(() => paintAuth());
       } catch (e) { clerk = null; }
       paintAuth();
       if (typeof window.__onAuth === 'function') window.__onAuth();
