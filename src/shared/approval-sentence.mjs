@@ -118,10 +118,12 @@ export function outcomeFor(row) {
   const words = String((row && row.decided_words) || '').trim();
   const sentence = sentenceFor(row).sentence;
   const how = via === 'host-chat' ? ' in the chat' : via === 'host-page' ? ' on this page' : '';
-  if (status === 'denied') return { sentence: `You said no${how} to this: ${sentence}`, after: 'Nothing was written.' };
+  // Past tense, because this line is history: it is read after the fact, and
+  // "you said yes to this" reads like a question still open.
+  if (status === 'denied') return { sentence: `You turned this down${how}: ${sentence}`, after: 'Nothing was written.' };
   if (status === 'approved' || status === 'used') {
     return {
-      sentence: `You said yes${how} to this: ${sentence}`,
+      sentence: `You approved this${how}: ${sentence}`,
       after: status === 'used' || (row && row.used_at) ? 'It ran once.' : 'It has not run yet.',
       words: words || null,
     };

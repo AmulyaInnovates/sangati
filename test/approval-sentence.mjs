@@ -43,7 +43,7 @@ ok('a denied one quotes the words it was bound to', /^You said no on this page t
 
 const ran = outcomeFor({ ...base, status: 'used', decided_via: 'host-page', used_at: '2026-12-12T01:20:00+05:30' });
 ok('a used approval says it ran', ran.after === 'It ran once.', ran.after);
-ok('a used approval still names the yes', /^You said yes on this page to this: /.test(ran.sentence), ran.sentence);
+ok('a used approval still names the yes', /^You approved this on this page: /.test(ran.sentence), ran.sentence);
 
 const unused = outcomeFor({ ...base, status: 'approved', decided_via: 'host-page', used_at: null });
 ok('an approved one that has not run says so', unused.after === 'It has not run yet.', unused.after);

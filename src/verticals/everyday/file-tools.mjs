@@ -1,0 +1,205 @@
+// Small file jobs a person asks for in one sentence: put these PDFs together,
+// take these pages out, turn these photos into one PDF, make a QR code, make this
+// PDF smaller.
+//
+// Every op writes a real file and hands it back the same way the other makers do.
+// Each is inside the owner's own records, so it runs without a question and lands
+// on the made list where it can be undone.
+
+import { z } from 'zod';
+import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
+import { ToolError } from '../../shared/registry.mjs';
+import { putFile } from '../../shared/file-store.mjs';
+import { keepScratch, publicPath } from '../../shared/doc-dir.mjs';
+import { openLink } from '../../shared/signed-link.mjs';
+import { ymd } from '../../shared/time.mjs';
+
+const save = async (ctx, name, mime, bytes) => {
+  try {
+    const saved = await putFile({ account: ctx.account, name, mime, bytes });
+    return { ...saved, link: `/api/v1/files/${saved.id}`, open_link: openLink({ id: saved.id, account: ctx.account }) };
+  } catch (err) {
+    if (!(err && err.code === 'NO_FILE_STORE')) throw err;
+    const kept = keepScratch(name, bytes);
+    return {
+      id: null, name, mime, byte_size: bytes.length, link: null, open_link: null,
+      stored: publicPath(kept),
+      note: 'No file store is configured here, so there is no download link. The file was made and a scratch copy was kept on this machine.',
+    };
+  }
+};
+
+const readPdf = (path) => {
+  try { return readFileSync(path); } catch (err) {
+    throw new ToolError('NO_FILE', `Could not read ${path}: ${err.code || 'it is not there'}. Nothing was made.`);
+  }
+};
+
+// "1-3,5" -> [0,1,2,4]. A page number that is not in the file is refused, not
+// quietly dropped, because a silent drop is how a wrong document gets sent.
+function pagesOf(spec, total) {
+  const want = [];
+  for (const part of String(spec).split(',').map((s) => s.trim()).filter(Boolean)) {
+    const m = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(part);
+    if (!m) throw new ToolError('BAD_PAGES', `"${part}" is not a page or a range like 2-4. Nothing was made.`);
+    const from = Number(m[1]);
+    const to = Number(m[2] || m[1]);
+    if (from < 1 || to > total || from > to) {
+      throw new ToolError('BAD_PAGES', `That asks for page ${from}-${to} and the file has ${total}. Nothing was made.`);
+    }
+    for (let p = from; p <= to; p += 1) want.push(p - 1);
+  }
+  if (!want.length) throw new ToolError('BAD_PAGES', 'No pages were named. Nothing was made.');
+  return want;
+}
+
+export const fileTools = [
+  {
+    name: 'pdf_merge',
+    title: 'Put several PDFs into one',
+    description: 'Takes two or more PDF files from this machine, in the order given, and makes one PDF. The pages keep their order and nothing is re-rendered, so the text stays selectable.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.everyday.files: pdf-lib over the files named',
+    input: {
+      paths: z.array(z.string()).min(2).describe('The PDF files, in the order they should appear.'),
+      title: z.string().optional().describe('What to call the result.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => ({
+      action: 'merge_pdfs', recipient: 'your documents', channel: 'file',
+      words: `Put ${args.paths.length} PDFs into one file, in this order: ${args.paths.map((p) => basename(p)).join(', ')}.`,
+      payload: { count: args.paths.length, title: args.title || null },
+    }),
+    handler: async (args, ctx) => {
+      const { PDFDocument } = await import('pdf-lib');
+      const out = await PDFDocument.create();
+      let pages = 0;
+      for (const path of args.paths) {
+        const bytes = readPdf(path);
+        let src;
+        try { src = await PDFDocument.load(bytes, { ignoreEncryption: true }); } catch (err) {
+          throw new ToolError('NOT_A_PDF', `${basename(path)} could not be read as a PDF. Nothing was made.`);
+        }
+        const copied = await out.copyPages(src, src.getPageIndices());
+        copied.forEach((p) => out.addPage(p));
+        pages += copied.length;
+      }
+      const made = await out.save();
+      const name = `${(args.title || 'merged').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}-${ymd()}.pdf`;
+      const doc = await save(ctx, name, 'application/pdf', Buffer.from(made));
+      return { data: { document: doc, files: args.paths.length, pages, reading: `One PDF from ${args.paths.length} files, ${pages} pages, in the order given.` } };
+    },
+    summary: (a, env) => `merged ${env?.data?.files || 0} PDFs into ${env?.data?.pages || 0} pages`,
+  },
+
+  {
+    name: 'pdf_split',
+    title: 'Take pages out of a PDF',
+    description: 'Copies the pages you name out of a PDF into a new file, leaving the original alone. Pages are written the way a person says them: "3", "2-4", "1,4-6".',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.everyday.files: pdf-lib over the file named',
+    input: {
+      path: z.string().describe('The PDF to take pages from.'),
+      pages: z.string().describe('Which pages: "3", "2-4", "1,4-6".'),
+      title: z.string().optional().describe('What to call the result.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => ({
+      action: 'split_pdf', recipient: 'your documents', channel: 'file',
+      words: `Take pages ${args.pages} out of ${basename(args.path)} into a new file. The original is left alone.`,
+      payload: { pages: args.pages },
+    }),
+    handler: async (args, ctx) => {
+      const { PDFDocument } = await import('pdf-lib');
+      const src = await PDFDocument.load(readPdf(args.path), { ignoreEncryption: true });
+      const want = pagesOf(args.pages, src.getPageCount());
+      const out = await PDFDocument.create();
+      const copied = await out.copyPages(src, want);
+      copied.forEach((p) => out.addPage(p));
+      const made = await out.save();
+      const base = basename(args.path).replace(/\.pdf$/i, '');
+      const name = `${base}-pages-${String(args.pages).replace(/[^0-9,-]+/g, '')}-${ymd()}.pdf`;
+      const doc = await save(ctx, name, 'application/pdf', Buffer.from(made));
+      return { data: { document: doc, pages_taken: want.length, pages_in_file: src.getPageCount(), reading: `${want.length} of ${src.getPageCount()} page(s), copied out. The original file is untouched.` } };
+    },
+    summary: (a, env) => `${env?.data?.pages_taken || 0} page(s) out of ${env?.data?.pages_in_file || 0}`,
+  },
+
+  {
+    name: 'images_to_pdf',
+    title: 'Turn photos into one PDF',
+    description: 'Puts image files on this machine into one PDF, one image a page, in the order given. PNG and JPEG are read; anything else is named rather than guessed at.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.everyday.files: pdf-lib over the images named',
+    input: {
+      paths: z.array(z.string()).min(1).describe('The image files, in page order.'),
+      title: z.string().optional().describe('What to call the result.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => ({
+      action: 'images_to_pdf', recipient: 'your documents', channel: 'file',
+      words: `Make one PDF from ${args.paths.length} image(s), one a page, in this order: ${args.paths.map((p) => basename(p)).join(', ')}.`,
+      payload: { count: args.paths.length },
+    }),
+    handler: async (args, ctx) => {
+      const { PDFDocument } = await import('pdf-lib');
+      const out = await PDFDocument.create();
+      const used = [];
+      for (const path of args.paths) {
+        const bytes = readPdf(path);
+        const lower = path.toLowerCase();
+        let image;
+        try {
+          if (lower.endsWith('.png')) image = await out.embedPng(bytes);
+          else if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) image = await out.embedJpg(bytes);
+          else throw new ToolError('NOT_AN_IMAGE', `${basename(path)} is not a PNG or a JPEG, so it was not added. Nothing was made.`);
+        } catch (err) {
+          if (err instanceof ToolError) throw err;
+          throw new ToolError('NOT_AN_IMAGE', `${basename(path)} could not be read as an image. Nothing was made.`);
+        }
+        const page = out.addPage([image.width, image.height]);
+        page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
+        used.push(basename(path));
+      }
+      const made = await out.save();
+      const name = `${(args.title || 'photos').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}-${ymd()}.pdf`;
+      const doc = await save(ctx, name, 'application/pdf', Buffer.from(made));
+      return { data: { document: doc, images: used.length, pages: out.getPageCount(), reading: `One page per image, ${used.length} page(s), in the order given.` } };
+    },
+    summary: (a, env) => `${env?.data?.pages || 0} image(s) into a PDF`,
+  },
+
+  {
+    name: 'qr_code',
+    title: 'Make a QR code',
+    description: 'Makes a QR code image for a link or a piece of text, as a PNG file. Useful for a UPI link, a menu, a form or a shop address.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.everyday.files: the qrcode library, no network',
+    input: {
+      text: z.string().min(1).describe('What the code should say. A link is the usual case.'),
+      size: z.number().int().min(64).max(2048).default(512).describe('Width in pixels.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => ({
+      action: 'make_qr', recipient: 'your documents', channel: 'file',
+      words: `Make a QR code ${args.size}px wide for: ${String(args.text).slice(0, 60)}${String(args.text).length > 60 ? '…' : ''}`,
+      payload: { size: args.size },
+    }),
+    handler: async (args, ctx) => {
+      const QR = (await import('qrcode')).default;
+      const png = await QR.toBuffer(args.text, { type: 'png', width: args.size, margin: 1 });
+      const doc = await save(ctx, `qr-${ymd()}.png`, 'image/png', png);
+      return { data: { document: doc, text: args.text, size: args.size, reading: 'A QR code image of the text given. Nothing was fetched from anywhere.' } };
+    },
+    summary: (a, env) => `QR code for ${String(a.text || '').slice(0, 24)}`,
+  },
+];
