@@ -1,6 +1,7 @@
 // A valid Clerk session authenticates a person, not their right to this book.
 // The signed licence links them to the book, either with an explicit owner UID
 // or by naming their Clerk subject as the account itself.
+import { isPublicPreview } from '../src/shared/public-preview.mjs';
 import { verifySession } from './_clerk.mjs';
 
 export const OWNER_REQUIRED = Object.freeze({
@@ -11,10 +12,10 @@ export const OWNER_REQUIRED = Object.freeze({
 export async function ownerForLicence(req, licence, verify = verifySession) {
   const token = String(req.headers['x-owner-session'] || '').trim();
   const expected = Object.hasOwn(licence, 'uid') ? licence.uid : licence.account;
-  if (!token || licence.demo || typeof expected !== 'string' || !expected) return null;
+  if (!token || (!isPublicPreview(licence) && (licence.demo || typeof expected !== 'string' || !expected))) return null;
   try {
     const session = await verify(token);
-    return session?.ok && session.sub === expected ? { id: session.sub } : null;
+    return session?.ok && session.sub && (isPublicPreview(licence) || session.sub === expected) ? { id: isPublicPreview(licence) ? 'preview-visitor' : session.sub } : null;
   } catch {
     return null;
   }

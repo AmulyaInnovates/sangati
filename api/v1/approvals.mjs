@@ -1,3 +1,4 @@
+import { isPublicPreview, previewCanRun, PREVIEW_ONLY } from '../../src/shared/public-preview.mjs';
 // GET/POST /api/v1/approvals — every approval the key's account owns, whatever
 // area it came from.
 //
@@ -45,6 +46,7 @@ export default guard(async (req, res) => {
     const said = sentenceFor(r);
     return {
       id: r.id, area: r.vertical, tool: r.tool, action: r.action, recipient: r.recipient, channel: r.channel,
+      preview_can_approve: !isPublicPreview(check.payload) || previewCanRun(r),
       words: r.words, created_at: r.created_at, expires_at: r.expires_at,
       status: r.status, decided_at: r.decided_at || null, decided_by: r.decided_by || null,
       decided_via: r.decided_via || null, decided_words: r.decided_words || null, claimed_by: r.claimed_by || null,
@@ -85,6 +87,7 @@ export default guard(async (req, res) => {
     res.status(404).json({ error: 'APPROVAL_NOT_FOUND', message: `No such approval in this account.` });
     return;
   }
+  if (decision === 'approved' && isPublicPreview(check.payload) && !previewCanRun(row)) { res.status(403).json(PREVIEW_ONLY); return; }
   const result = decide(id, decision, { by: `owner:${owner.id}`, note: body.note || null });
   res.status(result.ok ? 200 : 409).json({ ...result, decided_by: owner.id, area: row.vertical });
 });

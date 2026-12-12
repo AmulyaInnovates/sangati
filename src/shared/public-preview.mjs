@@ -1,0 +1,23 @@
+// The shared preview licence never authorizes an effect outside its book.
+import { decideWhere } from './chat-tier.mjs';
+import { upstreamStatus } from './upstream.mjs';
+
+export const PUBLIC_PREVIEW_ACCOUNT = 'preview';
+export const isPublicPreview = (licence) => licence.demo === true && licence.account === PUBLIC_PREVIEW_ACCOUNT;
+
+export function previewCanRun(row) {
+  if (row.vertical === 'time' && row.tool === 'calendar' && ['focus_block', 'create_event', 'move_event'].includes(row.action)) return row.channel === 'local-calendar';
+  if (row.vertical === 'time' && row.tool === 'tasks' && row.action === 'create_task') return row.channel === 'local-tasks';
+  return ['own-store', 'shop-book', 'file'].includes(row.channel) && decideWhere(row).where === 'chat';
+}
+
+export function previewBlocksConnector(tool, op) {
+  if (tool === 'connect' || ['payment_link', 'google_read', 'google_write'].includes(op)) return true;
+  return ((tool === 'calendar' && ['read', 'free_slots'].includes(op)) || (tool === 'tasks' && op === 'read'))
+    && upstreamStatus('calendar').configured && upstreamStatus('tasks').configured;
+}
+
+export const PREVIEW_ONLY = Object.freeze({
+  error: 'PREVIEW_LOCAL_ONLY',
+  message: 'The shared preview can only make changes inside its own book. Nothing ran.',
+});

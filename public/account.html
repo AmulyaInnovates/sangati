@@ -665,6 +665,7 @@ async function paintGate() {
 
   const gateBox = document.getElementById('gate');
   const gateSec = document.getElementById('gatesec');
+  const signedIn = !!(DATA.user || (clerk && clerk.session));
   if (waiting.length && gateBox && gateSec) {
     gateSec.style.display = '';
     gateBox.innerHTML = waiting.map((a) => (
@@ -673,8 +674,10 @@ async function paintGate() {
         (a.detail ? '<div class="vis">' + esc(a.detail).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' : '') +
         (a.why_on_page || a.why ? '<p class="why">' + esc(a.why_on_page || a.why) + '</p>' : '') +
         '<div class="acts">' +
-          '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="approved">yes, do it</button>' +
-          '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="denied">no</button>' +
+          (!signedIn ? '<button class="a-copy" type="button" data-gate-sign-in>sign in to decide this</button>' :
+            (a.preview_can_approve === false ? '<p class="a-fine">The shared preview cannot run this action.</p>' :
+              '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-decision="approved">yes, do it</button>') +
+            '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-decision="denied">no</button>') +
         '</div>' +
         '<p class="meta">' + esc(areaName(a.area)) + ' \u00b7 expires ' + esc(shortWhen(a.expires_at)) + '</p>' +
         '<p class="a-fine" id="gateout-' + esc(a.id) + '" aria-live="polite"></p>' +
@@ -695,6 +698,7 @@ async function paintGate() {
     }).join('');
   } else if (decSec) { decSec.style.display = 'none'; }
 
+  box.querySelectorAll('[data-gate-sign-in]').forEach((btn) => btn.addEventListener('click', openSignIn));
   box.querySelectorAll('[data-decide]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const out = document.getElementById('gateout-' + btn.dataset.decide);

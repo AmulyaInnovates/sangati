@@ -1,3 +1,4 @@
+import { isPublicPreview, previewCanRun, PREVIEW_ONLY } from '../../../src/shared/public-preview.mjs';
 // The owner's half of the gate, for the hosted surface.
 //
 // An A tool stops with APPROVAL_REQUIRED and nothing an agent holds can say yes:
@@ -34,7 +35,8 @@ export default guard(async (req, res) => {
       const said = sentenceFor(r);
       return {
         id: r.id, tool: r.tool, action: r.action, recipient: r.recipient, channel: r.channel,
-        words: r.words, created_at: r.created_at, expires_at: r.expires_at,
+        preview_can_approve: !isPublicPreview(auth.payload) || previewCanRun(r),
+      words: r.words, created_at: r.created_at, expires_at: r.expires_at,
         status: r.status, decided_at: r.decided_at || null, decided_by: r.decided_by || null,
         sentence: said.sentence, why: said.why, why_on_page: said.why_on_page, page_required: said.page_required,
       };
@@ -67,6 +69,7 @@ export default guard(async (req, res) => {
     res.status(404).json({ error: 'APPROVAL_NOT_FOUND', message: `No such approval in this area.` });
     return;
   }
+  if (decision === 'approved' && isPublicPreview(auth.payload) && !previewCanRun(row)) { res.status(403).json(PREVIEW_ONLY); return; }
   const result = decide(id, decision, { by: `owner:${owner.id}`, note: body.note || null });
   res.status(result.ok ? 200 : 409).json({ ...result, decided_by: owner.id, area });
 });

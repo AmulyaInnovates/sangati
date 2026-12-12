@@ -89,7 +89,7 @@ export default guard(async (req, res) => {
   const id = String(body.made_id || '');
   if (!id) { res.status(400).json({ error: 'BAD_REQUEST', message: 'Send made_id.' }); return; }
   const row = madeById(id);
-  if (!row || !areas.includes(row.vertical)) {
+  if (!row || !areas.includes(row.vertical) || (row.account && row.account !== account)) {
     res.status(404).json({ error: 'MADE_NOT_FOUND', message: `No made document ${id} in this account.` });
     return;
   }

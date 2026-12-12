@@ -26,6 +26,7 @@ import { syncNote } from '../connectors/importer.mjs';
 import { fireTriggered } from './rules.mjs';
 import { badArguments } from './arg-error.mjs';
 import * as licence from './licence.mjs';
+import { PUBLIC_PREVIEW_ACCOUNT, previewCanRun, previewBlocksConnector, PREVIEW_ONLY } from './public-preview.mjs';
 
 export { ToolError } from './tool-error.mjs';
 
@@ -223,6 +224,13 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     return failure({ ...base, code: 'BAD_ARGUMENTS', message: shaped.message, extra: shaped.extra });
   }
 
+  const publicPreview = account === PUBLIC_PREVIEW_ACCOUNT;
+  const refusePreview = () => {
+    record({ decision: audit.DECISION.DENIED, code: PREVIEW_ONLY.error, summary: PREVIEW_ONLY.message });
+    return denied({ ...base, code: PREVIEW_ONLY.error, message: PREVIEW_ONLY.message });
+  };
+  if (publicPreview && previewBlocksConnector(tool.name, cleanArgs.__op || cleanArgs.op)) return refusePreview();
+
   // The approval gate (rules 03 and 04). A tool that carries A in its scope can
   // still have read and draft operations; requiresApproval(args) says whether this
   // particular call changes anything, and only a call that does stops for a yes.
@@ -247,6 +255,7 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
       record({ decision: audit.DECISION.ERROR, code: 'NO_APPROVAL_SPEC', summary: 'act tool declared no approval spec' });
       return failure({ ...base, code: 'NO_APPROVAL_SPEC', message: `${tool.name} acts but declares no approval spec, so it refuses to run.` });
     }
+    if (publicPreview && !previewCanRun({ ...spec, vertical: vertical.id, tool: tool.name })) return refusePreview();
     const binding = approvals.bindingOf({ vertical: vertical.id, tool: tool.name, action: spec.action, recipient: spec.recipient, channel: spec.channel, words: spec.words, payload: spec.payload });
 
     const standing = approvals.matchStandingRule({

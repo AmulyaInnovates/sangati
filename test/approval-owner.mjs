@@ -21,3 +21,8 @@ assert.equal(await authorize({ headers: {} }, lic, session('subject-a')), OWNER_
 console.log('  ok    a demo, unverified session or missing owner binding cannot make owner changes');
 assert.deepEqual(await ownerForLicence(req('pending-id'), { account: 'subject-a' }, session('subject-a')), { id: 'subject-a' });
 console.log('  ok    a signed licence naming the Clerk subject as its account can still approve');
+
+assert.deepEqual(await ownerForLicence(req('pending-id'), { account: 'preview', demo: true }, session('subject-b')), { id: 'preview-visitor' });
+assert.equal(await ownerForLicence({ headers: {} }, { account: 'preview', demo: true }, session('subject-b')), null);
+assert.equal(await ownerForLicence(req('pending-id'), { account: 'buyer-test', demo: true }, session('subject-b')), null);
+console.log('  ok    only a verified visitor to the published preview can make demo changes');
