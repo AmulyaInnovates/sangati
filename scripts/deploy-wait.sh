@@ -10,8 +10,8 @@ STATE=/tmp/sangati-deploy.state
 LOG=/tmp/sangati-deploy.log
 
 if [ ! -f "$STATE" ]; then
-  if [ -f "$LOG" ] && grep -qE 'Production: https://' "$LOG"; then
-    echo "ready: $(grep -oE 'https://[^ ]+' "$LOG" | tail -1)"
+  if [ -f "$LOG" ] && grep -qE 'Production[[:space:]]+https://' "$LOG"; then
+    echo "ready: $(grep -oE 'Production[[:space:]]+https://[^ ]+' "$LOG" | head -1 | grep -oE 'https://.*')"
     exit 0
   fi
   echo "no deploy has been started. Start one with: npm run deploy" >&2
@@ -21,14 +21,22 @@ fi
 PID=$(cut -d' ' -f1 "$STATE")
 DEADLINE=$(( $(date +%s) + 600 ))
 while :; do
-  if grep -qE 'Production: https://' "$LOG"; then
-    URL=$(grep -oE 'Production: https://[^ ]+' "$LOG" | tail -1 | awk '{print $2}')
+  # The CLI prints "  Production      https://…" with spaces, not a colon.
+  if grep -qE 'Production[[:space:]]+https://' "$LOG"; then
+    URL=$(grep -oE 'Production[[:space:]]+https://[^ ]+' "$LOG" | head -1 | grep -oE 'https://.*')
     rm -f "$STATE"
     echo "ready: $URL"
     exit 0
   fi
-  if grep -qiE '^Error|Error: ' "$LOG"; then
+  if grep -qiE '^refused:|^Error|Error: ' "$LOG"; then
     echo "deploy failed:" >&2
+    tail -30 "$LOG" >&2
+    rm -f "$STATE"
+    exit 1
+  fi
+  ZOMBIE=$(ps -o stat= -p "$PID" 2>/dev/null | tr -d ' ' || true)
+  if [ -n "$ZOMBIE" ] && [ "${ZOMBIE#Z}" != "$ZOMBIE" ]; then
+    echo "the deploy process ended without a production URL:" >&2
     tail -30 "$LOG" >&2
     rm -f "$STATE"
     exit 1

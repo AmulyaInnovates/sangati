@@ -35,6 +35,7 @@ date +%s > .vercel-deploy-token
 setsid nohup scripts/vercel --prod --yes >> "$LOG" 2>&1 < /dev/null &
 PID=$!
 echo "$PID $(date +%s)" > "$STATE"
-rm -f .vercel-deploy-token
+# The token stays: the child reads it as it starts. The wrapper refuses a token
+# older than 15 minutes on its own, so leaving it behind is not a way in.
 echo "suite green. deploy started detached (pid $PID), log $LOG"
 echo "say whether it is ready with: npm run deploy:wait"
