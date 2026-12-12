@@ -354,6 +354,9 @@ export const timeTools = [
       return {
         data: {
           ...page,
+          nothing_yet: (page.calendar.length + page.tasks_due_today.length + page.tasks_overdue.length + page.money_due.length + page.waiting_on_a_reply.length)
+            ? undefined
+            : nothingYet('a day to brief', 'time calendar (op move) writes an entry and time tasks (op add) writes a task'),
           first_free_slot: slots.free_slots[0] || null,
           slot_minutes,
           caveat: 'Only what is on this calendar and this task list, and the money and threads in our own stores. Anything written on a hand or in another app is not here.',

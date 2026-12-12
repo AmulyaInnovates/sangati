@@ -244,7 +244,10 @@ export const peopleExtraTools = [
     built: 'real',
     source: store.SOURCE.contacts,
     input: { limit: z.number().int().min(1).max(200).default(50) },
-    handler: ({ limit = 50 }) => ({ data: store.contactGaps({ limit }) }),
+    handler: ({ limit = 50 }) => {
+      const out = store.contactGaps({ limit });
+      return { data: { ...out, nothing_yet: out.count ? undefined : nothingYet('a contact', 'people contacts (op add)') } };
+    },
     summary: (a, env) => `${env?.data?.count ?? 0} contact(s) with a gap`,
   },
 ];
