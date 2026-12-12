@@ -68,33 +68,28 @@ await check('free slots are the gaps between the events, and looking books nothi
   assert(all('SELECT count(*) AS n FROM tim_events')[0].n === before, 'finding a slot created an event');
 });
 
-await check('a focus block stops for one yes, and then holds the time', async () => {
-  // A block on the calendar is a claim on the owner's hours, so it asks first,
-  // like every other write, and the block it writes is the one the yes named.
+await check('a focus block in the local calendar runs once and leaves a made row', async () => {
   const before = all('SELECT count(*) AS n FROM tim_events')[0].n;
-  const asked = await call('plan_focus_block', { minutes: 60 });
-  assert(asked.error?.code === 'APPROVAL_REQUIRED', `${asked.status} ${asked.error?.code || ''}`);
-  assert(all('SELECT count(*) AS n FROM tim_events')[0].n === before, 'the proposal wrote to the calendar before the yes');
-  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
-  const env = await call('plan_focus_block', { minutes: 60, approval_token: asked.approval.id });
-  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
-  assert(env.data.task.title, 'no task was chosen');
-  assert(/Nothing cleverer/.test(env.data.why), env.data.why);
-  assert(env.data.event && env.data.event.id, 'no block was written');
-  assert(all('SELECT count(*) AS n FROM tim_events')[0].n === before + 1, 'the block was not written');
+  const env = await call('plan_focus_block', { minutes: 60 });
+  assert(env.status === 'ok' && env.made?.id, `${env.status} ${env.error?.message || ''}`);
+  assert(env.data.event?.id && env.data.task.title, 'no task or block was written');
+  assert(all('SELECT count(*) AS n FROM tim_events')[0].n === before + 1, 'the block was not written once');
 });
 
-await check('putting a meeting on the calendar stops for one yes', async () => {
+await check('a local event runs without asking, while a connected calendar or task write needs the page', async () => {
   const before = all('SELECT count(*) AS n FROM tim_events')[0].n;
   const day = ymd(new Date(Date.now() + 86_400_000));
   const fields = { summary: 'Rate list review', start: `${day}T15:00`, end: `${day}T16:00` };
-  const asked = await call('create_or_move_event', fields);
-  assert(asked.error?.code === 'APPROVAL_REQUIRED', `${asked.error?.code} ${asked.error?.message || ''}`);
-  assert(all('SELECT count(*) AS n FROM tim_events')[0].n === before, 'an event was written before the yes');
-  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
-  const done = await call('create_or_move_event', { ...fields, approval_token: asked.approval.id });
-  assert(done.status === 'ok', `${done.status} ${done.error?.message || ''}`);
-  assert(all('SELECT count(*) AS n FROM tim_events')[0].n === before + 1, 'no event was written after the yes');
+  const local = await call('create_or_move_event', fields);
+  assert(local.status === 'ok' && local.made?.id && local.data.backend === 'local', JSON.stringify(local));
+  assert(all('SELECT count(*) AS n FROM tim_events')[0].n === before + 1, 'the local event was not written');
+  process.env.SANGATI_GOOGLE_ACCESS_TOKEN = 'fixture-no-network';
+  try {
+    for (const [name, args] of [['create_or_move_event', fields], ['create_task', { title: 'Fixture' }]]) {
+      const env = await call(name, args);
+      assert(env.status === 'approval_required' && env.approval?.page_required, JSON.stringify(env));
+    }
+  } finally { delete process.env.SANGATI_GOOGLE_ACCESS_TOKEN; }
 });
 
 await check('what slipped is read from the plan, not from what is left', async () => {

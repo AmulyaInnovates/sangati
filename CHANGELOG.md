@@ -26,7 +26,7 @@ does not invent a figure, a paper, a customer or a topic.
 
 ## What changed since the first draft of this file
 
-**Calendar, tasks and paid bills.** Adding or moving a calendar event, holding a focus block, adding a task, and marking a bill paid always wait for your tap on the account page. Marking a bill paid records it, but moves no money.
+**Calendar, tasks and bills.** Local calendar events, focus blocks, task adds and marking a bill paid run and are logged. Sending calendar or task changes to Google still needs your approval on the signed-in page.
 
 **IndiaMART leads.** Business can import seller enquiries, link them to customer records, and prepare a WhatsApp or email reply for you to send after approval. Sangati does not send that reply or edit product listings. Listings stay in IndiaMART.
 

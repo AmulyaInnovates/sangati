@@ -171,14 +171,14 @@ export const timeTools = [
       return {
       action: args.event_id ? 'move_event' : 'create_event',
       recipient: `calendar:${args.calendar_id || 'primary'}`,
-      channel: useGoogle() ? 'google-calendar' : 'local-calendar',
+      channel: useGoogle() ? 'google-calendar' : 'own-store',
       words: `${args.event_id ? 'Move' : 'Create'}: "${args.summary}" ${args.start} -> ${args.end}${args.attendees?.length ? ` with ${args.attendees.join(', ')}` : ''}`,
       payload: { summary: args.summary, start: args.start, end: args.end, calendar_id: args.calendar_id, event_id: args.event_id || null },
       };
     },
-    handler: async (args) => {
+    handler: async (args, ctx) => {
       const cal = args.calendar_id || 'primary';
-      if (useGoogle()) {
+      if (ctx.approval?.spec?.channel === 'google-calendar' || ctx.approval?.approval?.channel === 'google-calendar') {
         if (args.event_id) {
           const up = await callUpstream('calendar', 'update_event', { calendarId: cal, eventId: args.event_id, event: { summary: args.summary, start: { dateTime: args.start }, end: { dateTime: args.end } } });
           return { source: up.source, data: { backend: 'google', moved: true, event_id: args.event_id } };
@@ -247,13 +247,13 @@ export const timeTools = [
     },
     approvalSpec: (args) => ({
       action: 'create_task',
-      recipient: `tasks:${args.task_list_id || 'local'}`,
-      channel: useGoogle() ? 'google-tasks' : 'local-tasks',
+      recipient: useGoogle() ? 'Google Tasks (default list)' : `tasks:${args.task_list_id || 'local'}`,
+      channel: useGoogle() ? 'google-tasks' : 'own-store',
       words: `Create task "${args.title}"${args.due ? ` due ${args.due}` : ''}${args.notes ? ` (${args.notes})` : ''}`,
       payload: { title: args.title, due: args.due || null },
     }),
-    handler: async (args) => {
-      if (useGoogle()) {
+    handler: async (args, ctx) => {
+      if (ctx.approval?.spec?.channel === 'google-tasks' || ctx.approval?.approval?.channel === 'google-tasks') {
         const up = await callUpstream('tasks', 'create_task', {
           task: { title: args.title, ...(args.due ? { due: `${args.due}T00:00:00Z` } : {}), ...(args.notes ? { notes: args.notes } : {}) },
         });
@@ -284,7 +284,7 @@ export const timeTools = [
       return {
         action: 'focus_block',
         recipient: `calendar:${plan.slot.start_at}`,
-        channel: 'local-calendar',
+        channel: 'own-store',
         words: `Hold ${plan.minutes} minutes for "${plan.task.title}" on ${plan.date} from ${plan.slot.start_at} to ${plan.slot.end_at}.`,
         payload: { task_id: plan.task.id, start_at: plan.slot.start_at, end_at: plan.slot.end_at },
       };

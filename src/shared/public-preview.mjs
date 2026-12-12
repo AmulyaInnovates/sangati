@@ -6,9 +6,8 @@ export const PUBLIC_PREVIEW_ACCOUNT = 'preview';
 export const isPublicPreview = (licence) => licence.demo === true && licence.account === PUBLIC_PREVIEW_ACCOUNT;
 
 export function previewCanRun(row) {
-  if (row.vertical === 'finance' && row.tool === 'bills' && row.action === 'mark_bill_paid') return row.channel === 'own-store';
-  if (row.vertical === 'time' && row.tool === 'calendar' && ['focus_block', 'create_event', 'move_event'].includes(row.action)) return row.channel === 'local-calendar';
-  if (row.vertical === 'time' && row.tool === 'tasks' && row.action === 'create_task') return row.channel === 'local-tasks';
+  if (row.vertical === 'time' && row.tool === 'calendar' && ['focus_block', 'create_event', 'move_event'].includes(row.action)) return row.channel === 'own-store';
+  if (row.vertical === 'time' && row.tool === 'tasks' && row.action === 'create_task') return row.channel === 'own-store';
   return ['own-store', 'shop-book', 'file'].includes(row.channel) && decideWhere(row).where === 'chat';
 }
 

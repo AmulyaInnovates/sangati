@@ -307,19 +307,19 @@ await check('free slots and a focus block proposal', async () => {
   assert(block.env.data.task.title, 'no task chosen');
   assert(block.env.data.slot, 'no slot proposed');
 });
-await check('a task is created only after a yes, and what slipped is real', async () => {
+await check('a local task is created and logged, and what slipped is real', async () => {
   const before = all('SELECT count(*) AS n FROM tim_tasks')[0].n;
   const made = await call('time', 'create_task', { title: 'Order the LED bulbs', due: '2026-12-15', priority: 2 });
-  assert(made.asked, 'creating a task did not ask');
+  assert(!made.asked && made.env.made?.id, 'the local task did not land in the made list');
   const after = all('SELECT count(*) AS n FROM tim_tasks')[0].n;
   assert(after === before + 1, `${before} -> ${after}`);
   const slipped = await call('time', 'read_what_slipped', { week_offset: 1 });
   assert(slipped.env.status === 'ok', slipped.env.error?.code);
   assert(slipped.env.data.planned >= 2, `only ${slipped.env.data.planned} planned last week`);
 });
-await check('an event is created on the local calendar after a yes', async () => {
+await check('an event is created on the local calendar without asking', async () => {
   const out = await call('time', 'create_or_move_event', { summary: 'Call the CA', start: '2026-12-13T16:00:00+05:30', end: '2026-12-13T16:30:00+05:30' });
-  assert(out.asked, 'creating an event did not ask');
+  assert(!out.asked && out.env.made?.id, 'the local event did not land in the made list');
   assert(out.env.data.event.id, 'no event id');
 });
 

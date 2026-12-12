@@ -123,12 +123,9 @@ await check('asking the customer for money stops for one yes, then lands in the 
 });
 
 await check('a paid bill leaves the due list, and marking it paid moves no money', async () => {
-  const args = { op: 'mark_paid', bill_id: bill.id };
-  const asked = await call('manage_bills_and_payments', args);
-  assert(asked.approval?.page_required === true, 'mark_paid did not ask for the page');
-  assert((await call('manage_bills_and_payments', { op: 'list', status: 'due' })).data.items.some((b) => b.id === bill.id), 'the bill changed before the yes');
-  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner', via: 'page' });
-  const marked = await call('manage_bills_and_payments', { ...args, approval_token: asked.approval.id });
+  // Marking a bill paid changes the owner's own record and moves no money, so it
+  // is tier 1: it runs and leaves a made row. Paying is not done here at all.
+  const marked = await call('manage_bills_and_payments', { op: 'mark_paid', bill_id: bill.id });
   assert(marked.status === 'ok', `${marked.status} ${marked.error?.message || ''}`);
   assert(/moved no money/.test(marked.data.note), marked.data.note);
   const env = await call('manage_bills_and_payments', { op: 'list', status: 'due' });
