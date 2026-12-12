@@ -15,16 +15,18 @@ does not invent a figure, a paper, a customer or a topic.
 
 | Area | Tools | Actions |
 |---|---|---|
-| Business and entrepreneurship | 7 | 44 |
+| Business and entrepreneurship | 7 | 47 |
 | Financial management | 10 | 49 |
 | Time and productivity | 7 | 22 |
 | Health and wellbeing | 9 | 36 |
 | People and relationships | 7 | 27 |
 | Everyday operations | 14 | 61 |
 | Education | 4 | 29 |
-| **All seven** | **58** | **268** |
+| **All seven** | **58** | **271** |
 
 ## What changed since the first draft of this file
+
+**GST registration and deadlines.** Keep the details from the shop’s certificate, print its GSTIN on shop paperwork, and add confirmed filing dates to the local task list. Sangati does not register, file, pay, or guess due dates.
 
 **Supplier and customer replies.** Save a message that came in and draft a reply to the same address. The approval shows the person and exact words. The book shows the draft and delivery record together, but it does not sync your inbox or read receipts.
 

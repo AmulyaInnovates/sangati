@@ -37,6 +37,8 @@ function shopMeta() {
     upi: setting('shop_upi'),
     gstin: setting('shop_gstin'),
     state: setting('shop_state'),
+    gstStateCode: setting('shop_gst_state_code'),
+    gstProfile: JSON.parse(setting('shop_gst_registration') || 'null'),
     website: setting('shop_website'),
   };
 }
@@ -147,6 +149,7 @@ const business = [
     description: 'A proper invoice for one of the book\'s invoices: the shop, the customer, the line, tax only if the row carries it, the total and the pay-by date. Writes a file, so it stops for one yes.',
     input: {
       invoice_id: z.string().describe('The invoice id or number, e.g. INV-2411.'),
+      place_of_supply: z.string().regex(/^\d{2}$/).optional().describe('Verified GST place-of-supply state code, required when adding a tax rate.'),
       gst_rate_pct: z.number().min(0).max(28).optional().describe('The GST rate on this bill, when the owner knows it: 5, 12, 18 or 28. Omit it and no tax line is printed.'),
     },
     words: (a) => `Make the invoice ${a.invoice_id} to hand to the customer.`,
@@ -164,10 +167,18 @@ const business = [
       // The rate is the owner's to state. Without it there is no tax block: a
       // tax line is never inferred from a total that does not name one.
       const rate = args.gst_rate_pct;
+      const registration = shop.gstProfile;
+      if (registration && inv.issued_on < registration.registered_on) shop.gstin = null;
+      const composition = shop.gstin && registration?.gst_scheme === 'composition';
+      if (rate != null && composition) throw new ToolError('GST_COMPOSITION','A composition taxpayer cannot collect GST on a bill of supply. Omit the tax rate.');
+      if (rate != null && !shop.gstin) throw new ToolError('GSTIN_REQUIRED','A GST registration on the invoice date is needed before adding a tax line.');
       const taxable = inv.amount_paise;
       let gst = null;
       if (rate !== undefined && rate !== null) {
-        const interState = Boolean(shop.state && buyer.state && shop.state !== buyer.state);
+        const sellerCode = shop.gstStateCode || shop.gstin?.slice(0,2);
+        const buyerCode = args.place_of_supply || null;
+        if (!buyerCode || !sellerCode) throw new ToolError('GST_SUPPLY_STATE_REQUIRED','Give the verified two-digit place-of-supply state code. The customer’s address alone does not establish place of supply.');
+        const interState = sellerCode !== buyerCode;
         const tax = Math.round((taxable * rate) / 100);
         const half = Math.round(tax / 2);
         gst = interState
@@ -182,7 +193,8 @@ const business = [
         shop,
         customer: { name: inv.customer_name, phone: inv.customer_phone, gstin: buyer.gstin || null, address: buyer.address || null },
         number: inv.number, issuedOn: inv.issued_on, dueOn: inv.due_on,
-        lines, heading: 'Invoice', gst,
+        lines, heading: composition ? 'Bill of supply' : 'Invoice', gst,
+        notice: composition ? 'Composition taxable person, not eligible to collect tax on supplies' : '',
       });
       const doc = await save(ctx, `${slug(inv.number)}-${inv.issued_on}.pdf`, 'application/pdf', bytes);
       return { document: doc, invoice: { number: inv.number, total_paise: gst ? gst.grand_total_paise : inv.amount_paise, gst } };
@@ -234,8 +246,10 @@ const business = [
       const payment = (ctx && ctx.prepared) || (args.payment_id ? paymentById(args.payment_id) : latestPayment());
       if (!payment) throw new ToolError('PAYMENT_NOT_FOUND', 'No payment to receipt on this book.');
       const { receiptPdf, rupeesInWords } = await gen();
+      const shop = shopMeta();
+      if (shop.gstProfile && payment.paid_on < shop.gstProfile.registered_on) shop.gstin = null;
       const bytes = await receiptPdf({
-        shop: shopMeta(),
+        shop,
         customer: { name: payment.customer_name, phone: payment.customer_phone },
         amountPaise: payment.amount_paise,
         forWhat: `${payment.number}${payment.description ? ' · ' + payment.description : ''}`,

@@ -31,6 +31,7 @@ export const GROUPS = {
       ['unpaid', 'read_unpaid_invoices'], ['draft', 'draft_invoice'], ['create', 'create_invoice_in_billing'],
       ['draft_from_text', 'draft_invoice_from_text'],
       ['remind', 'draft_followup_message'], ['payment_link', 'payment_link'],
+      ['record_gst_registration', 'record_gst_registration'], ['gst_registration', 'read_gst_registration'], ['record_gst_deadline', 'record_gst_deadline'],
     ] },
     { name: 'customers', title: 'Customers and enquiries', description: 'One customer\'s history, a new customer, and a new enquiry logged.', ops: [
       ['history', 'read_customer_history'], ['add', 'add_customer'], ['enquiry', 'log_new_enquiry'], ['top', 'read_customer_ranking'],

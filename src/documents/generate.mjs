@@ -267,7 +267,7 @@ export async function receiptPdf({ shop = {}, customer = {}, amountPaise = 0, fo
 
 export async function invoicePdf({
   shop = {}, customer = {}, number = '', issuedOn = '', dueOn = '', lines = [],
-  taxPaise = 0, terms = '', heading = 'Invoice', note = '', gst = null,
+  taxPaise = 0, terms = '', heading = 'Invoice', note = '', gst = null, notice = '',
 }) {
   // The QR carries the total this paper actually prints: the GST grand total when
   // there is a tax block, and otherwise the lines plus whatever tax was passed.
@@ -284,6 +284,7 @@ export async function invoicePdf({
     letterhead(doc, shop);
     // The letterhead already carries the address and phone; this adds only the
     // registration, and only when the shop has one.
+    if (notice) doc.moveDown(0.2).fontSize(9).fillColor(INK).text(notice, 48, doc.y, { width: 490 });
     if (shop.gstin) doc.moveDown(0.2).fontSize(8.5).fillColor(MUTED).text(`GSTIN ${shop.gstin}`, { width: 300 });
     doc.moveDown(1).fontSize(15).fillColor(INK).text(`${heading} ${number}`.trim(), 300, doc.y, { width: 247, align: 'right' });
     doc.fontSize(9).fillColor(MUTED);

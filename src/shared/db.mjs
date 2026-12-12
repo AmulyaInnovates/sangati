@@ -76,6 +76,10 @@ CREATE TABLE IF NOT EXISTS biz_indiamart_leads (
 CREATE TABLE IF NOT EXISTS biz_indiamart_state (
   id INTEGER PRIMARY KEY CHECK (id = 1), retry_at INTEGER NOT NULL, last_end INTEGER);
 
+CREATE TABLE IF NOT EXISTS biz_gst_deadlines (
+  gstin TEXT NOT NULL, form TEXT NOT NULL, period TEXT NOT NULL, due_on TEXT NOT NULL,
+  date_source TEXT NOT NULL, task_id TEXT NOT NULL, PRIMARY KEY (gstin, form, period));
+
 CREATE TABLE IF NOT EXISTS biz_message_threads (
   id TEXT PRIMARY KEY, party_type TEXT NOT NULL, party_id TEXT NOT NULL, party_name TEXT NOT NULL,
   channel TEXT NOT NULL, sender TEXT NOT NULL, subject TEXT, body TEXT NOT NULL, logged_at TEXT NOT NULL);

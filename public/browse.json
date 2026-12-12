@@ -1,12 +1,12 @@
 {
  "total_tools": 58,
- "total_actions": 268,
+ "total_actions": 271,
  "areas": [
   {
    "id": "business",
    "name": "Business and entrepreneurship",
    "tools": 7,
-   "actions": 44,
+   "actions": 47,
    "list": [
     {
      "name": "invoices",
@@ -17,7 +17,10 @@
       "create",
       "draft_from_text",
       "remind",
-      "payment_link"
+      "payment_link",
+      "record_gst_registration",
+      "gst_registration",
+      "record_gst_deadline"
      ],
      "about": "The shop's invoices: what is unpaid, a draft, the invoice itself, a reminder, and a payment link for one.",
      "changes": true

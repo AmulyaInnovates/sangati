@@ -35,6 +35,8 @@ const CHAT = [
   // The shop's own book.
   ...['add', 'add_customer', 'enquiry', 'log_new_enquiry', 'set_shop_website'].map((a) => ['business', 'customers', a, 'it writes a row in the shop\'s own book']),
   ['business', 'stock', '*', 'it writes a row in the shop\'s own book'],
+  ['business', 'invoices', 'record_gst_registration', 'it records GST details in the shop book'],
+  ['business', 'invoices', 'record_gst_deadline', 'it puts a confirmed date in the local task list'],
   ['business', 'invoices', 'create', 'it writes a row in the shop\'s own book'],
   ['business', 'invoices', 'draft_reminder', 'it writes a draft and sends nothing'],
   ['business', 'invoices', 'mark_paid', 'it records money already received'],

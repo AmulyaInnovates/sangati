@@ -15,6 +15,7 @@ import { broadcastBody, enquiryReply, purchaseOrderBody, reminderBody } from './
 import { deliver, transportName } from '../../shared/transports.mjs';
 import { commonTools } from './common-tools.mjs';
 import { externalTools } from './external.mjs';
+import { gstProfileTools } from './gst-profile.mjs';
 import { threadTools, getReplyThread } from './threads.mjs';
 import { websiteTools, shopWebsite } from './site.mjs';
 import { indiamartTools } from './indiamart.mjs';
@@ -798,7 +799,7 @@ businessTools.push(...commonTools);
 
 // External leaves: other people's services, wrapped with the same scopes, gate and
 // audit. Each refuses with NOT_CONFIGURED when its credential is absent.
-businessTools.push(...externalTools, ...indiamartTools, ...websiteTools, ...threadTools);
+businessTools.push(...externalTools, ...indiamartTools, ...websiteTools, ...threadTools, ...gstProfileTools);
 
 export const businessVertical = {
   id: 'business',

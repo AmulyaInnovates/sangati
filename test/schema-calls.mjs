@@ -47,6 +47,7 @@ function valueFor(node, depth = 0) {
   const type = Array.isArray(node.type) ? node.type[0] : node.type;
   if (type === 'string') {
     if (node.format === 'date' || /YYYY-MM-DD/.test(String(node.description || ''))) return '2026-12-20';
+    if (node.pattern === '^\\d{2}$') return '06';
     if (node.format === 'email') return 'someone@example.com';
     if (node.format === 'uri' || node.format === 'url') return 'https://example.com/';
     return 'x';
