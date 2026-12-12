@@ -186,7 +186,9 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     // that would look up "undefined" and report a row that is not there.
     const action = cleanArgs && (cleanArgs.__op || cleanArgs.op);
     const needs = (tool.op_requires && action && tool.op_requires[action]) || [];
-    const missing = needs.filter((f) => cleanArgs[f] === undefined || cleanArgs[f] === null || cleanArgs[f] === '');
+    // sub_op is not a field of the action's own body: the tool that carries
+    // actions decides what a missing one means, and says so itself.
+    const missing = needs.filter((f) => f !== 'sub_op' && (cleanArgs[f] === undefined || cleanArgs[f] === null || cleanArgs[f] === ''));
     if (missing.length) {
       const sentence = `${tool.name} (op ${action}) needs ${missing.join(', ')}. Nothing ran.`;
       record({ decision: audit.DECISION.ERROR, code: 'BAD_ARGUMENTS', summary: sentence.slice(0, 200) });
