@@ -22,6 +22,7 @@ import { upiLink, upiExplain } from '../../shared/paylink.mjs';
 import { deliver } from '../../shared/transports.mjs';
 import { shop } from '../business/seed.mjs';
 import { openLink } from '../../shared/signed-link.mjs';
+import { nothingYet } from '../../shared/nothing-yet.mjs';
 
 export const everydayTools = [
   {
@@ -276,6 +277,7 @@ export const everydayTools = [
       return {
         data: {
           days_ahead, count: rows.length,
+          nothing_yet: rows.length ? undefined : nothingYet('a document with an expiry date', 'everyday documents (op file)'),
           items: rows.map((d) => ({ id: d.id, title: d.title, kind: d.kind, expires_on: d.expires_on, days_left: d.days_away, file: d.file_path, notes: d.notes })),
           reading: 'Only documents filed here with an expiry date. Something in a drawer that nobody photographed is invisible.',
         },
@@ -301,6 +303,7 @@ export const everydayTools = [
       return {
         data: {
           count: rows.length,
+          nothing_yet: rows.length ? undefined : nothingYet('a filed document', 'everyday documents (op file)'),
           items: rows.map((d) => ({ id: d.id, title: d.title, kind: d.kind, filed_at: d.filed_at, expires_on: d.expires_on, file: d.file_path, tags: d.tags })),
           reading: 'Search is over what was filed here: title, kind, tags and notes.',
         },

@@ -9,6 +9,7 @@ import { all } from '../../shared/db.mjs';
 import * as store from './store.mjs';
 import * as extra from './extras.mjs';
 import { PLATFORMS, DROPPED, VERIFIED, platformsFor, uberLinks } from './links.mjs';
+import { nothingYet } from '../../shared/nothing-yet.mjs';
 
 export const everydayExtraTools = [
   {
@@ -60,6 +61,7 @@ export const everydayExtraTools = [
         data: {
           days_ahead,
           count: rows.length,
+          nothing_yet: rows.length ? undefined : nothingYet('a renewal date', 'everyday renewals (op add)'),
           overdue: rows.filter((r) => r.overdue),
           due_soon: dueSoon,
           later: rows.filter((r) => !r.overdue && !r.inside_reminder),
@@ -119,6 +121,7 @@ export const everydayExtraTools = [
       return {
         data: {
           count: out.rows.length,
+          nothing_yet: out.rows.length ? undefined : nothingYet('a subscription', 'everyday subscriptions (op add)'),
           monthly_total_display: inr(out.monthly_total_paise),
           yearly_total_display: inr(out.yearly_total_paise),
           next_charge: out.next_charge ? { service: out.next_charge.service, on: out.next_charge.next_on, in_days: out.next_charge.days_to_next_charge, amount_display: inr(out.next_charge.amount_paise) } : null,
@@ -180,6 +183,7 @@ export const everydayExtraTools = [
       return {
         data: {
           count: rows.length,
+          nothing_yet: rows.length ? undefined : nothingYet('a notice', 'everyday notices (op file)'),
           overdue: rows.filter((n) => n.overdue),
           notices: rows,
           reading: 'Only notices filed here. A circular that came home in a school bag and was never photographed is invisible to this list.',
@@ -235,6 +239,7 @@ export const everydayExtraTools = [
       return {
         data: {
           count: rows.length,
+          nothing_yet: rows.length ? undefined : nothingYet('a parcel', 'everyday parcels (op add)'),
           late: rows.filter((d) => d.late),
           returns_closing: rows.filter((d) => d.return_closing && (d.return_days_left ?? -1) >= 0),
           parcels: rows,
@@ -348,6 +353,7 @@ export const everydayExtraTools = [
         data: {
           days_ahead,
           count: out.visits.length,
+          nothing_yet: out.visits.length ? undefined : nothingYet('a vendor visit', 'everyday vendors (op book_visit)'),
           visits: out.visits,
           waiting_on_a_reply: out.silent_requests,
           reading: 'Recorded visits only. A plumber who said "kal aata hoon" on a call and was never written down is not here.',
