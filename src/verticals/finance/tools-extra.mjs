@@ -7,6 +7,7 @@ import { ToolError } from '../../shared/registry.mjs';
 import { inr } from '../../shared/format.mjs';
 import * as store from './store.mjs';
 import * as extra from './extras.mjs';
+import { nothingYet } from '../../shared/nothing-yet.mjs';
 
 export const financeExtraTools = [
   {
@@ -116,6 +117,7 @@ export const financeExtraTools = [
         data: {
           window_days,
           unmatched_rows: rows.length,
+          nothing_yet: rows.length ? undefined : nothingYet('a bank row to match', 'Importing a bank statement is what puts rows here, and it is a separate step.'),
           one_fit: rows.filter((r) => r.verdict === 'one fit'),
           ambiguous: rows.filter((r) => r.candidates.length > 1),
           nothing_fits: rows.filter((r) => !r.candidates.length),
@@ -216,6 +218,7 @@ export const financeExtraTools = [
         data: {
           count: rows.length,
           monthly_emi_display: inr(monthly),
+          nothing_yet: rows.length ? undefined : nothingYet('a loan', 'finance loans (op add)'),
           total_outstanding_display: inr(rows.reduce((t, l) => t + l.outstanding_paise, 0)),
           loans: rows.map((l) => ({
             id: l.id, name: l.name, lender: l.lender, principal_display: inr(l.principal_paise),
@@ -405,6 +408,7 @@ export const financeExtraTools = [
       const rows = extra.taxSetAside({ months });
       return {
         data: {
+          nothing_yet: rows.length ? undefined : nothingYet('money set aside for tax', 'finance savings (op set_aside_tax)'),
           months: rows.map((m) => ({ ...m, receipts_display: inr(m.receipts_paise), set_aside_display: inr(m.set_aside_paise) })),
           total_set_aside_display: inr(rows.reduce((t, m) => t + m.set_aside_paise, 0)),
           reading: 'What was put aside, month by month. The tax actually due comes from the GST rows and the year\'s income, and the CA works it out.',
@@ -430,6 +434,7 @@ export const financeExtraTools = [
           due_count: out.due.length,
           due_total_display: inr(out.due.reduce((t, b) => t + Number(b.amount_paise), 0)),
           overdue_count: out.due.filter((b) => b.overdue).length,
+          nothing_yet: out.due.length ? undefined : nothingYet('a bill to pay', 'finance bills (op add)'),
           pay_in_this_order: out.due.map((b) => ({
             id: b.id, vendor: b.vendor, description: b.description, amount_display: inr(b.amount_paise),
             due_on: b.due_on, days_left: b.days_left, overdue: b.overdue,
@@ -535,6 +540,7 @@ export const financeExtraTools = [
       return {
         data: {
           ...out,
+          nothing_yet: out.by_category.length ? undefined : nothingYet('a bank row to compare', 'Importing a bank statement is what puts rows here, and it is a separate step.'),
           by_category: out.by_category.map((c) => ({ ...c, this_month_display: inr(c.this_month_paise), last_month_display: inr(c.last_month_paise) })),
           this_month_display: inr(out.this_month_total_paise),
           last_month_display: inr(out.last_month_total_paise),
@@ -559,6 +565,7 @@ export const financeExtraTools = [
           month: out.month,
           usual_due_on: out.usual_due_on,
           entries_on_file: out.entries.length,
+          nothing_yet: out.invoices_without_a_gst_row.length ? undefined : nothingYet('an invoice with no GST row against it', 'finance gst (op record) is the call that adds a GST row'),
           invoices_without_a_gst_row: out.invoices_without_a_gst_row,
           net_paise: out.net_paise,
           net_display: inr(Math.abs(out.net_paise)),

@@ -18,6 +18,7 @@ import { deliver } from '../../shared/transports.mjs';
 import { shop } from '../business/seed.mjs';
 import * as bizStore from '../business/store.mjs';
 import { leavesFor } from '../../shared/leaves.mjs';
+import { nothingYet } from '../../shared/nothing-yet.mjs';
 function i_am_not_a_prediction() {
   return 'This is arithmetic on recorded history, not a forecast of what will happen.';
 }
@@ -262,6 +263,7 @@ export const financeTools = [
           })),
           average_net_display: inr(Math.round(avg)),
           worst_month: worst ? { month: worst.month, net_display: inr(worst.net_paise) } : null,
+          nothing_yet: flow.bills_due_30d.length ? undefined : nothingYet('a bill due in the next 30 days', 'finance bills (op add)'),
           bills_due_30d: flow.bills_due_30d.map((b) => ({ vendor: b.vendor, due_on: b.due_on, amount_display: inr(b.amount_paise), days_to_due: b.days_to_due })),
           bills_due_30d_total_display: inr(flow.bills_due_30d_total_paise),
           caveat: 'Statement figures only cover the account that was imported, and cash never shows up in a bank statement. Treat this as a floor on outgoings, not a full budget.',

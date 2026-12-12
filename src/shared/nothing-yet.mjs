@@ -3,5 +3,8 @@
 // empty, the filter was too narrow, or something broke.
 
 export function nothingYet(what, add) {
-  return `Nothing is on file yet for ${what}. Adding the first one is a separate call, ${add}, and it stops for one yes.`;
+  const tail = add.trim().endsWith('.')
+    ? add.trim()
+    : `Adding the first one is a separate call, ${add}, and it stops for one yes.`;
+  return `Nothing is on file yet for ${what}. ${tail}`;
 }
