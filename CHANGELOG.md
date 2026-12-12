@@ -21,8 +21,8 @@ does not invent a figure, a paper, a customer or a topic.
 | Health and wellbeing | 9 | 35 |
 | People and relationships | 7 | 27 |
 | Everyday operations | 13 | 60 |
-| Education | 4 | 24 |
-| **All seven** | **57** | **250** |
+| Education | 4 | 29 |
+| **All seven** | **57** | **255** |
 
 ## What changed since the first draft of this file
 

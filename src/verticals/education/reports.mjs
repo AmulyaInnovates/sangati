@@ -122,3 +122,281 @@ export const educationReportTools = [
     summary: (a, env) => `${env?.data?.topics || 0} topic(s) over ${env?.data?.days || 0} day(s)`,
   },
 ];
+
+// ---- the sheets a person takes to a desk -----------------------------------
+//
+// Each of these is a request in one sentence that would otherwise get advice:
+// "print me a checklist of the syllabus", "give me a log to fill in", "what is
+// due before the exam, on paper", "show me the marks as a picture", "everything
+// ahead, on the wall". Every row is already on file; nothing is invented, and a
+// sheet with nothing to put on it refuses rather than coming back blank.
+
+const tick = (done) => (done ? 'done' : 'to do');
+
+const bar = (percent) => '='.repeat(Math.max(0, Math.min(20, Math.round(percent / 5))));
+
+const monthDays = (month) => {
+  const [y, m] = String(month).split('-').map(Number);
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const out = [];
+  for (let d = 1; d <= days; d += 1) out.push(`${month}-${String(d).padStart(2, '0')}`);
+  return out;
+};
+
+const subjectsOnFile = () => {
+  const names = new Set();
+  for (const r of study.marksFor({})) names.add(r.subject);
+  for (const s of study.syllabusOnFile()) if (s.subject) names.add(s.subject);
+  for (const e of study.examsAhead({ daysAhead: 400 })) if (e.subject) names.add(e.subject);
+  return [...names];
+};
+
+export const educationSheetTools = [
+  {
+    name: 'revision_checklist_file',
+    title: 'The syllabus as a tick-box checklist',
+    description: 'Prints the topics the syllabus names as a checklist with a box beside each one, so a revision session can be ticked off on paper. The topics are the ones on file, in their order; nothing is added.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.education.reports: edu_syllabus topics',
+    input: {
+      subject: z.string().optional().describe('Only this subject. Omit for every syllabus on file.'),
+      title: z.string().optional().describe('What to call the sheet.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => {
+      const rows = study.syllabusOnFile().filter((s) => !args.subject || String(s.subject).toLowerCase() === String(args.subject).trim().toLowerCase());
+      const topics = rows.reduce((n, s) => n + study.topicsOf(s).length, 0);
+      if (!topics) {
+        throw new ToolError('NO_TOPICS', 'No syllabus on file names any topics, so there is nothing to tick off. Keep a syllabus first; nothing was made.');
+      }
+      return {
+        action: 'make_revision_checklist', recipient: 'your documents', channel: 'file',
+        words: `Make a tick-box checklist from ${topics} topic(s) across ${rows.length} syllabus${rows.length === 1 ? '' : 'es'}.`,
+        payload: { topics },
+      };
+    },
+    handler: async (args, ctx) => {
+      const rows = study.syllabusOnFile().filter((s) => !args.subject || String(s.subject).toLowerCase() === String(args.subject).trim().toLowerCase());
+      const lines = [];
+      let topics = 0;
+      for (const s of rows) {
+        for (const t of study.topicsOf(s)) { lines.push([`[  ]  ${t}`, s.subject]); topics += 1; }
+      }
+      if (!topics) throw new ToolError('NO_TOPICS', 'No syllabus on file names any topics. Nothing was made.');
+      const { makeAndFile } = await import('../../documents/make.mjs');
+      const made = await makeAndFile(ctx, {
+        title: args.title || 'Revision checklist',
+        subtitle: `${topics} topic(s) from the syllabus on file · ${ymd()}`,
+        meta: ['The topics are the ones the syllabus names, in its order. Nothing was added.'],
+        blocks: [{
+          type: 'table',
+          columns: [{ header: 'Topic', width: 380 }, { header: 'Subject', width: 140 }],
+          rows: lines,
+        }],
+        kind: 'revision_checklist',
+        footerNote: 'Tick a box when the topic is revised. Made by Sangati from the syllabus on file.',
+      });
+      return { data: { ...made, topics, reading: `${topics} topic(s), one box each. The order is the syllabus order.` } };
+    },
+    summary: (a, env) => `${env?.data?.topics || 0} topic(s) on the checklist`,
+  },
+
+  {
+    name: 'study_log_file',
+    title: 'A study log to fill in, for a month',
+    description: 'Prints a blank log for one month: a line for every day, with the subjects on file rotated down the page so each day has one to fill in. The sheet records what a person writes; nothing is claimed about study that did not happen.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.education.reports: the subjects on file, and the calendar',
+    input: {
+      month: z.string().optional().describe('YYYY-MM. Defaults to this month.'),
+      title: z.string().optional().describe('What to call the sheet.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => {
+      const month = String(args.month || ymd().slice(0, 7));
+      if (!/^\d{4}-\d{2}$/.test(month)) throw new ToolError('BAD_MONTH', `A month is YYYY-MM, not "${args.month}". Nothing was made.`);
+      const days = monthDays(month).length;
+      const subjects = subjectsOnFile();
+      return {
+        action: 'make_study_log', recipient: 'your documents', channel: 'file',
+        words: `Make a study log for ${month}: ${days} day(s)${subjects.length ? `, with ${subjects.length} subject(s) rotated down the page` : ', with the subject column blank'}.`,
+        payload: { month, days },
+      };
+    },
+    handler: async (args, ctx) => {
+      const month = String(args.month || ymd().slice(0, 7));
+      if (!/^\d{4}-\d{2}$/.test(month)) throw new ToolError('BAD_MONTH', `A month is YYYY-MM, not "${args.month}". Nothing was made.`);
+      const days = monthDays(month);
+      const subjects = subjectsOnFile();
+      const rows = days.map((d, i) => [d, subjects.length ? subjects[i % subjects.length] : '', '', '']);
+      const { makeAndFile } = await import('../../documents/make.mjs');
+      const made = await makeAndFile(ctx, {
+        title: args.title || `Study log · ${month}`,
+        subtitle: `${days.length} day(s)${subjects.length ? ` · ${subjects.length} subject(s) on file` : ' · no subjects on file yet'}`,
+        meta: ['A blank log. Nothing on it is a claim that the study happened.'],
+        blocks: [{
+          type: 'table',
+          columns: [{ header: 'Date', width: 90 }, { header: 'Subject', width: 120 }, { header: 'Minutes', width: 70 }, { header: 'What I did', width: 240 }],
+          rows,
+        }],
+        kind: 'study_log',
+        footerNote: 'Fill in a line a day. Made by Sangati; the subjects are the ones on file.',
+      });
+      return { data: { ...made, days: days.length, subjects: subjects.length, reading: `${days.length} blank line(s), one a day${subjects.length ? ', with the subjects on file rotated down the page' : ''}.` } };
+    },
+    summary: (a, env) => `${env?.data?.days || 0} day(s) in the log`,
+  },
+
+  {
+    name: 'exam_checklist_file',
+    title: 'What is due before an exam, as a checklist',
+    description: 'Prints the work due before one exam in date order, each with its box, its due date and whether it is already done. It uses the tasks the exam was written with; it does not invent work.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.education.reports: edu_exams and edu_exam_work',
+    input: {
+      exam_id: z.string().describe('The exam, from exams op read.'),
+      title: z.string().optional().describe('What to call the sheet.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => {
+      const exam = study.examById(args.exam_id);
+      if (!exam) throw new ToolError('NO_EXAM', `No exam ${args.exam_id} on file. exams op read hands out the real ids. Nothing was made.`);
+      const work = study.examsAhead({ daysAhead: 400 }).find((e) => e.id === exam.id)?.work || [];
+      if (!work.length) throw new ToolError('NOTHING_TO_DO', `${exam.subject} on ${exam.on_date} has no work written against it, so there is no checklist to print. Add the work with exams op add_work. Nothing was made.`);
+      return {
+        action: 'make_exam_checklist', recipient: 'your documents', channel: 'file',
+        words: `Make a checklist of ${work.length} item(s) due before ${exam.subject} on ${exam.on_date}.`,
+        payload: { exam_id: exam.id, items: work.length },
+      };
+    },
+    handler: async (args, ctx) => {
+      const exam = study.examById(args.exam_id);
+      if (!exam) throw new ToolError('NO_EXAM', `No exam ${args.exam_id}. Nothing was made.`);
+      const work = study.examsAhead({ daysAhead: 400 }).find((e) => e.id === exam.id)?.work || [];
+      if (!work.length) throw new ToolError('NOTHING_TO_DO', `${exam.subject} has no work written against it. Nothing was made.`);
+      const rows = work.map((w) => [`[${w.done ? 'x' : ' '}]  ${w.what}`, w.due_on || '', tick(w.done)]);
+      const { makeAndFile } = await import('../../documents/make.mjs');
+      const made = await makeAndFile(ctx, {
+        title: args.title || `Before ${exam.subject}`,
+        subtitle: `${exam.subject} on ${exam.on_date}${exam.start_time ? ` at ${exam.start_time}` : ''} · ${work.length} item(s)`,
+        meta: ['The items are the work already written against this exam. Nothing was added.'],
+        blocks: [{
+          type: 'table',
+          columns: [{ header: 'Item', width: 330 }, { header: 'Due', width: 100 }, { header: 'State', width: 90 }],
+          rows,
+        }],
+        kind: 'exam_checklist',
+        footerNote: 'Tick an item when it is done. Made by Sangati from the work on file.',
+      });
+      const done = work.filter((w) => w.done).length;
+      return { data: { ...made, items: work.length, done, reading: `${work.length} item(s), ${done} already done.` } };
+    },
+    summary: (a, env) => `${env?.data?.items || 0} item(s) before the exam`,
+  },
+
+  {
+    name: 'marks_trend_sheet_file',
+    title: 'The marks as a picture, one subject at a time',
+    description: 'Prints every mark on file with the date, the score and a bar scaled to the percentage, so a slide or a rise is visible at a glance. A subject with one mark is shown as one bar and says a single mark is not a trend.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.education.reports: edu_marks',
+    input: {
+      subject: z.string().optional().describe('Only this subject. Omit for every subject on file.'),
+      title: z.string().optional().describe('What to call the sheet.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => {
+      const rows = study.marksFor({ subject: args.subject || null });
+      if (!rows.length) throw new ToolError('NO_MARKS', 'No marks are on file, so there is no trend to draw. Record a mark first; nothing was made.');
+      return {
+        action: 'make_marks_trend', recipient: 'your documents', channel: 'file',
+        words: `Draw the marks as bars: ${rows.reduce((n, r) => n + r.papers, 0)} mark(s) across ${rows.length} subject(s).`,
+        payload: { subjects: rows.length },
+      };
+    },
+    handler: async (args, ctx) => {
+      const rows = study.marksFor({ subject: args.subject || null });
+      if (!rows.length) throw new ToolError('NO_MARKS', 'No marks are on file. Nothing was made.');
+      const lines = [];
+      for (const r of rows) {
+        for (const m of r.marks) {
+          lines.push([r.subject, m.on_date || '', `${m.scored}/${m.out_of}`, `${m.percent}%`, bar(m.percent)]);
+        }
+      }
+      const { makeAndFile } = await import('../../documents/make.mjs');
+      const made = await makeAndFile(ctx, {
+        title: args.title || 'Marks over time',
+        subtitle: `${lines.length} mark(s) across ${rows.length} subject(s) · ${ymd()}`,
+        meta: ['Each bar is the mark as a percentage of its total. Every figure is a mark already recorded.'],
+        blocks: [{
+          type: 'table',
+          columns: [{ header: 'Subject', width: 120 }, { header: 'Date', width: 90 }, { header: 'Score', width: 80 }, { header: '%', width: 50 }, { header: 'Trend', width: 200 }],
+          rows: lines,
+        }],
+        kind: 'marks_trend',
+        footerNote: rows.some((r) => r.papers < 2) ? 'A subject with one mark is one bar: one mark is not a direction.' : 'Made from the marks on file by Sangati.',
+      });
+      return { data: { ...made, subjects: rows.length, marks: lines.length, reading: `${lines.length} bar(s). Each bar is the mark as a percentage of its total.` } };
+    },
+    summary: (a, env) => `${env?.data?.marks || 0} bar(s) drawn`,
+  },
+
+  {
+    name: 'deadlines_sheet_file',
+    title: 'Everything ahead, on one sheet',
+    description: 'Prints every exam ahead and the work due before each one, in date order, with a box against each, so the whole term is on one page for the wall. Reads the calendar the exams already wrote; adds nothing.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.education.reports: edu_exams and edu_exam_work',
+    input: {
+      days: z.number().int().min(1).max(400).optional().describe('How far ahead to look. Defaults to 120 days.'),
+      title: z.string().optional().describe('What to call the sheet.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => {
+      const exams = study.examsAhead({ daysAhead: args.days || 120 });
+      if (!exams.length) throw new ToolError('NOTHING_AHEAD', `No exam is on file in the next ${args.days || 120} day(s), so there is nothing to put on the sheet. Add one with exams op add. Nothing was made.`);
+      const items = exams.reduce((n, e) => n + e.work.length, 0);
+      return {
+        action: 'make_deadlines_sheet', recipient: 'your documents', channel: 'file',
+        words: `Make one sheet of ${exams.length} exam(s) ahead and ${items} item(s) of work.`,
+        payload: { exams: exams.length, items },
+      };
+    },
+    handler: async (args, ctx) => {
+      const exams = study.examsAhead({ daysAhead: args.days || 120 });
+      if (!exams.length) throw new ToolError('NOTHING_AHEAD', 'No exam on file ahead. Nothing was made.');
+      const rows = [];
+      for (const e of exams) {
+        rows.push([`[  ]  ${e.subject}${e.title ? ` · ${e.title}` : ''}`, e.on_date, `${e.days_left} day(s)`]);
+        for (const w of e.work) {
+          rows.push([`      [${w.done ? 'x' : ' '}]  ${w.what}`, w.due_on || '', w.done ? 'done' : 'due before']);
+        }
+      }
+      const { makeAndFile } = await import('../../documents/make.mjs');
+      const made = await makeAndFile(ctx, {
+        title: args.title || 'Everything ahead',
+        subtitle: `${exams.length} exam(s) and ${exams.reduce((n, e) => n + e.work.length, 0)} item(s) of work · ${ymd()}`,
+        meta: ['Exams and the work due before them, in date order. Nothing was added.'],
+        blocks: [{
+          type: 'table',
+          columns: [{ header: 'What', width: 330 }, { header: 'Date', width: 100 }, { header: 'When', width: 90 }],
+          rows,
+        }],
+        kind: 'deadlines_sheet',
+        footerNote: 'Tick as each one is done. Made by Sangati from the dates on file.',
+      });
+      return { data: { ...made, exams: exams.length, items: rows.length - exams.length, reading: `${exams.length} exam(s) and the work due before them, in date order.` } };
+    },
+    summary: (a, env) => `${env?.data?.exams || 0} exam(s) on one sheet`,
+  },
+];
