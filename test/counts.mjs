@@ -135,5 +135,32 @@ await check('the changelog names the counts the catalogue really has', () => {
   }
 });
 
+// The browse panel reads public/browse.json, and the page promises a number in its
+// button. Both are held to the catalogue, so the panel cannot show a tool the build
+// does not have or a count the page disagrees with.
+await check('the browse panel data is the catalogue, tool for tool', () => {
+  const browse = JSON.parse(readFileSync(new URL('../public/browse.json', import.meta.url), 'utf8'));
+  assert(browse.total_tools === TOTAL_TOOLS, `browse.json says ${browse.total_tools} tools, catalogue has ${TOTAL_TOOLS}`);
+  assert(browse.total_actions === TOTAL_ACTIONS, `browse.json says ${browse.total_actions} actions, catalogue has ${TOTAL_ACTIONS}`);
+  assert(browse.areas.length === CATALOGUE.length, `${browse.areas.length} areas, catalogue has ${CATALOGUE.length}`);
+  for (const area of CATALOGUE) {
+    const row = browse.areas.find((a) => a.id === area.id);
+    assert(row, `browse.json has no ${area.id}`);
+    assert(row.tools === area.tools, `${area.id}: browse.json says ${row.tools} tools, catalogue has ${area.tools}`);
+    assert(row.actions === area.actions, `${area.id}: browse.json says ${row.actions} actions, catalogue has ${area.actions}`);
+    assert(row.list.length === area.tools, `${area.id}: browse.json lists ${row.list.length} tools`);
+    for (const t of row.list) {
+      assert(t.name && t.title && Array.isArray(t.actions) && t.actions.length, `${area.id}: a tool with no name, title or actions`);
+      assert(t.about && t.about.length > 10, `${area.id}.${t.name}: no line to show`);
+    }
+  }
+});
+
+await check('the browse button on the page promises the number it can actually show', () => {
+  const m = /browse all (\d+) tools/.exec(page);
+  assert(m, 'the page has no browse button');
+  assert(Number(m[1]) === TOTAL_TOOLS, `the button says ${m[1]} tools, catalogue has ${TOTAL_TOOLS}`);
+});
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

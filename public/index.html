@@ -278,6 +278,55 @@
     .card{padding-top:2.7rem}
     .lead{max-width:none}
   }
+
+  /* The browse panel: every tool in every area, read from public/browse.json,
+     which is generated from the same registry the API serves. */
+  .browseopen{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;
+              border:1px solid var(--ink);background:transparent;color:var(--ink);padding:.62rem .8rem;
+              cursor:pointer;line-height:1.1}
+  .browseopen:hover{background:var(--acc);color:var(--paper)}
+  .bpanel{position:fixed;inset:0;z-index:80;background:var(--paper);overflow-y:auto;
+          -webkit-overflow-scrolling:touch;display:none}
+  .bpanel.open{display:block}
+  .bpanel-in{max-width:64rem;margin:0 auto;padding:1.5rem 1.3rem 3rem}
+  .bp-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;
+          border-bottom:1px solid var(--ink);padding-bottom:.9rem}
+  .bp-title{margin:0;font-size:clamp(26px,5.6vw,40px);line-height:1.02;letter-spacing:-1.2px;font-weight:800}
+  .bp-close{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;
+            border:1px solid var(--ink);background:transparent;color:var(--ink);padding:.5rem .62rem;
+            cursor:pointer;white-space:nowrap;line-height:1.1;flex:0 0 auto}
+  .bp-close:hover{background:var(--acc);color:var(--paper)}
+  .bp-sub{margin:.8rem 0 1.3rem;font-size:.92rem;line-height:1.45;color:var(--mut);max-width:38rem}
+  .bp-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  .bp-tile{text-align:left;background:transparent;border:0;border-top:1px solid var(--hair);
+           padding:1rem .9rem 1.1rem .8rem;cursor:pointer;color:inherit;font:inherit;
+           border-left:6px solid transparent}
+  .bp-tile:nth-child(odd){border-right:1px solid var(--hair);padding-left:0}
+  .bp-tile:hover{border-left-color:var(--acc)}
+  .bp-tile .tname{display:block;font-size:1.02rem;line-height:1.2;letter-spacing:-.02em;font-weight:700}
+  .bp-tile .tcount{display:block;margin-top:.35rem;font-family:var(--mono);font-size:.58rem;
+                   letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+  .bp-back{font-family:var(--mono);font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;
+           background:transparent;border:0;color:var(--acc);cursor:pointer;padding:0 0 1rem}
+  .bp-rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair)}
+  .bp-rows li{border-bottom:1px solid var(--hair)}
+  .bp-tool{display:flex;align-items:baseline;justify-content:space-between;gap:.8rem;width:100%;
+           text-align:left;background:transparent;border:0;padding:.85rem 0;cursor:pointer;
+           color:inherit;font:inherit}
+  .bp-tool:hover .toolname{color:var(--acc)}
+  .bp-tool .toolname{font-size:.98rem;line-height:1.25;letter-spacing:-.01em}
+  .bp-tool .toolacts{font-family:var(--mono);font-size:.56rem;letter-spacing:.1em;
+                     text-transform:uppercase;color:var(--mut);white-space:nowrap}
+  .bp-one .onename{margin:0;font-size:1.5rem;line-height:1.1;letter-spacing:-.03em;font-weight:800}
+  .bp-one .codename{margin:.4rem 0 0;font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;color:var(--mut)}
+  .bp-one .about{margin:.9rem 0 1rem;font-size:.95rem;line-height:1.45;max-width:34rem}
+  .bp-one .actslab{font-family:var(--mono);font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 .45rem}
+  .bp-chips{list-style:none;margin:0 0 1rem;padding:0;display:flex;flex-wrap:wrap;gap:.35rem}
+  .bp-chips li{font-family:var(--mono);font-size:.62rem;letter-spacing:.04em;border:1px solid var(--hair2);
+               padding:.22rem .45rem}
+  .bp-one .callnote{margin:0;font-size:.88rem;line-height:1.45;color:var(--mut);max-width:34rem;
+                    border-top:1px solid var(--hair);padding-top:.9rem}
+  body.bp-locked{overflow:hidden}
 </style>
 </head>
 <body>
@@ -423,6 +472,13 @@
     </div>
   </section>
 
+
+  <section class="areas">
+    <p class="label">what is inside</p>
+    <p class="askonce">Every tool, in the open.</p>
+    <p class="hint" style="margin-bottom:1.1rem">All 57 tools and the 250 actions behind them, area by area. Read from the build itself, so a count here cannot disagree with the one above.</p>
+    <p><button class="browseopen" id="browsebtn" type="button">browse all 57 tools</button></p>
+  </section>
   <section class="band">
     <div class="halftone" aria-hidden="true"></div>
     <div class="wrap">
@@ -472,6 +528,20 @@
     <div class="colophon"><span class="logo logo-stacked" role="img" aria-label="Sangati"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-423.00 -377.00 846.00 753.00"><g transform="translate(0 -139.00)" fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(-341.5 140.50) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg></span></div>
   </section>
 
+</div>
+
+
+<div class="bpanel" id="bpanel" role="dialog" aria-modal="true" aria-labelledby="bptitle">
+  <div class="bpanel-in">
+    <div class="bp-top">
+      <p class="bp-title" id="bptitle">Browse 57 tools</p>
+      <button class="bp-close" id="bpclose" type="button">close</button>
+    </div>
+    <p class="bp-sub" id="bpsub">Seven areas, 250 actions. Pick an area, then a tool, to see what it takes.</p>
+    <div class="bp-grid" id="bpgrid"></div>
+    <div id="bplist" hidden></div>
+    <div id="bpone" hidden></div>
+  </div>
 </div>
 
 <script>
@@ -842,6 +912,120 @@ if (hasSessionHint()) loadClerk();
     window.addEventListener('resize', layout);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
   })();
+
+// ---- the browse panel ----------------------------------------------------
+// Every tool in every area, from public/browse.json, which tools/gen-browse.mjs
+// writes from the same registry the API serves. Nothing here is typed by hand, so
+// the panel and the build cannot disagree about what exists or how many there are.
+(function browsePanel() {
+  const btn = document.getElementById('browsebtn');
+  const panel = document.getElementById('bpanel');
+  const closeBtn = document.getElementById('bpclose');
+  const gridEl = document.getElementById('bpgrid');
+  const listEl = document.getElementById('bplist');
+  const oneEl = document.getElementById('bpone');
+  const titleEl = document.getElementById('bptitle');
+  const subEl = document.getElementById('bpsub');
+  if (!btn || !panel) return;
+  let data = null;
+  let loading = null;
+
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const load = () => {
+    if (data) return Promise.resolve(data);
+    if (!loading) {
+      loading = fetch('/browse.json', { headers: { accept: 'application/json' } })
+        .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+        .then((j) => { data = j; return j; })
+        .catch((err) => { loading = null; throw err; });
+    }
+    return loading;
+  };
+
+  const showGrid = () => {
+    listEl.hidden = true;
+    oneEl.hidden = true;
+    gridEl.hidden = false;
+    titleEl.textContent = 'Browse ' + data.total_tools + ' tools';
+    subEl.textContent = 'Seven areas, ' + data.total_actions + ' actions. Pick an area, then a tool, to see what it takes.';
+    gridEl.innerHTML = data.areas.map((a) => '<button class="bp-tile" type="button" data-area="' + esc(a.id) + '">'
+      + '<span class="tname">' + esc(a.name) + '</span>'
+      + '<span class="tcount">' + a.tools + (a.tools === 1 ? ' tool' : ' tools') + ' · ' + a.actions + ' actions</span>'
+      + '</button>').join('');
+  };
+
+  const showArea = (id) => {
+    const a = data.areas.find((x) => x.id === id);
+    if (!a) return;
+    gridEl.hidden = true;
+    oneEl.hidden = true;
+    listEl.hidden = false;
+    listEl.dataset.area = a.id;
+    titleEl.textContent = a.name;
+    subEl.textContent = a.tools + (a.tools === 1 ? ' tool' : ' tools') + ' · ' + a.actions + ' actions';
+    listEl.innerHTML = '<button class="bp-back" type="button" id="bpback">all areas</button>'
+      + '<ul class="bp-rows">' + a.list.map((t) => '<li><button class="bp-tool" type="button" data-area="' + esc(a.id) + '" data-tool="' + esc(t.name) + '">'
+        + '<span class="toolname">' + esc(t.title) + '</span>'
+        + '<span class="toolacts">' + t.actions.length + (t.actions.length === 1 ? ' action' : ' actions') + '</span>'
+        + '</button></li>').join('') + '</ul>';
+  };
+
+  const showTool = (areaId, name) => {
+    const a = data.areas.find((x) => x.id === areaId);
+    const t = a && a.list.find((x) => x.name === name);
+    if (!t) return;
+    gridEl.hidden = true;
+    listEl.hidden = true;
+    oneEl.hidden = false;
+    titleEl.textContent = a.name;
+    subEl.textContent = a.tools + (a.tools === 1 ? ' tool' : ' tools') + ' · ' + a.actions + ' actions';
+    oneEl.innerHTML = '<button class="bp-back" type="button" id="bpback">back to ' + esc(a.name) + '</button>'
+      + '<p class="onename">' + esc(t.title) + '</p>'
+      + '<p class="codename">' + esc(t.name) + '</p>'
+      + '<p class="about">' + esc(t.about) + '</p>'
+      + '<p class="actslab">' + (t.actions.length === 1 ? 'the action' : 'the actions') + '</p>'
+      + '<ul class="bp-chips">' + t.actions.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>'
+      + '<p class="callnote">Your agent calls it by that name, with one of those actions: '
+      + esc(t.name) + ' · ' + esc(t.actions[0]) + '. '
+      + (t.changes ? 'It writes into your own book, so it is listed on your page and can be undone.' : 'It only reads.') + '</p>';
+  };
+
+  const open = () => {
+    panel.classList.add('open');
+    document.body.classList.add('bp-locked');
+    btn.setAttribute('aria-expanded', 'true');
+    subEl.textContent = 'Loading the tools…';
+    load().then(showGrid).catch(() => {
+      subEl.textContent = 'The tool list could not be read just now. Close this and try again.';
+    });
+    closeBtn.focus();
+  };
+
+  const close = () => {
+    panel.classList.remove('open');
+    document.body.classList.remove('bp-locked');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.focus();
+  };
+
+  btn.addEventListener('click', open);
+  closeBtn.addEventListener('click', close);
+  panel.addEventListener('click', (e) => {
+    const tile = e.target.closest && e.target.closest('.bp-tile');
+    if (tile) { showArea(tile.getAttribute('data-area')); return; }
+    const tool = e.target.closest && e.target.closest('.bp-tool');
+    if (tool) { showTool(tool.getAttribute('data-area'), tool.getAttribute('data-tool')); return; }
+    const back = e.target.closest && e.target.closest('.bp-back');
+    if (back) {
+      if (oneEl.hidden === false) { const a = listEl.dataset.area; if (a) showArea(a); else showGrid(); return; }
+      showGrid();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && panel.classList.contains('open')) close();
+  });
+})();
 </script>
 </body>
 </html>
