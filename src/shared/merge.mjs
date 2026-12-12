@@ -104,7 +104,7 @@ export const GROUPS = {
       ['set_aside_tax', 'set_aside_tax'], ['tax_set_aside', 'read_tax_set_aside'],
     ] },
     { name: 'documents', title: 'Statements and the review deck as files', description: 'The statement of what is owed and the month\'s review deck, each a real file behind the key.', ops: [
-      ['statement', 'make_statement'], ['deck', 'make_deck'],
+      ['statement', 'make_statement'], ['deck', 'make_deck'], ['payables_checklist', 'make_payables_checklist'],
     ] },
     { name: 'connect', title: 'Another service', description: 'Zapier, a Notion or Airtable list, and a page read off the web.', ops: [
       ['zapier', 'zapier_action'], ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],

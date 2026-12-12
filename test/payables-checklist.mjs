@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const dir=mkdtempSync(join(tmpdir(),'sangati-payables-list-'));
+Object.assign(process.env,{SANGATI_DB:join(dir,'db'),SANGATI_DOC_DIR:join(dir,'docs'),SANGATI_LOG_DIR:join(dir,'logs')});
+const { withAccount }=await import('../src/shared/db.mjs');
+const { dispatch }=await import('../src/shared/registry.mjs');
+const { VERTICALS_BY_ID }=await import('../src/shared/verticals.mjs');
+const { ScopeSet }=await import('../src/shared/scopes.mjs');
+const { addBill, markBillPaid, billById }=await import('../src/verticals/finance/store.mjs');
+const vertical=VERTICALS_BY_ID.finance;
+const tool=vertical.tools.find(t=>t.name==='documents');
+await withAccount('preview',async()=>{
+ const a=addBill({vendor:'Fixture Electricity',amountPaise:75000,dueOn:'2027-01-10'});
+ const b=addBill({vendor:'Fixture Paid',amountPaise:40000,dueOn:'2027-01-12'});
+ markBillPaid({billId:b.id});
+ const out=await dispatch({vertical,tool,args:{op:'payables_checklist'},grants:new ScopeSet(['finance:A']),account:'preview'});
+ assert.ok(out.made?.id,JSON.stringify(out));
+ assert.equal(out.data.total_paise,75000);
+ const text=execFileSync('pdftotext',[join(dir,'docs',out.data.filed.file),'-'],{encoding:'utf8'});
+ assert.match(text,/Fixture Electricity/);
+ assert.match(text,/2027-01-10/);
+ assert.doesNotMatch(text,/Fixture Paid/);
+ assert.equal(billById(a.id).status,'due');
+});
+console.log('  ok    the preview account makes a readable checklist containing only due bills and leaves their status unchanged');

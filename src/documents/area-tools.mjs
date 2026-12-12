@@ -334,6 +334,32 @@ const business = [
 
 const finance = [
   maker({
+    name: 'make_payables_checklist',
+    title: 'Make a checklist of bills to pay',
+    description: 'Files the due bills in date order with amounts, a total and a box for a pen. Does not pay them or mark them paid.',
+    input: {},
+    words: () => 'Make a checklist of the bills still to pay.',
+    look: async () => {
+      const { bills } = await import('../verticals/finance/store.mjs');
+      return bills({ status: 'due' });
+    },
+    build: async (_args, ctx) => {
+      const bills = ctx.prepared;
+      if (!bills.length) throw new ToolError('NO_DUE_BILLS', 'There are no due bills recorded, so no checklist was made.');
+      const { makeAndFile } = await import('./make.mjs');
+      const total = bills.reduce((n,b)=>n+b.amount_paise,0);
+      const columns = [{header:'Done',width:44},{header:'Due',width:78},{header:'Bill',width:266},{header:'Amount',width:100,align:'right'}];
+      const blocks=[];
+      for(let i=0;i<bills.length;i+=16){
+        if(i) blocks.push({type:'pagebreak'});
+        blocks.push({type:'table',columns,rows:bills.slice(i,i+16).map(b=>['[ ]', b.due_on, String(b.description ? `${b.vendor}: ${b.description}` : b.vendor).slice(0,86), inr(b.amount_paise).replace("₹", "Rs ")])});
+      }
+      const file = await makeAndFile(ctx,{title:'Bills to pay', subtitle:`${bills.length} recorded ${bills.length === 1 ? "bill" : "bills"} · ${inr(total).replace("₹", "Rs ")} due · ${ymd()}`,kind:'payables_checklist',blocks,
+        footerNote:'A checklist, not a payment. Checking a box here does not mark a bill paid in Sangati.'});
+      return { data:{ ...file, bills:bills.length,total_paise:total } };
+    },
+  }),
+  maker({
     name: 'make_statement',
     title: 'Make a statement of what you are owed',
     description: 'An A4 statement of the invoices still unpaid, with the total, on the shop\'s letterhead. Writes a file, so it stops for one yes.',

@@ -1,6 +1,6 @@
 {
  "total_tools": 60,
- "total_actions": 281,
+ "total_actions": 282,
  "areas": [
   {
    "id": "business",
@@ -117,7 +117,7 @@
    "id": "finance",
    "name": "Financial management",
    "tools": 11,
-   "actions": 52,
+   "actions": 53,
    "list": [
     {
      "name": "books",
@@ -242,7 +242,8 @@
      "title": "Statements and the review deck as files",
      "actions": [
       "statement",
-      "deck"
+      "deck",
+      "payables_checklist"
      ],
      "about": "The statement of what is owed and the month's review deck, each a real file behind the key.",
      "changes": true

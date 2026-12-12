@@ -16,15 +16,17 @@ does not invent a figure, a paper, a customer or a topic.
 | Area | Tools | Actions |
 |---|---|---|
 | Business and entrepreneurship | 7 | 47 |
-| Financial management | 11 | 52 |
+| Financial management | 11 | 53 |
 | Time and productivity | 7 | 22 |
 | Health and wellbeing | 9 | 36 |
 | People and relationships | 8 | 31 |
 | Everyday operations | 14 | 61 |
 | Education | 4 | 32 |
-| **All seven** | **60** | **281** |
+| **All seven** | **60** | **282** |
 
 ## What changed since the first draft of this file
+
+**Bills to pay.** Make a printable checklist of recorded due bills, with dates, amounts and a total. It does not pay bills or change their status.
 
 **Family dates and promises.** Keep family contacts together, save a confirmed PTM or school date as a local task, and put a date on a promise like movie night. Nothing is shared or booked.
 
