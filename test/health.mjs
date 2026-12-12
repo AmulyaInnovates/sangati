@@ -70,11 +70,11 @@ await check('a report is filed with its notes, and a visit summary is written fr
   const file = join(dir, 'sugar-report.txt');
   writeFileSync(file, 'HbA1c 7.4 % (4.0-5.6)\nFasting glucose 142 mg/dL (70-100)\n');
   const args = { file_path: file, kind: 'lab_report', title: 'Sugar report, December', taken_on: ymd(new Date()), notes: 'HbA1c 7.4 % (4.0-5.6)\nFasting glucose 142 mg/dL (70-100)' };
-  const asked = await call('file_new_report', args);
-  assert(asked.error?.code === 'APPROVAL_REQUIRED', `${asked.error?.code} ${asked.error?.message || ''}`);
-  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
-  const filed = await call('file_new_report', { ...args, approval_token: asked.approval.id });
-  assert(filed.status === 'ok', `${filed.status} ${filed.error?.message || ''}`);
+  // Tier 1: a report is a row in the owner's own book, so it is filed without a
+  // question and leaves a made row the owner can list and undo.
+  const filed = await call('file_new_report', args);
+  assert(filed.status === 'ok', `${filed.status} ${filed.error?.code || ''} ${filed.error?.message || ''}`);
+  assert(filed.made && filed.made.id, 'no made row for a filed report');
   const summary = await call('summarise_last_visit', {});
   assert(summary.status === 'ok', `${summary.status} ${summary.error?.message || ''}`);
   assert(summary.data.what_was_recorded.includes('HbA1c'), summary.data.what_was_recorded);
@@ -96,10 +96,8 @@ await check('a report filed under a key is sealed, and the same key opens it', a
   writeFileSync(file, 'Vitamin D 18 ng/mL (30-100)\n');
   process.env.SANGATI_HEALTH_KEY = 'test-passphrase';
   const args = { file_path: file, kind: 'lab_report', title: 'Vitamin report, sealed', taken_on: ymd(new Date()), notes: 'Vitamin D 18 ng/mL (30-100)' };
-  const asked = await call('file_new_report', args);
-  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
-  const filed = await call('file_new_report', { ...args, approval_token: asked.approval.id });
-  assert(filed.status === 'ok', `${filed.status} ${filed.error?.message || ''}`);
+  const filed = await call('file_new_report', args);
+  assert(filed.status === 'ok', `${filed.status} ${filed.error?.code || ''} ${filed.error?.message || ''}`);
   const rec = filed.data.record;
   const onDisk = readFileSync(join(process.env.SANGATI_HEALTH_DIR, `${rec.sha256.slice(0, 8)}-sealed-report.txt.sealed`));
   assert(onDisk.subarray(0, 4).toString('latin1') === 'SGL1', 'the file on disk is not sealed');
@@ -118,10 +116,8 @@ await check('filing a report runs the rule that reads it, and the rule says what
   const file = join(dir, 'third-report.txt');
   writeFileSync(file, 'HbA1c 6.1 % (4.0-5.6)\n');
   const args = { file_path: file, kind: 'lab_report', title: 'Third report', taken_on: ymd(new Date()), notes: 'HbA1c 6.1 % (4.0-5.6)' };
-  const asked = await call('file_new_report', args);
-  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
-  const filed = await call('file_new_report', { ...args, approval_token: asked.approval.id });
-  assert(filed.status === 'ok', `${filed.status}`);
+  const filed = await call('file_new_report', args);
+  assert(filed.status === 'ok', `${filed.status} ${filed.error?.code || ''}`);
   const fired = (filed.triggered_rules || []).find((r) => r.rule_id === 'health-lab-report');
   assert(fired, JSON.stringify(filed.triggered_rules || []));
   assert(['flagged', 'read'].includes(fired.outcome), `${fired.outcome}: ${fired.detail}`);
@@ -168,17 +164,16 @@ await check('comparing with fewer than two reports refuses instead of inventing 
 });
 
 console.log('\nbookings and sharing');
-await check('booking an appointment stops for one yes', async () => {
+await check('booking an appointment runs without a question, and its reminder still asks', async () => {
   const when = `${ymd(new Date(Date.now() + 3 * 86_400_000))}T11:00`;
   const fields = { doctor: 'Dr Harpreet Kaur', clinic: 'Sector 15 clinic', at_time: when, reason: 'Review the sugar report' };
   const before = all('SELECT count(*) AS n FROM hlt_appointments')[0].n;
-  const asked = await call('book_appointment', fields);
-  assert(asked.error?.code === 'APPROVAL_REQUIRED', `${asked.error?.code} ${asked.error?.message || ''}`);
-  assert(all('SELECT count(*) AS n FROM hlt_appointments')[0].n === before, 'an appointment was written before the yes');
-  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
-  const booked = await call('book_appointment', { ...fields, approval_token: asked.approval.id });
-  assert(booked.status === 'ok', `${booked.status} ${booked.error?.message || ''}`);
-  assert(all('SELECT count(*) AS n FROM hlt_appointments')[0].n === before + 1, 'no appointment was written after the yes');
+  // An appointment in the owner's own calendar is tier 1. The reminder that would
+  // go to a person is not: that stays behind a yes, below.
+  const booked = await call('book_appointment', fields);
+  assert(booked.status === 'ok', `${booked.status} ${booked.error?.code || ''} ${booked.error?.message || ''}`);
+  assert(booked.made && booked.made.id, 'no made row for a booked appointment');
+  assert(all('SELECT count(*) AS n FROM hlt_appointments')[0].n === before + 1, 'no appointment was written');
 });
 
 await check('a record is never shared without a yes, and there is no tool that shares one silently', async () => {
