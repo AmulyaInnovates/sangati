@@ -21,14 +21,16 @@ does not invent a figure, a paper, a customer or a topic.
 | Health and wellbeing | 9 | 37 |
 | People and relationships | 8 | 31 |
 | Everyday operations | 14 | 61 |
-| Education | 4 | 32 |
-| **All seven** | **60** | **287** |
+| Education | 4 | 33 |
+| **All seven** | **60** | **288** |
 
 ## What changed since the first draft of this file
 
 **Purchase order as a page.** Print a purchase order already recorded in the book, exactly as recorded, with a line for the person who authorises it. It sends nothing and places nothing.
 
 **Leave-by across midnight.** The leave-by rule read only today's calendar rows, so a meeting starting after midnight and within the next two hours was missed between 23:15 and midnight. It now reads the two-hour window from the clock. A fixed-clock test covers the crossing.
+
+**Syllabus coverage as a sheet.** Print the syllabus topic by topic with how many papers on file mention each and the latest year one did, and mark the topics no paper covers. It counts what is stored and adds nothing.
 
 **Vaccine card as a page.** Print the doses recorded as given and the ones due soon or overdue, with the days left, for the clinic bag. It carries no national schedule and sends nothing.
 

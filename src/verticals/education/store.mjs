@@ -89,8 +89,10 @@ export function addPaper({ subject, className = null, year = null, examOn = null
 
 export function paperById(id) { return get('SELECT * FROM edu_papers WHERE id = ?', String(id)) || null; }
 
-export function papersOnFile({ subject = null, className = null, year = null } = {}) {
-  let rows = all('SELECT id, subject, class_name, year, exam_on, title, topics, length(COALESCE(body, \'\')) AS chars, added_on FROM edu_papers ORDER BY COALESCE(exam_on, added_on) DESC');
+export function papersOnFile({ subject = null, className = null, year = null, withBody = false } = {}) {
+  // `chars` keeps the words out of the list a reader sees. A caller that has to
+  // match a topic against the words inside a paper asks for them with withBody.
+  let rows = all(`SELECT id, subject, class_name, year, exam_on, title, topics, length(COALESCE(body, '')) AS chars, added_on${withBody ? ', body' : ''} FROM edu_papers ORDER BY COALESCE(exam_on, added_on) DESC`);
   if (subject) rows = rows.filter((r) => String(r.subject).toLowerCase() === String(subject).trim().toLowerCase());
   if (className) rows = rows.filter((r) => r.class_name && String(r.class_name).toLowerCase() === String(className).toLowerCase());
   if (year) rows = rows.filter((r) => Number(r.year) === Number(year));
@@ -437,7 +439,10 @@ export function topicCoverage({ subject, className = null } = {}) {
   const syllabus = syllabusFor({ subject, className });
   if (!syllabus) return null;
   const topics = String(syllabus.topics || '').split(',').map((t) => t.trim()).filter(Boolean);
-  const papers = papersOnFile({ subject, className });
+  // The words inside the paper count as a mention, which needs the body: reading
+  // only the topics list marked a topic uncovered while a stored paper was about
+  // it, and "no paper on file" has to be true when it is said.
+  const papers = papersOnFile({ subject, className, withBody: true });
   const rows = topics.map((topic) => {
     const hits = papers.filter((p) => String(p.topics || '').toLowerCase().includes(topic.toLowerCase()) || String(p.body || '').toLowerCase().includes(topic.toLowerCase()));
     const years = hits.map((p) => Number(p.year)).filter((y) => Number.isFinite(y));

@@ -123,3 +123,24 @@ await withAccount('preview',async()=>{
  assert.ok(!/-\d+ day/.test(text),'a negative count of days reached the page');
 });
 console.log('  ok    the vaccine card opens with the overdue dose and the given dose, and refuses when nothing is recorded');
+await withAccount('owner',async()=>{
+ const study=await import('../src/verticals/education/store.mjs');
+ const v=VERTICALS_BY_ID.education;
+ const tool=v.tools.find(t=>t.name==='reports');
+ const request={ vertical:v,tool,grants:new ScopeSet(['education:R','education:D','education:A']) };
+ const call=(args,extra={})=>dispatch({...request,args,...extra});
+ study.addSyllabus({subject:'Fixture Physics',className:'10',body:'Unit 1: motion. Unit 2: optics.',topics:['Fixture motion','Fixture optics','Fixture waves']});
+ study.addPaper({subject:'Fixture Physics',className:'10',year:2024,title:'Fixture paper 2024',body:'Questions on fixture motion and fixture optics.',topics:['Fixture motion']});
+ // Education files are approved on the page, not in chat, so the shared preview
+ // refuses them by design; this pins that rather than pretending otherwise.
+ const preview=await call({op:'coverage_sheet',subject:'Fixture Physics'},{account:'preview'});
+ assert.equal(preview.status,'denied',JSON.stringify(preview));
+ assert.equal(preview.error.code,'PREVIEW_LOCAL_ONLY');
+ const out=await call({op:'coverage_sheet',subject:'Fixture Physics'});
+ assert.ok(out.made?.id,JSON.stringify(out));
+ assert.equal(out.data.topics,3);
+ assert.equal(out.data.uncovered,1);
+ const text=execFileSync('pdftotext',[join(dir,'docs',out.data.filed.file),'-'],{encoding:'utf8'});
+ for(const part of ['Fixture Physics coverage','Fixture motion','Fixture optics','Fixture waves','no paper','2024','never taught']) assert.ok(text.includes(part),text);
+});
+console.log('  ok    the coverage sheet marks the topic no paper mentions and leaves the others covered');

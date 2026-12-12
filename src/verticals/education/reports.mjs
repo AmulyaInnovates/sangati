@@ -399,4 +399,51 @@ export const educationSheetTools = [
     },
     summary: (a, env) => `${env?.data?.exams || 0} exam(s) on one sheet`,
   },
+  {
+    name: 'coverage_sheet_file',
+    title: 'How much of the syllabus the papers cover, on one sheet',
+    description: 'Prints the syllabus topic by topic: how many papers on file mention each, the latest year one did, and the topics no paper mentions marked as such. It counts what is stored, not what was taught, and it adds nothing.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.education.store: edu_syllabus and edu_papers',
+    input: {
+      subject: z.string().describe('The subject whose syllabus to print.'),
+      class_name: z.string().optional(),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => {
+      const out = study.topicCoverage({ subject: args.subject, className: args.class_name || null });
+      if (!out) throw new ToolError('NO_SUBJECT', `No syllabus on file for ${args.subject}. Store it first (syllabus op add). Nothing was made.`);
+      const uncovered = out.topics.filter((t) => !t.papers).length;
+      return {
+        action: 'make_coverage_sheet', recipient: 'your documents', channel: 'file',
+        words: `Make one sheet of ${out.topics.length} topic(s) for ${out.subject}, ${uncovered} of them with no paper on file.`,
+        payload: { topics: out.topics.length, uncovered },
+      };
+    },
+    handler: async (args, ctx) => {
+      const out = study.topicCoverage({ subject: args.subject, className: args.class_name || null });
+      if (!out) throw new ToolError('NO_SUBJECT', 'No syllabus on file. Nothing was made.');
+      const uncovered = out.topics.filter((t) => !t.papers).map((t) => t.topic);
+      const rows = out.topics.map((t) => [t.papers ? 'covered' : 'no paper', t.topic, String(t.papers), t.last_year ? String(t.last_year) : '—']);
+      const { makeAndFile } = await import('../../documents/make.mjs');
+      const made = await makeAndFile(ctx, {
+        title: `${out.subject} coverage`,
+        subtitle: `${out.topics.length} topic(s) · ${out.papers_on_file} paper(s) on file · ${ymd()}`,
+        meta: [uncovered.length
+          ? `${uncovered.length} topic(s) with no paper on file: ${uncovered.join(', ')}`
+          : 'Every topic is mentioned by at least one paper on file.'],
+        blocks: [{
+          type: 'table',
+          columns: [{ header: 'State', width: 80 }, { header: 'Topic', width: 260 }, { header: 'Papers', width: 70, align: 'right' }, { header: 'Latest', width: 89, align: 'right' }],
+          rows,
+        }],
+        kind: 'coverage_sheet',
+        footerNote: 'Counted from the syllabus and the papers stored in this book. A topic with no paper means no stored paper mentions it, not that it was never taught. Nothing was added.',
+      });
+      return { data: { ...made, subject: out.subject, topics: out.topics.length, uncovered: uncovered.length } };
+    },
+    summary: (a, env) => `${env?.data?.uncovered ?? 0} topic(s) with no paper`,
+  },
 ];

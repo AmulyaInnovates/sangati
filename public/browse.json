@@ -1,6 +1,6 @@
 {
  "total_tools": 60,
- "total_actions": 287,
+ "total_actions": 288,
  "areas": [
   {
    "id": "business",
@@ -757,7 +757,7 @@
    "id": "education",
    "name": "Education",
    "tools": 4,
-   "actions": 32,
+   "actions": 33,
    "list": [
     {
      "name": "syllabus",
@@ -797,6 +797,7 @@
       "exam_checklist",
       "marks_trend",
       "deadlines",
+      "coverage_sheet",
       "worked_solution",
       "check_solution",
       "chart_file"

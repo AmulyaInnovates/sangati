@@ -267,7 +267,8 @@ export const GROUPS = {
       ['progress', 'progress_report'], ['plan_file', 'revision_plan_file'],
       ['checklist', 'revision_checklist_file'], ['study_log', 'study_log_file'],
       ['exam_checklist', 'exam_checklist_file'], ['marks_trend', 'marks_trend_sheet_file'],
-      ['deadlines', 'deadlines_sheet_file'], ['worked_solution', 'make_worked_solution'], ['check_solution', 'check_marking_scheme'], ['chart_file', 'make_study_chart'],
+      ['deadlines', 'deadlines_sheet_file'], ['coverage_sheet', 'coverage_sheet_file'],
+      ['worked_solution', 'make_worked_solution'], ['check_solution', 'check_marking_scheme'], ['chart_file', 'make_study_chart'],
     ] },
     { name: 'exams', title: 'Exams, the work before them, and the revision', description: 'An exam written into the calendar with the work due before it in the task list, one more piece of work, the exams ahead with the days left and what is left to do for each, a revision plan backwards from the exam date, one piece of work marked revised or put back, what slipped, and the revision sheet handed to the document maker as a payload.', ops: [
       ['add', 'add_exam'], ['add_work', 'add_exam_work'], ['read', 'read_exams'],
