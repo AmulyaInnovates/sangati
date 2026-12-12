@@ -23,20 +23,20 @@ const page = readFileSync(new URL('../public/index.html', import.meta.url), 'utf
 
 console.log('the page against the catalogue');
 
-check('the proof strip carries the real totals', () => {
+await check('the proof strip carries the real totals', () => {
   const m = /<p class="v">(\d+)<\/p><p class="k">tools · (\d+) actions<\/p>/.exec(page);
   assert(m, 'the proof strip was not found');
   assert(Number(m[1]) === TOTAL_TOOLS, `page says ${m[1]} tools, catalogue has ${TOTAL_TOOLS}`);
   assert(Number(m[2]) === TOTAL_ACTIONS, `page says ${m[2]} actions, catalogue has ${TOTAL_ACTIONS}`);
 });
 
-check('the proof strip counts the areas it actually has', () => {
+await check('the proof strip counts the areas it actually has', () => {
   const m = /<p class="v">(\d+)<\/p><p class="k">areas<\/p>/.exec(page);
   assert(m, 'the areas cell was not found');
   assert(Number(m[1]) === CATALOGUE.length, `page says ${m[1]} areas, catalogue has ${CATALOGUE.length}`);
 });
 
-check('every area row carries that area\'s real counts', () => {
+await check('every area row carries that area\'s real counts', () => {
   const rows = [...page.matchAll(/<span class="name">([^<]+)<\/span><span class="docs">[^<]*<\/span><span class="count">(\d+) tools · (\d+) actions<\/span>/g)]
     .map((m) => ({ name: m[1].toLowerCase(), tools: Number(m[2]), actions: Number(m[3]) }));
   assert(rows.length === CATALOGUE.length, `page lists ${rows.length} areas, catalogue has ${CATALOGUE.length}`);
@@ -100,7 +100,7 @@ await check('every catalogue entry is a real tool with real ops, and nothing is 
 });
 
 
-check('the preview key file covers every area and every combination', async () => {
+await check('the preview key file covers every area and every combination', async () => {
   const { readFileSync } = await import('node:fs');
   const file = JSON.parse(readFileSync(new URL('../public/demo-keys.json', import.meta.url), 'utf8'));
   const keys = file.keys || {};
@@ -116,6 +116,23 @@ check('the preview key file covers every area and every combination', async () =
   const order = /let AREA_ORDER = \[([^\]]+)\]/.exec(page);
   assert(order, 'the page has no AREA_ORDER');
   for (const id of areas) assert(order[1].includes(`'${id}'`), `the page's AREA_ORDER has no ${id}`);
+});
+
+// The changelog is the first thing a reader opens, and it quoted 403 assertions
+// while the suite was at 504. Its table is generated from the catalogue when it is
+// written, and this holds it to the catalogue so it cannot drift again.
+await check('the changelog names the counts the catalogue really has', () => {
+  const log = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
+  const total = /\| \*\*All seven\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \|/.exec(log);
+  assert(total, 'the changelog has no totals row');
+  assert(Number(total[1]) === TOTAL_TOOLS, `changelog says ${total[1]} tools, catalogue has ${TOTAL_TOOLS}`);
+  assert(Number(total[2]) === TOTAL_ACTIONS, `changelog says ${total[2]} actions, catalogue has ${TOTAL_ACTIONS}`);
+  for (const area of CATALOGUE) {
+    const row = new RegExp(`\\| ${area.name} \\| (\\d+) \\| (\\d+) \\|`).exec(log);
+    assert(row, `the changelog has no row for ${area.name}`);
+    assert(Number(row[1]) === area.tools, `${area.name}: changelog says ${row[1]} tools, catalogue has ${area.tools}`);
+    assert(Number(row[2]) === area.actions, `${area.name}: changelog says ${row[2]} actions, catalogue has ${area.actions}`);
+  }
 });
 
 console.log(`\n${pass} passed, ${fail} failed\n`);
