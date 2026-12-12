@@ -27,7 +27,9 @@ const rows = VERTICALS.map((v) => ({
     title: t.title || t.name,
     actions: Array.isArray(t.ops) && t.ops.length ? t.ops.slice() : [t.name],
     about: firstSentence(t.description),
-    changes: /^A/.test(String(t.scope || '')),
+    // A merged tool carries every scope its actions use, as "R·D·A", so the
+    // write marker is the A anywhere in that string, not only at the front.
+    changes: String(t.scope || '').split('·').map((x) => x.trim()).includes('A'),
   })),
 }));
 
