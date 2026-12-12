@@ -140,5 +140,39 @@ await check('units convert, and an unknown unit is refused by name', async () =>
   assert(bad.error && bad.error.code === 'NO_SUCH_UNIT', `${bad.status} ${bad.error?.code}`);
 });
 
+await check('an image is resized into a new file, and the original is untouched', async () => {
+  const Jimp = (await import('jimp')).default;
+  const src = new Jimp(200, 100, 0x9ed14bff);
+  const path = join(dir, 'wide.png');
+  writeFileSync(path, await src.getBufferAsync(Jimp.MIME_PNG));
+  const before = readFileSync(path);
+  const env = await call('resize', { path, width: 50 });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''} ${env.error?.message || ''}`);
+  assert(env.data.was === '200x100' && env.data.now === '50x25', `${env.data.was} -> ${env.data.now}`);
+  const out = await Jimp.read(readFileSync(findKept(env.data.document.name)));
+  assert(out.bitmap.width === 50 && out.bitmap.height === 25, `${out.bitmap.width}x${out.bitmap.height}`);
+  assert(Buffer.compare(before, readFileSync(path)) === 0, 'the original file changed');
+});
+
+await check('an image converts to another format, and the row names the format and size', async () => {
+  const env = await call('to_format', { path: join(dir, 'wide.png'), to: 'jpeg' });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''}`);
+  assert(env.data.format === 'jpeg' && env.data.size === '200x100', `${env.data.format} ${env.data.size}`);
+  const bytes = readFileSync(findKept(env.data.document.name));
+  assert(bytes[0] === 0xff && bytes[1] === 0xd8, 'not a JPEG');
+});
+
+await check('compress only claims a saving when the file really got smaller', async () => {
+  const env = await call('compress', { path: a });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''}`);
+  if (env.data.saved_bytes > 0) {
+    assert(env.data.now_bytes < env.data.was_bytes, 'it claims a saving and the file is not smaller');
+    assert(findKept(env.data.document.name), 'a saving with no file');
+  } else {
+    assert(env.data.document === null, 'it wrote a file while claiming no saving');
+    assert(/already as small/.test(env.data.reading), env.data.reading);
+  }
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

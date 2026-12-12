@@ -307,6 +307,117 @@ export const fileTools = [
   },
 
   {
+    name: 'resize_image',
+    title: 'Resize an image',
+    description: 'Makes a smaller copy of an image at the width you ask for, keeping its proportions. The original file is never touched: a new file is written and its size is in the answer.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.everyday.files: jimp, in process, no network',
+    input: {
+      path: z.string().describe('The image to resize: PNG, JPEG or BMP.'),
+      width: z.number().int().min(16).max(8000).describe('The width of the copy, in pixels. Height follows the proportions.'),
+      title: z.string().optional().describe('What to call the result.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => ({
+      action: 'resize_image', recipient: 'your documents', channel: 'file',
+      words: `Make a copy of ${basename(args.path)} ${args.width}px wide. The original is left as it is.`,
+      payload: { width: args.width },
+    }),
+    handler: async (args, ctx) => {
+      const Jimp = (await import('jimp')).default;
+      let img;
+      try { img = await Jimp.read(readPdf(args.path)); } catch (err) {
+        throw new ToolError('NOT_AN_IMAGE', `${basename(args.path)} could not be read as an image. Nothing was made.`);
+      }
+      const was = `${img.bitmap.width}x${img.bitmap.height}`;
+      img.resize(args.width, Jimp.AUTO);
+      const png = String(args.path).toLowerCase().endsWith('.png');
+      const bytes = await img.getBufferAsync(png ? Jimp.MIME_PNG : Jimp.MIME_JPEG);
+      const ext = png ? 'png' : 'jpg';
+      const name = `${(args.title || basename(args.path).replace(/\.[^.]+$/, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36)}-${img.bitmap.width}px-${ymd()}.${ext}`;
+      const doc = await save(ctx, name, png ? 'image/png' : 'image/jpeg', bytes);
+      return { data: { document: doc, was, now: `${img.bitmap.width}x${img.bitmap.height}`, format: ext, reading: `${was} became ${img.bitmap.width}x${img.bitmap.height}, ${ext.toUpperCase()}, as a new file. The original is untouched.` } };
+    },
+    summary: (a, env) => `${env?.data?.was || ''} to ${env?.data?.now || ''}`,
+  },
+
+  {
+    name: 'convert_image',
+    title: 'Convert an image to another format',
+    description: 'Writes a copy of an image in another format: PNG, JPEG or BMP. The original stays where it is, and the answer names the format and the size so two copies are not the same row.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.everyday.files: jimp, in process, no network',
+    input: {
+      path: z.string().describe('The image to convert.'),
+      to: z.enum(['png', 'jpeg', 'bmp']).default('png').describe('The format for the copy: png, jpeg or bmp. Defaults to png.'),
+      title: z.string().optional().describe('What to call the result.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => ({
+      action: 'convert_image', recipient: 'your documents', channel: 'file',
+      words: `Write a ${args.to.toUpperCase()} copy of ${basename(args.path)}. The original is left as it is.`,
+      payload: { to: args.to },
+    }),
+    handler: async (args, ctx) => {
+      const Jimp = (await import('jimp')).default;
+      let img;
+      try { img = await Jimp.read(readPdf(args.path)); } catch (err) {
+        throw new ToolError('NOT_AN_IMAGE', `${basename(args.path)} could not be read as an image. Nothing was made.`);
+      }
+      const MIME = { png: Jimp.MIME_PNG, jpeg: Jimp.MIME_JPEG, bmp: Jimp.MIME_BMP };
+      const EXT = { png: 'png', jpeg: 'jpg', bmp: 'bmp' };
+      const bytes = await img.getBufferAsync(MIME[args.to]);
+      const name = `${(args.title || basename(args.path).replace(/\.[^.]+$/, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36)}-${ymd()}.${EXT[args.to]}`;
+      const doc = await save(ctx, name, `image/${args.to === 'jpeg' ? 'jpeg' : args.to}`, bytes);
+      return { data: { document: doc, format: args.to, size: `${img.bitmap.width}x${img.bitmap.height}`, bytes: bytes.length, reading: `A ${args.to.toUpperCase()} copy at ${img.bitmap.width}x${img.bitmap.height}. The original is untouched.` } };
+    },
+    summary: (a, env) => `a ${a.to} copy at ${env?.data?.size || ''}`,
+  },
+
+  {
+    name: 'compress_pdf',
+    title: 'Make a PDF smaller',
+    description: 'Re-writes a PDF with its objects packed and its metadata dropped, and hands back the smaller file. If the result is not actually smaller, it says the file is already as small as it can get and hands back the original unchanged rather than claiming a saving.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.everyday.files: pdf-lib re-save, in process',
+    input: {
+      path: z.string().describe('The PDF to make smaller.'),
+      title: z.string().optional().describe('What to call the result.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => ({
+      action: 'compress_pdf', recipient: 'your documents', channel: 'file',
+      words: `Make a smaller copy of ${basename(args.path)}. The original is left as it is, and nothing is claimed that the file does not show.`,
+      payload: { path: args.path },
+    }),
+    handler: async (args, ctx) => {
+      const { PDFDocument } = await import('pdf-lib');
+      const before = readPdf(args.path);
+      const doc = await PDFDocument.load(before, { ignoreEncryption: true, updateMetadata: false });
+      const after = Buffer.from(await doc.save({ useObjectStreams: true, addDefaultPage: false }));
+      if (after.length >= before.length) {
+        return {
+          data: {
+            document: null, was_bytes: before.length, now_bytes: before.length, saved_bytes: 0,
+            reading: `This PDF is already as small as this can make it: packing it again gave ${after.length} bytes against ${before.length}. The original is unchanged and nothing new was written.`,
+          },
+        };
+      }
+      const name = `${(args.title || basename(args.path).replace(/\.pdf$/i, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36)}-small-${ymd()}.pdf`;
+      const saved = await save(ctx, name, 'application/pdf', after);
+      const pct = Math.round((1 - after.length / before.length) * 100);
+      return { data: { document: saved, was_bytes: before.length, now_bytes: after.length, saved_bytes: before.length - after.length, reading: `${before.length} bytes became ${after.length}, ${pct}% smaller. The original is untouched.` } };
+    },
+    summary: (a, env) => (env?.data?.saved_bytes ? `${env.data.saved_bytes} bytes smaller` : 'already as small as it gets'),
+  },
+
+  {
     name: 'qr_code',
     title: 'Make a QR code',
     description: 'Makes a QR code image for a link or a piece of text, as a PNG file. Useful for a UPI link, a menu, a form or a shop address.',

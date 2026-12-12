@@ -36,6 +36,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "jimp": "^0.22.12",
     "pdf-lib": "^1.17.1",
     "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
