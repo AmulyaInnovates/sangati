@@ -32,7 +32,8 @@
     "serve:people": "node --disable-warning=ExperimentalWarning src/servers/people.mjs",
     "serve:everyday": "node --disable-warning=ExperimentalWarning src/servers/everyday.mjs",
     "web": "node --disable-warning=ExperimentalWarning bin/sangati.mjs web",
-    "deploy": "bash scripts/deploy.sh"
+    "deploy": "bash scripts/deploy.sh",
+    "deploy:wait": "bash scripts/deploy-wait.sh"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

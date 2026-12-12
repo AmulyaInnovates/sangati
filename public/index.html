@@ -321,7 +321,8 @@
   .bp-tool .toolacts{font-family:var(--mono);font-size:.56rem;letter-spacing:.1em;
                      text-transform:uppercase;color:var(--mut);white-space:nowrap}
   .bp-one .onename{margin:0;font-size:1.5rem;line-height:1.1;letter-spacing:-.03em;font-weight:800}
-  .bp-one .codename{margin:.4rem 0 0;font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;color:var(--mut)}
+  .bp-one .codename{margin:.4rem 0 0;font-size:.78rem;line-height:1.3;color:var(--mut)}
+  .bp-one .codename b{font-family:var(--mono);font-size:.68rem;letter-spacing:.04em;color:var(--ink);font-weight:400}
   .bp-one .about{margin:.9rem 0 1rem;font-size:.95rem;line-height:1.45;max-width:34rem}
   .bp-one .actslab{font-family:var(--mono);font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 .45rem}
   .bp-chips{list-style:none;margin:0 0 1rem;padding:0;display:flex;flex-wrap:wrap;gap:.35rem}
@@ -985,7 +986,7 @@ if (hasSessionHint()) loadClerk();
     subEl.textContent = a.tools + (a.tools === 1 ? ' tool' : ' tools') + ' · ' + a.actions + ' actions';
     oneEl.innerHTML = '<button class="bp-back" type="button" id="bpback">back to ' + esc(a.name) + '</button>'
       + '<p class="onename">' + esc(t.title) + '</p>'
-      + '<p class="codename">' + esc(t.name) + '</p>'
+      + '<p class="codename">your agent calls it <b>' + esc(t.name) + '</b></p>'
       + '<p class="about">' + esc(t.about) + '</p>'
       + '<p class="actslab">' + (t.actions.length === 1 ? 'the action' : 'the actions') + '</p>'
       + '<ul class="bp-chips">' + t.actions.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>'
