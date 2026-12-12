@@ -7,6 +7,7 @@
 
 import pg from 'pg';
 import { durableUrl } from './book-store.mjs';
+import { openAtRest, sealAtRest } from './at-rest.mjs';
 import { ToolError } from './tool-error.mjs';
 
 let pool = null;
@@ -43,7 +44,9 @@ export async function putFile({ account, name, mime, bytes }) {
     await ensureTable(client);
     await client.query(
       'INSERT INTO book_files (id, account, name, mime, bytes, byte_size) VALUES ($1,$2,$3,$4,$5,$6)',
-      [id, account, name, mime, bytes.toString('base64'), bytes.length],
+      // The bytes are sealed at rest under this account's key; byte_size is the
+      // size of what was handed in, which is what the owner is told.
+      [id, account, name, mime, sealAtRest(bytes, account).toString('base64'), bytes.length],
     );
     return { id, name, mime, byte_size: bytes.length };
   } finally { client.release(); }
@@ -58,7 +61,7 @@ export async function getFile(id, account) {
     const { rows } = await client.query('SELECT id, account, name, mime, bytes, byte_size, created_at FROM book_files WHERE id = $1', [id]);
     const row = rows[0];
     if (!row || row.account !== account) return null;
-    return { ...row, buffer: Buffer.from(row.bytes, 'base64') };
+    return { ...row, buffer: openAtRest(Buffer.from(row.bytes, 'base64'), account) };
   } finally { client.release(); }
 }
 

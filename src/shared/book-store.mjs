@@ -16,6 +16,7 @@
 //                        than a handful of buyers write at the same moment
 
 import pg from 'pg';
+import { openAtRest, sealAtRest } from './at-rest.mjs';
 import { gzipSync, gunzipSync } from 'node:zlib';
 
 const LOCK_WAIT_MS = 6000;
@@ -123,7 +124,10 @@ async function withDurableBook(fn, who, db, url) {
       // Snapshots written before compression are stored raw; the gzip magic tells
       // the two apart, so an older row still loads.
       const stored = Buffer.from(remote.bytes, 'base64');
-      db.reloadFrom(stored[0] === 0x1f && stored[1] === 0x8b ? gunzipSync(stored) : stored);
+      // The row is sealed at rest under this account's key, then gzipped. A row
+      // written before that existed is still plain, and opens as it always did.
+      const opened = openAtRest(stored, who);
+      db.reloadFrom(opened[0] === 0x1f && opened[1] === 0x8b ? gunzipSync(opened) : opened);
       db.setVersion(remote.version);
     } else if (!remote) {
       db.setVersion(0);
@@ -137,7 +141,7 @@ async function withDurableBook(fn, who, db, url) {
       await client.query(
         `INSERT INTO book_snapshots (account, version, bytes, updated_at) VALUES ($1, $2, $3, now())
          ON CONFLICT (account) DO UPDATE SET version = excluded.version, bytes = excluded.bytes, updated_at = now()`,
-        [who, next, gzipSync(bytes, { level: 6 }).toString('base64')],
+        [who, next, sealAtRest(gzipSync(bytes, { level: 6 }), who).toString('base64')],
       );
       db.setVersion(next);
     }
