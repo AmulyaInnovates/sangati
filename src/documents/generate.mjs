@@ -404,6 +404,7 @@ export async function documentPdf({
         doc.text(String(item), 64, y, { width: 483, lineGap: 2.2 });
         doc.moveDown(0.28);
       });
+      doc.x = 48;
       doc.moveDown(0.3);
     } else if (b.type === 'table') {
       const columns = Array.isArray(b.columns) ? b.columns : [];
@@ -430,6 +431,7 @@ export async function documentPdf({
         y = Math.max(y + tallest, y + 14) + 4;
         doc.y = y;
       }
+      doc.x = 48;
       doc.moveDown(0.6);
     } else if (b.type === 'bar_chart') {
       const rows = b.points || [];
@@ -447,6 +449,7 @@ export async function documentPdf({
       });
       const bottomY = top + rows.length * rowHeight + 4;
       doc.fontSize(8.5).fillColor(MUTED).text(`Zero baseline${b.unit ? ' · ' + b.unit : ''}`, 48, bottomY, { width: 499 });
+      doc.x = 48;
       doc.y = bottomY + 25;
     } else if (b.type === 'image') {
       let buf = null;

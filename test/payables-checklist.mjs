@@ -43,3 +43,18 @@ await withAccount('preview',async()=>{
  assert.doesNotMatch(text,/Fixture Single Charge/);
 });
 console.log('  ok    the public preview opens a recurring-charge PDF without inventing renewal dates or including one-offs');
+await withAccount('preview',async()=>{
+ const { all }=await import('../src/shared/db.mjs');
+ const v=VERTICALS_BY_ID.time;
+ const request={ vertical:v,tool:v.tools.find(t=>t.name==='documents'),grants:new ScopeSet(['time:A']),account:'preview' };
+ const topics=[{topic:'Review the fixture',minutes:10},{topic:'Choose a next step',minutes:5}];
+ const out=await dispatch({...request,args:{op:'agenda_file',agenda_title:'Fixture planning agenda',agenda_topics:topics}});
+ assert.ok(out.made?.id,JSON.stringify(out));
+ assert.equal(out.data.planned_minutes,15);
+ const text=execFileSync('pdftotext',[join(dir,'docs',out.data.filed.file),'-'],{encoding:'utf8'});
+ for(const part of ['Fixture planning agenda','15 minutes','Decisions and next steps','Choose a next step']) assert.ok(text.includes(part),text);
+ assert.equal(all('SELECT * FROM tim_events').length,0);
+ const untimed=await dispatch({...request,args:{op:'agenda_file',agenda_title:'No durations supplied',agenda_topics:[{topic:'Discuss scope'}]}});
+ assert.equal(untimed.data.planned_minutes,null);
+});
+console.log('  ok    the preview agenda opens, shows only supplied time and creates no events');
