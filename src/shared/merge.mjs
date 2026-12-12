@@ -223,19 +223,19 @@ export const GROUPS = {
   ],
 
   education: [
-    { name: 'syllabus', title: 'The syllabus a subject is taught from', description: 'A syllabus stored as it was given, with its topics, and read back so an agent can write a paper or a plan from it. Nothing is written from it here.', ops: [
-      ['add', 'store_syllabus'], ['read', 'read_syllabus'], ['revise', 'make_revision_sheet'], ['coverage', 'syllabus_coverage'],
+    { name: 'syllabus', title: 'The syllabus a subject is taught from', description: 'A syllabus stored as it was given, with its topics, read back so an agent can write a paper or a plan from it, how much of it the papers on file cover, and the topics no stored paper mentions. Nothing is written from it here.', ops: [
+      ['add', 'store_syllabus'], ['read', 'read_syllabus'], ['revise', 'make_revision_sheet'], ['coverage', 'syllabus_coverage'], ['gaps', 'read_topic_gaps'],
     ] },
-    { name: 'papers', title: 'Past papers and the marks for them', description: 'A paper kept on file, the ones on file, the ones that mention a topic with the count of hits and the sentence around it, a mark recorded for a paper, and the marks per subject with the way they are going.', ops: [
-      ['add', 'store_paper'], ['list', 'list_papers'], ['match', 'match_papers'],
+    { name: 'papers', title: 'Past papers and the marks for them', description: 'A paper kept on file, the papers on file by subject, class, year or topic with the hits and the sentence around it, a mark recorded for a paper, and the marks per subject with the way they are going.', ops: [
+      ['add', 'store_paper'], ['find', 'find_papers'],
       ['mark', 'record_mark'], ['trend', 'read_marks_trend'],
       ['make', 'make_question_paper'], ['key', 'make_answer_key'],
     ] },
-    { name: 'exams', title: 'Exams, the work before them, and the revision', description: 'An exam written into the calendar with the work due before it in the task list, one more piece of work, the exams ahead with the days left, a revision plan backwards from the exam date, one piece of work marked revised or put back, what slipped, and the revision sheet handed to the document maker as a payload.', ops: [
+    { name: 'exams', title: 'Exams, the work before them, and the revision', description: 'An exam written into the calendar with the work due before it in the task list, one more piece of work, the exams ahead with the days left and what is left to do for each, a revision plan backwards from the exam date, one piece of work marked revised or put back, what slipped, and the revision sheet handed to the document maker as a payload.', ops: [
       ['add', 'add_exam'], ['add_work', 'add_exam_work'], ['read', 'read_exams'],
       ['plan', 'plan_revision'], ['revise', 'mark_revised'], ['slipped', 'read_what_slipped'],
       ['sheet', 'revision_sheet_for_document_maker'], ['marksheet', 'make_marksheet'],
-      ['move', 'move_exam'], ['clashes', 'exam_clashes'],
+      ['move', 'move_exam'], ['clashes', 'exam_clashes'], ['countdown', 'read_exam_countdown'],
     ] },
   ],
 };

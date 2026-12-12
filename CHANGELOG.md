@@ -46,6 +46,24 @@ numbers are regenerated from the catalogue, not typed.
 Short lines, newest first. Counts are the whole tree: tools, then the actions
 behind them. The page's numbers are generated from the same catalogue.
 
+## 12 December, morning, eighth pass
+
+**Education got deeper, and one pair of tools became one.** `papers` had two reads
+that both answered "which papers": `list` by subject, class or year, and `match` by
+topic. One call does both now, `papers` op `find`: leave the topic out and it lists
+what is on file, give it a topic and it ranks by hits with the sentence around each.
+Two ops became one, and the caller no longer has to know which of the two to ask.
+
+**Two new reads in Education.** `exams` op `countdown`: every exam ahead with the
+days left, how much of the work written down for it is done, and the next thing not
+done, counted only from the work rows on file. `syllabus` op `gaps`: the topics the
+syllabus names that no stored paper mentions, with the best paper for the ones that
+are covered, said plainly to be the list to ask for next and not a claim about what
+the exam will ask.
+
+**Counts.** Tools 54. Actions 233: education 22. Suite: 459 assertions, 29 scripts,
+0 failed.
+
 ## 12 December, morning, seventh pass
 
 **The sentence on the account page spoke to the wrong reader.** A chat-tier row said

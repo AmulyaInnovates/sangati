@@ -63,9 +63,9 @@ await check('education is its own area, and the seven areas hold every tool', as
   assert(!V.tools.some((t) => t.name === 'documents'), 'education grew a documents tool: making files is the everyday area\'s job');
   assert(VERTICALS_BY_ID.everyday.tools.find((t) => t.name === 'documents').ops.includes('make'), 'the everyday document maker went missing');
   for (const [name, ops] of [
-    ['syllabus', ['add', 'read', 'revise', 'coverage']],
-    ['papers', ['add', 'list', 'match', 'mark', 'trend', 'make', 'key']],
-    ['exams', ['add', 'add_work', 'read', 'plan', 'revise', 'slipped', 'sheet', 'marksheet', 'move', 'clashes']],
+    ['syllabus', ['add', 'read', 'revise', 'coverage', 'gaps']],
+    ['papers', ['add', 'find', 'mark', 'trend', 'make', 'key']],
+    ['exams', ['add', 'add_work', 'read', 'plan', 'revise', 'slipped', 'sheet', 'marksheet', 'move', 'clashes', 'countdown']],
   ]) {
     const t = tool(name);
     assert(t, `${name} is missing`);
@@ -82,7 +82,7 @@ await check('a date that does not exist is refused, not just a date of the wrong
 
 await check('every education write is A and asks for a yes; every read is R', async () => {
   const writes = [['syllabus', 'add'], ['syllabus', 'revise'], ['papers', 'add'], ['papers', 'mark'], ['papers', 'make'], ['papers', 'key'], ['exams', 'add'], ['exams', 'add_work'], ['exams', 'plan'], ['exams', 'revise'], ['exams', 'marksheet']];
-  const reads = [['syllabus', 'read'], ['syllabus', 'coverage'], ['exams', 'clashes'], ['papers', 'list'], ['papers', 'match'], ['papers', 'trend'], ['exams', 'read'], ['exams', 'slipped'], ['exams', 'sheet']];
+  const reads = [['syllabus', 'read'], ['syllabus', 'coverage'], ['exams', 'clashes'], ['papers', 'find'], ['papers', 'trend'], ['exams', 'read'], ['exams', 'slipped'], ['exams', 'sheet']];
   for (const [name, op] of writes) {
     const t = tool(name);
     assert(t.scopeFor({ op }) === 'A', `${name}/${op} is ${t.scopeFor({ op })}`);
@@ -146,7 +146,7 @@ await check('a paper is stored and listed with its year and topics', async () =>
     topics: ['Ohm\'s law', 'mirrors'],
   });
   assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
-  const list = await call('papers', { op: 'list', subject: 'Physics' });
+  const list = await call('papers', { op: 'find', subject: 'Physics' });
   assert(list.status === 'ok', `${list.status} ${list.error?.message || ''}`);
   assert(list.data.found >= 1, `found ${list.data.found}`);
   const row = list.data.papers.find((p) => p.title === 'Physics 2023 board paper');
@@ -156,7 +156,7 @@ await check('a paper is stored and listed with its year and topics', async () =>
 });
 
 await check('matching a topic returns the paper with the hits and the sentence around it', async () => {
-  const env = await call('papers', { op: 'match', topic: 'Ohm\'s law' });
+  const env = await call('papers', { op: 'find', topic: 'Ohm\'s law' });
   assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
   assert(env.data.found >= 1, `found ${env.data.found}`);
   const hit = env.data.papers[0];
@@ -165,7 +165,7 @@ await check('matching a topic returns the paper with the hits and the sentence a
 });
 
 await check('a topic no stored paper mentions comes back empty, with nothing invented', async () => {
-  const env = await call('papers', { op: 'match', topic: 'thermodynamic entropy' });
+  const env = await call('papers', { op: 'find', topic: 'thermodynamic entropy' });
   assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
   assert(env.data.found === 0, `found ${env.data.found}`);
   assert(/Nothing was made up/.test(env.data.reading), env.data.reading);
@@ -347,6 +347,42 @@ await check('exams too close together are named', async () => {
   const env = await call('exams', { op: 'clashes', days_ahead: 60, gap_days: 3 });
   assert(env.status === 'ok', `${env.status} ${env.error?.code || ''}`);
   assert(env.data.clashes.length >= 1, JSON.stringify(env.data));
+});
+
+console.log('\nthe countdown and the gaps');
+await check('one read finds papers by file and by topic, so the caller does not pick between two', async () => {
+  const byFile = await call('papers', { op: 'find', subject: 'Physics' });
+  assert(byFile.status === 'ok', byFile.status);
+  assert(byFile.data.by === 'file', byFile.data.by);
+  assert(byFile.data.found >= 1, JSON.stringify(byFile.data.papers));
+  const byTopic = await call('papers', { op: 'find', subject: 'Physics', topic: 'Ohm' });
+  assert(byTopic.status === 'ok', byTopic.status);
+  assert(byTopic.data.by === 'topic', byTopic.data.by);
+  assert(Array.isArray(byTopic.data.papers), 'no papers list');
+  if (byTopic.data.found) assert(byTopic.data.papers[0].hits >= 1, JSON.stringify(byTopic.data.papers[0]));
+  const nothing = await call('papers', { op: 'find', topic: 'thermodynamic entropy' });
+  assert(nothing.status === 'ok', nothing.status);
+  assert(/Nothing was made up/.test(nothing.data.reading), nothing.data.reading);
+});
+
+await check('the countdown says what is left for each exam from the work on file', async () => {
+  const env = await call('exams', { op: 'countdown', days_ahead: 120 });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(env.data.count === env.data.exams.length, 'count and list disagree');
+  const row = env.data.exams[0];
+  assert(row && typeof row.days_left === 'number', JSON.stringify(row));
+  assert(row.work_total >= row.work_done, `${row.work_total} < ${row.work_done}`);
+  if (row.work_total > row.work_done) assert(row.next_work && row.next_work.what, JSON.stringify(row.next_work));
+  assert(/counted from today to the exam date/.test(env.data.reading), env.data.reading);
+});
+
+await check('the topic gaps name the topics no stored paper covers, and never guess one', async () => {
+  const env = await call('syllabus', { op: 'gaps', subject: 'Physics' });
+  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(Array.isArray(env.data.uncovered), 'no uncovered list');
+  assert(env.data.topics.length >= 1, JSON.stringify(env.data.topics));
+  const missing = await call('syllabus', { op: 'gaps', subject: 'Nothing Stored' });
+  assert(missing.error?.code === 'NO_SUBJECT', missing.error?.code);
 });
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

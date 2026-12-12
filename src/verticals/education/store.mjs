@@ -435,6 +435,46 @@ export function topicCoverage({ subject, className = null } = {}) {
 }
 
 // Exams that sit on the same day, or too close to each other to revise for.
+// Each exam ahead with what is left to do for it: days to go, the work written
+// down, how much of it is done, and the next thing not done. Counted only from the
+// work rows on file, so an exam with no work planned reads as no work, not as none.
+export function examCountdown({ daysAhead = 60 } = {}) {
+  return examsAhead({ daysAhead }).map((e) => {
+    const work = e.work || [];
+    const done = work.filter((w) => w.done).length;
+    const next = work.find((w) => !w.done) || null;
+    return {
+      exam_id: e.id, subject: e.subject, title: e.title, on_date: e.on_date, start_time: e.start_time,
+      days_left: e.days_left, work_total: work.length, work_done: done, work_left: work.length - done,
+      next_work: next ? { what: next.what, due_on: next.due_on, late: Boolean(next.due_on && next.due_on < ymd()) } : null,
+    };
+  });
+}
+
+// The topics on the syllabus that no stored paper mentions. This is the list to
+// ask for next, not a claim about what the exam will ask: it only says which
+// topics the papers on file do not cover.
+export function topicGaps({ subject, className = null } = {}) {
+  const syl = syllabusFor({ subject, className });
+  if (!syl) throw new ToolError('NO_SUBJECT', `No syllabus on file for ${subject}. Store it first with syllabus (op add).`);
+  const topics = syl.topics ? String(syl.topics).split(',').map((t) => t.trim()).filter(Boolean) : [];
+  if (!topics.length) {
+    throw new ToolError('NO_TOPICS', 'The syllabus on file names no topics, so there is nothing to compare against. Nothing was guessed.');
+  }
+  const rows = topics.map((topic) => {
+    const hits = matchPapers({ topic, subject: syl.subject });
+    const best = hits[0] || null;
+    return { topic, papers: hits.length, best_paper: best ? { id: best.id, title: best.title, year: best.year, hits: best.hits } : null };
+  });
+  return {
+    subject: syl.subject,
+    topics: rows,
+    uncovered: rows.filter((r) => !r.papers).map((r) => r.topic),
+    covered: rows.filter((r) => r.papers).length,
+    reading: 'Counted from the papers stored here. A topic with no paper is one nobody has put on file, not one the exam will not ask.',
+  };
+}
+
 export function examClashes({ daysAhead = 90, gapDays = 1 } = {}) {
   const rows = examsAhead({ daysAhead });
   const exams = rows.map((r) => ({ id: r.id, subject: r.subject, on_date: r.on_date, title: r.title }))

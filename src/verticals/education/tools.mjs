@@ -163,9 +163,9 @@ export const educationTools = [
     summary: (a) => `paper "${a.title}" kept`,
   },
   {
-    name: 'list_papers',
-    title: 'The papers on file',
-    description: 'Every past paper kept, with its subject, year and topics, filtered by subject, class or year. Reads only.',
+    name: 'find_papers',
+    title: 'The papers on file, by subject, class, year or topic',
+    description: 'One read for the papers kept here. With no topic it lists what is on file, filtered by subject, class or year. With a topic it reports how many times the topic appears in each paper and the sentence around it, so the caller can judge. It never invents a paper and never says a paper covers something it does not.',
     scope: 'R',
     status: 'ours',
     built: 'real',
@@ -174,47 +174,34 @@ export const educationTools = [
       subject: z.string().optional(),
       class_name: z.string().optional(),
       year: z.number().int().optional(),
+      topic: z.string().optional().describe('A topic to look for, such as "Ohm\'s law" or "trigonometry". Leave it out to list the papers instead.'),
     },
-    handler: ({ subject, class_name, year }) => {
+    handler: ({ subject, class_name, year, topic }) => {
+      const wanted = String(topic || '').trim();
+      if (wanted) {
+        const rows = study.matchPapers({ topic: wanted, subject: subject || null })
+          .filter((r) => !class_name || String(r.class_name || '') === String(class_name))
+          .filter((r) => year === undefined || Number(r.year) === Number(year));
+        return {
+          data: {
+            by: 'topic', topic: wanted, found: rows.length, papers: rows,
+            reading: rows.length
+              ? 'Counted hits inside the stored text, not a judgement of how well a paper covers the topic. Read the excerpt before relying on it.'
+              : 'No stored paper mentions that topic. Nothing was made up to fill the gap.',
+          },
+        };
+      }
       const rows = study.papersOnFile({ subject: subject || null, className: class_name || null, year: year ?? null });
       return {
         data: {
-          found: rows.length,
-          papers: rows,
+          by: 'file', found: rows.length, papers: rows,
           reading: rows.length
             ? 'The papers kept in this area. A paper that was never stored is not here, and this build does not go looking for one.'
             : 'No paper is on file for that. Storing one is a separate call that stops for one yes.',
         },
       };
     },
-    summary: (a, env) => `${env?.data?.found ?? 0} paper(s)`,
-  },
-  {
-    name: 'match_papers',
-    title: 'The papers that cover a topic',
-    description: 'Looks for a topic inside the papers on file: the title, the topics listed for the paper, and the words in the paper itself. It reports how many times the topic appears and shows the sentence around it, so the caller can judge. It never invents a paper and never says a paper covers something it does not.',
-    scope: 'R',
-    status: 'ours',
-    built: 'real',
-    source: study.SOURCE.papers,
-    input: {
-      topic: z.string().describe('The topic to look for: "Ohm\'s law", "trigonometry", "balance sheet".'),
-      subject: z.string().optional(),
-    },
-    handler: ({ topic, subject }) => {
-      const rows = study.matchPapers({ topic, subject: subject || null });
-      return {
-        data: {
-          topic,
-          found: rows.length,
-          papers: rows,
-          reading: rows.length
-            ? 'Counted hits inside the stored text, not a judgement of how well a paper covers the topic. Read the excerpt before relying on it.'
-            : 'No stored paper mentions that topic. Nothing was made up to fill the gap.',
-        },
-      };
-    },
-    summary: (a, env) => `${env?.data?.found ?? 0} paper(s) on "${a.topic}"`,
+    summary: (a, env) => `${env?.data?.found ?? 0} paper(s)${a.topic ? ` on "${a.topic}"` : ''}`,
   },
   {
     name: 'add_exam',
@@ -836,7 +823,42 @@ export const educationInsightTools = [
       };
     },
     summary: (a, env) => `${env?.data?.clashes?.length ?? 0} clash(es)`,
+  },  {
+    name: 'read_exam_countdown',
+    title: 'Each exam ahead, and what is left to do for it',
+    description: 'Every exam in the window with the days left, how much of the work written down for it is done, and the next thing not done. Counted only from the work rows on file: an exam with no work planned reads as no work, not as nothing to do. Reads only.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.exams,
+    input: { days_ahead: z.number().int().min(1).max(365).default(60) },
+    handler: ({ days_ahead = 60 }) => {
+      const rows = study.examCountdown({ daysAhead: days_ahead });
+      return {
+        data: {
+          days_ahead, count: rows.length, exams: rows,
+          reading: 'Days left is counted from today to the exam date. Work is what was written down for that exam, and a task ticked off elsewhere shows as done only when the list was read again.',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} exam(s) ahead`,
   },
+  {
+    name: 'read_topic_gaps',
+    title: 'The syllabus topics no stored paper covers',
+    description: 'Takes the topics named on the syllabus and reports which of them no stored paper mentions, with the best paper for the ones that are covered. It is the list to ask for next, not a claim about what the exam will ask. Reads only.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: study.SOURCE.syllabus,
+    input: {
+      subject: z.string().describe('The subject whose syllabus to compare.'),
+      class_name: z.string().optional(),
+    },
+    handler: ({ subject, class_name }) => ({ data: study.topicGaps({ subject, className: class_name || null }) }),
+    summary: (a, env) => `${env?.data?.uncovered?.length ?? 0} topic(s) with no paper`,
+  },
+
 ];
 
 // The vertical, declared once the tools are: the four makers below belong to it.
