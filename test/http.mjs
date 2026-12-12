@@ -151,7 +151,9 @@ let readClient = null;
 await check('a business:R token connects over HTTP and lists the tools', async () => {
   readClient = await connect(readToken, 'business');
   const list = await readClient.listTools();
-  assert(list.tools.length === biz.tools.length + 3, `${list.tools.length} tools`);
+  // Five gate tools ride along with every area: pending, decide, made, undo and the
+  // one that lists what a rule allowed. They are not the area's own tools.
+  assert(list.tools.length === biz.tools.length + 5, `${list.tools.length} tools`);
   assert(list.tools.some((t) => t.name === readTool.name), 'the read tool is missing');
 });
 

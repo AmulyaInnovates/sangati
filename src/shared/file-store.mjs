@@ -75,3 +75,17 @@ export async function listFiles(account, limit = 20) {
     return rows;
   } finally { client.release(); }
 }
+
+// Undo for a file the agent made on its own. It is a real delete: the bytes go,
+// and the caller that asks afterwards gets the same "not here" a missing file
+// gets, so an undo cannot be mistaken for a soft hide.
+export async function deleteFile(id, account) {
+  const url = durableUrl();
+  if (!url) return false;
+  const client = await poolFor(url).connect();
+  try {
+    await ensureTable(client);
+    const { rowCount } = await client.query('DELETE FROM book_files WHERE id = $1 AND account = $2', [id, account]);
+    return rowCount > 0;
+  } finally { client.release(); }
+}

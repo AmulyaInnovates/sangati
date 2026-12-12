@@ -37,14 +37,13 @@ const G = new ScopeSet(['people:R', 'people:D', 'people:A']);
 const tool = (n) => compatTool(V, n);
 const call = (n, args = {}) => dispatch({ vertical: V, tool: tool(n), args, grants: G, caller: 'test' });
 
+// Tier 1: a row inside the owner's own book is written without a question. The
+// contract this helper checks is the one that makes that safe: it ran, it wrote,
+// and it left a made row the owner can list and undo.
 async function gated(name, args, table) {
-  const before = all(`SELECT count(*) AS n FROM ${table}`)[0].n;
-  const asked = await call(name, args);
-  assert(asked.error?.code === 'APPROVAL_REQUIRED', `${name}: ${asked.error?.code} ${asked.error?.message || ''}`);
-  assert(all(`SELECT count(*) AS n FROM ${table}`)[0].n === before, `${name} wrote before the yes`);
-  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
-  const done = await call(name, { ...args, approval_token: asked.approval.id });
-  assert(done.status === 'ok', `${name}: ${done.status} ${done.error?.message || ''}`);
+  const done = await call(name, args);
+  assert(done.status === 'ok', `${name}: ${done.status} ${done.error?.code || ''} ${done.error?.message || ''}`);
+  assert(done.made && done.made.id, `${name}: no made row for an act that asked nothing`);
   return done;
 }
 

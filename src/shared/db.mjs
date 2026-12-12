@@ -89,6 +89,11 @@ CREATE TABLE IF NOT EXISTS gate_standing_rules (
   recipient TEXT, channel TEXT, limit_paise INTEGER, expires_at TEXT NOT NULL,
   created_at TEXT NOT NULL, created_by TEXT, revoked_at TEXT, note TEXT);
 
+CREATE TABLE IF NOT EXISTS made_by_agent (
+  id TEXT PRIMARY KEY, account TEXT, vertical TEXT, tool TEXT, action TEXT,
+  file_id TEXT, name TEXT, mime TEXT, byte_size INTEGER, title TEXT,
+  made_at TEXT NOT NULL, undone_at TEXT, rule_id TEXT);
+
 CREATE TABLE IF NOT EXISTS audit_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, vertical TEXT,
   tool TEXT, scope TEXT, caller TEXT, decision TEXT, code TEXT, source TEXT,

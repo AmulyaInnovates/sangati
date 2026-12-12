@@ -83,13 +83,13 @@ await check('every file tool is A, stops for a yes, and writes only after it', a
   }
 });
 
-await check('a health document stops for a yes, and the words say what will be made', async () => {
+await check('a health document is made without a question, and leaves a made row', async () => {
   const V = VERTICALS_BY_ID.health;
   const tool = V.tools.find((t) => t.name === 'documents');
   const G = new ScopeSet(['health:R', 'health:D', 'health:A']);
   const env = await dispatch({ vertical: V, tool, args: { op: 'visit_summary', months: 4 }, grants: G, caller: 'test' });
-  assert(env.error?.code === 'APPROVAL_REQUIRED', `${env.error?.code} ${env.error?.message || ''}`);
-  assert(/visit summary/i.test(env.approval.words), env.approval.words);
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''} ${env.error?.message || ''}`);
+  assert(env.made && env.made.id, 'a maker with no question must leave a made row');
 });
 
 console.log('\nthe sheet every non-business document is built from');

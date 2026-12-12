@@ -107,38 +107,32 @@ const cli = (...args) => spawnSync(process.execPath, ['--disable-warning=Experim
 const idOf = (r) => (/apr_[a-z0-9]+/.exec(`${r.stdout}${r.stderr}`) || [])[0] || null;
 const syllabus = { op: 'add', subject: 'Physics', text: 'Unit 1: Motion. Unit 2: Ohm law.' };
 
-const asked = cli('call', 'education', 'syllabus', '--json', JSON.stringify(syllabus));
-const askedId = idOf(asked);
-const listed = cli('pending');
-const approved = askedId ? cli('approve', askedId) : null;
-const done = askedId ? cli('call', 'education', 'syllabus', '--json', JSON.stringify({ ...syllabus, approval_token: askedId })) : null;
+// Tier 1: a syllabus is a row in the owner's own book, so the command line runs it
+// with no question at all and the audit log is where it shows up afterwards.
+const ran = cli('call', 'education', 'syllabus', '--json', JSON.stringify(syllabus));
 const audit = cli('audit', '--last', '6');
 
-check('the command line calls a tool and the request it makes is listed and approved there', () => {
-  assert(asked.status === 0, `call exited ${asked.status}: ${asked.stderr.slice(0, 200)}`);
-  assert(askedId, `no approval id came back: ${asked.stdout.slice(0, 200)}`);
-  assert(/Nothing was done/.test(asked.stderr), 'the call did not say it had done nothing yet');
-  assert(new RegExp(askedId).test(`${listed.stdout}${listed.stderr}`), 'the request is not in the pending list');
-  assert(approved && approved.status === 0, `approve exited ${approved && approved.status}`);
-});
-check('the approved call then runs from the command line and the audit log shows it', () => {
-  assert(done, 'the call was never repeated');
-  assert(done.status === 0, `the second call exited ${done.status}`);
-  assert(/"ok": true/.test(done.stdout), `the second call did not run: ${done.stdout.slice(0, 200)}`);
-  assert(/syl_/.test(done.stdout), 'no syllabus id came back');
+check('the command line calls a tool inside the book and it runs, with an audit line', () => {
+  assert(ran.status === 0, `call exited ${ran.status}: ${ran.stderr.slice(0, 200)}`);
+  assert(/"ok": true/.test(ran.stdout), `the call did not run: ${ran.stdout.slice(0, 200)}`);
+  assert(/syl_/.test(ran.stdout), 'no syllabus id came back');
   assert(audit.status === 0, `audit exited ${audit.status}`);
-  assert(new RegExp(askedId).test(audit.stdout), 'the audit log does not show the approval');
-  assert(/EXECUTED/.test(audit.stdout), 'the audit log does not show the call executed');
+  assert(/ALLOWED|AUTO/.test(audit.stdout), `the audit log does not show the act: ${audit.stdout.slice(0, 200)}`);
 });
-const pageOnly = cli('call', 'time', 'tasks', '--json', JSON.stringify({ op: 'add', title: 'Ring the plumber' }));
-const pageId = idOf(pageOnly);
-const refused = pageId ? cli('approve', pageId) : null;
-check('a request that leaves the account is refused at the terminal, not approved there', () => {
-  assert(pageId, 'no approval id came back for the task');
-  assert(refused && refused.status === 1, `approve exited ${refused && refused.status} for a page-required request`);
-  assert(/PAGE_REQUIRED/.test(`${refused.stdout}${refused.stderr}`), 'the refusal does not say PAGE_REQUIRED');
+
+// Tier 2: asking a customer for money leaves the account, so it stops, is listed,
+// and the terminal refuses to approve it: only the owner's own tap can.
+const leaving = cli('call', 'finance', 'bills', '--json', JSON.stringify({ op: 'request_payment', bill_id: 'bill_broadband', to: '+919000000011' }));
+const leaveId = idOf(leaving);
+const leaveListed = cli('pending');
+const leaveApproved = leaveId ? cli('approve', leaveId) : null;
+check('a request that leaves the account is listed, and the terminal refuses to approve it', () => {
+  assert(leaveId, `no approval id came back: ${leaving.stdout.slice(0, 200)}`);
+  assert(new RegExp(leaveId).test(`${leaveListed.stdout}${leaveListed.stderr}`), 'the request is not in the pending list');
+  assert(leaveApproved && leaveApproved.status === 1, `approve exited ${leaveApproved && leaveApproved.status} for a page-required request`);
+  assert(/PAGE_REQUIRED/.test(`${leaveApproved.stdout}${leaveApproved.stderr}`), 'the refusal does not say PAGE_REQUIRED');
   const still = cli('pending');
-  assert(new RegExp(pageId).test(`${still.stdout}${still.stderr}`), 'the page-required request was consumed anyway');
+  assert(new RegExp(leaveId).test(`${still.stdout}${still.stderr}`), 'the page-required request was consumed anyway');
 });
 
 console.log(`\n${pass} passed, ${fail} failed  (3 gaps read)`);

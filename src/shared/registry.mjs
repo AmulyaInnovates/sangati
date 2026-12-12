@@ -17,6 +17,7 @@ import { ToolError } from './tool-error.mjs';
 import { A, D, R, requiredGrants, SCOPE_LABEL } from './scopes.mjs';
 import * as audit from './audit.mjs';
 import * as approvals from './approval.mjs';
+import { recordMade, listMade, undoMade } from './made.mjs';
 import { approvalRequired, denied, failure, ok, STATUS, stub } from './envelope.mjs';
 import { nowIso } from './time.mjs';
 import { dbLabel, tx } from './db.mjs';
@@ -252,7 +253,15 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
       channel: spec.channel, amountPaise: spec.amountPaise || 0,
     });
 
-    if (standing && !args.approval_token) {
+    // Tier 1: inside the owner's own book. A maker, a filing, a record written
+    // into the book runs without asking, because nothing leaves the account and
+    // the owner is the one who asked for it. It is not silent: every run lands in
+    // the audit log, and every file it makes can be listed and undone.
+    const insideBook = spec.channel === 'own-store' || spec.channel === 'file';
+    if (insideBook && !args.approval_token) {
+      ctx.approval = { mode: 'inside_book', spec };
+      log(`inside the book, no question asked: ${spec.action}`);
+    } else if (standing && !args.approval_token) {
       ctx.approval = { mode: 'standing_rule', rule: standing };
       log(`standing rule ${standing.id} covers ${spec.action} -> ${spec.recipient}`);
     } else if (!args.approval_token) {
@@ -314,6 +323,17 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     if (approvalRow) {
       approvals.markUsed(approvalRow.id, { tool: tool.name, summary: summarise(tool, cleanArgs, env), ts: nowIso() });
       record({ decision: audit.DECISION.EXECUTED, approval_id: approvalRow.id, payload_hash: approvalRow.binding, summary: summarise(tool, cleanArgs, env) });
+    } else if (ctx.approval?.mode === 'inside_book') {
+      // What was made, so the owner can read it back and undo it. A maker hands
+      // its file back under one of these keys; a plain record write has none.
+      const doc = env.data && (env.data.document || env.data.file || env.data.saved || null);
+      const madeId = recordMade({
+        account: ctx.account || null, vertical: vertical.id, tool: tool.name,
+        action: ctx.approval.spec.action, document: doc,
+        title: (ctx.approval.spec.payload && ctx.approval.spec.payload.title) || (doc && doc.name) || null,
+      });
+      env.made = { id: madeId, undo_with: `gate op undo made_id="${madeId}"` };
+      record({ decision: audit.DECISION.AUTO, summary: summarise(tool, cleanArgs, env) });
     } else if (ctx.approval?.mode === 'standing_rule') {
       record({ decision: audit.DECISION.AUTO, rule_id: ctx.approval.rule.id, summary: summarise(tool, cleanArgs, env) });
     } else {
@@ -382,6 +402,42 @@ export function registerGateTools({ server, vertical, grants, caller = 'owner-co
       decide_where: approvals.chatDecidable(r).ok ? 'chat or page' : 'page',
     }));
     return { content: [{ type: 'text', text: JSON.stringify({ ok: true, status: 'ok', count: rows.length, approvals: rows, source: `sangati.gate:gate_approvals (SQLite ${dbLabel})`, timestamp: nowIso() }, null, 2) }] };
+  });
+
+  // What the agent made on its own, and the way back. Tier 1 does not ask, so
+  // these two are the whole of the owner's control over it: a list of every file
+  // the agent made without a question, and a delete that really removes it.
+  server.registerTool('gate_made', {
+    title: 'What the agent made on its own',
+    description: '[R read] Every document this area made without stopping to ask, newest first, with the file it produced and whether it has been undone. A maker inside the owner\'s own book runs without a question; this is the list that makes that safe to allow.',
+    inputSchema: { limit: z.number().int().min(1).max(200).default(50).describe('How many to list, newest first.') },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+  }, async ({ limit = 50 }) => {
+    const stop = gateCheck('gate:read');
+    if (stop) return { content: [{ type: 'text', text: JSON.stringify(stop, null, 2) }], isError: false };
+    const rows = listMade({ vertical: vertical.id, limit }).map((r) => ({
+      id: r.id, tool: r.tool, action: r.action, name: r.name, title: r.title,
+      byte_size: r.byte_size, made_at: r.made_at, undone_at: r.undone_at,
+      file_id: r.file_id,
+    }));
+    return { content: [{ type: 'text', text: JSON.stringify({ ok: true, status: 'ok', count: rows.length, made: rows, source: `sangati.gate:made_by_agent (SQLite ${dbLabel})`, timestamp: nowIso() }, null, 2) }] };
+  });
+
+  server.registerTool('gate_undo', {
+    title: 'Undo one thing the agent made',
+    description: '[A act] Deletes a file the agent made on its own and marks the record undone. The delete is real: the bytes are gone and the file link stops answering. Inside the owner\'s own book, so it runs without a question and is written to the audit log like every other act.',
+    inputSchema: { made_id: z.string().describe('The id from gate_made, e.g. made_1a2b3c4d5e.') },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+  }, async ({ made_id }) => {
+    const stop = gateCheck('gate:read');
+    if (stop) return { content: [{ type: 'text', text: JSON.stringify(stop, null, 2) }], isError: false };
+    const out = await undoMade(made_id, { account: 'demo' });
+    audit.record({
+      vertical: vertical.id, tool: 'gate_undo', scope: 'gate:read', caller: 'owner-console',
+      decision: out.ok ? audit.DECISION.EXECUTED : audit.DECISION.ERROR,
+      code: out.ok ? null : out.code, source: 'sangati.gate:made_by_agent', summary: `undo ${made_id}`, ts: nowIso(),
+    });
+    return { content: [{ type: 'text', text: JSON.stringify({ ok: out.ok, ...out, source: `sangati.gate:made_by_agent (SQLite ${dbLabel})`, timestamp: nowIso() }, null, 2) }], isError: false };
   });
 
   server.registerTool('gate_decide', {

@@ -76,8 +76,11 @@ await check('education is its own area, and the seven areas hold every tool', as
 await check('a date that does not exist is refused, not just a date of the wrong shape', async () => {
   const env = await call('exams', { op: 'add', subject: 'Physics', on: '1980-02-31' });
   assert(env.error?.code === 'BAD_DATE', `${env.status} ${env.error?.code || ''} ${env.error?.message || ''}`);
-  const good = await call('exams', { op: 'add', subject: 'Physics', on: '2027-02-28' });
-  assert(good.status === 'approval_required', `${good.status} ${good.error?.code || ''}`);
+  // A real date is accepted. It is stored, because tier 1 asks nothing, so this
+  // one is given a subject of its own to keep the Physics fixtures below clean.
+  const good = await call('exams', { op: 'add', subject: 'History', on: '2027-02-28' });
+  assert(good.status === 'ok', `${good.status} ${good.error?.code || ''} ${good.error?.message || ''}`);
+  assert(good.made && good.made.id, 'no made row for a stored exam');
 });
 
 await check('every education write is A and asks for a yes; every read is R', async () => {
@@ -97,21 +100,19 @@ await check('every education write is A and asks for a yes; every read is R', as
 });
 
 console.log('\nthe syllabus');
-await check('storing a syllabus stops for one yes, and the words say which one', async () => {
-  const env = await call('syllabus', { op: 'add', subject: 'Physics', class_name: 'Class 10', text: 'Unit 1: Light. Unit 2: Electricity.' });
-  assert(env.error?.code === 'APPROVAL_REQUIRED', `${env.error?.code} ${env.error?.message || ''}`);
-  assert(/Physics/.test(env.approval.words), env.approval.words);
-  assert(all('SELECT * FROM edu_syllabus').length === 0, 'the syllabus was stored before the yes');
-});
-
-await check('an approved syllabus is stored with its topics and read back', async () => {
-  const env = await write('syllabus', {
+// Tier 1: a syllabus is a row in the owner's own book, so it is stored without a
+// question. The contract that replaces "it asks" is: it runs, it leaves a made row
+// the owner can see, and it can be undone. This test is that contract.
+await check('storing a syllabus runs without a question, keeps its topics, and leaves a made row', async () => {
+  const env = await call('syllabus', {
     op: 'add', subject: 'Physics', class_name: 'Class 10',
     text: 'Unit 1: Light - reflection, refraction. Unit 2: Electricity - Ohm\'s law, circuits.',
     topics: ['Light', 'Electricity'],
   });
-  assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''} ${env.error?.message || ''}`);
   assert(env.data.syllabus.id, 'no id');
+  assert(all('SELECT * FROM edu_syllabus').length === 1, 'the syllabus was not stored');
+  assert(env.made && env.made.id, 'an act that asks nothing must leave a made row');
   const back = await call('syllabus', { op: 'read', subject: 'Physics' });
   assert(back.status === 'ok', `${back.status} ${back.error?.message || ''}`);
   assert(/Ohm/.test(back.data.syllabus.body), 'the words did not come back');
@@ -172,15 +173,8 @@ await check('a topic no stored paper mentions comes back empty, with nothing inv
 });
 
 console.log('\nthe exam, and the week plan');
-await check('an exam stops for one yes and writes nothing until then', async () => {
-  const env = await call('exams', { op: 'add', subject: 'Physics', class_name: 'Class 10', on: day(10), work: [{ what: 'finish chapter 4', due_on: day(7) }] });
-  assert(env.error?.code === 'APPROVAL_REQUIRED', `${env.error?.code} ${env.error?.message || ''}`);
-  assert(!all('SELECT * FROM edu_exams').length, 'the exam was written before the yes');
-  assert(!all('SELECT * FROM tim_events WHERE source = ?', 'everyday').length, 'an event was written before the yes');
-});
-
-await check('an approved exam goes into the calendar and its work into the task list', async () => {
-  const env = await write('exams', {
+await check('an exam runs without a question, goes into the calendar, and its work into the task list', async () => {
+  const env = await call('exams', {
     op: 'add', subject: 'Physics', class_name: 'Class 10', on: day(10), start_time: '10:00', duration_minutes: 180,
     work: [{ what: 'finish chapter 4', due_on: day(7) }, { what: 'revise last year\'s paper', due_on: day(9) }],
   });
@@ -212,9 +206,9 @@ await check('the week plan shows the exam and the work like any other deadline',
 });
 
 await check('work dated after the exam is refused, not written', async () => {
-  const exam = all('SELECT * FROM edu_exams')[0];
-  const env = await write('exams', { op: 'add_work', exam_id: exam.id, what: 'read the whole book', due_on: day(12) });
-  assert(env.error?.code || env.status === 'error' || /after the exam/.test(env.error?.message || ''), `${env.status} ${env.error?.message || ''}`);
+  const exam = all("SELECT * FROM edu_exams WHERE subject = 'Physics'")[0];
+  const env = await call('exams', { op: 'add_work', exam_id: exam.id, what: 'read the whole book', due_on: day(12) });
+  assert(/after the exam/.test(env.error?.message || ''), `${env.status} ${env.error?.code || ''} ${env.error?.message || ''}`);
   assert(!all('SELECT * FROM edu_exam_work WHERE what = ?', 'read the whole book').length, 'the late work was written');
 });
 
@@ -302,11 +296,10 @@ await check('the revision sheet payload is accepted by the everyday maker and co
   const docs = E.tools.find((t) => t.name === 'documents');
   const EG = new ScopeSet(['everyday:R', 'everyday:D', 'everyday:A']);
   const args = { op: 'make', title: payload.title, subtitle: payload.subtitle, meta: payload.meta, blocks: payload.blocks, kind: payload.kind, footer_note: payload.footer_note };
-  let made = await dispatch({ vertical: E, tool: docs, args, grants: EG, caller: 'test' });
-  assert(made.error?.code === 'APPROVAL_REQUIRED', `${made.error?.code} ${made.error?.message || ''}`);
-  approvals.decide(made.approval.id, 'approved', { by: 'test-owner' });
-  made = await dispatch({ vertical: E, tool: docs, args: { ...args, approval_token: made.approval.id }, grants: EG, caller: 'test' });
-  assert(made.status === 'ok', `${made.status} ${made.error?.message || ''}`);
+  // A maker is tier 1: it runs without a question and leaves a made row instead.
+  const made = await dispatch({ vertical: E, tool: docs, args, grants: EG, caller: 'test' });
+  assert(made.status === 'ok', `${made.status} ${made.error?.code || ''} ${made.error?.message || ''}`);
+  assert(made.made && made.made.id, 'a maker that asks nothing must leave a made row');
   const row = all('SELECT * FROM evd_documents WHERE kind = ?', 'revision_sheet')[0];
   assert(row, 'the revision sheet was not filed');
   const { docDir } = await import('../src/shared/doc-dir.mjs');
