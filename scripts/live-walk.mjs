@@ -145,6 +145,35 @@ for (const area of AREAS) {
   }
 }
 
+// A strict client reads the schema and nothing else. For the tools that carry
+// their own actions, call every sub-op the schema publishes for the action, built
+// from the published fields, without touching the description.
+for (const area of AREAS) {
+  const list = await fetch(`${BASE}/api/v1/${area}/tools`, {
+    headers: { accept: 'application/json', authorization: 'Bearer ' + keyFor(area) },
+  });
+  const payload = await list.json().catch(() => null);
+  for (const tool of (payload && payload.tools) || []) {
+    const schema = tool.input || null;
+    if (!schema || !schema.properties || !schema.properties.sub_op) continue;
+    const perOp = schema['x-sub-ops-per-op'] || {};
+    const allowed = schema.properties.sub_op.enum || [];
+    for (const [op, subs] of Object.entries(perOp)) {
+      for (const sub of subs) {
+        if (!allowed.includes(sub)) { problems.push(`${area}/${tool.name}:${op} -> sub_op ${sub} is not in the published enum`); continue; }
+        const args = argsFor(schema, op);
+        args.sub_op = sub;
+        walked += 1;
+        const r = await call(area, tool.name, args);
+        await wait();
+        const code = (r.body && r.body.error && r.body.error.code) || (r.body && r.body.status === 'error' ? 'ERROR' : 'ok');
+        if (DESIGNED.has(code) || code === 'NOT_CONFIGURED') { ok += 1; continue; }
+        problems.push(`${area}/${tool.name}:${op} sub_op=${sub} -> ${code}: ${String((r.body && r.body.error && r.body.error.message) || '').slice(0, 110)}`);
+      }
+    }
+  }
+}
+
 console.log(`${walked} ops walked, ${ok} answered with a real answer or a designed refusal, ${problems.length} flagged`);
 for (const p of problems) console.log('  ' + p);
 process.exit(problems.length ? 1 : 0);

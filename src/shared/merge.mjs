@@ -325,13 +325,23 @@ export function mergedTools(area, all) {
     const inputShape = { op: onlyOp ? z.enum([onlyOp]).optional() : z.enum(ops.map(([op]) => op)) };
     // A tool whose actions each have their own op needs a second name for it.
     const needsSubOp = ops.some(([, inner]) => Array.isArray(opValues(inner.input?.op)));
+    // Which sub-ops each action takes, as data. Published in the schema so a
+    // strict client can build a valid call without reading prose, and kept as a
+    // map because the same tool's actions do not all take the same ones.
+    const subOpsPerOp = {};
     if (needsSubOp) {
-      // Name the values each action takes, so a caller does not have to guess one
-      // and be told no. Built from the inner tools' own op lists.
       const perAction = ops
         .filter(([, inner]) => Array.isArray(opValues(inner.input?.op)))
-        .map(([op, inner]) => `${op}: ${opValues(inner.input.op).join(', ')}`);
-      inputShape.sub_op = z.string().optional().describe(`When the action itself has actions, name which one here. ${perAction.join('; ')}.`);
+        .map(([op, inner]) => {
+          subOpsPerOp[op] = opValues(inner.input.op).map(String);
+          return `${op}: ${opValues(inner.input.op).join(', ')}`;
+        });
+      // Every sub-op any action takes, as one enum: a client that reads only the
+      // type still gets the real values, and the action's own check below still
+      // refuses one that belongs to a different action.
+      const allSubOps = [...new Set(Object.values(subOpsPerOp).flat())];
+      inputShape.sub_op = z.enum(allSubOps).optional()
+        .describe(`When the action itself has actions, name which one here. ${perAction.join('; ')}.`);
     }
     for (const [, inner] of ops) {
       for (const [field, type] of Object.entries(inner.input || {})) {
@@ -426,6 +436,8 @@ export function mergedTools(area, all) {
       description: `${g.description} Actions: ${ops.map(([op, t]) => `${op} (${t.scope})`).join(', ')}.${Object.values(opRequires).some((f) => f.length) ? ` Each action needs its own fields: ${ops.map(([op]) => (opRequires[op].length ? `${op} needs ${opRequires[op].join(', ')}` : `${op} needs nothing but op`)).join('; ')}.` : ''}`,
       // The same list, as data, so a client can read it without parsing prose.
       op_requires: opRequires,
+      // The sub-ops each action takes, for the tools that have them.
+      ...(Object.keys(subOpsPerOp).length ? { sub_ops_per_op: subOpsPerOp } : {}),
       source: ops[0][1].source,
       // The actions this one name carries, in the order a person would ask.
       ops: ops.map(([op]) => op),

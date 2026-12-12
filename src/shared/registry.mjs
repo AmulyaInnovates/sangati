@@ -440,6 +440,9 @@ export function inputJsonSchema(tool) {
     // validates with. Without this a client sees only `op` as required and sends
     // a call the action refuses.
     if (tool.op_requires) schema['x-required-per-op'] = tool.op_requires;
+    // A tool whose actions have their own actions publishes which sub-ops each
+    // one takes, so a strict client does not have to parse the description.
+    if (tool.sub_ops_per_op) schema['x-sub-ops-per-op'] = tool.sub_ops_per_op;
     return schema;
   } catch { return null; }
 }
