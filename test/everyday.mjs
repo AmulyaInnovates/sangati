@@ -276,11 +276,10 @@ await check('an approved document is a real file with the title, the blocks and 
       { type: 'rule' },
     ],
   };
-  let env = await docCall(args);
-  assert(env.error?.code === 'APPROVAL_REQUIRED', `${env.error?.code} ${env.error?.message || ''}`);
-  assert(/rainwater harvesting/.test(env.approval.words), env.approval.words);
-  approvals.decide(env.approval.id, 'approved', { by: 'test-owner' });
-  env = await docCall({ ...args, approval_token: env.approval.id });
+  // Tier 1: a maker inside the owner's own book runs without a question and
+  // leaves a made row the owner can list and undo.
+  const env = await docCall(args);
+  assert(env.made && env.made.id, 'a maker that asks nothing must leave a made row');
   assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
   assert(env.data.parts === 6, `${env.data.parts} part(s)`);
   assert(env.data.filed.kind === 'project', `filed kind ${env.data.filed.kind}`);
@@ -301,9 +300,7 @@ await check('a long document says which page of how many', async () => {
   const blocks = [];
   for (let i = 0; i < 60; i += 1) blocks.push({ type: 'paragraph', text: `Paragraph ${i}. Enough words in it to take a line or two, so the document runs past one page and the footer has to count.` });
   const args = { op: 'make', title: 'A long one', blocks };
-  let env = await docCall(args);
-  approvals.decide(env.approval.id, 'approved', { by: 'test-owner' });
-  env = await docCall({ ...args, approval_token: env.approval.id });
+  const env = await docCall(args);
   assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
   const row = all('SELECT * FROM evd_documents WHERE title = ?', 'A long one')[0];
   const text = execFileSync('pdftotext', [join(docDir(), row.file_path), '-'], { encoding: 'utf8' });
@@ -316,10 +313,7 @@ console.log('\nstopping, closing, receiving, changing');
 await check('a subscription can be stopped, and the row stays with the reason', async () => {
   const env = await write('add_subscription', { service: 'Test OTT', amount_paise: 49900, cycle: 'monthly', next_on: day(5) });
   assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
-  let out = await call('stop_subscription', { subscription: 'Test OTT', reason: 'moved to a family plan' });
-  assert(out.error?.code === 'APPROVAL_REQUIRED', `${out.error?.code} ${out.error?.message || ''}`);
-  approvals.decide(out.approval.id, 'approved', { by: 'test-owner' });
-  out = await call('stop_subscription', { subscription: 'Test OTT', reason: 'moved to a family plan', approval_token: out.approval.id });
+  const out = await call('stop_subscription', { subscription: 'Test OTT', reason: 'moved to a family plan' });
   assert(out.status === 'ok', `${out.status} ${out.error?.message || ''}`);
   assert(out.data.subscription.status === 'canceled', out.data.subscription.status);
   assert(/family plan/.test(out.data.subscription.notes || ''), `notes: ${out.data.subscription.notes}`);
@@ -330,9 +324,7 @@ await check('a subscription can be stopped, and the row stays with the reason', 
 await check('a notice can be closed with what was done, and leaves the open list', async () => {
   const filed = await write('file_notice', { source: 'school', title: 'Fee receipt due', action: 'pay', action_by: day(3) });
   assert(filed.status === 'ok', `${filed.status} ${filed.error?.message || ''}`);
-  let out = await call('close_notice', { notice: 'Fee receipt due', action: 'paid at the counter' });
-  approvals.decide(out.approval.id, 'approved', { by: 'test-owner' });
-  out = await call('close_notice', { notice: 'Fee receipt due', action: 'paid at the counter', approval_token: out.approval.id });
+  const out = await call('close_notice', { notice: 'Fee receipt due', action: 'paid at the counter' });
   assert(out.status === 'ok', `${out.status} ${out.error?.message || ''}`);
   assert(out.data.notice.status === 'done', out.data.notice.status);
   assert(/paid at the counter/.test(out.data.notice.action || ''), out.data.notice.action);
@@ -343,9 +335,7 @@ await check('a notice can be closed with what was done, and leaves the open list
 
 await check('a parcel can be marked received with its day', async () => {
   await write('add_delivery', { item: 'Test parcel', expected_on: day(2) });
-  let out = await call('receive_parcel', { parcel: 'Test parcel' });
-  approvals.decide(out.approval.id, 'approved', { by: 'test-owner' });
-  out = await call('receive_parcel', { parcel: 'Test parcel', approval_token: out.approval.id });
+  const out = await call('receive_parcel', { parcel: 'Test parcel' });
   assert(out.status === 'ok', `${out.status} ${out.error?.message || ''}`);
   assert(out.data.parcel.status === 'delivered', out.data.parcel.status);
   assert(/Received /.test(out.data.parcel.notes || ''), out.data.parcel.notes);
@@ -358,9 +348,7 @@ await check('a renewal date can be changed, and a bad date is refused', async ()
   const bad = await call('edit_renewal', { renewal: 'Test bike insurance', due_on: '20-12-2026' });
   assert(bad.status !== 'approval_required', 'a bad date must not ask for a yes');
   assert(/YYYY-MM-DD/.test(bad.error?.message || ''), `${bad.status} ${bad.error?.message || ''}`);
-  let out = await call('edit_renewal', { renewal: 'Test bike insurance', due_on: day(45) });
-  approvals.decide(out.approval.id, 'approved', { by: 'test-owner' });
-  out = await call('edit_renewal', { renewal: 'Test bike insurance', due_on: day(45), approval_token: out.approval.id });
+  const out = await call('edit_renewal', { renewal: 'Test bike insurance', due_on: day(45) });
   assert(out.status === 'ok', `${out.status} ${out.error?.message || ''}`);
   assert(out.data.renewal.due_on === day(45), out.data.renewal.due_on);
 });
@@ -383,10 +371,7 @@ await check('a renewal can be pushed out, and the old date stays on the record',
     approvals.decide(added.approval.id, 'approved', { by: 'test-owner' });
     await call('add_renewal', { what: 'Snooze test policy', due_on: day(10), approval_token: added.approval.id });
   }
-  const asked = await call('snooze_renewal', { renewal: 'Snooze test policy', days: 30, reason: 'the insurer moved it' });
-  assert(asked.error?.code === 'APPROVAL_REQUIRED', `${asked.status} ${asked.error?.code || ''}`);
-  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
-  const out = await call('snooze_renewal', { renewal: 'Snooze test policy', days: 30, reason: 'the insurer moved it', approval_token: asked.approval.id });
+  const out = await call('snooze_renewal', { renewal: 'Snooze test policy', days: 30, reason: 'the insurer moved it' });
   assert(out.status === 'ok', `${out.status} ${out.error?.code || ''}`);
   assert(out.data.to === day(40), `${out.data.from} -> ${out.data.to}`);
   assert(/pushed from/.test(String(out.data.renewal.notes || '')), String(out.data.renewal.notes));
