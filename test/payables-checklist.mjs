@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -101,27 +102,33 @@ await withAccount('preview',async()=>{
  for(const part of ['Meeting with Fixture Meera','fixture last line about the venue','send the fixture slides','prefers mornings','Nothing on record','No meeting with them is on the calendar']) assert.ok(text.includes(part),text);
 });
 console.log('  ok    the meeting briefing page carries the last exchange, the open promise and what is remembered, and a stranger is an error');
-await withAccount('preview',async()=>{
- const extra=await import('../src/verticals/health/extras.mjs');
- const v=VERTICALS_BY_ID.health;
- const request={ vertical:v,tool:v.tools.find(t=>t.name==='documents'),grants:new ScopeSet(['health:A']),account:'preview' };
- const call=(args)=>dispatch({...request,args});
- const before=extra.vaccines({});
- if(!before.length){
-  const empty=await call({op:'vaccine_card'});
-  assert.equal(empty.status,'error',JSON.stringify(empty));
-  assert.equal(empty.error.code,'NOTHING_TO_MAKE');
- }
- extra.addVaccine({vaccine:'Fixture Tetanus',doseNo:2,dueOn:'2026-11-01'});
- extra.addVaccine({vaccine:'Fixture Hepatitis B',doseNo:1,givenOn:'2026-10-01',place:'Fixture Clinic'});
- const out=await call({op:'vaccine_card'});
- assert.ok(out.made?.id,JSON.stringify(out));
- assert.equal(out.data.overdue,1);
- assert.ok(out.data.given>=1,JSON.stringify(out.data));
- const text=execFileSync('pdftotext',[join(dir,'docs',out.data.filed.file),'-'],{encoding:'utf8'});
- for(const part of ['Vaccine card','Due or overdue','Fixture Tetanus','41 day(s) overdue','Recorded as given','Fixture Hepatitis B','Fixture Clinic','no national immunisation schedule']) assert.ok(text.includes(part),text);
- assert.ok(!/-\d+ day/.test(text),'a negative count of days reached the page');
-});
+// Keep the exact overdue-days assertion independent of when the suite runs.
+mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-12T12:00:00Z') });
+try {
+  await withAccount('preview',async()=>{
+   const extra=await import('../src/verticals/health/extras.mjs');
+   const v=VERTICALS_BY_ID.health;
+   const request={ vertical:v,tool:v.tools.find(t=>t.name==='documents'),grants:new ScopeSet(['health:A']),account:'preview' };
+   const call=(args)=>dispatch({...request,args});
+   const before=extra.vaccines({});
+   if(!before.length){
+    const empty=await call({op:'vaccine_card'});
+    assert.equal(empty.status,'error',JSON.stringify(empty));
+    assert.equal(empty.error.code,'NOTHING_TO_MAKE');
+   }
+   extra.addVaccine({vaccine:'Fixture Tetanus',doseNo:2,dueOn:'2026-11-01'});
+   extra.addVaccine({vaccine:'Fixture Hepatitis B',doseNo:1,givenOn:'2026-10-01',place:'Fixture Clinic'});
+   const out=await call({op:'vaccine_card'});
+   assert.ok(out.made?.id,JSON.stringify(out));
+   assert.equal(out.data.overdue,1);
+   assert.ok(out.data.given>=1,JSON.stringify(out.data));
+   const text=execFileSync('pdftotext',[join(dir,'docs',out.data.filed.file),'-'],{encoding:'utf8'});
+   for(const part of ['Vaccine card','Due or overdue','Fixture Tetanus','41 day(s) overdue','Recorded as given','Fixture Hepatitis B','Fixture Clinic','no national immunisation schedule']) assert.ok(text.includes(part),text);
+   assert.ok(!/-\d+ day/.test(text),'a negative count of days reached the page');
+  });
+} finally {
+  mock.timers.reset();
+}
 console.log('  ok    the vaccine card opens with the overdue dose and the given dose, and refuses when nothing is recorded');
 await withAccount('owner',async()=>{
  const study=await import('../src/verticals/education/store.mjs');
