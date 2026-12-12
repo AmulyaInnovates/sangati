@@ -26,3 +26,20 @@ await withAccount('preview',async()=>{
  assert.equal(billById(a.id).status,'due');
 });
 console.log('  ok    the preview account makes a readable checklist containing only due bills and leaves their status unchanged');
+await withAccount('preview',async()=>{
+ const reviews=()=>dispatch({vertical,tool,args:{op:'recurring_charge_review'},grants:new ScopeSet(['finance:A']),account:'preview'});
+ assert.equal((await reviews()).error.code,'NO_RECURRING_CHARGES');
+ const { run }=await import('../src/shared/db.mjs');
+ for(const [id,on,merchant,paise] of [['fin_test_1','2026-09-10','Fixture Phone Plan',40000],['fin_test_2','2026-10-10','Fixture Phone Plan',43000],['fin_test_3','2026-10-16','Fixture Single Charge',90000]]) {
+  run('INSERT INTO fin_transactions (id,posted_on,description,counterparty,amount_paise,direction,created_at) VALUES (?,?,?,?,?,?,?)',id,on,merchant,merchant,paise,'out',on);
+ }
+ const out=await reviews();
+ assert.ok(out.made?.id,JSON.stringify(out));
+ const text=execFileSync('pdftotext',[join(dir,'docs',out.data.filed.file),'-'],{encoding:'utf8'});
+ assert.match(text,/Fixture Phone Plan/);
+ assert.match(text,/2026-10-10/);
+ assert.match(text,/Rs 430\.00/);
+ assert.match(text,/do not confirm a subscription/);
+ assert.doesNotMatch(text,/Fixture Single Charge/);
+});
+console.log('  ok    the public preview opens a recurring-charge PDF without inventing renewal dates or including one-offs');

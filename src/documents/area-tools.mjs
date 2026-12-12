@@ -334,6 +334,28 @@ const business = [
 
 const finance = [
   maker({
+    name: 'make_recurring_charge_review',
+    title: 'Print a recurring charge review',
+    description: 'Files repeated similar bank debits for review, with the number seen, last date and last amount. These are possible subscriptions, not verified renewals.',
+    input: {},
+    words: () => 'Make a review of recurring-looking bank charges.',
+    look: async () => (await import('../verticals/finance/store.mjs')).subscriptions(),
+    build: async (_args, ctx) => {
+      const entries = ctx.prepared;
+      if (!entries.length) throw new ToolError('NO_RECURRING_CHARGES', 'There are no repeated similar bank debits on file. Import bank statements to look for patterns.');
+      const { makeAndFile } = await import('./make.mjs');
+      const columns = [{header:'Merchant',width:215},{header:'Debits seen',width:77},{header:'Last debit',width:92},{header:'Last amount',width:100,align:'right'}];
+      const blocks=[];
+      for(let i=0;i<entries.length;i+=16){
+        if(i) blocks.push({type:'pagebreak'});
+        blocks.push({type:'table',columns,rows:entries.slice(i,i+16).map(r=>[String(r.counterparty).slice(0,94),r.occurrences,r.last_paid_on,inr(r.amount_paise).replace('₹','Rs ')])});
+      }
+      const file=await makeAndFile(ctx,{title:'Recurring charges to review',subtitle:'Possible subscriptions, based on repeated similar bank debits',kind:'recurring_charge_review',blocks,
+        footerNote:'Past debits do not confirm a subscription or its next renewal. Check the provider before taking action.'});
+      return {data:{...file,entries:entries.length}};
+    },
+  }),
+  maker({
     name: 'make_payables_checklist',
     title: 'Make a checklist of bills to pay',
     description: 'Files the due bills in date order with amounts, a total and a box for a pen. Does not pay them or mark them paid.',
