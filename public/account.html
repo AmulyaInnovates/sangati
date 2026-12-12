@@ -522,9 +522,13 @@ function loadClerk() {
   return clerkLoading;
 }
 
+// The sign-in has to come back to this page. Without a redirect of its own,
+// Clerk sends a finished Google sign-in to its account portal instead, which
+// leaves the visitor on a second sign-in screen and signed out here.
 function openSignIn() {
-  if (clerk) { clerk.openSignIn({}); return; }
-  loadClerk().then((c) => { if (c) c.openSignIn({}); });
+  const back = { redirectUrl: location.href, fallbackRedirectUrl: location.href };
+  if (clerk) { clerk.openSignIn(back); return; }
+  loadClerk().then((c) => { if (c) c.openSignIn(back); });
 }
 
 // Clerk keeps a session hint cookie on this domain. Only a visitor who has
