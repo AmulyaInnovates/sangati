@@ -287,7 +287,7 @@
   .browseopen:hover{background:var(--acc);color:var(--paper)}
   .bpanel{position:fixed;inset:0;z-index:80;background:var(--paper);overflow-y:auto;
           -webkit-overflow-scrolling:touch;display:none}
-  .bpanel.open{display:block}
+  .bpanel.bp-open{display:block}
   .bpanel-in{max-width:64rem;margin:0 auto;padding:1.5rem 1.3rem 3rem}
   .bp-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;
           border-bottom:1px solid var(--ink);padding-bottom:.9rem}
@@ -992,7 +992,7 @@ if (hasSessionHint()) loadClerk();
   };
 
   const open = () => {
-    panel.classList.add('open');
+    panel.classList.add('bp-open');
     document.body.classList.add('bp-locked');
     btn.setAttribute('aria-expanded', 'true');
     subEl.textContent = 'Loading the tools…';
@@ -1003,7 +1003,7 @@ if (hasSessionHint()) loadClerk();
   };
 
   const close = () => {
-    panel.classList.remove('open');
+    panel.classList.remove('bp-open');
     document.body.classList.remove('bp-locked');
     btn.setAttribute('aria-expanded', 'false');
     btn.focus();
@@ -1023,7 +1023,7 @@ if (hasSessionHint()) loadClerk();
     }
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && panel.classList.contains('open')) close();
+    if (e.key === 'Escape' && panel.classList.contains('bp-open')) close();
   });
 })();
 </script>
