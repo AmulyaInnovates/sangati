@@ -181,6 +181,17 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
   let cleanArgs = rawArgs;
   try {
     cleanArgs = parseArgs(tool, rawArgs);
+    // A merged tool publishes what each action needs. A call that leaves one of
+    // those out is refused here, naming the field, instead of reaching a handler
+    // that would look up "undefined" and report a row that is not there.
+    const action = cleanArgs && (cleanArgs.__op || cleanArgs.op);
+    const needs = (tool.op_requires && action && tool.op_requires[action]) || [];
+    const missing = needs.filter((f) => cleanArgs[f] === undefined || cleanArgs[f] === null || cleanArgs[f] === '');
+    if (missing.length) {
+      const sentence = `${tool.name} (op ${action}) needs ${missing.join(', ')}. Nothing ran.`;
+      record({ decision: audit.DECISION.ERROR, code: 'BAD_ARGUMENTS', summary: sentence.slice(0, 200) });
+      return failure({ ...base, code: 'BAD_ARGUMENTS', message: sentence, hint: readHintFor(vertical, tool) });
+    }
   } catch (err) {
     // One sentence naming the field and the type, then the machine detail.
     const shaped = badArguments(err, {
