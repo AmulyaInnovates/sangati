@@ -16,15 +16,17 @@ does not invent a figure, a paper, a customer or a topic.
 | Area | Tools | Actions |
 |---|---|---|
 | Business and entrepreneurship | 7 | 41 |
-| Financial management | 10 | 47 |
+| Financial management | 10 | 49 |
 | Time and productivity | 7 | 22 |
 | Health and wellbeing | 9 | 36 |
 | People and relationships | 7 | 27 |
 | Everyday operations | 14 | 61 |
 | Education | 4 | 29 |
-| **All seven** | **58** | **263** |
+| **All seven** | **58** | **265** |
 
 ## What changed since the first draft of this file
+
+**Credit score history.** Record the bureau, date and score from a report you already have. The book compares like with like and flags scores that have not been updated. No report is fetched.
 
 **The shop’s website.** Save or clear one address. New customer drafts and the shop’s paperwork use the saved link; it is never looked up or sent automatically.
 

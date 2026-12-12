@@ -4,6 +4,7 @@
 // framework needs a regulated entity), and no tool moves money: the furthest any
 // of them goes is a UPI link for the exact amount, which a person taps.
 
+import { creditScoreTools } from './credit-score.mjs';
 import { z } from 'zod';
 import { mergedTools } from '../../shared/merge.mjs';
 import { ToolError } from '../../shared/registry.mjs';
@@ -378,5 +379,5 @@ export const financeVertical = {
   name: 'Financial management',
   mcpName: 'sangati-finance',
   summary: 'Position, bills and subscriptions on our own store, plus the leaves finance needs. None of them moves money.',
-  tools: mergedTools('finance', [...financeTools, ...quickFinanceTools, ...financeExtraTools, ...documentToolsFor('finance'), ...leavesFor('finance', ['payment_link', 'list_store_read', 'list_store_append', 'zapier_action', 'fetch_page'])]),
+  tools: mergedTools('finance', [...financeTools, ...quickFinanceTools, ...financeExtraTools, ...creditScoreTools, ...documentToolsFor('finance'), ...leavesFor('finance', ['payment_link', 'list_store_read', 'list_store_append', 'zapier_action', 'fetch_page'])]),
 };

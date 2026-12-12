@@ -1,6 +1,6 @@
 {
  "total_tools": 58,
- "total_actions": 263,
+ "total_actions": 265,
  "areas": [
   {
    "id": "business",
@@ -111,7 +111,7 @@
    "id": "finance",
    "name": "Financial management",
    "tools": 10,
-   "actions": 47,
+   "actions": 49,
    "list": [
     {
      "name": "books",
@@ -186,7 +186,9 @@
      "actions": [
       "add",
       "read",
-      "pay_emi"
+      "pay_emi",
+      "record_credit_score",
+      "credit_score"
      ],
      "about": "A loan added, what is left on each, and an EMI recorded as paid.",
      "changes": true

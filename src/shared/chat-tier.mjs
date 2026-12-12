@@ -45,6 +45,7 @@ const CHAT = [
   ['finance', 'books', 'compare_months', 'it reads the recorded rows and writes nothing'],
   ['finance', 'gst', '*', 'it records tax rows in the book, or reads them'],
   ['finance', 'savings', '*', 'it records a goal or a set-aside in the book'],
+  ['finance', 'loans', 'record_credit_score', 'it records a score in the finance book'],
   ['finance', 'loans', 'add_loan', 'it records a loan in the book'],
   ['finance', 'receivables', 'record_receivable', 'it records what is owed in the book'],
   ['finance', 'receivables', 'make_ageing_sheet', 'it makes and files a sheet in the owner\'s own store'],

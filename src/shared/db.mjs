@@ -35,6 +35,9 @@ mkdirSync(dirname(dbPath), { recursive: true });
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS fin_credit_scores (
+  bureau TEXT NOT NULL, score_date TEXT NOT NULL, score INTEGER NOT NULL, PRIMARY KEY (bureau, score_date));
+
 
 CREATE TABLE IF NOT EXISTS biz_customers (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT, language TEXT DEFAULT 'en',
