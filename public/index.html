@@ -297,6 +297,9 @@
             cursor:pointer;white-space:nowrap;line-height:1.1;flex:0 0 auto}
   .bp-close:hover{background:var(--acc);color:var(--paper)}
   .bp-sub{margin:.8rem 0 1.3rem;font-size:.92rem;line-height:1.45;color:var(--mut);max-width:38rem}
+  /* The grid is a display:grid box, which outranks the browser's own [hidden]
+     rule; without this a hidden grid keeps drawing under the area list. */
+  .bpanel [hidden]{display:none}
   .bp-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
   .bp-tile{text-align:left;background:transparent;border:0;border-top:1px solid var(--hair);
            padding:1rem .9rem 1.1rem .8rem;cursor:pointer;color:inherit;font:inherit;
