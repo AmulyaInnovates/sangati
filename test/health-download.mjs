@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import { sealBytes } from '../src/shared/sealed.mjs';
+import { isHealthEnvelope, openHealthDownload } from '../src/shared/health-download.mjs';
+import { ownerForLicence } from '../api/_owner.mjs';
+
+const real = Buffer.from('%PDF-1.7\nsynthetic test bytes');
+process.env.SANGATI_HEALTH_KEY = 'fixture passphrase';
+const buffer = sealBytes(real);
+const stored = { name: 'report.pdf.sealed', mime: 'application/octet-stream', byte_size: buffer.length, buffer };
+assert.equal(isHealthEnvelope(stored), true);
+assert.equal(isHealthEnvelope({ ...stored, name: 'stock.txt' }), true);
+const decoded = openHealthDownload(stored);
+assert.deepEqual(decoded.buffer, real);
+assert.equal(decoded.mime, 'application/pdf');
+assert.equal(decoded.name, 'report.pdf');
+assert.equal(decoded.byte_size, real.length);
+delete process.env.SANGATI_HEALTH_KEY;
+assert.throws(() => openHealthDownload(stored));
+console.log('  ok    a sealed report downloads as the original bytes, name and MIME; absence of the health key fails closed');
+const req = { headers: { 'x-owner-session': 'fixture' } };
+const licence = { account: 'record-book', uid: 'verified-owner' };
+assert.equal(await ownerForLicence(req, licence, async () => ({ ok: true, sub: 'other-person' })), null);
+assert.deepEqual(await ownerForLicence(req, licence, async () => ({ ok: true, sub: 'verified-owner' })), { id: 'verified-owner' });
+console.log('  ok    health download owner authorization matches the signed licence, not any signed-in person');

@@ -328,7 +328,8 @@ function renderStored() {
   const counts = (st.counts || []).map((c) =>
     '<div class="num"><b>' + c.count + '</b><span>' + esc(plural(c)) + '</span></div>').join('');
   const files = (st.files || []).map((f) =>
-    '<div class="a-row"><span class="nm">' + esc(f.name) + '</span>' +
+    '<div class="a-row"><span class="nm">' + esc(f.health ? f.name.replace(/(?:\.sealed)+$/i, '') : f.name) + '</span>' +
+    (f.health && !DATA.demo ? '<button type="button" class="a-copy" data-health-file="' + esc(f.id) + '">Download</button>' : '') +
     '<span class="tl">' + Math.max(1, Math.round((f.byte_size || 0) / 1024)) + ' KB</span>' +
     '<span class="meta"><span class="d">' + esc(dayLabel(String(f.created_at || '').slice(0, 10)) || '') + '</span></span></div>').join('');
   const empty = !(st.counts || []).length && !(st.files || []).length;
@@ -339,6 +340,26 @@ function renderStored() {
         (files ? '<div style="margin-top:1rem">' + files + '</div>' : '')) +
     (st.note ? '<p class="a-fine">' + esc(st.note) + '</p>' : '');
   sec.style.display = '';
+  box.querySelectorAll('[data-health-file]').forEach((btn) => btn.addEventListener('click', async () => {
+    const id = btn.dataset.healthFile;
+    const file = (st.files || []).find((f) => f.id === id);
+    const token = await sessionToken();
+    if (!token) { openSignIn(); return; }
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/v1/files/' + encodeURIComponent(id), {
+        headers: { authorization: 'Bearer ' + DATA.licence.key, 'x-owner-session': token },
+      });
+      if (!res.ok) { btn.textContent = 'Download unavailable'; return; }
+      const objectUrl = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = file.name.replace(/(?:\.sealed)+$/i, '');
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch { btn.textContent = 'Download unavailable'; }
+    finally { btn.disabled = false; }
+  }));
 }
 
 // Copying the entry is the one action this page exists for, so it says it worked

@@ -197,7 +197,7 @@ function buffered(res) {
   return { shim, out };
 }
 
-export function guard(handler) {
+export function guard(handler, { accountForRequest = null } = {}) {
   return async function guarded(req, res) {
     try {
       const { shim, out } = buffered(res);
@@ -207,7 +207,7 @@ export function guard(handler) {
       // accounts never share a row.
       const key = keyFrom(req);
       const check = key ? verifyToken(key) : null;
-      const account = check && check.ok ? (check.payload.account) : null;
+      const account = accountForRequest?.(req) || (check?.ok ? check.payload.account : null);
       await withBook(() => handler(req, shim), { account });
       res.statusCode = out.statusCode;
       for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v);

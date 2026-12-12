@@ -1,7 +1,7 @@
 // What the account's own book holds, in the words a person uses: the counts and
 // the files, nothing else. This is what the page shows under "what the AI is
 // working from", and it is read from the account's own book only.
-import { all } from './db.mjs';
+import { all, get } from './db.mjs';
 import { listFiles } from './file-store.mjs';
 
 const COUNTED = [
@@ -31,6 +31,7 @@ export async function storedFor(account) {
     files = (await listFiles(account, 20)).map((f) => ({
       id: f.id, name: f.name, mime: f.mime, byte_size: f.byte_size, created_at: f.created_at,
       link: `/api/v1/files/${f.id}`,
+      health: f.name.endsWith('.sealed') || Boolean(get('SELECT 1 FROM hlt_records WHERE file_id = ? LIMIT 1', f.id)),
     }));
   } catch { files = []; }
   return { counts, files };

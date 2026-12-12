@@ -16,6 +16,9 @@ import '../../_env.mjs';
 import { cors, guard, keyFrom } from '../../_remote.mjs';
 import { verifyToken } from '../../../src/shared/licence-key.mjs';
 import { getFile } from '../../../src/shared/file-store.mjs';
+import { get } from '../../../src/shared/db.mjs';
+import { isHealthEnvelope, openHealthDownload } from '../../../src/shared/health-download.mjs';
+import { OWNER_REQUIRED, ownerForLicence } from '../../_owner.mjs';
 import { verifyFileToken } from '../../../src/shared/signed-link.mjs';
 
 // A person tapping a dead link in a browser should read a sentence, not JSON.
@@ -32,6 +35,8 @@ function sayPlain(res, req, status, sentence, extra = {}) {
   res.status(status).json({ error: extra.error || 'LINK_EXPIRED', message: sentence, ...(extra.reason ? { reason: extra.reason } : {}) });
 }
 
+const filedAsHealth = (id) => Boolean(get('SELECT 1 FROM hlt_records WHERE file_id = ? LIMIT 1', id));
+
 function serve(res, file, asJson) {
   if (asJson) {
     res.status(200).json({
@@ -42,12 +47,15 @@ function serve(res, file, asJson) {
   }
   res.setHeader('content-type', file.mime);
   res.setHeader('content-length', String(file.byte_size));
-  res.setHeader('content-disposition', `inline; filename="${file.name}"`);
+  res.setHeader('x-content-type-options', 'nosniff');
+  const name = String(file.name).replace(/[^a-zA-Z0-9_. -]/g, '_') || 'document';
+  res.setHeader('content-disposition', `${file.private_health ? 'attachment' : 'inline'}; filename="${name}"`);
   res.status(200).end(file.buffer);
 }
 
 export default guard(async (req, res) => {
   cors(res);
+  res.setHeader('access-control-allow-headers', 'authorization, x-owner-session');
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   const id = String(req.query.id || '');
   const asJson = String(req.query.format || '') === 'json';
@@ -62,6 +70,8 @@ export default guard(async (req, res) => {
     }
     const file = await getFile(id, check.account);
     if (!file) { sayPlain(res, req, 404, 'That document is no longer here. Ask for it again and a fresh one will be made.', { error: 'DOCUMENT_NOT_FOUND' }); return; }
+    const health = isHealthEnvelope(file) || filedAsHealth(id);
+    if (health) { sayPlain(res, req, 403, OWNER_REQUIRED.message, OWNER_REQUIRED); return; }
     serve(res, file, asJson);
     return;
   }
@@ -73,5 +83,16 @@ export default guard(async (req, res) => {
   const account = check.payload.account;
   const file = await getFile(id, account);
   if (!file) { res.status(404).json({ error: 'DOCUMENT_NOT_FOUND', message: 'No such document on this licence.' }); return; }
+  const health = isHealthEnvelope(file) || filedAsHealth(id);
+  if (health) {
+    const owner = !check.payload.demo && await ownerForLicence(req, check.payload);
+    if (!owner) { sayPlain(res, req, 403, OWNER_REQUIRED.message, OWNER_REQUIRED); return; }
+    try { serve(res, { ...openHealthDownload(file), private_health: true }, asJson); }
+    catch { sayPlain(res, req, 503, 'The health file could not be opened. Nothing was downloaded.', { error: 'HEALTH_FILE_UNAVAILABLE' }); }
+    return;
+  }
   serve(res, file, asJson);
-});
+}, { accountForRequest: (req) => {
+  const check = verifyFileToken(req.query.t, req.query.id);
+  return check.ok ? check.account : null;
+} });
