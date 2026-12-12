@@ -40,7 +40,7 @@ const expected = {
   business: ['invoice', 'quote', 'receipt', 'statement', 'deck', 'challan', 'purchase_order'],
   finance: ['statement', 'deck', 'payables_checklist', 'recurring_charge_review'],
   health: ['visit_summary', 'medicine_sheet', 'claim_pack'],
-  time: ['plan_file', 'review_file', 'agenda_file'],
+  time: ['plan_file', 'review_file', 'agenda_file', 'brief_file'],
   // Listing every filed document is find with nothing to search for, so it is
   // not an op of its own any more.
   everyday: ['notice_sheet', 'warranty_sheet', 'make'],

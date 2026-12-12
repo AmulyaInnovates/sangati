@@ -130,6 +130,7 @@ export const GROUPS = {
     ] },
     { name: 'documents', title: 'The week as a file', description: 'The week plan and the week review, each a real file behind the key.', ops: [
       ['plan_file', 'make_week_plan'], ['review_file', 'make_week_review'], ['agenda_file', 'make_meeting_agenda'],
+      ['brief_file', 'make_meeting_brief'],
     ] },
     { name: 'connect', title: 'Another service', description: 'Google Calendar and Tasks, Zapier, and a page read off the web.', ops: [
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'], ['fetch_page', 'fetch_page'],
