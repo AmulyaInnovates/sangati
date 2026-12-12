@@ -64,7 +64,7 @@ export const fileTools = [
     built: 'real',
     source: 'sangati.everyday.files: pdf-lib over the files named',
     input: {
-      paths: z.array(z.string()).min(2).describe('The PDF files, in the order they should appear.'),
+      paths: z.array(z.string()).min(1).describe('The PDF files, in the order they should appear. Two or more is a merge.'),
       title: z.string().optional().describe('What to call the result.'),
     },
     requiresApproval: () => true,
@@ -74,6 +74,9 @@ export const fileTools = [
       payload: { count: args.paths.length, title: args.title || null },
     }),
     handler: async (args, ctx) => {
+      if (!Array.isArray(args.paths) || args.paths.length < 2) {
+        throw new ToolError('NEEDS_TWO', 'A merge needs at least two PDFs. Give the files in the order they should appear. Nothing was made.');
+      }
       const { PDFDocument } = await import('pdf-lib');
       const out = await PDFDocument.create();
       let pages = 0;

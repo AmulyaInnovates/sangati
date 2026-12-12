@@ -217,6 +217,9 @@ export const GROUPS = {
     { name: 'forms', title: 'A form filled from the book', description: 'A form\'s fields filled from what this book already knows, set as a real PDF, with every field it could not fill named rather than guessed.', ops: [
       ['fill', 'fill_form_from_book'],
     ] },
+    { name: 'files', title: 'Small file jobs', description: 'Put PDFs together, take pages out, turn photos into one PDF, and make a QR code. Each one writes a real file and hands it back.', ops: [
+      ['merge', 'pdf_merge'], ['split', 'pdf_split'], ['images_to_pdf', 'images_to_pdf'], ['qr', 'qr_code'],
+    ] },
     { name: 'letters', title: 'One letter to a list of people', description: 'A letter merged against the contact list: one personalised draft per person, nothing sent, and no way to send the batch on one approval.', ops: [
       ['merge', 'merge_letter'],
     ] },

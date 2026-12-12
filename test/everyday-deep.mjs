@@ -208,14 +208,14 @@ await check('the link catalogue says what was checked and what was dropped', asy
 
 console.log('\nthe guardrails');
 await check('every new everyday tool is real, and every A tool stops for a yes', async () => {
-  const names = ['add_renewal', 'read_renewals', 'add_subscription', 'read_subscriptions', 'file_notice', 'read_notices', 'add_delivery', 'read_deliveries', 'add_list_item', 'read_household_list', 'mark_list_item_bought', 'read_visits_upcoming', 'ride_link', 'open_platform_search', 'read_platform_links'];
+  const names = ['add_renewal', 'read_renewals', 'add_subscription', 'read_subscriptions', 'file_notice', 'read_notices', 'add_delivery', 'read_deliveries', 'add_list_item', 'read_household_list', 'mark_list_item_bought', 'read_visits_upcoming', 'ride_link', 'open_platform_search', 'read_platform_links', 'pdf_merge', 'pdf_split', 'images_to_pdf', 'qr_code'];
   for (const n of names) {
     const t = tool(n);
     assert(t, `${n} is not on the everyday server`);
     assert(t.built === 'real', `${n} is ${t.built}`);
     if (String(t.scope).includes('A')) assert(typeof t.approvalSpec === 'function', `${n} can act with no approval step`);
   }
-  assert(V.tools.length === 12, `${V.tools.length} tools on the area`);
+  assert(V.tools.length === 13, `${V.tools.length} tools on the area`);
 });
 
 await check('no link tool spends money or books anything', async () => {

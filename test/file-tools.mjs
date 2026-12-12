@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+// The small file jobs. Each one has to end in a file that opens: a merge is
+// opened again and its pages counted, a split is opened and its pages counted, an
+// image becomes a page, and a QR code has to be a PNG. A call that returns ok and
+// hands back bytes nobody checked is not proof.
+//
+//   node test/file-tools.mjs
+
+import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dir = mkdtempSync(join(tmpdir(), 'sangati-files-'));
+process.env.SANGATI_DB = join(dir, 'test.db');
+process.env.SANGATI_OUTBOX = join(dir, 'outbox');
+process.env.SANGATI_LOG_DIR = join(dir, 'logs');
+process.env.SANGATI_DOC_DIR = join(dir, 'documents');
+process.env.SANGATI_ROOT = dir;
+
+const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
+const { dispatch } = await import('../src/shared/registry.mjs');
+const { ScopeSet } = await import('../src/shared/scopes.mjs');
+const { docDir } = await import('../src/shared/doc-dir.mjs');
+const { PDFDocument } = await import('pdf-lib');
+
+let pass = 0;
+let fail = 0;
+async function check(name, fn) {
+  try { await fn(); pass += 1; console.log(`  ok    ${name}`); }
+  catch (err) { fail += 1; console.log(`  FAIL  ${name} -> ${err.message}`); }
+}
+const assert = (cond, msg) => { if (!cond) throw new Error(msg || 'assertion failed'); };
+
+const E = VERTICALS_BY_ID.everyday;
+const files = E.tools.find((t) => t.name === 'files');
+const grants = new ScopeSet(['everyday:R', 'everyday:D', 'everyday:A']);
+const call = (op, args) => dispatch({ vertical: E, tool: files, args: { op, ...args }, grants, caller: 'test' });
+
+// Two source PDFs with a known number of pages, written where the tool can read them.
+async function makePdf(pages, label) {
+  const doc = await PDFDocument.create();
+  for (let i = 0; i < pages; i += 1) {
+    const page = doc.addPage([300, 200]);
+    page.drawText(`${label} page ${i + 1}`, { x: 20, y: 100, size: 14 });
+  }
+  const path = join(dir, `${label}.pdf`);
+  writeFileSync(path, await doc.save());
+  return path;
+}
+
+const a = await makePdf(2, 'alpha');
+const b = await makePdf(3, 'beta');
+
+// The file the tool kept, found by its name: the store is absent in a test run, so
+// the scratch copy in the documents folder is the file under test.
+const { readdirSync } = await import('node:fs');
+const findKept = (name) => {
+  const slug = String(name).replace(/\.(pdf|png)$/i, '');
+  const hit = readdirSync(docDir()).find((f) => f.includes(slug));
+  return hit ? join(docDir(), hit) : null;
+};
+
+console.log('\nthe small file jobs');
+
+await check('a merge runs with no question, and the file it makes opens with every page in order', async () => {
+  const env = await call('merge', { paths: [a, b], title: 'Merged proof' });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''} ${env.error?.message || ''}`);
+  assert(env.made && env.made.id, 'no made row for a merge');
+  const path = findKept(env.data.document.name);
+  assert(path, `no file for ${env.data.document.name}`);
+  const opened = await PDFDocument.load(readFileSync(path));
+  assert(opened.getPageCount() === 5, `${opened.getPageCount()} page(s), expected 5`);
+});
+
+await check('a split copies the pages named, and leaves the original alone', async () => {
+  const env = await call('split', { path: b, pages: '2-3', title: 'Split proof' });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''}`);
+  const path = findKept(env.data.document.name);
+  const opened = await PDFDocument.load(readFileSync(path));
+  assert(opened.getPageCount() === 2, `${opened.getPageCount()} page(s), expected 2`);
+  const original = await PDFDocument.load(readFileSync(b));
+  assert(original.getPageCount() === 3, 'the original changed');
+});
+
+await check('a page number that is not in the file is refused, and nothing is made', async () => {
+  const env = await call('split', { path: b, pages: '9', title: 'Bad pages' });
+  assert(env.error && env.error.code === 'BAD_PAGES', `${env.status} ${env.error?.code || ''}`);
+  assert(!env.made, 'something was made for a refusal');
+});
+
+await check('photos become one PDF, one a page', async () => {
+  // A real 1x1 PNG, so the embedder is doing the work rather than a stub.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const one = join(dir, 'one.png');
+  const two = join(dir, 'two.png');
+  writeFileSync(one, png);
+  writeFileSync(two, png);
+  const env = await call('images_to_pdf', { paths: [one, two], title: 'Photos proof' });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''} ${env.error?.message || ''}`);
+  const path = findKept(env.data.document.name);
+  const opened = await PDFDocument.load(readFileSync(path));
+  assert(opened.getPageCount() === 2, `${opened.getPageCount()} page(s), expected 2`);
+});
+
+await check('a QR code is a PNG of the text given', async () => {
+  const env = await call('qr', { text: 'upi://pay?pa=sharma@okhdfcbank&am=485.00', size: 256 });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''}`);
+  const path = findKept(env.data.document.name);
+  const bytes = readFileSync(path);
+  assert(bytes.subarray(1, 4).toString('latin1') === 'PNG', 'not a PNG');
+  assert(bytes.length > 200, `${bytes.length} bytes`);
+});
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

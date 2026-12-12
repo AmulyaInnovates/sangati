@@ -12,6 +12,7 @@ import { commonFor } from '../../shared/common-tools.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import * as store from './store.mjs';
 import { documentToolsFor } from '../../documents/area-tools.mjs';
+import { fileTools } from './file-tools.mjs';
 import { everydayExtraTools } from './tools-extra.mjs';
 import { everydayAutomationTools } from './automation.mjs';
 import * as finStore from '../finance/store.mjs';
@@ -520,6 +521,7 @@ export const everydayVertical = {
     ...everydayExtraTools,
     ...everydayAutomationTools,
     ...documentToolsFor('everyday'),
+    ...fileTools,
     ...commonFor('everyday', ['draft_email', 'send_email', 'fill_form']),
     ...leavesFor('everyday', ['zapier_action', 'google_read', 'google_write', 'payment_link', 'list_store_read', 'list_store_append', 'fetch_page']),
   ]),
