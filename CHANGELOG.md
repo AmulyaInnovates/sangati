@@ -69,8 +69,12 @@ keeps the store's id; reading a report back or indexing a document goes through 
 
 ## What is honest about it today
 
-- One shared demo book, not one book per buyer. Per-buyer books are the next piece
-  of real work, before anyone is sold a key.
+- One seeded demo book, shared by the preview keys: every preview key carries the
+  account `preview`, so a demonstration lands in one book meant to be shown. A key
+  minted for a buyer carries that buyer's own account, and its book, its files, its
+  made list, its approvals and its uploads are all keyed by that account, so one
+  buyer's row or file id never resolves for another. No self-serve purchase exists
+  yet: keys are minted by hand with the account named.
 - The payment gateway is yours to connect, last. The paste point and the
   post-payment key handover are tested against a fake.
 - Nothing is sent to another person and nothing is paid without the owner's own tap
