@@ -33,19 +33,19 @@ import { compatTool } from './_compat.mjs';
 const tool = (name) => compatTool(BIZ, name);
 
 console.log('\nregistry');
-await check('54 tools across seven servers', () => {
+await check('55 tools across seven servers', () => {
   // Every tool the seven areas carry, documents included: the file tools live inside
   // the areas that own their rows, so there is no documents area of its own.
-  if (totalTools() !== 54) throw new Error(`got ${totalTools()}`);
+  if (totalTools() !== 55) throw new Error(`got ${totalTools()}`);
   // Each server carries the plan's own tools plus what it needs from the shared
   // layer: the common layer (email, form filling, registration) and the external
   // leaves that belong to that domain.
   //   business 15 plan + 4 common + 7 leaves = 26
-  //   finance   4 plan + 1 forecast + 5 leaves = 10
+  //   finance   4 plan + 1 forecast + 5 leaves + money_math = 11
   //   everyday  9 plan + 2 new + 3 common + 7 leaves = 21
   //   people    8 plan + 2 new + 2 common + 4 leaves = 16
   //   time      7 plan + 1 brief + 4 leaves = 12
-  const want = { business: 7, finance: 9, time: 7, health: 9, people: 7, everyday: 12, education: 3 };
+  const want = { business: 7, finance: 10, time: 7, health: 9, people: 7, everyday: 12, education: 3 };
   for (const [id, n] of Object.entries(want)) {
     if (VERTICALS_BY_ID[id].tools.length !== n) throw new Error(`${id} has ${VERTICALS_BY_ID[id].tools.length}, plan says ${n}`);
   }

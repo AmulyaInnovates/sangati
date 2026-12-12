@@ -4,7 +4,7 @@ A licence is what a buyer pays for. It names one account and one area, and it is
 held on our server. The book is not held there: `data/sangati.db` stays on the
 buyer's machine, and no row of it is sent to us.
 
-One account holds one licence row per area. Six rows is all six areas.
+One account holds one licence row per area. Seven rows is all seven areas.
 
 ## The licence row
 
@@ -18,9 +18,10 @@ One account holds one licence row per area. Six rows is all six areas.
 | `started_at` | when it was issued |
 | `renews_at` | the next charge date, or null when it is not a subscription |
 
-The price ladder is one list, on the page and here: one area ₹99, two ₹198,
-three ₹297, four ₹396, five ₹495, all six ₹499. A licence row records what was
-actually paid, so changing the ladder later does not rewrite history.
+The price ladder is one list, on the page and here: one area ₹99, two ₹189,
+three ₹275, four ₹355, five ₹429, six ₹499, seven ₹559 a month. A licence row
+records what was actually paid, so changing the ladder later does not rewrite
+history.
 
 ## Where the check runs
 

@@ -85,7 +85,7 @@ await check('the health page answers with no token at all', async () => {
   const res = await fetch(`${base}/healthz`);
   const body = await res.json();
   assert(res.status === 200, `status ${res.status}`);
-  assert(body.tools === 54, `tools ${body.tools}`);
+  assert(body.tools === 55, `tools ${body.tools}`);
   assert(body.verticals.length === 7, `verticals ${body.verticals.length}`);
 });
 

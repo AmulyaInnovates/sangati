@@ -85,6 +85,11 @@ export const GROUPS = {
     { name: 'loans', title: 'Loans and EMIs', description: 'A loan added, what is left on each, and an EMI recorded as paid.', ops: [
       ['add', 'add_loan'], ['read', 'read_loans'], ['pay_emi', 'pay_emi'],
     ] },
+    { name: 'money_math', title: 'Money arithmetic', description: 'The small sums a person asks for in one sentence: what a loan repayment comes to, what simple and compound interest add up to, how a bill splits, what GST is inside a price, and what a discount leaves. Every one is a read: numbers in, an answer out, nothing written.', ops: [
+      ['emi', 'emi_calculator'], ['simple_interest', 'simple_interest_calculator'],
+      ['compound_interest', 'compound_interest_calculator'], ['split', 'split_bill_calculator'],
+      ['gst', 'gst_on_amount'], ['discount', 'discount_calculator'],
+    ] },
     { name: 'savings', title: 'Savings goals and tax set aside', description: 'A goal, money into it, the progress, and the share of the month put aside for tax.', ops: [
       ['add_goal', 'add_savings_goal'], ['contribute', 'save_towards_goal'], ['goals', 'read_savings_goals'],
       ['set_aside_tax', 'set_aside_tax'], ['tax_set_aside', 'read_tax_set_aside'],

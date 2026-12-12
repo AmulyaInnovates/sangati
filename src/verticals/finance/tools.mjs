@@ -24,6 +24,8 @@ function i_am_not_a_prediction() {
 }
 
 
+import { quickFinanceTools } from './quick.mjs';
+
 export const financeTools = [
   {
     name: 'track_expenses_and_subscriptions',
@@ -374,5 +376,5 @@ export const financeVertical = {
   name: 'Financial management',
   mcpName: 'sangati-finance',
   summary: 'Position, bills and subscriptions on our own store, plus the leaves finance needs. None of them moves money.',
-  tools: mergedTools('finance', [...financeTools, ...financeExtraTools, ...documentToolsFor('finance'), ...leavesFor('finance', ['payment_link', 'list_store_read', 'list_store_append', 'zapier_action', 'fetch_page'])]),
+  tools: mergedTools('finance', [...financeTools, ...quickFinanceTools, ...financeExtraTools, ...documentToolsFor('finance'), ...leavesFor('finance', ['payment_link', 'list_store_read', 'list_store_append', 'zapier_action', 'fetch_page'])]),
 };
