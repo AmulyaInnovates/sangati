@@ -37,21 +37,27 @@ export function recordById(id) { return get('SELECT * FROM hlt_records WHERE id 
 // The text behind one record: the other half of filing it. A sealed file is opened
 // here with the same passphrase that sealed it, and a file that is not text (a scan
 // or a PDF) is named as such instead of being handed back as garbage.
-export function recordText({ recordId, limit = 4000 } = {}) {
+export function recordText({ recordId, limit = 4000, bytes: given = null } = {}) {
   const rec = recordById(recordId);
   if (!rec) {
     const e = new Error(`No record ${recordId} in the store.`);
     e.code = 'RECORD_NOT_FOUND';
     throw e;
   }
-  if (!rec.file_path) {
-    return { record: rec, sealed: false, text: null, note: 'This record has no file on disk: it was filed as notes only.' };
+  if (!given && !rec.file_path && !rec.file_id) {
+    return { record: rec, sealed: false, text: null, note: 'This record has no file: it was filed as notes only.' };
   }
-  const abs = isAbsolute(rec.file_path) ? rec.file_path : resolve(ROOT, rec.file_path);
-  if (!existsSync(abs)) {
-    return { record: rec, sealed: false, text: null, note: `The file is not at ${rec.file_path} on this machine any more. The hash on the record is what it was when it was filed.` };
+  let bytes = given;
+  if (!bytes) {
+    if (!rec.file_path) {
+      return { record: rec, sealed: false, text: null, note: 'The file behind this record is kept in the file store, and it could not be read here. The hash on the record is what it was when it was filed.' };
+    }
+    const abs = isAbsolute(rec.file_path) ? rec.file_path : resolve(ROOT, rec.file_path);
+    if (!existsSync(abs)) {
+      return { record: rec, sealed: false, text: null, note: `The file is not at ${rec.file_path} on this machine any more. The hash on the record is what it was when it was filed.` };
+    }
+    bytes = readFileSync(abs);
   }
-  const bytes = readFileSync(abs);
   const sealed = bytes.subarray(0, 4).toString('latin1') === 'SGL1';
   let raw;
   try {
@@ -74,25 +80,37 @@ export function recordText({ recordId, limit = 4000 } = {}) {
   };
 }
 
-// Files a report: the bytes are copied into data/health/ (sealed when a passphrase
-// is set) and the row keeps the hash of what was filed, so a later change is visible.
-export function fileRecord({ kind, title, takenOn = null, fromPath = null, doctor = null, clinic = null, notes = null, memberId = null }) {
+// Files a report: the row keeps the hash of what was filed, so a later change is
+// visible, and the bytes themselves are kept in the durable file store under the
+// licence's own account. `fileId` is that store's id, put there by the caller that
+// had the bytes in hand. A copy inside the deployment is still attempted for a
+// clone on a laptop, and a copy that cannot be written never fails the filing:
+// the deployment's own directory is read-only, and a record that exists only
+// because a disk was writable would be a record a buyer cannot make.
+export function fileRecord({ kind, title, takenOn = null, fromPath = null, doctor = null, clinic = null, notes = null, memberId = null, fileId = null, storedPath: givenPath = null }) {
   if (!['lab_report', 'prescription', 'discharge', 'visit_note'].includes(kind)) throw new Error(`Unknown record kind ${kind}.`);
   if (!String(title || '').trim()) throw new Error('A record needs a title.');
   const id = newId('rec');
-  let storedPath = null;
+  let storedPath = givenPath || null;
   let sha = null;
   if (fromPath) {
     const info = fileInfo(fromPath);
-    const dir = HEALTH_DIR;
-    mkdirSync(dir, { recursive: true });
-    const target = resolve(dir, `${info.sha256.slice(0, 8)}-${info.name}${process.env.SANGATI_HEALTH_KEY ? '.sealed' : ''}`);
-    sealFile({ from: info.path, to: target });
-    storedPath = `${healthDirLabel()}${info.sha256.slice(0, 8)}-${info.name}${process.env.SANGATI_HEALTH_KEY ? '.sealed' : ''}`;
     sha = info.sha256;
+    if (!storedPath && !fileId) {
+      try {
+        const dir = HEALTH_DIR;
+        mkdirSync(dir, { recursive: true });
+        const target = resolve(dir, `${info.sha256.slice(0, 8)}-${info.name}${process.env.SANGATI_HEALTH_KEY ? '.sealed' : ''}`);
+        sealFile({ from: info.path, to: target });
+        storedPath = `${healthDirLabel()}${info.sha256.slice(0, 8)}-${info.name}${process.env.SANGATI_HEALTH_KEY ? '.sealed' : ''}`;
+      } catch (err) {
+        // A read-only deployment directory: the store is the copy that matters.
+        storedPath = null;
+      }
+    }
   }
-  run('INSERT INTO hlt_records (id, kind, title, taken_on, filed_at, file_path, sha256, doctor, clinic, notes, member_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-    id, kind, title, takenOn, nowIso(), storedPath, sha, doctor, clinic, notes, memberId);
+  run('INSERT INTO hlt_records (id, kind, title, taken_on, filed_at, file_path, sha256, doctor, clinic, notes, member_id, file_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+    id, kind, title, takenOn, nowIso(), storedPath, sha, doctor, clinic, notes, memberId, fileId);
   return { record: recordById(id), encryption: encryptionState() };
 }
 

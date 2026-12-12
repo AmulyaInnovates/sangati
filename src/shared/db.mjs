@@ -479,6 +479,12 @@ function openSchema(handle = currentBook().db) {
     // Health rows learned to name whose they are, so a family's records can be
     // kept apart in one store instead of three.
     'ALTER TABLE hlt_records ADD COLUMN member_id TEXT',
+    // A filed report keeps its bytes in the durable file store and the row keeps
+    // the id. The copy inside the deployment is best-effort: on a hosted function
+    // the code's own directory is read-only, and a filing that only worked on a
+    // laptop would fail for every buyer.
+    'ALTER TABLE hlt_records ADD COLUMN file_id TEXT',
+    'ALTER TABLE evd_documents ADD COLUMN file_id TEXT',
     'ALTER TABLE hlt_medicines ADD COLUMN member_id TEXT',
     'ALTER TABLE hlt_appointments ADD COLUMN member_id TEXT',
     'ALTER TABLE hlt_followups ADD COLUMN member_id TEXT',

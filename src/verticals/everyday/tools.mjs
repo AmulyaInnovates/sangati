@@ -354,7 +354,14 @@ export const everydayTools = [
     handler: async (args, ctx) => {
       const { refPath } = await import('../../shared/file-ref.mjs');
       const got = await refPath(args.file_path, { account: ctx && ctx.account, what: 'document' });
-      const doc = store.fileDocument({ title: args.title, kind: args.kind || null, fromPath: got.path, expiresOn: args.expires_on || null, tags: args.tags || null, notes: args.notes || null });
+      // The bytes go into the durable file store first: a hosted function's own
+      // directory is read-only, and a filing that only worked on a laptop would
+      // fail for every buyer. The row keeps the store's id.
+      const { readFileSync } = await import('node:fs');
+      const { putFile } = await import('../../shared/file-store.mjs');
+      const stored = await putFile({ account: ctx.account, name: got.name, mime: got.mime || 'application/octet-stream', bytes: readFileSync(got.path) })
+        .catch((err) => { if (err && err.code === 'NO_FILE_STORE') return null; throw err; });
+      const doc = store.fileDocument({ title: args.title, kind: args.kind || null, fromPath: got.path, expiresOn: args.expires_on || null, tags: args.tags || null, notes: args.notes || null, fileId: stored ? stored.id : null });
       return { data: { document: doc, note: 'Filed. It will surface 30 days before its expiry date.' } };
     },
     summary: (a, env) => `filed "${env?.data?.document?.title || a.title}"`,
@@ -460,7 +467,7 @@ export const everydayTools = [
       document_id: z.string().optional().describe('one: which document.'),
       query: z.string().optional().describe('search: the word or phrase to look for.'),
     },
-    handler: ({ op = 'all', document_id, query }) => {
+    handler: async ({ op = 'all', document_id, query }, ctx) => {
       if (op === 'search') {
         if (!query) throw new ToolError('NO_QUERY', 'search needs a query: the word to look for inside the files.');
         const rows = store.searchIndex(query);
@@ -476,9 +483,9 @@ export const everydayTools = [
       }
       if (op === 'one') {
         if (!document_id) throw new ToolError('NO_DOCUMENT', 'one needs document_id.');
-        return { data: store.indexDocument({ documentId: document_id }) };
+        return { data: await store.indexStoredDocument({ documentId: document_id, account: ctx.account }) };
       }
-      const out = store.indexAll();
+      const out = await store.indexAllStored({ account: ctx.account });
       return {
         data: {
           indexed: out.indexed.length, no_file: out.no_file.length, unreadable: out.unreadable.length,

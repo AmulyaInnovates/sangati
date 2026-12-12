@@ -1,7 +1,9 @@
 // Everyday paperwork and the people who fix things: documents with expiry dates,
 // bills read from a file the owner saved, vendors, repair requests and visits.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, unlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join as joinPath } from 'node:path';
 import { createHash } from 'node:crypto';
 import { all, get, newId, run } from '../../shared/db.mjs';
 import { daysBetween, nowIso, ymd } from '../../shared/time.mjs';
@@ -32,22 +34,33 @@ export function expiringSoon({ days = 30 } = {}) {
     .filter((d) => d.days_away <= days);
 }
 
-export function fileDocument({ title, kind = null, fromPath = null, expiresOn = null, tags = null, notes = null }) {
+// Filing a document the owner already has: the bytes go into the durable file
+// store under the licence's own account, and the row keeps the store's id. The
+// copy inside the deployment is best-effort, because a hosted function's own
+// directory is read-only and a filing that only worked on a laptop would fail
+// for every buyer.
+export function fileDocument({ title, kind = null, fromPath = null, expiresOn = null, tags = null, notes = null, fileId = null }) {
   if (!String(title || '').trim()) throw new Error('A document needs a title.');
   const id = newId('doc');
   let storedPath = null;
   let sha = null;
   if (fromPath) {
     const info = fileInfo(fromPath);
-    const dir = resolve(ROOT, 'data/documents');
-    mkdirSync(dir, { recursive: true });
-    const target = resolve(dir, `${info.sha256.slice(0, 8)}-${info.name}`);
-    copyFileSync(info.path, target);
-    storedPath = `data/documents/${info.sha256.slice(0, 8)}-${info.name}`;
     sha = info.sha256;
+    if (!fileId) {
+      try {
+        const dir = resolve(ROOT, 'data/documents');
+        mkdirSync(dir, { recursive: true });
+        const target = resolve(dir, `${info.sha256.slice(0, 8)}-${info.name}`);
+        copyFileSync(info.path, target);
+        storedPath = `data/documents/${info.sha256.slice(0, 8)}-${info.name}`;
+      } catch (err) {
+        storedPath = null;
+      }
+    }
   }
-  run('INSERT INTO evd_documents (id, title, kind, file_path, sha256, expires_on, tags, filed_at, notes) VALUES (?,?,?,?,?,?,?,?,?)',
-    id, title, kind, storedPath, sha, expiresOn, tags, nowIso(), notes);
+  run('INSERT INTO evd_documents (id, title, kind, file_path, sha256, expires_on, tags, filed_at, notes, file_id) VALUES (?,?,?,?,?,?,?,?,?,?)',
+    id, title, kind, storedPath, sha, expiresOn, tags, nowIso(), notes, fileId);
   return get('SELECT * FROM evd_documents WHERE id = ?', id);
 }
 
@@ -172,14 +185,17 @@ function keywordsOf(text, limit = 12) {
 // Index one document: read its file, keep the words, the keywords and a short
 // excerpt. A document with no file on disk is reported as such, never skipped
 // silently.
-export function indexDocument({ documentId }) {
+export function indexDocument({ documentId, bytes = null }) {
   const doc = get('SELECT * FROM evd_documents WHERE id = ?', documentId);
   if (!doc) throw new Error(`No document ${documentId}.`);
-  if (!doc.file_path) return { document_id: doc.id, title: doc.title, indexed: false, reason: 'no file is stored with this document, only its record' };
-  const path = resolve(ROOT, doc.file_path);
+  if (!doc.file_path && !bytes) return { document_id: doc.id, title: doc.title, indexed: false, reason: 'no file is stored with this document, only its record' };
+  const path = bytes ? joinPath(tmpdir(), `sangati-index-${doc.id}-${doc.sha256 ? doc.sha256.slice(0, 8) : 'file'}`) : resolve(ROOT, doc.file_path);
   let text;
-  try { text = readDocumentText(path); }
-  catch (err) { return { document_id: doc.id, title: doc.title, indexed: false, reason: err.message }; }
+  try {
+    if (bytes) writeFileSync(path, bytes);
+    text = readDocumentText(path);
+  } catch (err) { return { document_id: doc.id, title: doc.title, indexed: false, reason: err.message }; }
+  finally { if (bytes) { try { unlinkSync(path); } catch { /* a temp file that will not go is not the caller's problem */ } } }
   const clean = String(text).replace(/\s+/g, ' ').trim();
   const keywords = keywordsOf(clean);
   run(`INSERT INTO evd_index (document_id, indexed_at, method, chars, keywords, excerpt, sha256) VALUES (?,?,?,?,?,?,?)
@@ -188,6 +204,37 @@ export function indexDocument({ documentId }) {
     doc.id, nowIso(), String(doc.file_path).toLowerCase().endsWith('.pdf') ? 'pdftotext' : 'plain text',
     clean.length, keywords.join(' '), clean.slice(0, 600), doc.sha256);
   return { document_id: doc.id, title: doc.title, indexed: true, chars: clean.length, keywords };
+}
+
+// The bytes behind a filed document, from the store when it has them.
+export async function documentBytes(doc, account) {
+  if (!doc || !doc.file_id || !account) return null;
+  const { getFile } = await import('../../shared/file-store.mjs');
+  const kept = await getFile(doc.file_id, account);
+  return kept ? kept.buffer : null;
+}
+
+// One document indexed, with its bytes fetched from the store when that is where
+// they are. This is what the hosted surface calls: a path is not something a
+// deployment can read.
+export async function indexStoredDocument({ documentId, account = null }) {
+  const doc = get('SELECT * FROM evd_documents WHERE id = ?', documentId);
+  if (!doc) throw new Error(`No document ${documentId}.`);
+  const bytes = await documentBytes(doc, account);
+  return indexDocument({ documentId, bytes });
+}
+
+export async function indexAllStored({ account = null } = {}) {
+  const docs = all('SELECT * FROM evd_documents ORDER BY filed_at DESC');
+  const out = { indexed: [], no_file: [], unreadable: [] };
+  for (const d of docs) {
+    const bytes = await documentBytes(d, account);
+    const r = indexDocument({ documentId: d.id, bytes });
+    if (r.indexed) out.indexed.push(r);
+    else if (/no file is stored/.test(r.reason)) out.no_file.push({ document_id: d.id, title: d.title });
+    else out.unreadable.push({ document_id: d.id, title: d.title, reason: r.reason });
+  }
+  return out;
 }
 
 export function indexAll() {

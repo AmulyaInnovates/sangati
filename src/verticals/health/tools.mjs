@@ -149,17 +149,21 @@ export const healthTools = [
       record_id: z.string().describe('The record id, e.g. rec_3b6a68bc.'),
       limit: z.number().int().min(1).max(20000).default(4000).describe('How many characters of the file to return.'),
     },
-    handler: ({ record_id, limit = 4000 }) => {
+    handler: async ({ record_id, limit = 4000 }, ctx) => {
       let out;
+      const row = store.recordById(record_id);
+      const kept = row && row.file_id
+        ? await (await import('../../shared/file-store.mjs')).getFile(row.file_id, ctx && ctx.account).catch(() => null)
+        : null;
       try {
-        out = store.recordText({ recordId: record_id, limit });
+        out = store.recordText({ recordId: record_id, limit, bytes: kept ? kept.buffer : null });
       } catch (err) {
         throw new ToolError(err.code || 'RECORD_NOT_READABLE', err.message);
       }
       return {
         data: {
           record_id: out.record.id, title: out.record.title, kind: out.record.kind,
-          filed_at: out.record.filed_at, file_path: out.record.file_path,
+          filed_at: out.record.filed_at, file_path: out.record.file_path, file_id: out.record.file_id || null,
           sha256: out.record.sha256, sealed: out.sealed, bytes: out.bytes ?? null,
           text: out.text, note: out.note,
           reading: 'The words in the file that was filed. The hash on the record is what proves it is the same file.',
@@ -233,9 +237,26 @@ export const healthTools = [
       const got = await refPath(args.file_path, { account: ctx && ctx.account, what: 'report' });
       const member = args.member ? extra.memberByRef(args.member) : null;
       if (args.member && !member) throw new ToolError('MEMBER_NOT_FOUND', `No family member matching "${args.member}". Add them with add_family_member first.`);
+      // The bytes go into the durable file store first, sealed when a passphrase
+      // is set, because the deployment's own directory cannot take a file. The row
+      // keeps the store's id and the hash of what was filed.
+      const { readFileSync } = await import('node:fs');
+      const { putFile } = await import('../../shared/file-store.mjs');
+      const { sealBytes, healthKey } = await import('../../shared/sealed.mjs');
+      const plain = readFileSync(got.path);
+      const kept = healthKey() ? sealBytes(plain) : plain;
+      const stored = await putFile({
+        account: ctx.account,
+        name: `${got.name}${healthKey() ? '.sealed' : ''}`,
+        mime: 'application/octet-stream',
+        bytes: kept,
+      }).catch((err) => {
+        if (err && err.code === 'NO_FILE_STORE') return null;
+        throw err;
+      });
       const out = store.fileRecord({
         kind: args.kind, title: args.title || `${args.kind} ${args.taken_on || ymd()}`,
-        takenOn: args.taken_on || null, fromPath: got.path,
+        takenOn: args.taken_on || null, fromPath: got.path, fileId: stored ? stored.id : null,
         doctor: args.doctor || null, clinic: args.clinic || null, notes: args.notes || null,
         memberId: member ? member.id : null,
       });
