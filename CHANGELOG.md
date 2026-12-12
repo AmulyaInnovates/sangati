@@ -21,12 +21,10 @@ does not invent a figure, a paper, a customer or a topic.
 | Health and wellbeing | 9 | 36 |
 | People and relationships | 8 | 31 |
 | Everyday operations | 14 | 61 |
-| Education | 4 | 33 |
-| **All seven** | **60** | **282** |
+| Education | 4 | 32 |
+| **All seven** | **60** | **281** |
 
 ## What changed since the first draft of this file
-
-**Recall practice.** Make a printable study deck from supplied questions and answers, with the answer key on a separate page.
 
 **Family dates and promises.** Keep family contacts together, save a confirmed PTM or school date as a local task, and put a date on a promise like movie night. Nothing is shared or booked.
 
