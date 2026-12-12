@@ -111,5 +111,34 @@ await check('a QR code is a PNG of the text given', async () => {
   assert(bytes.length > 200, `${bytes.length} bytes`);
 });
 
+await check('a list is cleaned: trimmed, blanks gone, repeats dropped, order kept', async () => {
+  const env = await call('tidy', { text: '  milk \n\nMilk\nbread\n  bread  \neggs\n' });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''}`);
+  assert(JSON.stringify(env.data.list) === JSON.stringify(['milk', 'bread', 'eggs']), JSON.stringify(env.data.list));
+  assert(env.data.dropped === 4, `${env.data.dropped} dropped`); // a blank, two repeats and the trailing newline
+  const path = findKept(env.data.document.name);
+  assert(readFileSync(path, 'utf8').trim().split('\n').length === 3, 'the file does not hold the cleaned list');
+});
+
+await check('a text file is counted, and a PDF reports its pages honestly', async () => {
+  const txt = join(dir, 'notes.txt');
+  writeFileSync(txt, 'one two three four five\n');
+  const env = await call('count', { path: txt });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''}`);
+  assert(env.data.words === 5, `${env.data.words} words`);
+  const pdf = await call('count', { path: b });
+  assert(pdf.data.pages === 3, `${pdf.data.pages} pages`);
+  assert(pdf.data.words === null, 'a PDF cannot have its words counted here, and it should say so');
+});
+
+await check('units convert, and an unknown unit is refused by name', async () => {
+  const km = await call('convert', { value: 5, from: 'km', to: 'mile' });
+  assert(Math.abs(km.data.result - 3.106856) < 0.0001, `${km.data.result}`);
+  const c = await call('convert', { value: 100, from: 'c', to: 'f' });
+  assert(c.data.result === 212, `${c.data.result}`);
+  const bad = await call('convert', { value: 1, from: 'parsec', to: 'm' });
+  assert(bad.error && bad.error.code === 'NO_SUCH_UNIT', `${bad.status} ${bad.error?.code}`);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

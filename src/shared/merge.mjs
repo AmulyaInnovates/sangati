@@ -219,6 +219,7 @@ export const GROUPS = {
     ] },
     { name: 'files', title: 'Small file jobs', description: 'Put PDFs together, take pages out, turn photos into one PDF, and make a QR code. Each one writes a real file and hands it back.', ops: [
       ['merge', 'pdf_merge'], ['split', 'pdf_split'], ['images_to_pdf', 'images_to_pdf'], ['qr', 'qr_code'],
+      ['count', 'word_count'], ['tidy', 'tidy_list'], ['convert', 'convert_units'],
     ] },
     { name: 'letters', title: 'One letter to a list of people', description: 'A letter merged against the contact list: one personalised draft per person, nothing sent, and no way to send the batch on one approval.', ops: [
       ['merge', 'merge_letter'],

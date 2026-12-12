@@ -9,7 +9,7 @@
 import { z } from 'zod';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
-import { ToolError } from '../../shared/registry.mjs';
+import { ToolError } from '../../shared/tool-error.mjs';
 import { putFile } from '../../shared/file-store.mjs';
 import { keepScratch, publicPath } from '../../shared/doc-dir.mjs';
 import { openLink } from '../../shared/signed-link.mjs';
@@ -177,6 +177,133 @@ export const fileTools = [
       return { data: { document: doc, images: used.length, pages: out.getPageCount(), reading: `One page per image, ${used.length} page(s), in the order given.` } };
     },
     summary: (a, env) => `${env?.data?.pages || 0} image(s) into a PDF`,
+  },
+
+  {
+    name: 'word_count',
+    title: 'Count the words and pages in a file',
+    description: 'Reads a text file or a PDF and says how many words, characters and pages it has. For a PDF the pages are counted from the file itself; for text the words are split the plain way, on spaces.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.everyday.files: the file named, read locally',
+    input: {
+      path: z.string().describe('The file to count: .txt, .md or .pdf.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => ({
+      action: 'count_words', recipient: 'your documents', channel: 'file',
+      words: `Count the words and pages in ${basename(args.path)}. The file is only read.`,
+      payload: { path: args.path },
+    }),
+    handler: async (args) => {
+      const lower = args.path.toLowerCase();
+      const bytes = readPdf(args.path);
+      let text = '';
+      let pages = null;
+      if (lower.endsWith('.pdf')) {
+        const { PDFDocument } = await import('pdf-lib');
+        const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        pages = doc.getPageCount();
+        // pdf-lib does not extract text; the page count is the honest half it can
+        // give, and the answer says the words are not counted for a PDF.
+        text = '';
+      } else {
+        text = bytes.toString('utf8');
+      }
+      const words = text ? text.trim().split(/\s+/).filter(Boolean).length : 0;
+      return {
+        data: {
+          file: basename(args.path), bytes: bytes.length, pages,
+          words: text ? words : null, characters: text ? text.length : null,
+          reading: text
+            ? `${words} word(s) and ${text.length} character(s).`
+            : `A ${pages}-page PDF. The words inside a PDF are not counted here: that needs a text extractor this build does not have, so the page count is what it can honestly give.`,
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.words ?? 'pages'} counted in ${basename(a.path)}`,
+  },
+
+  {
+    name: 'tidy_list',
+    title: 'Clean up a list',
+    description: 'Takes a list with blanks, stray spaces, duplicates and mixed case, and writes a clean one: trimmed, blanks dropped, duplicates removed keeping the first spelling, and the order kept. The cleaned list comes back as a text file.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.everyday.files: the list given, no network',
+    input: {
+      text: z.string().min(1).describe('The list, one item a line.'),
+      title: z.string().optional().describe('What to call the cleaned list.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: (args) => ({
+      action: 'tidy_list', recipient: 'your documents', channel: 'file',
+      words: `Clean up a list of ${String(args.text).split('\n').filter((l) => l.trim()).length} line(s): trim, drop blanks, remove duplicates.`,
+      payload: { lines: String(args.text).split('\n').length },
+    }),
+    handler: async (args, ctx) => {
+      const seen = new Set();
+      const kept = [];
+      let dropped = 0;
+      for (const raw of String(args.text).split('\n')) {
+        const line = raw.trim().replace(/\s+/g, ' ');
+        if (!line) { dropped += 1; continue; }
+        const key = line.toLowerCase();
+        if (seen.has(key)) { dropped += 1; continue; }
+        seen.add(key);
+        kept.push(line);
+      }
+      const body = kept.join('\n') + '\n';
+      const name = `${(args.title || 'clean-list').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}-${ymd()}.txt`;
+      const doc = await save(ctx, name, 'text/plain', Buffer.from(body, 'utf8'));
+      return {
+        data: {
+          document: doc, items: kept.length, dropped, list: kept,
+          reading: `${kept.length} item(s) kept, ${dropped} dropped as blank or repeated. The order is the order you gave, and the first spelling of a repeat is the one kept.`,
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.items || 0} item(s) after cleaning`,
+  },
+
+  {
+    name: 'convert_units',
+    title: 'Convert a unit',
+    description: 'Converts a number between units of length, weight or temperature: km to miles, kg to pounds, Celsius to Fahrenheit. Straight arithmetic on the number given, no table of prices and nothing fetched.',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.everyday.files: arithmetic on the number given',
+    input: {
+      value: z.number().describe('The number to convert.'),
+      from: z.string().describe('The unit it is in: km, m, cm, mile, ft, inch, kg, g, lb, oz, c, f.'),
+      to: z.string().describe('The unit to convert to.'),
+    },
+    handler: ({ value, from, to }) => {
+      const key = (u) => String(u).toLowerCase().replace(/\.$/, '');
+      const LEN = { km: 1000, m: 1, cm: 0.01, mm: 0.001, mile: 1609.344, mi: 1609.344, ft: 0.3048, foot: 0.3048, inch: 0.0254, in: 0.0254, yard: 0.9144, yd: 0.9144 };
+      const MASS = { kg: 1, g: 0.001, mg: 1e-6, lb: 0.45359237, pound: 0.45359237, oz: 0.028349523125, tonne: 1000, t: 1000 };
+      const a = key(from);
+      const b = key(to);
+      const temp = (v, f, t) => {
+        const c = f === 'c' ? v : f === 'f' ? (v - 32) * 5 / 9 : v - 273.15;
+        return t === 'c' ? c : t === 'f' ? c * 9 / 5 + 32 : c + 273.15;
+      };
+      const TEMP = ['c', 'f', 'k'];
+      if (TEMP.includes(a) && TEMP.includes(b)) {
+        const out = temp(value, a, b);
+        return { data: { value, from: a, to: b, result: Math.round(out * 1000) / 1000, reading: 'Temperature is converted through Celsius. The number is rounded to three places.' } };
+      }
+      const family = LEN[a] ? LEN : MASS[a] ? MASS : null;
+      if (!family || !family[b]) {
+        throw new ToolError('NO_SUCH_UNIT', `I do not know "${from}" to "${to}". Length (km, m, cm, mile, ft, inch), weight (kg, g, lb, oz) and temperature (c, f, k) are the ones here. Nothing was converted.`);
+      }
+      const out = (value * family[a]) / family[b];
+      return { data: { value, from: a, to: b, result: Math.round(out * 1000000) / 1000000, reading: 'One conversion, arithmetic only.' } };
+    },
+    summary: (a, env) => `${a.value} ${a.from} is ${env?.data?.result} ${a.to}`,
   },
 
   {

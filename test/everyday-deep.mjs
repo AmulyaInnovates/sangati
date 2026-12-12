@@ -208,7 +208,7 @@ await check('the link catalogue says what was checked and what was dropped', asy
 
 console.log('\nthe guardrails');
 await check('every new everyday tool is real, and every A tool stops for a yes', async () => {
-  const names = ['add_renewal', 'read_renewals', 'add_subscription', 'read_subscriptions', 'file_notice', 'read_notices', 'add_delivery', 'read_deliveries', 'add_list_item', 'read_household_list', 'mark_list_item_bought', 'read_visits_upcoming', 'ride_link', 'open_platform_search', 'read_platform_links', 'pdf_merge', 'pdf_split', 'images_to_pdf', 'qr_code'];
+  const names = ['add_renewal', 'read_renewals', 'add_subscription', 'read_subscriptions', 'file_notice', 'read_notices', 'add_delivery', 'read_deliveries', 'add_list_item', 'read_household_list', 'mark_list_item_bought', 'read_visits_upcoming', 'ride_link', 'open_platform_search', 'read_platform_links', 'pdf_merge', 'pdf_split', 'images_to_pdf', 'qr_code', 'word_count', 'tidy_list', 'convert_units'];
   for (const n of names) {
     const t = tool(n);
     assert(t, `${n} is not on the everyday server`);
