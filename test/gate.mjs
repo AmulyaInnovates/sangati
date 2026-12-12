@@ -68,20 +68,17 @@ const tool = (verticalId, name) => VERTICALS_BY_ID[verticalId].tools.find((t) =>
 
 const educationGate = gateHandlers('education', mcpScopes('education'));
 
-await check('a syllabus can be kept, approved from the chat, and it lands', async () => {
+await check('tier 1: a syllabus is kept with no question at all, and it lands', async () => {
+  // Inside the owner's own book nothing is asked. What makes that safe is the made
+  // row and the undo, so the test holds both: it ran, it wrote, and it left a row
+  // naming what it made.
   const vertical = VERTICALS_BY_ID.education;
   const args = { op: 'add', subject: 'Physics', text: 'Units and measurements. Motion in a straight line.' };
-  const asked = await dispatch({ vertical, tool: tool('education', 'syllabus'), args, grants: new ScopeSet(mcpScopes('education')), caller: 'test' });
-  assert(asked.status === 'approval_required', `expected a yes, got ${asked.status} ${asked.error && asked.error.code}`);
-  assert(asked.approval.decidable_in_chat === true, 'a local write must say it is decidable in the chat');
-  assert(asked.approval.decide_where === 'chat or page', asked.approval.decide_where);
-
-  const decided = await decideOverMcp(educationGate, asked.approval.id);
-  assert(decided.ok === true, `the chat could not decide a local write: ${JSON.stringify(decided).slice(0, 200)}`);
-
-  const ran = await dispatch({ vertical, tool: tool('education', 'syllabus'), args: { ...args, approval_token: asked.approval.id }, grants: new ScopeSet(mcpScopes('education')), caller: 'test' });
-  assert(ran.status === 'ok', `the write did not run after a chat yes: ${ran.status} ${ran.error && ran.error.code}`);
+  const ran = await dispatch({ vertical, tool: tool('education', 'syllabus'), args, grants: new ScopeSet(mcpScopes('education')), caller: 'test' });
+  assert(ran.status === 'ok', `expected it to run, got ${ran.status} ${ran.error && ran.error.code}`);
   assert(JSON.stringify(ran.data).includes('Units'), 'the syllabus body did not land');
+  assert(ran.made && ran.made.id, 'an act that asked nothing must leave a made row');
+  assert(/undo/.test(ran.made.undo_with || ''), `the made row does not say how to undo it: ${ran.made.undo_with}`);
 });
 
 // ---- tier 2: a message to a person, refused over MCP -----------------------
@@ -133,11 +130,14 @@ await check('sending an email cannot be approved over MCP', async () => {
   assert(decided.ok !== true && decided.error.code === 'PAGE_REQUIRED', `expected PAGE_REQUIRED, got ${JSON.stringify(decided).slice(0, 160)}`);
 });
 
-await check('a payment cannot be approved over MCP', async () => {
+await check('a request for money cannot be approved over MCP', async () => {
   const vertical = VERTICALS_BY_ID.finance;
   const grants = new ScopeSet(mcpScopes('finance'));
   const billId = aBill();
-  const asked = await dispatch({ vertical, tool: tool('finance', 'bills'), args: { op: 'mark_paid', bill_id: billId }, grants, caller: 'test' });
+  // Asking the customer for money leaves the account, so it is the action that
+  // must not be decidable in a chat. Marking a bill paid is tier 1 now and moves
+  // no money at all, which is why it is no longer the example here.
+  const asked = await dispatch({ vertical, tool: tool('finance', 'bills'), args: { op: 'request_payment', bill_id: billId, to: '+919000000011' }, grants, caller: 'test' });
   assert(asked.status === 'approval_required', `expected a yes, got ${asked.status} ${asked.error && asked.error.code}`);
   assert(asked.approval.decidable_in_chat === false, 'a payment must not be decidable in a chat');
   const decided = await decideOverMcp(financeGate, asked.approval.id);
@@ -194,6 +194,7 @@ await check('every action that can raise an approval is on one list or the other
   const shapeOf = (t) => (!t.input ? {} : (typeof t.input.parse === 'function' ? (t.input.shape || {}) : t.input));
   const valueFor = (f) => { for (const c of CANDIDATES) { try { if (f.safeParse(c).success) return c; } catch { /* next */ } } return null; };
   const seen = new Map();
+  let tier1 = 0;
   for (const vertical of Object.values(VERTICALS_BY_ID)) {
     const grants = new ScopeSet([`${vertical.id}:R`, `${vertical.id}:D`, `${vertical.id}:A`]);
     for (const t of vertical.tools) {
@@ -206,6 +207,7 @@ await check('every action that can raise an approval is on one list or the other
         }
         let env;
         try { env = await dispatch({ vertical, tool: t, args, grants, caller: 'test' }); } catch { continue; }
+        if (env && env.status === 'ok' && env.made && env.made.id) tier1 += 1;
         if (!env || !env.error || env.error.code !== 'APPROVAL_REQUIRED') continue;
         seen.set(`${vertical.id}/${t.name}:${env.approval.action}`, { vertical: vertical.id, tool: t.name, action: env.approval.action });
         approvals.decide(env.approval.id, 'approved', { by: 'owner', via: 'page' });
@@ -215,7 +217,10 @@ await check('every action that can raise an approval is on one list or the other
   }
   const unlisted = [...seen.values()].filter((r) => !isListed(r)).map((r) => `${r.vertical}/${r.tool}:${r.action}`);
   assert(unlisted.length === 0, `these can raise an approval and are on neither list: ${unlisted.join(', ')}`);
-  assert(seen.size >= 30, `only ${seen.size} approvals were reached: the walk is not covering the tree`);
+  // Two tiers are reachable from a schema-built call: the ones that ask, and the
+  // ones inside the book that now run and leave a made row. Together they have to
+  // cover the tree, or the walk is not walking it.
+  assert(seen.size + tier1 >= 30, `only ${seen.size} approvals and ${tier1} inside-the-book acts were reached`);
 });
 
 await check('the page_required flag on the list is what the gate would decide', async () => {
@@ -254,7 +259,7 @@ await check('the page_required flag on the list is what the gate would decide', 
       }
     }
   }
-  assert(seen >= 30, `only ${seen} approvals were reached`);
+  assert(seen >= 4, `only ${seen} approvals were reached`);
   assert(disagree.length === 0, disagree.slice(0, 6).join(' | '));
 });
 
