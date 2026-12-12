@@ -70,7 +70,7 @@ const C = {
     'exams.add':'W','exams.add_work':'W','exams.read':'R','exams.plan':'A','exams.revise':'W','exams.slipped':'R','exams.sheet':'A','exams.marksheet':'F','exams.move':'W','exams.clashes':'R','exams.countdown':'R',
   },
 };
-const { VERTICALS } = await import('./src/shared/verticals.mjs');
+const { VERTICALS } = await import('../src/shared/verticals.mjs');
 const makers = {};
 let bad = [];
 const rows = [];
