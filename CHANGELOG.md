@@ -21,10 +21,12 @@ does not invent a figure, a paper, a customer or a topic.
 | Health and wellbeing | 9 | 36 |
 | People and relationships | 7 | 27 |
 | Everyday operations | 14 | 61 |
-| Education | 4 | 29 |
-| **All seven** | **59** | **274** |
+| Education | 4 | 30 |
+| **All seven** | **59** | **275** |
 
 ## What changed since the first draft of this file
+
+**Worked solutions.** Make a PDF that solves a linear equation and checks the result, or format supplied working with a note that it has not been checked.
 
 **Card benefits.** Store card nicknames, known cashback rules and monthly cap usage. Compare recorded cashback for a spend without linking a bank or entering a card number. Unknown cap usage stays unknown.
 

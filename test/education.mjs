@@ -65,7 +65,7 @@ await check('education is its own area, and the seven areas hold every tool', as
   for (const [name, ops] of [
     ['syllabus', ['add', 'read', 'revise', 'coverage', 'gaps']],
     ['papers', ['add', 'find', 'mark', 'trend', 'make', 'key']],
-    ['reports', ['progress', 'plan_file', 'checklist', 'study_log', 'exam_checklist', 'marks_trend', 'deadlines']],
+    ['reports', ['progress', 'plan_file', 'checklist', 'study_log', 'exam_checklist', 'marks_trend', 'deadlines', 'worked_solution']],
     ['exams', ['add', 'add_work', 'read', 'plan', 'revise', 'slipped', 'sheet', 'marksheet', 'move', 'clashes', 'countdown']],
   ]) {
     const t = tool(name);
