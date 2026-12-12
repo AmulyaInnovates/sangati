@@ -187,8 +187,11 @@ await check('who you owe a reply to comes from the thread log', async () => {
 });
 await check('a promise is only recorded after a yes', async () => {
   const out = await call('people', 'log_a_promise', { person: 'Sunil Verma', promise: 'Send the December rate list' });
-  assert(out.asked, 'a promise was logged without asking');
+  // Tier 1: a promise is a row in the owner's own book, so it is written without a
+  // question and leaves a made row instead.
+  assert(!out.asked, 'a promise inside the book should not ask');
   assert(out.env.status === 'ok', out.env.error?.code);
+  assert(out.env.made && out.env.made.id, 'no made row for a logged promise');
   const row = get('SELECT * FROM ppl_promises WHERE id = ?', out.env.data.promise_id);
   assert(row && row.promise.includes('rate list'), 'no promise row');
 });
@@ -217,8 +220,9 @@ await check('a report is filed with its hash, and says whether it is encrypted',
     title: 'HbA1c repeat, December', taken_on: '2026-12-09', doctor: 'Dr Harpreet Kaur',
     notes: 'HbA1c 7.2 percent, better than November.',
   });
-  assert(out.asked, 'filing a report did not ask');
+  assert(!out.asked, 'filing a report inside the book should not ask');
   assert(out.env.status === 'ok', out.env.error?.code);
+  assert(out.env.made && out.env.made.id, 'no made row for a filed report');
   assert(out.env.data.record.sha256 && out.env.data.record.file_path, 'no hash or stored path');
   assert(out.env.data.note.includes('NOT encrypted') || out.env.data.note.includes('sealed'), 'encryption state not stated');
   const back = await call('health', 'read_stored_record', { kind: 'lab_report' });
@@ -232,7 +236,7 @@ await check('the visit summary is written from stored notes only', async () => {
 });
 await check('an appointment is recorded and put on the local calendar', async () => {
   const out = await call('health', 'book_appointment', { doctor: 'Dr Harpreet Kaur', clinic: 'Sector 16 Clinic', at_time: '2026-12-19 18:30', reason: 'review' });
-  assert(out.asked, 'booking did not ask');
+  assert(!out.asked, 'booking inside the book should not ask');
   assert(out.env.data.calendar_event_id, 'no calendar event');
   const ev = get('SELECT * FROM tim_events WHERE id = ?', out.env.data.calendar_event_id);
   assert(ev && ev.summary.includes('Dr Harpreet Kaur'), 'the calendar event is not there');
@@ -269,12 +273,12 @@ await check('a document is filed with its expiry and surfaces later', async () =
     file_path: join(ROOT, 'demo/data/bill-sample.txt'), title: 'Acme Diagnostics bill',
     kind: 'bill', expires_on: '2027-01-15', tags: 'health, bill',
   });
-  assert(out.asked, 'filing a document did not ask');
+  assert(!out.asked, 'filing a document inside the book should not ask');
   const found = await call('everyday', 'find_document', { query: 'Acme' });
   assert(found.env.data.count >= 1, 'the filed document cannot be found');
   assert(found.env.data.items[0].file.startsWith('data/documents/'), found.env.data.items[0].file);
 });
-await check('a vendor request is drafted, and a visit is recorded after a yes', async () => {
+await check('a vendor request is drafted, and a visit is recorded in the owner\'s calendar', async () => {
   const v = await call('everyday', 'find_vendor', { trade: 'electrician' });
   // The demo book carries two trades now, so a trade search finds at least the
   // electrician it is looking for rather than exactly one row.
@@ -283,7 +287,8 @@ await check('a vendor request is drafted, and a visit is recorded after a yes', 
   assert(req.env.status === 'ok', req.env.error?.code);
   assert(req.env.data.body.includes('flicker'), 'the problem is not in the message');
   const visit = await call('everyday', 'book_visit', { vendor: 'Shakil electrician', when: '2026-12-14 11:00' });
-  assert(visit.asked, 'a visit was booked without asking');
+  assert(!visit.asked, 'a visit inside the owner\'s own calendar should not ask');
+  assert(visit.env.made && visit.env.made.id, 'no made row for a booked visit');
   assert(visit.env.data.calendar_event_id, 'no calendar event for the visit');
 });
 
