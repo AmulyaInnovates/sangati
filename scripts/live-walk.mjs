@@ -16,6 +16,9 @@ const arg = (name, fallback = null) => {
 const BASE = (arg('base') || 'https://sangati.alpha-forge.dev').replace(/\/$/, '');
 const AREAS = (arg('areas') || 'business,finance,time,health,people,everyday,education').split(',');
 const SPACING_MS = Number(arg('spacing', '700'));
+// --sub-only walks just the tools that carry their own actions, which is the
+// check a strict client cares about and is quick enough to run on its own.
+const SUB_ONLY = process.argv.includes('--sub-only');
 const wait = (ms = SPACING_MS) => new Promise((r) => setTimeout(r, ms));
 
 const keys = JSON.parse(readFileSync(new URL('../public/demo-keys.json', import.meta.url), 'utf8')).keys;
@@ -122,7 +125,7 @@ await discoverIds();
 console.log(`walking ${AREAS.join(', ')} against ${BASE}`);
 console.log(`real ids: ${Object.keys(ids).length} found\n`);
 
-for (const area of AREAS) {
+if (!SUB_ONLY) for (const area of AREAS) {
   const list = await fetch(`${BASE}/api/v1/${area}/tools`, {
     headers: { accept: 'application/json', authorization: 'Bearer ' + keyFor(area) },
   });
