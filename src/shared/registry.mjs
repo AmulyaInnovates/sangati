@@ -432,7 +432,11 @@ export function registerGateTools({ server, vertical, grants, caller = 'owner-co
     const stop = gateCheck('gate:read');
     if (stop) return { content: [{ type: 'text', text: JSON.stringify(stop, null, 2) }], isError: false };
     const out = await undoMade(made_id, { account: 'demo' });
-    record({ decision: out.ok ? audit.DECISION.EXECUTED : audit.DECISION.ERROR, code: out.ok ? null : out.code, summary: `undo ${made_id}` });
+    audit.record({
+      vertical: vertical.id, tool: 'gate_undo', scope: 'gate:read', caller: 'owner-console',
+      decision: out.ok ? audit.DECISION.EXECUTED : audit.DECISION.ERROR,
+      code: out.ok ? null : out.code, source: 'sangati.gate:made_by_agent', summary: `undo ${made_id}`, ts: nowIso(),
+    });
     return { content: [{ type: 'text', text: JSON.stringify({ ok: out.ok, ...out, source: `sangati.gate:made_by_agent (SQLite ${dbLabel})`, timestamp: nowIso() }, null, 2) }], isError: false };
   });
 
