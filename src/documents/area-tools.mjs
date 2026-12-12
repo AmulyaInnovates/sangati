@@ -348,7 +348,10 @@ const business = [
       // The recorded body opens with the order's own number, which is already the
       // page title. Dropping that one repeated line is layout, not editing: every
       // item, rate and total below it is printed exactly as it was recorded.
-      const bodyLines = String(po.body || '').trim().split('\n');
+      // The stored body is written with the rupee sign, which the page font has no
+      // glyph for: printed as it stands it comes out as a stray mark. Spelling it
+      // "Rs" is a font substitution on the same number, not a change to it.
+      const bodyLines = String(po.body || '').replace(/\u20b9/g, 'Rs ').trim().split('\n');
       if (/^purchase order\b/i.test(bodyLines[0] || '')) bodyLines.shift();
       const blocks = [
         { type: 'paragraph', text: bodyLines.join('\n').trim() },

@@ -69,14 +69,15 @@ await withAccount('preview',async()=>{
   assert.equal(empty.error.code,'PURCHASE_ORDER_NOT_FOUND');
  }
  biz.savePurchaseOrder({poNumber:'PO-20261212-1',supplierName:'Fixture Traders',
-  body:'Purchase order PO-20261212-1\nFrom: Fixture Shop\nTo: Fixture Traders\n\n  Fixture Bolt (FIX-1): 12 piece @ Rs 40\n\nEstimated total: Rs 480\nDelivery to the shop.',
+  body:'Purchase order PO-20261212-1\nFrom: Fixture Shop\nTo: Fixture Traders\n\n  Fixture Bolt (FIX-1): 12 piece @ \u20b940.00\n\nEstimated total: \u20b9480.00\nDelivery to the shop.',
   totalPaise:48000});
  const out=await call({op:'purchase_order'});
  assert.ok(out.made?.id,JSON.stringify(out));
  assert.equal(out.data.po_number,'PO-20261212-1');
  assert.equal(out.data.total_paise,48000);
  const text=execFileSync('pdftotext',[join(dir,'docs',out.data.filed.file),'-'],{encoding:'utf8'});
- for(const part of ['PO-20261212-1','Fixture Traders','Fixture Bolt','Rs 480','Authorised by','Nothing was sent to the supplier']) assert.ok(text.includes(part),text);
+ for(const part of ['PO-20261212-1','Fixture Traders','Fixture Bolt','Rs 40.00','Rs 480.00','Authorised by','Nothing was sent to the supplier']) assert.ok(text.includes(part),text);
+ assert.ok(!/[\u20b9\u00b9]/.test(text),'a rupee sign or its missing-glyph mark reached the page');
  assert.equal(biz.purchaseOrders(1)[0].status,'draft');
 });
 console.log('  ok    the recorded purchase order prints as recorded, with its total and a signature line, and stays a draft');
