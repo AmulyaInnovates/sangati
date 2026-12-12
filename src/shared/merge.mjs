@@ -441,6 +441,9 @@ export function mergedTools(area, all) {
       source: ops[0][1].source,
       // The actions this one name carries, in the order a person would ask.
       ops: ops.map(([op]) => op),
+      // The ones that only read: a not-found refusal names one of these, because
+      // that is where a caller gets a real id without a person.
+      read_ops: ops.filter(([, t]) => !String(t.scope).includes('A') && !String(t.scope).includes('D')).map(([op]) => op),
       // The host sees one shape covering every action: the op, then every field
       // any of the actions can take. A field that one action needs and another
       // does not is optional here, because the action's own schema runs after the

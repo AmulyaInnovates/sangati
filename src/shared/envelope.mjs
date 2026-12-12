@@ -54,6 +54,6 @@ export function stub({ tool, vertical, scope, code = 'NOT_IMPLEMENTED', message,
   });
 }
 
-export function failure({ tool, vertical, scope, source, code, message, extra }) {
-  return base({ tool, vertical, scope, source: source || 'none: the tool failed before it reached a source', status: STATUS.ERROR, error: { code, message }, extra });
+export function failure({ tool, vertical, scope, source, code, message, hint, extra }) {
+  return base({ tool, vertical, scope, source: source || 'none: the tool failed before it reached a source', status: STATUS.ERROR, error: { code, message, ...(hint ? { hint } : {}) }, extra });
 }

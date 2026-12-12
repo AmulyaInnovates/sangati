@@ -109,6 +109,17 @@ function parseArgs(tool, args) {
   return tool.schema.parse(args);
 }
 
+// The read on this tool that hands out the ids its other actions take. Used by a
+// not-found refusal so the caller knows where a real id comes from.
+function readHintFor(vertical, tool) {
+  const reads = (tool.read_ops && tool.read_ops.length)
+    ? tool.read_ops
+    : (Array.isArray(tool.ops) ? tool.ops.filter((op) => /^(read|list|find|search|show)_/.test(op)) : []);
+  if (!reads.length) return null;
+  const list = reads.map((op) => `${vertical.id} ${tool.name} (op ${op})`).join(' or ');
+  return `A real id comes from a read first: ${list}. That read is where the ids on file are listed.`;
+}
+
 export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mcp-client', log = () => {}, account = 'demo' }) {
   const ts = nowIso();
   // One tool can carry several actions with different scopes: reading the
@@ -203,7 +214,10 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     } catch (err) {
       const code = err instanceof ToolError ? err.code : 'APPROVAL_SPEC_FAILED';
       record({ decision: audit.DECISION.ERROR, code, summary: cleanMessage(err.message) });
-      return failure({ ...base, code, message: cleanMessage(err.message) });
+      // A spec that looked in the book and found nothing names the read that has
+      // the real ids, the same way a handler's not-found does.
+      const missing = /NOT_FOUND$/.test(String(code)) || (/^NO_/.test(String(code)) && /^No\b/i.test(String(err.message || '')));
+      return failure({ ...base, code, message: cleanMessage(err.message), hint: missing ? readHintFor(vertical, tool) : null });
     }
     if (!spec) {
       record({ decision: audit.DECISION.ERROR, code: 'NO_APPROVAL_SPEC', summary: 'act tool declared no approval spec' });
@@ -293,7 +307,15 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
   } catch (err) {
     if (err instanceof ToolError || (err && typeof err.code === 'string' && err.code === err.code.toUpperCase() && /^[A-Z_]+$/.test(err.code))) {
       record({ decision: audit.DECISION.ERROR, code: err.code, summary: err.message });
-      return failure({ ...base, code: err.code, message: err.message, extra: err.extra });
+      // A "not found" is the moment a caller has to recover on its own, so it
+      // carries the read that hands out a real id, in the same shape as the
+      // empty-book line: name the call, not just the miss.
+      const code = String(err.code || '');
+      const quotesWhatWasAsked = Object.values(cleanArgs || {}).some((v) => typeof v === 'string' && v.length > 0 && v.length <= 60 && String(err.message || '').includes(v));
+      const saysNoSuchThing = /^No\b/i.test(String(err.message || ''));
+      const looksMissing = /NOT_FOUND$/.test(code) || (/^NO_/.test(code) && (quotesWhatWasAsked || saysNoSuchThing));
+      const hint = looksMissing ? readHintFor(vertical, tool) : null;
+      return failure({ ...base, code: err.code, message: err.message, ...(hint ? { hint } : {}), extra: err.extra });
     }
     const raw = String(err && err.message || err);
     // A handler that reaches a store lookup with a value it was never given binds
