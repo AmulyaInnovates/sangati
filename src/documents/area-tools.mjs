@@ -650,6 +650,64 @@ const health = [
 
 const time = [
   maker({
+    name: 'make_meeting_brief',
+    title: 'Print the briefing for a meeting with one person',
+    description: 'One page to carry into a meeting: the last exchange with that person, the promises still open to them, what is remembered, the meetings already booked and what is missing from the record. It reads the thread log and the calendar in this book, and sends nothing.',
+    input: {
+      person: z.string().describe('Name, phone or contact id.'),
+      on: z.string().optional().describe('YYYY-MM-DD. Defaults to today.'),
+    },
+    words: (a) => `Print the briefing for the meeting with ${a.person}.`,
+    look: async (a) => {
+      const extra = await import('../verticals/time/extras.mjs');
+      try {
+        return extra.meetingPrep({ person: a.person, on: a.on || null });
+      } catch (err) {
+        throw new ToolError('PERSON_NOT_FOUND', err.message);
+      }
+    },
+    build: async (args, ctx) => {
+      const b = ctx.prepared;
+      const { makeAndFile } = await import('./make.mjs');
+      const blank = (n) => [Array.from({ length: n }, (_, i) => (i === 0 ? 'Nothing on record' : ''))];
+      const section = (heading, columns, rows) => [
+        { type: 'heading', text: heading },
+        { type: 'table', columns, rows: rows.length ? rows : blank(columns.length) },
+      ];
+      const meeting = b.meeting_today.length
+        ? b.meeting_today.map((m) => [String(m.start_at).slice(11, 16), m.summary, m.location || '']).join(' · ')
+        : 'No meeting with them is on the calendar for that day';
+      const blocks = [
+        { type: 'heading', text: 'Who' },
+        { type: 'table', columns: [{ header: 'Field', width: 140 }, { header: 'Value', width: 359 }], rows: [
+          ['Person', b.person.name],
+          ['How you know them', b.person.relation || 'not recorded'],
+          ['Phone', b.person.phone || 'not recorded'],
+          ['Booked', meeting],
+        ] },
+        { type: 'heading', text: 'Last exchange' },
+        { type: 'paragraph', text: b.last_thread
+          ? `${b.last_thread.on} (${b.last_thread.days_ago} day(s) ago), last word from ${b.last_thread.from}: ${b.last_thread.text || 'no text on record'}`
+          : 'No thread on record with this person.' },
+        ...section('Promises open to them', [{ header: 'Promise', width: 300 }, { header: 'Due', width: 100 }, { header: 'Made', width: 99 }],
+          b.open_promises.map((x) => [x.promise, x.due_on || 'no day', `${x.days_since_made} day(s) ago`])),
+        ...section('What is remembered', [{ header: 'What', width: 320 }, { header: 'Kind', width: 90 }, { header: 'Noted', width: 89 }],
+          b.remembered.map((m) => [m.about, m.kind || '', m.noted_on])),
+        ...section('Meetings booked with them', [{ header: 'On', width: 90 }, { header: 'What', width: 300 }, { header: 'Where', width: 109 }],
+          b.past_meetings.map((m) => [m.on, m.summary, m.location || ''])),
+      ];
+      if (b.gaps.length) blocks.push({ type: 'heading', text: 'Missing from the record' }, { type: 'list', items: b.gaps });
+      const file = await makeAndFile(ctx, {
+        title: `Meeting with ${b.person.name}`,
+        subtitle: `${args.on || ymd()} · briefing from this book`,
+        kind: 'meeting_brief',
+        blocks,
+        footerNote: 'From the thread log and the calendar in this book. A call, a message after the last import, or a meeting nobody wrote down is not here. Nothing was sent.',
+      });
+      return { data: { ...file, person: b.person.name, promises_open: b.open_promises.length, gaps: b.gaps.length } };
+    },
+  }),
+  maker({
     name: 'make_meeting_agenda',
     title: 'Print an agenda for a meeting',
     description: 'Makes a printable agenda from supplied topics, with optional minutes and space to note decisions. Does not read meetings, book time, or invite anyone.',

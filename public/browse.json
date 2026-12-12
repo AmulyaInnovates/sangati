@@ -1,6 +1,6 @@
 {
  "total_tools": 60,
- "total_actions": 285,
+ "total_actions": 286,
  "areas": [
   {
    "id": "business",
@@ -268,7 +268,7 @@
    "id": "time",
    "name": "Time and productivity",
    "tools": 7,
-   "actions": 23,
+   "actions": 24,
    "list": [
     {
      "name": "calendar",
@@ -332,7 +332,8 @@
      "actions": [
       "plan_file",
       "review_file",
-      "agenda_file"
+      "agenda_file",
+      "brief_file"
      ],
      "about": "The week plan and the week review, each a real file behind the key.",
      "changes": true

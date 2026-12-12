@@ -81,3 +81,23 @@ await withAccount('preview',async()=>{
  assert.equal(biz.purchaseOrders(1)[0].status,'draft');
 });
 console.log('  ok    the recorded purchase order prints as recorded, with its total and a signature line, and stays a draft');
+await withAccount('preview',async()=>{
+ const { run }=await import('../src/shared/db.mjs');
+ const ppl=await import('../src/verticals/people/store.mjs');
+ const v=VERTICALS_BY_ID.time;
+ const request={ vertical:v,tool:v.tools.find(t=>t.name==='documents'),grants:new ScopeSet(['time:A']),account:'preview' };
+ const call=(args)=>dispatch({...request,args});
+ const missing=await call({op:'brief_file',person:'Nobody At All'});
+ assert.equal(missing.status,'error',JSON.stringify(missing));
+ assert.equal(missing.error.code,'PERSON_NOT_FOUND');
+ const p=ppl.addContact({name:'Fixture Meera',phone:'9999900001',relation:'colleague'});
+ run('INSERT INTO ppl_threads (id, person_id, channel, last_from, last_at, last_text, awaiting_reply) VALUES (?,?,?,?,?,?,?)','th_fixture_meera',p.id,'whatsapp','Fixture Meera','2026-12-09','fixture last line about the venue',1);
+ ppl.rememberAbout({personId:p.id,personName:'Fixture Meera',about:'prefers mornings'});
+ ppl.addPromise({personName:'Fixture Meera',personId:p.id,promise:'send the fixture slides',dueOn:'2026-12-20'});
+ const out=await call({op:'brief_file',person:'Fixture Meera',on:'2026-12-12'});
+ assert.ok(out.made?.id,JSON.stringify(out));
+ assert.equal(out.data.person,'Fixture Meera');
+ const text=execFileSync('pdftotext',[join(dir,'docs',out.data.filed.file),'-'],{encoding:'utf8'});
+ for(const part of ['Meeting with Fixture Meera','fixture last line about the venue','send the fixture slides','prefers mornings','Nothing on record','No meeting with them is on the calendar']) assert.ok(text.includes(part),text);
+});
+console.log('  ok    the meeting briefing page carries the last exchange, the open promise and what is remembered, and a stranger is an error');
