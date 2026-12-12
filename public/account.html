@@ -646,7 +646,10 @@ async function paintGate() {
   // sitting there inviting a yes that can no longer be given.
   // Only a pending one can go stale. A decision already made keeps its place.
   const live = rows.filter((a) => a.answered || !a.expired);
-  const waiting = live.filter((a) => !a.answered);
+  // Newest first across every area. The API answers one area at a time, so the
+  // order has to be put back here or a fresh card sits under yesterday's.
+  const waiting = live.filter((a) => !a.answered)
+    .sort((x, y) => String(y.created_at || '').localeCompare(String(x.created_at || '')));
   const decided = live.filter((a) => a.answered)
     .sort((x, y) => String(y.decided_at || '').localeCompare(String(x.decided_at || '')));
   const areaName = (id) => String(id || '').replace(/^./, (c) => c.toUpperCase());
