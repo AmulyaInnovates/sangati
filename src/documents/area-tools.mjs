@@ -602,6 +602,26 @@ const health = [
 
 const time = [
   maker({
+    name: 'make_meeting_agenda',
+    title: 'Print an agenda for a meeting',
+    description: 'Makes a printable agenda from supplied topics, with optional minutes and space to note decisions. Does not read meetings, book time, or invite anyone.',
+    input: {
+      agenda_title: z.string().trim().min(1).max(90),
+      agenda_topics: z.array(z.object({topic:z.string().trim().min(1).max(150),minutes:z.number().int().min(1).max(240).optional()})).min(1).max(12),
+    },
+    words: () => 'Make a printable meeting agenda from the supplied topics.',
+    build: async ({ agenda_title, agenda_topics }, ctx) => {
+      const { makeAndFile } = await import('./make.mjs');
+      const timed = agenda_topics.every(t=>t.minutes !== undefined);
+      const total = timed ? agenda_topics.reduce((n,t)=>n+t.minutes,0) : null;
+      const blocks=[{type:'table',columns:[{header:'Item',width:42},{header:'Topic',width:350},{header:'Minutes',width:95,align:'right'}],rows:agenda_topics.map((t,i)=>[i+1,t.topic,t.minutes??''])}];
+      blocks.push({type:'heading',text:'Decisions and next steps'}, ...Array.from({length:4},()=>({type:'rule'})));
+      const out=await makeAndFile(ctx,{title:agenda_title,subtitle:total===null?'Agenda from the topics supplied':`Agenda · ${total} minutes`,kind:'meeting_agenda',blocks,
+        footerNote:'No calendar event was created and no invitation was sent.'});
+      return {data:{...out,topics:agenda_topics.length,planned_minutes:total}};
+    },
+  }),
+  maker({
     name: 'make_week_plan',
     title: 'Make the week as a page',
     description: 'The coming week as one printable page: each day\'s events in order, the gap between them, the tasks planned and the hours left. The travel between two places is counted at the minutes you give and named as an assumption. Writes a file, so it stops for one yes.',

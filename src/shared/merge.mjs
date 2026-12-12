@@ -128,7 +128,7 @@ export const GROUPS = {
       ['person', 'meeting_prep'],
     ] },
     { name: 'documents', title: 'The week as a file', description: 'The week plan and the week review, each a real file behind the key.', ops: [
-      ['plan_file', 'make_week_plan'], ['review_file', 'make_week_review'],
+      ['plan_file', 'make_week_plan'], ['review_file', 'make_week_review'], ['agenda_file', 'make_meeting_agenda'],
     ] },
     { name: 'connect', title: 'Another service', description: 'Google Calendar and Tasks, Zapier, and a page read off the web.', ops: [
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'], ['fetch_page', 'fetch_page'],

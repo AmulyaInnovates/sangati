@@ -17,14 +17,16 @@ does not invent a figure, a paper, a customer or a topic.
 |---|---|---|
 | Business and entrepreneurship | 7 | 47 |
 | Financial management | 11 | 54 |
-| Time and productivity | 7 | 22 |
+| Time and productivity | 7 | 23 |
 | Health and wellbeing | 9 | 36 |
 | People and relationships | 8 | 31 |
 | Everyday operations | 14 | 61 |
 | Education | 4 | 32 |
-| **All seven** | **60** | **283** |
+| **All seven** | **60** | **284** |
 
 ## What changed since the first draft of this file
+
+**Meeting agenda.** Make a printable agenda from supplied topics, with room for decisions and next steps. It creates no event or invitation.
 
 **Recurring charges.** Print repeated bank debits for review, with their last amount and date. A pattern is not a confirmed subscription or renewal.
 
