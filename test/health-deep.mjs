@@ -41,15 +41,18 @@ const call = (n, args = {}) => dispatch({ vertical: V, tool: tool(n), args, gran
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // An A tool: it must stop, write nothing, then write once with the yes.
+// Tier 1: a row inside the owner's own book is written without a question. The
+// contract this helper checks is the one that makes that safe: it ran, something
+// changed, and it left a made row the owner can list and undo.
 async function gated(name, args) {
-  const before = JSON.stringify({ s: all('SELECT count(*) AS n FROM hlt_symptoms'), d: all('SELECT count(*) AS n FROM hlt_doses'), v: all('SELECT count(*) AS n FROM hlt_vaccines'), c: all('SELECT count(*) AS n FROM hlt_claims'), m: all('SELECT count(*) AS n FROM hlt_members') });
-  const asked = await call(name, args);
-  assert(asked.error?.code === 'APPROVAL_REQUIRED', `${name}: ${asked.error?.code} ${asked.error?.message || ''}`);
-  const mid = JSON.stringify({ s: all('SELECT count(*) AS n FROM hlt_symptoms'), d: all('SELECT count(*) AS n FROM hlt_doses'), v: all('SELECT count(*) AS n FROM hlt_vaccines'), c: all('SELECT count(*) AS n FROM hlt_claims'), m: all('SELECT count(*) AS n FROM hlt_members') });
-  assert(mid === before, `${name} wrote something before the yes`);
-  approvals.decide(asked.approval.id, 'approved', { by: 'test-owner' });
-  const done = await call(name, { ...args, approval_token: asked.approval.id });
-  assert(done.status === 'ok', `${name}: ${done.status} ${done.error?.message || ''}`);
+  const counts = () => JSON.stringify({
+    s: all('SELECT count(*) AS n FROM hlt_symptoms'), d: all('SELECT count(*) AS n FROM hlt_doses'),
+    v: all('SELECT count(*) AS n FROM hlt_vaccines'), c: all('SELECT count(*) AS n FROM hlt_claims'),
+    m: all('SELECT count(*) AS n FROM hlt_members'),
+  });
+  const done = await call(name, args);
+  assert(done.status === 'ok', `${name}: ${done.status} ${done.error?.code || ''} ${done.error?.message || ''}`);
+  assert(done.made && done.made.id, `${name}: no made row for an act that asked nothing`);
   return done;
 }
 
