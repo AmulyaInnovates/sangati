@@ -244,6 +244,9 @@ export const GROUPS = {
       ['mark', 'record_mark'], ['trend', 'read_marks_trend'],
       ['make', 'make_question_paper'], ['key', 'make_answer_key'],
     ] },
+    { name: 'reports', title: 'Reports for a parent or a tutor', description: 'How the term is going, from the marks on file, and a revision plan that spreads the syllabus topics over the days left.', ops: [
+      ['progress', 'progress_report'], ['plan_file', 'revision_plan_file'],
+    ] },
     { name: 'exams', title: 'Exams, the work before them, and the revision', description: 'An exam written into the calendar with the work due before it in the task list, one more piece of work, the exams ahead with the days left and what is left to do for each, a revision plan backwards from the exam date, one piece of work marked revised or put back, what slipped, and the revision sheet handed to the document maker as a payload.', ops: [
       ['add', 'add_exam'], ['add_work', 'add_exam_work'], ['read', 'read_exams'],
       ['plan', 'plan_revision'], ['revise', 'mark_revised'], ['slipped', 'read_what_slipped'],

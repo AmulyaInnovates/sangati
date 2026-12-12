@@ -26,6 +26,13 @@ export const SOURCE = {
   marks: 'sangati.education.store: edu_marks (SQLite, one row per paper sat)',
 };
 
+// The topics a syllabus row keeps: stored as one comma-joined string, read back
+// here as the list the plans and reports need.
+export function topicsOf(syl) {
+  if (!syl || !syl.topics) return [];
+  return String(syl.topics).split(',').map((t) => t.trim()).filter(Boolean);
+}
+
 function listOf(topics) {
   if (Array.isArray(topics)) return topics.map((t) => String(t).trim()).filter(Boolean);
   if (typeof topics === 'string' && topics.trim()) return topics.split(',').map((t) => t.trim()).filter(Boolean);
