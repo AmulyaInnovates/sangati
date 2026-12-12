@@ -450,7 +450,12 @@ function keyForm(why) {
 // The button opens Clerk's own sign-in. The page shows what Clerk reports for
 // this browser; the server never takes the page's word for it, and checks the
 // session token itself before it trusts a user id.
-const CLERK_PUBLISHABLE_KEY = 'pk_test_YW11c2luZy13YXNwLTI5NDguY2xlcmsuYWNjb3VudHMuZGV2JA';
+// Two instances while the site moves: the production instance signs people in on
+// the new address, and the development one stays on every other host so an address
+// already in someone's bookmarks keeps signing them in. The key is public either way.
+const CLERK_PK_PROD = 'pk_live_Y2xlcmsuYWxwaGEtZm9yZ2UuZGV2JA';
+const CLERK_PK_DEV = 'pk_test_YW11c2luZy13YXNwLTI5NDguY2xlcmsuYWNjb3VudHMuZGV2JA';
+const CLERK_PUBLISHABLE_KEY = /(^|\.)alpha-forge\.dev$/i.test(location.hostname) ? CLERK_PK_PROD : CLERK_PK_DEV;
 const CLERK_JS = '/vendor/clerk.bundle.js';
 let clerk = null;
 

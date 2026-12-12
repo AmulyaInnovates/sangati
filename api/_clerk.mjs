@@ -13,20 +13,31 @@
 
 import { createPublicKey, createVerify } from 'node:crypto';
 
-const JWKS_URL = process.env.CLERK_JWKS_URL
-  || 'https://amusing-wasp-2948.clerk.accounts.dev/.well-known/jwks.json';
-const ISSUER = process.env.CLERK_ISSUER
-  || 'https://amusing-wasp-2948.clerk.accounts.dev';
+// The production instance is the one the site signs people in with now. The
+// development instance is still accepted for a session that was issued before the
+// switch, so nobody who was already signed in is thrown out by it. Both are public
+// keys only; neither entry can mint a session.
+const PROD_ISSUER = process.env.CLERK_ISSUER || 'https://clerk.alpha-forge.dev';
+const PROD_JWKS = process.env.CLERK_JWKS_URL || `${PROD_ISSUER}/.well-known/jwks.json`;
+const DEV_ISSUER = process.env.CLERK_DEV_ISSUER || 'https://amusing-wasp-2948.clerk.accounts.dev';
+const DEV_JWKS = process.env.CLERK_DEV_JWKS_URL || `${DEV_ISSUER}/.well-known/jwks.json`;
 
-let cache = { at: 0, keys: [] };
+const SOURCES = [
+  { issuer: PROD_ISSUER.replace(/\/$/, ''), jwksUrl: PROD_JWKS },
+  { issuer: DEV_ISSUER.replace(/\/$/, ''), jwksUrl: DEV_JWKS },
+];
 
-async function jwks(force) {
-  if (!force && cache.keys.length && Date.now() - cache.at < 3_600_000) return cache.keys;
-  const res = await fetch(JWKS_URL, { headers: { accept: 'application/json' } });
+const cache = new Map();
+
+async function jwks(source, force) {
+  const hit = cache.get(source.jwksUrl);
+  if (!force && hit && hit.keys.length && Date.now() - hit.at < 3_600_000) return hit.keys;
+  const res = await fetch(source.jwksUrl, { headers: { accept: 'application/json' } });
   if (!res.ok) throw new Error(`jwks ${res.status}`);
   const body = await res.json();
-  cache = { at: Date.now(), keys: Array.isArray(body.keys) ? body.keys : [] };
-  return cache.keys;
+  const keys = Array.isArray(body.keys) ? body.keys : [];
+  cache.set(source.jwksUrl, { at: Date.now(), keys });
+  return keys;
 }
 
 const readPart = (s) => JSON.parse(Buffer.from(s, 'base64url').toString('utf8'));
@@ -44,15 +55,18 @@ export async function verifySession(token, { now = Date.now() } = {}) {
   }
   if (header.alg !== 'RS256') return { ok: false, reason: 'unexpected signing algorithm' };
 
-  let keys = [];
-  try {
-    keys = await jwks(false);
-  } catch {
-    try { keys = await jwks(true); } catch { return { ok: false, reason: 'clerk keys unavailable' }; }
-  }
-  let jwk = keys.find((k) => k.kid === header.kid);
-  if (!jwk) {
-    try { jwk = (await jwks(true)).find((k) => k.kid === header.kid); } catch { jwk = null; }
+  // The key is looked for in each instance in turn; the one that signs it names
+  // which instance issued the session, and the issuer is checked against that one.
+  let jwk = null;
+  let from = null;
+  for (const source of SOURCES) {
+    let keys = [];
+    try { keys = await jwks(source, false); } catch { try { keys = await jwks(source, true); } catch { keys = []; } }
+    let found = keys.find((k) => k.kid === header.kid);
+    if (!found) {
+      try { found = (await jwks(source, true)).find((k) => k.kid === header.kid); } catch { found = null; }
+    }
+    if (found) { jwk = found; from = source; break; }
   }
   if (!jwk) return { ok: false, reason: 'no matching clerk key' };
 
@@ -68,7 +82,7 @@ export async function verifySession(token, { now = Date.now() } = {}) {
   if (!good) return { ok: false, reason: 'the session token does not verify' };
 
   const iss = String(claims.iss || '').replace(/\/$/, '');
-  if (iss !== ISSUER.replace(/\/$/, '')) return { ok: false, reason: 'wrong issuer' };
+  if (iss !== from.issuer) return { ok: false, reason: 'wrong issuer' };
   const exp = Number(claims.exp);
   if (!Number.isFinite(exp) || exp * 1000 <= now) return { ok: false, reason: 'the session expired' };
   if (claims.nbf && Number(claims.nbf) * 1000 > now + 60_000) return { ok: false, reason: 'the session is not valid yet' };
