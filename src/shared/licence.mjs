@@ -115,6 +115,11 @@ export const KEY_PATH = process.env.SANGATI_LICENCE_KEY || '/downloads/sangati-k
 // Signs a key for one area and stores it on the row, so the page can hand it out.
 export function issue({ account, area, days = 365, status = 'active', pricePaise = null, keyPath = KEY_PATH }) {
   if (!AREAS.includes(area)) throw new Error(`Unknown area "${area}". Try: ${AREAS.join(', ')}.`);
+  // No account, no key. A key that named no account would put its rows in a bucket
+  // shared with every other unnamed key, and a shared book is the one failure that
+  // cannot be undone after the fact.
+  const who = String(account == null ? '' : account).trim();
+  if (!who) throw new Error('A licence key has to name the account it belongs to: pass the account id with the key. Nothing was signed, because a key with no account would share one book with every other key that named none.');
   let privateKey;
   try {
     privateKey = createPrivateKey(readFileSync(keyPath));
@@ -126,7 +131,7 @@ export function issue({ account, area, days = 365, status = 'active', pricePaise
   const row = rowFor(account, area);
   const payload = {
     v: 1,
-    account,
+    account: who,
     area,
     status,
     price_paise: pricePaise == null ? (row ? row.price_paise : PAISE[1]) : Number(pricePaise),
@@ -134,7 +139,7 @@ export function issue({ account, area, days = 365, status = 'active', pricePaise
     exp: exp.toISOString(),
   };
   const token = signPayload(payload, privateKey);
-  const stored = grant({ account, area, pricePaise: payload.price_paise, renewsAt: exp.toISOString().slice(0, 10), status });
+  const stored = grant({ account: who, area, pricePaise: payload.price_paise, renewsAt: exp.toISOString().slice(0, 10), status });
   run('UPDATE licence_rows SET token = ? WHERE id = ?', token, stored.id);
   return { token, payload, row: byId(stored.id) };
 }

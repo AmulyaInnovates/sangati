@@ -70,7 +70,7 @@ export default guard(async (req, res) => {
   if (!key) { res.status(401).json({ error: 'LICENCE_REQUIRED', message: 'Send the licence key as Authorization: Bearer <key> or ?key=<key>, or open the link a tool gave you.' }); return; }
   const check = verifyToken(key);
   if (!check.ok) { res.status(403).json({ error: 'LICENCE_INVALID', message: `That licence key is not usable: ${check.reason}.` }); return; }
-  const account = check.payload.account || 'buyer';
+  const account = check.payload.account;
   const file = await getFile(id, account);
   if (!file) { res.status(404).json({ error: 'DOCUMENT_NOT_FOUND', message: 'No such document on this licence.' }); return; }
   serve(res, file, asJson);

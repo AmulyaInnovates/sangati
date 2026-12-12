@@ -71,7 +71,7 @@ export default guard(async (req, res) => {
   const check = verifyToken(key);
   if (!check.ok) { res.status(403).json({ error: 'LICENCE_INVALID', message: `That licence key is not usable: ${check.reason}.` }); return; }
   await ready();
-  const account = check.payload.account || 'buyer';
+  const account = check.payload.account;
   const areas = [...new Set([...areasOf(check.payload), ...listFor(account).filter((r) => r.status === 'active').map((r) => r.area)])];
 
   if (req.method === 'GET') {

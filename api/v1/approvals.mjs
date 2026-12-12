@@ -48,7 +48,7 @@ export default guard(async (req, res) => {
   const check = verifyToken(key);
   if (!check.ok) { res.status(403).json({ error: 'LICENCE_INVALID', message: `That licence key is not usable: ${check.reason}.` }); return; }
   await ready();
-  const account = check.payload.account || 'buyer';
+  const account = check.payload.account;
   const areas = areasOfAccount(account, areasOf(check.payload));
 
   // The record plus the two things a person reads: a sentence and why it

@@ -49,6 +49,16 @@ export function signingInput(payloadB64u) {
 
 // Split, check the signature, then read the claims. Anything malformed is a
 // refusal with a reason, never a throw.
+// A key has to name the account it belongs to. A key with no account would land
+// its owner's rows in a bucket shared with every other key that named none, so it
+// is refused rather than given a default: the worst case is a key that does not
+// work, not two strangers reading each other's book.
+export function accountProblem(payload) {
+  const a = payload && payload.account;
+  if (typeof a !== 'string' || !a.trim()) return 'the key does not name an account';
+  return null;
+}
+
 export function verifyToken(token, { now = new Date(), revoked = null } = {}) {
   const raw = String(token || '').trim();
   if (!raw) return { ok: false, reason: 'no key' };
@@ -66,6 +76,8 @@ export function verifyToken(token, { now = new Date(), revoked = null } = {}) {
   for (const f of KEY_FIELDS) {
     if (!(f in payload)) return { ok: false, reason: `the key is missing ${f}` };
   }
+  const noAccount = accountProblem(payload);
+  if (noAccount) return { ok: false, reason: noAccount };
   if (!areasOf(payload).length) return { ok: false, reason: 'the key names no area' };
   const exp = Date.parse(payload.exp);
   if (!Number.isFinite(exp)) return { ok: false, reason: 'the key has no usable expiry' };

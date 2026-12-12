@@ -121,7 +121,7 @@ export async function authorise(req, area) {
   // action. It never opens a send or a payment: that is checked per approval, and
   // gate:owner (the signed-in page) is what those need.
   const grants = new ScopeSet([`${area}:R`, `${area}:D`, `${area}:A`, 'gate:read', 'gate:chat']);
-  return { ok: true, key, payload: check.payload, grants, account: check.payload.account || 'buyer' };
+  return { ok: true, key, payload: check.payload, grants, account: check.payload.account };
 }
 
 // Seed once per instance, and never twice at the same time. Two cold-start
@@ -207,7 +207,7 @@ export function guard(handler) {
       // accounts never share a row.
       const key = keyFrom(req);
       const check = key ? verifyToken(key) : null;
-      const account = check && check.ok ? (check.payload.account || 'buyer') : null;
+      const account = check && check.ok ? (check.payload.account) : null;
       await withBook(() => handler(req, shim), { account });
       res.statusCode = out.statusCode;
       for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v);

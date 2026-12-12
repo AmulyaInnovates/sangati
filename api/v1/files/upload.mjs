@@ -53,7 +53,7 @@ export default guard(async (req, res) => {
     BAD(res, 403, 'LICENCE_INVALID', `That licence key is not usable: ${check.reason}. Nothing was kept.`);
     return;
   }
-  const account = check.payload.account || 'buyer';
+  const account = check.payload.account;
   if (!filesAvailable()) {
     BAD(res, 503, 'NO_FILE_STORE', 'This deployment has no file store configured, so there is nowhere to keep an uploaded file. Nothing was kept.');
     return;
