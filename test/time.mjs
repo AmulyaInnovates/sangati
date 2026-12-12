@@ -154,6 +154,19 @@ await check('the leave-by rule says its travel time is assumed, not measured', a
   assert(/assumed, not measured/.test(out.detail || ''), out.detail);
 });
 
+// Fixed clock, fixed rows: this holds at any hour of the day, which the test above
+// does not, because a meeting 45 minutes away crosses midnight on its own after 23:15.
+await check('the leave-by rule still sees a meeting that starts after midnight', async () => {
+  store.addEvent({ summary: 'Midnight supplier call', startAt: '2026-12-13T00:10', endAt: '2026-12-13T00:40', location: 'Sector 21 market' });
+  const { runRule } = await import('../src/shared/rules.mjs');
+  const out = await runRule('time-leave-by', { args: { now: '2026-12-12T23:40:00' } });
+  assert(out.outcome === 'noticed', `${out.outcome}: ${out.detail}`);
+  assert(/Midnight supplier call/.test(out.detail || ''), out.detail);
+  assert(/assumed, not measured/.test(out.detail || ''), out.detail);
+  const quiet = await runRule('time-leave-by', { args: { now: '2027-06-01T10:00:00' } });
+  assert(quiet.outcome === 'nothing_to_do', `${quiet.outcome}: ${quiet.detail}`);
+});
+
 console.log('\nthe guardrails');
 await check('nothing in the time tree is a stub or partial', async () => {
   const bad = V.tools.filter((t) => t.built !== 'real').map((t) => `${t.name}:${t.built}`);
