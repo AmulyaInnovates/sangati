@@ -367,10 +367,13 @@ await check('a renewal date can be changed, and a bad date is refused', async ()
 
 // ---- the new ops, with data they can answer on -------------------------
 await check('every filed document is listed, newest first', async () => {
-  const env = await call('list_filed_documents', { limit: 5 });
+  // Listing every filed document is find with nothing to search for: one call,
+  // and the answer says which of the two questions it answered.
+  const env = await call('documents', { op: 'find', limit: 5 });
   assert(env.status === 'ok', `${env.status} ${env.error?.code || ''}`);
+  assert(env.data.by === 'all', `by=${env.data.by}`);
   assert(env.data.count >= 1, 'nothing listed');
-  const dates = env.data.documents.map((d) => d.filed_on);
+  const dates = env.data.items.map((d) => d.filed_at);
   assert(dates.every(Boolean), JSON.stringify(dates));
 });
 

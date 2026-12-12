@@ -291,21 +291,29 @@ export const everydayTools = [
     scope: 'R',
     status: 'close',
     built: 'real',
-    description: 'Finds a document in our own store by title, kind, tag or note, and says where the file is. It does not search Google Drive; that needs the owner\'s OAuth token.',
+    description: 'Finds a document in our own store by title, kind, tag or note, and says where the file is. With no query it lists every document filed here, newest first, which is the same question asked without a word to search for; the answer says which of the two it answered. It does not search Google Drive; that needs the owner\'s OAuth token.',
     source: store.SOURCE.documents,
     input: {
-      query: z.string(),
+      query: z.string().optional().describe('The word to look for in the title, kind, tags or notes. Leave it out to list everything filed here.'),
+      kind: z.string().optional().describe('Only this kind: insurance, licence, warranty, agreement, question_paper, letter.'),
+      limit: z.number().int().min(1).max(200).default(50),
       where: z.enum(['local', 'drive', 'any']).default('local'),
     },
-    handler: ({ query, where = 'local' }) => {
+    handler: ({ query, kind, limit = 50, where = 'local' }) => {
       if (where === 'drive') throw new ToolError('NOT_BUILT', 'Drive is not connected in this build. Set the owner\'s Google token and the Drive upstream, or search the local store with where=local.');
-      const rows = store.documents({ query });
+      const searching = String(query || '').trim().length > 0;
+      const rows = store.documents({ query: searching ? query : '' })
+        .filter((d) => !kind || String(d.kind || '').toLowerCase() === String(kind).toLowerCase())
+        .slice(0, limit);
       return {
         data: {
+          by: searching ? 'query' : 'all',
           count: rows.length,
           nothing_yet: rows.length ? undefined : nothingYet('a filed document', 'everyday documents (op file)'),
           items: rows.map((d) => ({ id: d.id, title: d.title, kind: d.kind, filed_at: d.filed_at, expires_on: d.expires_on, file: d.file_path, tags: d.tags })),
-          reading: 'Search is over what was filed here: title, kind, tags and notes.',
+          reading: searching
+            ? 'Search is over what was filed here: title, kind, tags and notes.'
+            : 'Every document filed here, newest first. It is the same read as a search with nothing to search for.',
         },
       };
     },

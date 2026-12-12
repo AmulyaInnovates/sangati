@@ -524,35 +524,6 @@ export const everydayExtraTools = [
   },
 
   {
-    name: 'list_filed_documents',
-    title: 'Every document filed in this area',
-    description: 'What has been filed here, newest first: the title, the kind, the day it was filed, whether a copy is on this machine, and the size when it was made. Reads only. A document whose bytes live in the file store is listed the same as one filed from a file on the machine.',
-    scope: 'R',
-    status: 'ours',
-    built: 'real',
-    source: extra.SOURCE.documents,
-    input: {
-      kind: z.string().optional().describe('Only this kind: insurance, licence, warranty, agreement, question_paper, letter.'),
-      limit: z.number().int().min(1).max(200).default(50),
-    },
-    handler: ({ kind, limit = 50 }) => {
-      const rows = all('SELECT id, title, kind, file_path, sha256, expires_on, tags, filed_at, notes FROM evd_documents ORDER BY filed_at DESC LIMIT 500')
-        .filter((r) => !kind || String(r.kind || '').toLowerCase() === String(kind).toLowerCase())
-        .slice(0, limit);
-      return {
-        data: {
-          count: rows.length,
-          documents: rows.map((r) => ({
-            id: r.id, title: r.title, kind: r.kind, filed_on: String(r.filed_at || '').slice(0, 10),
-            copy_on_this_machine: Boolean(r.file_path), expires_on: r.expires_on || null, tags: r.tags || null,
-          })),
-          reading: 'The durable copy is the file store; copy_on_this_machine says whether a scratch copy was kept where this ran. A document with neither is listed so it can be seen, not hidden.',
-        },
-      };
-    },
-    summary: (a, env) => `${env?.data?.count ?? 0} document(s)`,
-  },
-  {
     name: 'read_return_windows',
     title: 'Parcels that can still be returned, and by when',
     description: 'Delivered parcels whose return window has not closed: how many days are left and the last day to send it back. A parcel with no return date on file is named as such rather than given a made-up window. Reads only.',

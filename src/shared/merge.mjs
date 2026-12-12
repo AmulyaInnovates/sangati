@@ -20,6 +20,9 @@ import { badArguments } from './arg-error.mjs';
 export const MERGED_AWAY = {
   finance: { close: { tool: 'books', op: 'close_month' } },
   people: { attention: { tool: 'threads', op: 'attention' } },
+  // Listing every filed document is find with nothing to search for: one call
+  // answers both questions, and it says which one it answered.
+  everyday: { list_filed_documents: { tool: 'documents', op: 'find' } },
 };
 
 export const GROUPS = {
@@ -183,7 +186,7 @@ export const GROUPS = {
       ['read', 'read_bill'], ['add_from_photo', 'file_bill_from_photo'], ['remind', 'draft_bill_reminder'], ['pay', 'pay_bill'],
     ] },
     { name: 'documents', title: 'The house\'s documents', description: 'What expires next, a document found or filed, the words inside them indexed, the notice and warranty sheets as files, and one general maker that sets any title and content into a real file and files it.', ops: [
-      ['expiring', 'read_what_expires_next'], ['find', 'find_document'], ['file', 'file_document'], ['list', 'list_filed_documents'],
+      ['expiring', 'read_what_expires_next'], ['find', 'find_document'], ['file', 'file_document'],
       ['index', 'index_documents', 'all'], ['index_one', 'index_documents', 'one'], ['index_search', 'index_documents', 'search'], ['notice_sheet', 'make_notice_sheet'], ['warranty_sheet', 'make_warranty_sheet'],
       ['make', 'make_document'],
     ] },
