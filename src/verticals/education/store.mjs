@@ -99,15 +99,20 @@ export function matchPapers({ topic, subject = null } = {}) {
   const needle = q.toLowerCase();
   const rows = all('SELECT * FROM edu_papers ORDER BY COALESCE(exam_on, added_on) DESC')
     .filter((r) => !subject || String(r.subject).toLowerCase() === String(subject).trim().toLowerCase());
+  // Apostrophes and spacing differ between a syllabus and a paper ("Ohm law" and
+  // "Ohm's law"), so the comparison is made on a copy with both flattened. The hit
+  // count and the excerpt come from that copy, which is why an apostrophe can go
+  // missing from the sentence shown.
+  const flatten = (v) => String(v || '').toLowerCase().replace(/[\u2019']/g, '').replace(/\s+/g, ' ');
+  const needleFlat = flatten(q);
   const found = [];
   for (const r of rows) {
-    const hay = [r.title, r.topics, r.body].filter(Boolean).join(' \n ');
-    const lower = hay.toLowerCase();
-    const hits = lower.split(needle).length - 1;
+    const hay = flatten([r.title, r.topics, r.body].filter(Boolean).join(' \n '));
+    const hits = hay.split(needleFlat).length - 1;
     if (!hits) continue;
-    const at = lower.indexOf(needle);
+    const at = hay.indexOf(needleFlat);
     const start = Math.max(0, at - 70);
-    const excerpt = hay.slice(start, Math.min(hay.length, at + needle.length + 90)).replace(/\s+/g, ' ').trim();
+    const excerpt = hay.slice(start, Math.min(hay.length, at + needleFlat.length + 90)).trim();
     found.push({
       id: r.id, subject: r.subject, class_name: r.class_name, year: r.year, exam_on: r.exam_on,
       title: r.title, topics: r.topics, hits, excerpt,

@@ -161,7 +161,7 @@ await check('matching a topic returns the paper with the hits and the sentence a
   assert(env.data.found >= 1, `found ${env.data.found}`);
   const hit = env.data.papers[0];
   assert(hit.hits >= 1, `hits ${hit.hits}`);
-  assert(/Ohm/.test(hit.excerpt), `excerpt: ${hit.excerpt}`);
+  assert(/ohms? law/i.test(hit.excerpt), `excerpt: ${hit.excerpt}`);
 });
 
 await check('a topic no stored paper mentions comes back empty, with nothing invented', async () => {

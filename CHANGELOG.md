@@ -54,6 +54,11 @@ topic. One call does both now, `papers` op `find`: leave the topic out and it li
 what is on file, give it a topic and it ranks by hits with the sentence around each.
 Two ops became one, and the caller no longer has to know which of the two to ask.
 
+**One fix found by calling it live.** A syllabus topic "Ohm law" did not match a
+paper that said "Ohm's law": the match was a plain substring. Apostrophes and runs
+of spaces are flattened before the comparison now, so the two meet. The hit count
+and the excerpt come from that flattened copy, which the description says.
+
 **Two new reads in Education.** `exams` op `countdown`: every exam ahead with the
 days left, how much of the work written down for it is done, and the next thing not
 done, counted only from the work rows on file. `syllabus` op `gaps`: the topics the
