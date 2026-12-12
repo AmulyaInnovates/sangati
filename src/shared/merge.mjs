@@ -133,6 +133,7 @@ export const GROUPS = {
     ] },
     { name: 'records', title: 'Records, reports and the visit', description: 'A record read, the file behind it, a report filed, the last visit written up, the numbers compared or followed, the questions for the visit, and the whole visit prepared.', ops: [
       ['read', 'read_stored_record'], ['file_text', 'read_report_file'], ['file', 'file_new_report'],
+      ['reseal', 'reseal_records'],
       ['last_visit', 'summarise_last_visit'], ['compare', 'compare_lab_values', 'compare'], ['read_values', 'compare_lab_values', 'read'], ['trend', 'read_lab_trend'],
       ['questions', 'draft_visit_questions'], ['prepare_visit', 'prepare_visit'],
     ] },

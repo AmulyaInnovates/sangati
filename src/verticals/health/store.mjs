@@ -8,7 +8,7 @@ import { all, get, newId, run, ROOT } from '../../shared/db.mjs';
 import { ToolError } from '../../shared/tool-error.mjs';
 import { addDays, daysBetween, nowIso, ymd } from '../../shared/time.mjs';
 import { fileInfo } from '../../shared/files.mjs';
-import { encryptionState, openBytes, sealFile } from '../../shared/sealed.mjs';
+import { encryptionState, openBytes, sealBytes, sealFile, healthKey } from '../../shared/sealed.mjs';
 
 // Where a filed report's bytes are kept. The repo's own data/health/ unless
 // SANGATI_HEALTH_DIR points somewhere else (the walkthrough keeps its own).
@@ -112,6 +112,31 @@ export function fileRecord({ kind, title, takenOn = null, fromPath = null, docto
   run('INSERT INTO hlt_records (id, kind, title, taken_on, filed_at, file_path, sha256, doctor, clinic, notes, member_id, file_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
     id, kind, title, takenOn, nowIso(), storedPath, sha, doctor, clinic, notes, memberId, fileId);
   return { record: recordById(id), encryption: encryptionState() };
+}
+
+// Sealing what was filed before a passphrase existed. A report filed while
+// SANGATI_HEALTH_KEY was unset sits in the store as it was; this seals it in place
+// and points the row at the sealed bytes. It is safe to run again: a file that
+// already starts with the sealed marker is left alone.
+export async function resealRecords({ account = null } = {}) {
+  const { getFile, putFile } = await import('../../shared/file-store.mjs');
+  const rows = all('SELECT id, file_id, file_path FROM hlt_records WHERE file_id IS NOT NULL OR file_path IS NOT NULL');
+  let sealed = 0;
+  let already = 0;
+  let missing = 0;
+  for (const row of rows) {
+    if (!row.file_id) { missing += 1; continue; }
+    const kept = await getFile(row.file_id, account);
+    if (!kept) { missing += 1; continue; }
+    if (kept.buffer.subarray(0, 4).toString('latin1') === 'SGL1') { already += 1; continue; }
+    if (!healthKey()) {
+      throw new ToolError('SEAL_NO_KEY', 'SANGATI_HEALTH_KEY is not set on this deployment, so these files cannot be sealed. Nothing was changed.');
+    }
+    const fresh = await putFile({ account, name: `${kept.name}.sealed`, mime: 'application/octet-stream', bytes: sealBytes(kept.buffer) });
+    run('UPDATE hlt_records SET file_id = ?, file_path = NULL WHERE id = ?', fresh.id, row.id);
+    sealed += 1;
+  }
+  return { sealed, already_sealed: already, no_stored_file: missing, encryption: encryptionState() };
 }
 
 export function medicines({ activeOnly = false } = {}) {

@@ -90,5 +90,12 @@ await check('a store-backed document with no bytes handed over is reported, not 
   assert(/no file is stored/.test(out.reason), `reason ${out.reason}`);
 });
 
+await check('resealing reports what it cannot reach instead of throwing', async () => {
+  const out = await health.resealRecords({ account: 'acct' });
+  assert(out.sealed === 0, `${out.sealed} sealed with no store behind it`);
+  assert(out.no_stored_file >= 1, `no record was counted as unreachable: ${JSON.stringify(out)}`);
+  assert(/AES-256-GCM|stored as it is/.test(out.encryption.how), 'the answer does not say how files are kept');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

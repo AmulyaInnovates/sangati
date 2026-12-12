@@ -107,6 +107,32 @@ export const healthTools = [
     summary: (a, env) => `appointment with ${env?.data?.appointment?.doctor || a.doctor}`,
   },
   {
+    name: 'reseal_records',
+    title: 'Seal the reports that were filed before the passphrase existed',
+    description: 'Walks the health files in this book and seals any that are still stored as they were, then points the record at the sealed bytes. Safe to run again: a sealed file is left alone. It changes no title, no date and no hash, and it prints counts, never content.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.health.store: hlt_records and the file store',
+    input: {},
+    requiresApproval: () => true,
+    approvalSpec: () => ({
+      action: 'reseal_health_files', recipient: 'own-store', channel: 'own-store',
+      words: 'Seal every health file in this book that is still stored as it was.',
+      payload: {},
+    }),
+    handler: async (args, ctx) => {
+      const out = await store.resealRecords({ account: ctx && ctx.account });
+      return {
+        data: {
+          ...out,
+          reading: `${out.sealed} file(s) sealed, ${out.already_sealed} already sealed, ${out.no_stored_file} with no file in the store. Nothing was deleted and no record was changed apart from where its bytes are kept.`,
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.sealed || 0} file(s) sealed`,
+  },
+  {
     name: 'read_stored_record',
     title: 'Read a stored record or lab report',
     scope: 'R',

@@ -1,6 +1,6 @@
 {
  "total_tools": 58,
- "total_actions": 256,
+ "total_actions": 257,
  "areas": [
   {
    "id": "business",
@@ -326,7 +326,7 @@
    "id": "health",
    "name": "Health and wellbeing",
    "tools": 9,
-   "actions": 35,
+   "actions": 36,
    "list": [
     {
      "name": "appointments",
@@ -347,6 +347,7 @@
       "read",
       "file_text",
       "file",
+      "reseal",
       "last_visit",
       "compare",
       "read_values",
