@@ -586,10 +586,12 @@ async function loadAccount() {
   const headers = { accept: 'application/json' };
   if (token) headers.authorization = 'Bearer ' + token;
   const bound = boundKey();
-  // The key this account just bought is the one on screen. A key pasted earlier in
-  // this browser is a fallback for someone who bought elsewhere, not an override:
-  // showing the old one after a purchase is how a buyer copies the wrong key.
-  const key = bound || KEY || '';
+  // A key pasted here is the one on screen, even when this account holds another:
+  // someone who bought in a different browser has only the key in their hand, and
+  // pasting it has to show that book, its areas and its approvals. Buying here
+  // clears any pasted key first, so a fresh purchase still shows what was just
+  // bought rather than an older key this browser happened to keep.
+  const key = KEY || bound || '';
   usedBoundKey = !!bound;
   let payload = null;
   try {
