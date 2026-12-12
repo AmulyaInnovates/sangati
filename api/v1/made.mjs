@@ -29,8 +29,33 @@ async function ownerFrom(req) {
 
 const areaName = (id) => String(id || '').replace(/^./, (c) => c.toUpperCase());
 
-// What it made, in the owner's words. The tool and op names stay for the agent.
+// What it made, in the owner's words. The tool and op names stay for the agent;
+// this line is for the person reading the list.
+const NOUN = {
+  make_statement: 'A statement of what is outstanding',
+  make_receipt: 'A receipt',
+  make_invoice: 'An invoice',
+  make_quote: 'A quotation',
+  make_deck: 'A review deck',
+  make_challan: 'A delivery challan',
+  make_visit_summary: 'A visit summary',
+  make_prescription_sheet: 'A medicine sheet',
+  make_claim_pack: 'A claim pack',
+  make_week_plan: 'A week plan',
+  make_week_review: 'A week review',
+  make_notice_sheet: 'A notice sheet',
+  make_warranty_sheet: 'A warranty sheet',
+  make_question_paper: 'A question paper',
+  make_answer_key: 'An answer key',
+  make_marksheet: 'A marksheet',
+  make_revision_sheet: 'A revision sheet',
+  make_gst_summary: 'A GST summary sheet',
+  make_ageing_sheet: 'An ageing sheet',
+  make_document: 'A document',
+};
 function said(row) {
+  const named = NOUN[row.action];
+  if (named) return `${named}, made and filed`;
   const what = row.title || row.name || 'a document';
   return `Made ${what}`;
 }
