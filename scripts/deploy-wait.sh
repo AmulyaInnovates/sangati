@@ -10,7 +10,7 @@ STATE=/tmp/sangati-deploy.state
 LOG=/tmp/sangati-deploy.log
 
 if [ ! -f "$STATE" ]; then
-  if [ -f "$LOG" ] && grep -qE 'Production[[:space:]]+https://' "$LOG"; then
+  if [ -f "$LOG" ] && grep -qE 'Ready in|Aliased[[:space:]]+https://' "$LOG"; then
     echo "ready: $(grep -oE 'Production[[:space:]]+https://[^ ]+' "$LOG" | head -1 | grep -oE 'https://.*')"
     exit 0
   fi
@@ -21,8 +21,10 @@ fi
 PID=$(cut -d' ' -f1 "$STATE")
 DEADLINE=$(( $(date +%s) + 600 ))
 while :; do
-  # The CLI prints "  Production      https://…" with spaces, not a colon.
-  if grep -qE 'Production[[:space:]]+https://' "$LOG"; then
+  # The CLI prints the deployment's own URL early, before it has built anything, so
+  # that line is not readiness. Ready is the line it prints when the build is done:
+  # "✓ Ready in 1m", followed by the alias moving.
+  if grep -qE 'Ready in|Aliased[[:space:]]+https://' "$LOG"; then
     URL=$(grep -oE 'Production[[:space:]]+https://[^ ]+' "$LOG" | head -1 | grep -oE 'https://.*')
     rm -f "$STATE"
     echo "ready: $URL"
