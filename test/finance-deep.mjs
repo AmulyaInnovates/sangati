@@ -231,7 +231,7 @@ await check('every new finance tool is real, and every A tool stops for a yes', 
     assert(t.built === 'real', `${n} is ${t.built}`);
     if (String(t.scope).includes('A')) assert(typeof t.approvalSpec === 'function', `${n} can act with no approval step`);
   }
-  assert(V.tools.length === 10, `${V.tools.length} tools on the area`);
+  assert(V.tools.length === 11, `${V.tools.length} tools on the area`);
 });
 
 await check('no tool here moves money', async () => {

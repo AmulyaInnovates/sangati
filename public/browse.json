@@ -1,6 +1,6 @@
 {
- "total_tools": 58,
- "total_actions": 271,
+ "total_tools": 59,
+ "total_actions": 274,
  "areas": [
   {
    "id": "business",
@@ -116,8 +116,8 @@
   {
    "id": "finance",
    "name": "Financial management",
-   "tools": 10,
-   "actions": 49,
+   "tools": 11,
+   "actions": 52,
    "list": [
     {
      "name": "books",
@@ -197,6 +197,17 @@
       "credit_score"
      ],
      "about": "A loan added, what is left on each, and an EMI recorded as paid.",
+     "changes": true
+    },
+    {
+     "name": "cards",
+     "title": "Cashback benefits on your cards",
+     "actions": [
+      "save_benefit",
+      "record_usage",
+      "compare"
+     ],
+     "about": "Keeps cashback terms and cap usage and compares what you could earn on a planned purchase.",
      "changes": true
     },
     {

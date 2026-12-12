@@ -91,6 +91,9 @@ export const GROUPS = {
       ['add', 'add_loan'], ['read', 'read_loans'], ['pay_emi', 'pay_emi'],
       ['record_credit_score', 'record_credit_score'], ['credit_score', 'read_credit_score'],
     ] },
+    { name: 'cards', title: 'Cashback benefits on your cards', description: 'Keeps cashback terms and cap usage and compares what you could earn on a planned purchase.', ops: [
+      ['save_benefit', 'save_card_benefit'], ['record_usage', 'record_card_benefit_usage'], ['compare', 'compare_card_benefits'],
+    ] },
     { name: 'money_math', title: 'Money arithmetic', description: 'The small sums a person asks for in one sentence: what a loan repayment comes to, what simple and compound interest add up to, how a bill splits, what GST is inside a price, and what a discount leaves. Every one is a read: numbers in, an answer out, nothing written.', ops: [
       ['emi', 'emi_calculator'], ['simple_interest', 'simple_interest_calculator'],
       ['compound_interest', 'compound_interest_calculator'], ['split', 'split_bill_calculator'],
