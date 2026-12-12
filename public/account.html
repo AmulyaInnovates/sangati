@@ -746,6 +746,7 @@ async function renderMade() {
   box.innerHTML = rows.map((m) => (
     '<li class="' + (m.undone_at ? 'gone' : '') + '">' +
       '<p class="s">' + esc(m.said) + '</p>' +
+      (m.detail ? '<p class="a-fine">' + esc(m.detail) + '</p>' : '') +
       (m.link && !m.undone_at ? '<p class="a-fine"><a href="' + esc(m.link) + '" target="_blank" rel="noopener">open the file</a></p>' : '') +
       '<div class="acts">' +
         (m.undone_at
@@ -761,7 +762,13 @@ async function renderMade() {
     btn.addEventListener('click', async () => {
       const out = document.getElementById('undoneout-' + btn.dataset.undo);
       const token = await sessionToken();
-      if (!token) { if (out) out.textContent = 'Sign in again to undo.'; return; }
+      if (!token) {
+        // Keep the press: signing in should finish the undo they already asked
+        // for, not lose it. It is picked up again by renderMade after sign-in.
+        try { sessionStorage.setItem('sangati_pending_undo', btn.dataset.undo); } catch (e) {}
+        if (out) out.textContent = 'Sign in to undo this. The undo you pressed will run as soon as you are in.';
+        return;
+      }
       btn.disabled = true;
       try {
         const res = await fetch('/api/v1/made', {
@@ -776,6 +783,14 @@ async function renderMade() {
       if (btn.isConnected) btn.disabled = false;
     });
   });
+
+  // An undo pressed before signing in runs now, on the row it named.
+  let pending = null;
+  try { pending = sessionStorage.getItem('sangati_pending_undo'); } catch (e) {}
+  if (pending) {
+    const row = box.querySelector('[data-undo="' + pending + '"]');
+    if (row) { try { sessionStorage.removeItem('sangati_pending_undo'); } catch (e) {} row.click(); }
+  }
 }
 
 // Says plainly what is not true of this licence: the key is filed under the

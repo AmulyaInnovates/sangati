@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS gate_standing_rules (
 
 CREATE TABLE IF NOT EXISTS made_by_agent (
   id TEXT PRIMARY KEY, account TEXT, vertical TEXT, tool TEXT, action TEXT,
-  file_id TEXT, name TEXT, mime TEXT, byte_size INTEGER, title TEXT,
+  file_id TEXT, name TEXT, mime TEXT, byte_size INTEGER, title TEXT, detail TEXT,
   made_at TEXT NOT NULL, undone_at TEXT, rule_id TEXT);
 
 CREATE TABLE IF NOT EXISTS audit_log (
@@ -509,6 +509,9 @@ function openSchema(handle = currentBook().db) {
     'ALTER TABLE biz_customers ADD COLUMN gstin TEXT',
     'ALTER TABLE biz_customers ADD COLUMN state TEXT',
     'ALTER TABLE biz_customers ADD COLUMN address TEXT',
+    // The line that tells two made documents apart: how many rows it was built
+    // from and what it adds up to.
+    'ALTER TABLE made_by_agent ADD COLUMN detail TEXT',
   ]) {
     try { handle.exec(ddl); } catch { /* already there */ }
   }

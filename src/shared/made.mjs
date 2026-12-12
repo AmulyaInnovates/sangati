@@ -11,14 +11,14 @@ import { deleteFile } from './file-store.mjs';
 
 const newId = () => 'made_' + Math.random().toString(16).slice(2, 12);
 
-export function recordMade({ account = null, vertical, tool, action, document = null, title = null, ruleId = null }) {
+export function recordMade({ account = null, vertical, tool, action, document = null, title = null, detail = null, ruleId = null }) {
   const id = newId();
   const doc = document || {};
   run(
-    `INSERT INTO made_by_agent (id, account, vertical, tool, action, file_id, name, mime, byte_size, title, made_at, undone_at, rule_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
+    `INSERT INTO made_by_agent (id, account, vertical, tool, action, file_id, name, mime, byte_size, title, detail, made_at, undone_at, rule_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
     id, account, vertical, tool, action, doc.id || null, doc.name || null, doc.mime || null,
-    doc.byte_size || null, title || doc.name || null, nowIso(), ruleId,
+    doc.byte_size || null, title || doc.name || null, detail, nowIso(), ruleId,
   );
   return id;
 }

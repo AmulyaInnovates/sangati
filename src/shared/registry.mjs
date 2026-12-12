@@ -20,6 +20,7 @@ import * as approvals from './approval.mjs';
 import { recordMade, listMade, undoMade } from './made.mjs';
 import { approvalRequired, denied, failure, ok, STATUS, stub } from './envelope.mjs';
 import { nowIso } from './time.mjs';
+import { inr } from './format.mjs';
 import { dbLabel, tx } from './db.mjs';
 import { syncNote } from '../connectors/importer.mjs';
 import { fireTriggered } from './rules.mjs';
@@ -327,10 +328,19 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
       // What was made, so the owner can read it back and undo it. A maker hands
       // its file back under one of these keys; a plain record write has none.
       const doc = env.data && (env.data.document || env.data.file || env.data.saved || null);
+      // The distinguishing fact, so two rows made a minute apart are not the
+      // same line twice: how many rows it was built from, and how much money it
+      // adds up to when the maker said so.
+      const made = (env.data && env.data.made_from) || null;
+      const parts = [];
+      if (made && made.invoices) parts.push(`${made.invoices} invoices`);
+      if (made && made.total_paise) parts.push(inr(made.total_paise));
+      if (doc && doc.byte_size) parts.push(`${Math.round(doc.byte_size / 1024)} KB`);
       const madeId = recordMade({
         account: ctx.account || null, vertical: vertical.id, tool: tool.name,
         action: ctx.approval.spec.action, document: doc,
         title: (ctx.approval.spec.payload && ctx.approval.spec.payload.title) || (doc && doc.name) || null,
+        detail: parts.length ? parts.join(' · ') : null,
       });
       env.made = { id: madeId, undo_with: `gate op undo made_id="${madeId}"` };
       record({ decision: audit.DECISION.AUTO, summary: summarise(tool, cleanArgs, env) });
