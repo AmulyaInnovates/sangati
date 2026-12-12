@@ -145,6 +145,12 @@
     <ul class="ledger" id="gate"></ul>
   </section>
 
+  <section class="a-sec" id="madesec" style="display:none">
+    <h2 class="decided-h">What it did without asking</h2>
+    <p class="a-fine">Anything inside your own records is done without a question, and listed here so you can read it back and undo it. Nothing on this list left your account.</p>
+    <ul class="ledger" id="made"></ul>
+  </section>
+
   <section class="a-sec" id="decidedsec" style="display:none">
     <h2 class="decided-h">What you have already decided</h2>
     <div id="decided"></div>
@@ -238,6 +244,7 @@ function comparison(remaining) {
 }
 
 function render() {
+  renderMade();
   const own = DATA.areas || [];
   const tools = own.reduce((n, a) => n + a.tools, 0);
   const s = DATA.summary || {};
@@ -704,6 +711,66 @@ async function paintGate() {
           : (body.message || 'That did not go through.');
         // A decided approval is not waiting on anything, so the buttons go.
         if (res.ok && btn.parentElement) btn.parentElement.remove();
+      } catch (e) { if (out) out.textContent = 'That did not go through.'; }
+      if (btn.isConnected) btn.disabled = false;
+    });
+  });
+}
+
+// What the agent did without asking, and the way back.
+//
+// Tier 1 asks nothing, so this list is the owner's control over it. Each row says
+// what was made and when, links to the file, and offers one undo. The undo is a
+// real delete: if the file will not go, the row says so and stays.
+async function renderMade() {
+  const box = document.getElementById('made');
+  const sec = document.getElementById('madesec');
+  const lic = DATA.licence;
+  if (!box || !sec) return;
+  if (!lic || !lic.key || !(lic.covers || []).length) { sec.style.display = 'none'; return; }
+  let rows = [];
+  try {
+    const res = await fetch('/api/v1/made', { headers: { authorization: 'Bearer ' + lic.key, accept: 'application/json' } });
+    if (res.ok) {
+      const body = await res.json();
+      rows = body.made || [];
+    }
+  } catch (e) { /* an unreachable list leaves the section hidden */ }
+  if (!rows.length) { sec.style.display = 'none'; return; }
+  sec.style.display = '';
+  const when = (iso) => {
+    const d = new Date(iso);
+    return d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  };
+  box.innerHTML = rows.map((m) => (
+    '<li class="' + (m.undone_at ? 'gone' : '') + '">' +
+      '<p class="s">' + esc(m.said) + '</p>' +
+      (m.link && !m.undone_at ? '<p class="a-fine"><a href="' + esc(m.link) + '" target="_blank" rel="noopener">open the file</a></p>' : '') +
+      '<div class="acts">' +
+        (m.undone_at
+          ? '<p class="a-fine">undone ' + esc(when(m.undone_at)) + '</p>'
+          : '<button class="a-copy" type="button" data-undo="' + esc(m.id) + '">undo</button>') +
+      '</div>' +
+      '<p class="meta">' + esc(m.area_name) + ' \u00b7 ' + esc(when(m.made_at)) + '</p>' +
+      '<p class="a-fine" id="undoneout-' + esc(m.id) + '" aria-live="polite"></p>' +
+    '</li>'
+  )).join('');
+
+  box.querySelectorAll('[data-undo]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const out = document.getElementById('undoneout-' + btn.dataset.undo);
+      const token = await sessionToken();
+      if (!token) { if (out) out.textContent = 'Sign in again to undo.'; return; }
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/v1/made', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + lic.key, 'x-owner-session': token },
+          body: JSON.stringify({ made_id: btn.dataset.undo }),
+        });
+        const body = await res.json();
+        if (res.ok) { if (out) out.textContent = 'Undone. The file is gone.'; renderMade(); }
+        else if (out) out.textContent = body.message || 'That did not go through, so nothing was undone.';
       } catch (e) { if (out) out.textContent = 'That did not go through.'; }
       if (btn.isConnected) btn.disabled = false;
     });
