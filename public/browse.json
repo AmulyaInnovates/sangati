@@ -1,6 +1,6 @@
 {
  "total_tools": 60,
- "total_actions": 281,
+ "total_actions": 282,
  "areas": [
   {
    "id": "business",
@@ -751,7 +751,7 @@
    "id": "education",
    "name": "Education",
    "tools": 4,
-   "actions": 32,
+   "actions": 33,
    "list": [
     {
      "name": "syllabus",
@@ -793,7 +793,8 @@
       "deadlines",
       "worked_solution",
       "check_solution",
-      "chart_file"
+      "chart_file",
+      "flashcards"
      ],
      "about": "How the term is going, from the marks on file, and a revision plan that spreads the syllabus topics over the days left.",
      "changes": true
