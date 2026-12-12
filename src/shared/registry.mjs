@@ -26,6 +26,7 @@ import { syncNote } from '../connectors/importer.mjs';
 import { fireTriggered } from './rules.mjs';
 import { badArguments } from './arg-error.mjs';
 import * as licence from './licence.mjs';
+import { requiresOwnerTap } from './chat-tier.mjs';
 import { PUBLIC_PREVIEW_ACCOUNT, previewCanRun, previewBlocksConnector, PREVIEW_ONLY } from './public-preview.mjs';
 
 export { ToolError } from './tool-error.mjs';
@@ -259,7 +260,8 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     const payload = spec.context ? { ...spec.payload, approval_context: spec.context } : spec.payload;
     const binding = approvals.bindingOf({ vertical: vertical.id, tool: tool.name, action: spec.action, recipient: spec.recipient, channel: spec.channel, words: spec.words, payload });
 
-    const standing = (spec.action === 'pull_indiamart' || spec.action === 'handoff_indiamart_reply') ? null : approvals.matchStandingRule({
+    const fixedPage = requiresOwnerTap({ vertical: vertical.id, tool: tool.name, action: spec.action });
+    const standing = (fixedPage || spec.action === 'pull_indiamart' || spec.action === 'handoff_indiamart_reply') ? null : approvals.matchStandingRule({
       vertical: vertical.id, action: spec.action, recipient: spec.recipient,
       channel: spec.channel, amountPaise: spec.amountPaise || 0,
     });
@@ -268,7 +270,7 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     // into the book runs without asking, because nothing leaves the account and
     // the owner is the one who asked for it. It is not silent: every run lands in
     // the audit log, and every file it makes can be listed and undone.
-    const insideBook = spec.channel === 'own-store' || spec.channel === 'file';
+    const insideBook = !fixedPage && (spec.channel === 'own-store' || spec.channel === 'file');
     if (insideBook && !args.approval_token) {
       ctx.approval = { mode: 'inside_book', spec };
       log(`inside the book, no question asked: ${spec.action}`);
@@ -311,6 +313,10 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
       if (!check.ok) {
         record({ decision: audit.DECISION.DENIED, code: check.code, approval_id: args.approval_token, payload_hash: binding, summary: check.message });
         return denied({ ...base, code: check.code, message: check.message, extra: { approval: approvals.getApproval(args.approval_token) } });
+      }
+      if (fixedPage && !['page', 'host-page'].includes(check.approval.decided_via)) {
+        record({ decision: audit.DECISION.DENIED, code: 'PAGE_REQUIRED', approval_id: check.approval.id });
+        return denied({ ...base, code: 'PAGE_REQUIRED', message: 'This action needs a fresh approval on the signed-in account page. No change was made.' });
       }
       approvalRow = check.approval;
       ctx.approval = { mode: 'approved', approval: approvalRow };

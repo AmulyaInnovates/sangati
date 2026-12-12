@@ -273,9 +273,11 @@ await check('the outbound-looking actions are all on the page side', async () =>
   }
 });
 
-await check('a calendar move or a task add needs the page even with no Google token set', async () => {
+await check('a calendar move, focus block, task add or mark paid needs the page', async () => {
   const { decideWhere } = await import('../src/shared/chat-tier.mjs');
   for (const row of [
+    { vertical: 'finance', tool: 'bills', action: 'mark_bill_paid' },
+    { vertical: 'time', tool: 'calendar', action: 'focus_block' },
     { vertical: 'time', tool: 'calendar', action: 'move_event' },
     { vertical: 'time', tool: 'calendar', action: 'create_event' },
     { vertical: 'time', tool: 'tasks', action: 'create_task' },

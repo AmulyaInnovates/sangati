@@ -37,7 +37,6 @@ const CHAT = [
   ['business', 'stock', '*', 'it writes a row in the shop\'s own book'],
   ['business', 'invoices', 'create', 'it writes a row in the shop\'s own book'],
   ['business', 'invoices', 'draft_reminder', 'it writes a draft and sends nothing'],
-  ['business', 'invoices', 'mark_paid', 'it records money already received'],
   // Money the owner records, not money that moves.
   ['finance', 'bills', 'add', 'it records a bill owed, and pays nothing'],
   ['finance', 'bills', 'add_bill', 'it records a bill owed, and pays nothing'],
@@ -51,7 +50,6 @@ const CHAT = [
   // Time. Note what is NOT here: calendar move and tasks add reach Google when a
   // token is set, so they need the page whether or not one is.
   ['time', 'blocks', '*', 'it protects a block in the owner\'s own week plan'],
-  ['time', 'calendar', 'focus_block', 'it holds a block in the owner\'s own calendar, and writes to no other'],
   // The owner's own contact list.
   ['people', 'contacts', '*', 'it writes a row in the owner\'s own contact list'],
   // Health records kept in the book. book_appointment is not here: it books at a
@@ -95,6 +93,7 @@ const PAGE = [
   ['*', 'connect', 'fill_form', 'it fills a form on another site'],
   ['*', 'connect', 'payment_link', 'it makes a payment link'],
   ['*', 'connect', 'fetch_page', 'it reaches a page outside this book'],
+  ['business', 'invoices', 'mark_paid', 'it records money as paid'],
   ['finance', 'bills', 'mark_bill_paid', 'it records money as paid'],
   ['finance', 'bills', 'request_payment', 'it sends a payment request'],
   ['finance', 'bills', 'payment_link', 'it makes a payment link'],
@@ -111,6 +110,7 @@ const PAGE = [
   // code path exists whether or not one is. So they are page-only always: a yes
   // must not change meaning because a token appeared after it was given.
   ['time', 'calendar', 'create_event', 'it writes to Google Calendar when a token is set'],
+  ['time', 'calendar', 'focus_block', 'it reserves time on your calendar'],
   ['time', 'calendar', 'move_event', 'it writes to Google Calendar when a token is set'],
   ['time', 'tasks', 'add', 'it writes to Google Tasks when a token is set'],
   ['time', 'tasks', 'create_task', 'it writes to Google Tasks when a token is set'],
@@ -156,3 +156,12 @@ export const PAGE_RULES = PAGE;
 // Is this exact tool and action named by a rule? Used by the test that fails when
 // a new action appears that nobody has placed.
 export const isListed = ({ vertical, tool, action }) => [...CHAT, ...PAGE].some((r) => matches(r, vertical, tool, action));
+
+// Fixed page actions are never made automatic by a channel label or a rule.
+export function requiresOwnerTap(row) {
+  const { vertical, tool, action } = row;
+  return (tool === 'bills' && vertical === 'finance' && ['mark_paid', 'mark_bill_paid'].includes(action))
+    || (tool === 'invoices' && vertical === 'business' && action === 'mark_paid')
+    || (vertical === 'time' && ((tool === 'calendar' && ['create_event', 'move_event', 'focus_block'].includes(action))
+      || (tool === 'tasks' && ['add', 'create_task'].includes(action))));
+}
