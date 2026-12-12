@@ -15,6 +15,7 @@ import { broadcastBody, enquiryReply, purchaseOrderBody, reminderBody } from './
 import { deliver, transportName } from '../../shared/transports.mjs';
 import { commonTools } from './common-tools.mjs';
 import { externalTools } from './external.mjs';
+import { threadTools, getReplyThread } from './threads.mjs';
 import { websiteTools, shopWebsite } from './site.mjs';
 import { indiamartTools } from './indiamart.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
@@ -654,12 +655,14 @@ export const businessTools = [
       if (draft.kind === 'indiamart_reply') throw new ToolError('INDIAMART_HANDOFF_ONLY', 'Use the IndiaMART reply handoff for this draft. Nothing was sent.');
       if (draft.status === 'sent') throw new ToolError('DRAFT_ALREADY_SENT', `Draft ${draft.id} was already sent. Draft a new one rather than sending the same words twice.`);
       if (!draft.to_handle) throw new ToolError('NO_RECIPIENT', `Draft ${draft.id} has no recipient.`);
+      const thread = getReplyThread(draft);
       return {
         action: 'send_whatsapp_message',
         recipient: draft.to_handle,
         channel: draft.channel,
         words: draft.body,
-        payload: { draft_id: draft.id, channel: draft.channel },
+        context: thread ? `Reply to ${thread.party_type} ${thread.party_name} from saved thread ${thread.id}.` : null,
+        payload: { draft_id: draft.id, channel: draft.channel, ...(thread ? { thread_id: thread.id } : {}) },
       };
     },
     handler: async (args, ctx) => {
@@ -795,7 +798,7 @@ businessTools.push(...commonTools);
 
 // External leaves: other people's services, wrapped with the same scopes, gate and
 // audit. Each refuses with NOT_CONFIGURED when its credential is absent.
-businessTools.push(...externalTools, ...indiamartTools, ...websiteTools);
+businessTools.push(...externalTools, ...indiamartTools, ...websiteTools, ...threadTools);
 
 export const businessVertical = {
   id: 'business',

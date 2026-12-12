@@ -42,9 +42,10 @@ export const GROUPS = {
       ['check', 'check_stock_level'], ['add_line', 'add_stock_line'], ['set_qty', 'set_stock_qty'], ['shortfall', 'read_stock_shortfall'],
       ['compare_rates', 'compare_supplier_rates'], ['purchase_order', 'draft_purchase_order'],
     ] },
-    { name: 'messages', title: 'Messages to customers', description: 'A broadcast, one WhatsApp message, an email, and what came back.', ops: [
+    { name: 'messages', title: 'Messages to customers and suppliers', description: 'Draft and send messages, or keep a customer or supplier reply with the original message.', ops: [
       ['broadcast', 'draft_broadcast'], ['send_whatsapp', 'send_whatsapp_message'], ['results', 'read_delivery_results'],
       ['draft_email', 'draft_email'], ['send_email', 'send_email'],
+      ['save_thread', 'save_business_thread'], ['threads', 'read_business_threads'], ['draft_reply', 'draft_business_thread_reply'],
     ] },
     { name: 'forms', title: 'Forms and registrations', description: 'A form filled from answers, and a person registered onto an event or list.', ops: [
       ['fill', 'fill_form'], ['register', 'register_person'],

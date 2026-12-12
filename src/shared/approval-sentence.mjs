@@ -79,7 +79,9 @@ export function sentenceFor(row) {
     sentence = recipient ? `Send the ${what} to ${recipient}` : `Send the ${what}`;
     if (subject) sentence += `: "${String(subject).trim()}"`;
     sentence += '.';
-    detail = words || null;
+    let context;
+    try { context = JSON.parse(row.payload_json || '{}').approval_context; } catch { /* legacy row */ }
+    detail = [context, words].filter(Boolean).join('\n\n') || null;
   } else if (looksLikeASentence(words)) sentence = words;
   else {
     const verb = humaniseAction(action);

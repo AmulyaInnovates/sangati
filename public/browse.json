@@ -1,12 +1,12 @@
 {
  "total_tools": 58,
- "total_actions": 265,
+ "total_actions": 268,
  "areas": [
   {
    "id": "business",
    "name": "Business and entrepreneurship",
    "tools": 7,
-   "actions": 41,
+   "actions": 44,
    "list": [
     {
      "name": "invoices",
@@ -56,15 +56,18 @@
     },
     {
      "name": "messages",
-     "title": "Messages to customers",
+     "title": "Messages to customers and suppliers",
      "actions": [
       "broadcast",
       "send_whatsapp",
       "results",
       "draft_email",
-      "send_email"
+      "send_email",
+      "save_thread",
+      "threads",
+      "draft_reply"
      ],
-     "about": "A broadcast, one WhatsApp message, an email, and what came back.",
+     "about": "Draft and send messages, or keep a customer or supplier reply with the original message.",
      "changes": true
     },
     {

@@ -267,7 +267,7 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     const payload = spec.context ? { ...spec.payload, approval_context: spec.context } : spec.payload;
     const binding = approvals.bindingOf({ vertical: vertical.id, tool: tool.name, action: spec.action, recipient: spec.recipient, channel: spec.channel, words: spec.words, payload });
 
-    const standing = (publicPreview || ['google-calendar', 'google-tasks'].includes(spec.channel) || spec.action === 'pull_indiamart' || spec.action === 'handoff_indiamart_reply') ? null : approvals.matchStandingRule({
+    const standing = (spec.payload?.thread_id || publicPreview || ['google-calendar', 'google-tasks'].includes(spec.channel) || spec.action === 'pull_indiamart' || spec.action === 'handoff_indiamart_reply') ? null : approvals.matchStandingRule({
       vertical: vertical.id, action: spec.action, recipient: spec.recipient,
       channel: spec.channel, amountPaise: spec.amountPaise || 0,
     });

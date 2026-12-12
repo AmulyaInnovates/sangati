@@ -20,6 +20,7 @@ import { nowIso } from './time.mjs';
 import { dbLabel, setting } from './db.mjs';
 import { inr } from './format.mjs';
 import * as store from '../verticals/business/store.mjs';
+import { getReplyThread } from '../verticals/business/threads.mjs';
 import { shop } from '../verticals/business/seed.mjs';
 import { deliverEmail, emailTransportName } from './transports.mjs';
 
@@ -129,12 +130,14 @@ export const COMMON = [
       if (!looksLikeEmail(draft.to_handle)) throw new ToolError('NO_RECIPIENT', `Draft ${draft.id} has no usable email address (${draft.to_handle || 'none'}).`);
       let subject = 'A note from the shop';
       try { subject = JSON.parse(draft.payload_json || '{}').subject || subject; } catch { /* the default stands */ }
+      const thread = getReplyThread(draft);
       return {
         action: 'send_email',
         recipient: draft.to_handle,
         channel: 'email',
         words: `Subject: ${subject}\n\n${draft.body}`,
-        payload: { draft_id: draft.id, to: draft.to_handle, subject },
+        context: thread ? `Reply to ${thread.party_type} ${thread.party_name} from saved thread ${thread.id}.` : null,
+        payload: { draft_id: draft.id, to: draft.to_handle, subject, ...(thread ? { thread_id: thread.id } : {}) },
       };
     },
     handler: async (args, ctx) => {
