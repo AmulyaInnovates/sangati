@@ -16,6 +16,7 @@ import { daysBetween, nowIso, ymd, isRealDate } from '../../shared/time.mjs';
 import * as store from './store.mjs';
 import { documentToolsFor } from '../../documents/area-tools.mjs';
 import { timeExtraTools } from './tools-extra.mjs';
+import { nothingYet } from '../../shared/nothing-yet.mjs';
 
 const CAL_SOURCE = 'Google Calendar MCP server (https://calendarmcp.googleapis.com/mcp/v1)';
 const TASK_SOURCE = 'Google Tasks MCP server (https://tasksmcp.googleapis.com/mcp/v1)';
@@ -86,6 +87,7 @@ export const timeTools = [
         source: store.SOURCE.events,
         data: {
           backend: 'local', from: start, days, event_count: rows.length,
+          nothing_yet: rows.length ? undefined : nothingYet('a calendar entry', 'time calendar (op move) writes one'),
           events: rows.map((e) => ({ id: e.id, summary: e.summary, start: e.start_at, end: e.end_at, location: e.location, notes: e.notes })),
           note: 'This is the local calendar. Set SANGATI_GOOGLE_ACCESS_TOKEN to read Google Calendar instead.',
         },
@@ -220,6 +222,7 @@ export const timeTools = [
         source: store.SOURCE.tasks,
         data: {
           backend: 'local', count: rows.length,
+          nothing_yet: rows.length ? undefined : nothingYet('a task', 'time tasks (op add)'),
           tasks: rows.map((t) => ({ id: t.id, title: t.title, due_on: t.due_on, planned_on: t.planned_on, done_at: t.done_at, overdue_days: t.due_on && !t.done_at ? Math.max(0, daysBetween(t.due_on)) : 0, priority: t.priority })),
           note: 'This is the local list. Set SANGATI_GOOGLE_ACCESS_TOKEN to read Google Tasks instead.',
         },
@@ -324,6 +327,7 @@ export const timeTools = [
       return {
         data: {
           ...out,
+          nothing_yet: out.not_done.length ? undefined : nothingYet('a planned task that slipped', 'time tasks (op add)'),
           not_done: out.not_done.map((t) => ({ id: t.id, title: t.title, due_on: t.due_on, planned_on: t.planned_on })),
           reading: 'Planned means the task was on the list that week. A task nobody planned for that week is not counted as slipped.',
         },

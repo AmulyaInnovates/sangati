@@ -16,6 +16,7 @@ import { birthdayMessage, followupMessage } from './messages.mjs';
 import { deliver } from '../../shared/transports.mjs';
 import { shop } from '../business/seed.mjs';
 import { daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
+import { nothingYet } from '../../shared/nothing-yet.mjs';
 
 export const peopleTools = [
   {
@@ -90,6 +91,7 @@ export const peopleTools = [
       return {
         data: {
           count: rows.length,
+          nothing_yet: rows.length ? undefined : nothingYet('a contact', 'people contacts (op add)'),
           contacts: rows.map((p) => ({ id: p.id, name: p.name, phone: p.phone, email: p.email, relation: p.relation, important: Boolean(p.important), language: p.language, dates: store.datesFor(p.id).map((d) => ({ kind: d.kind, on: d.on_date })) })),
           source_note: 'Our own list. Google Contacts is a separate source and is not connected in this build.',
         },
@@ -350,6 +352,7 @@ export const peopleTools = [
       return {
         data: {
           count: rows.length, status,
+          nothing_yet: rows.length ? undefined : nothingYet('a promise', 'people promises (op log)'),
           items: rows.map((p) => ({ id: p.id, person: p.person_name, promise: p.promise, made_on: p.made_on, due_on: p.due_on, days_since_made: p.days_since_made, overdue: p.overdue })),
           reading: 'Only promises that were written down. One made in a conversation nobody logged is not here.',
         },

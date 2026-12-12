@@ -7,6 +7,7 @@ import { ToolError } from '../../shared/registry.mjs';
 import { daysBetween } from '../../shared/time.mjs';
 import * as store from './store.mjs';
 import * as extra from './extras.mjs';
+import { nothingYet } from '../../shared/nothing-yet.mjs';
 
 function personOrThrow(ref) {
   const p = store.personById(ref);
@@ -184,6 +185,7 @@ export const peopleExtraTools = [
       return {
         data: {
           count: found.length,
+          nothing_yet: found.length ? undefined : nothingYet('a group', 'people groups (op create)'),
           groups: found,
           reading: 'Only groups written down here. A WhatsApp group that was never recorded is not in this list.',
         },
