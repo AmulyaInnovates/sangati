@@ -194,6 +194,10 @@ CREATE TABLE IF NOT EXISTS ppl_people (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT, email TEXT, language TEXT DEFAULT 'en',
   important INTEGER NOT NULL DEFAULT 0, relation TEXT, notes TEXT, created_at TEXT);
 
+CREATE TABLE IF NOT EXISTS ppl_family (person_id TEXT PRIMARY KEY,family_role TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ppl_family_dates (
+ person_id TEXT NOT NULL,kind TEXT NOT NULL,title TEXT NOT NULL,due_on TEXT NOT NULL,task_id TEXT NOT NULL,
+ PRIMARY KEY(person_id,kind,title,due_on));
 CREATE TABLE IF NOT EXISTS ppl_dates (
   id TEXT PRIMARY KEY, person_id TEXT NOT NULL, kind TEXT NOT NULL, on_date TEXT NOT NULL, label TEXT);
 

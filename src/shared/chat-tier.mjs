@@ -58,6 +58,7 @@ const CHAT = [
   ['time', 'blocks', '*', 'it protects a block in the owner\'s own week plan'],
   ['time', 'calendar', 'focus_block', 'it holds a block in the owner\'s own calendar, and writes to no other'],
   // The owner's own contact list.
+  ['people', 'family', '*', 'it keeps family contacts, dates or promises in your own book'],
   ['people', 'contacts', '*', 'it writes a row in the owner\'s own contact list'],
   // Health records kept in the book. book_appointment is not here: it books at a
   // clinic, which is an act outside.

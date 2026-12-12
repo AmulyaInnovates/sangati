@@ -19,12 +19,14 @@ does not invent a figure, a paper, a customer or a topic.
 | Financial management | 11 | 52 |
 | Time and productivity | 7 | 22 |
 | Health and wellbeing | 9 | 36 |
-| People and relationships | 7 | 27 |
+| People and relationships | 8 | 31 |
 | Everyday operations | 14 | 61 |
 | Education | 4 | 32 |
-| **All seven** | **59** | **277** |
+| **All seven** | **60** | **281** |
 
 ## What changed since the first draft of this file
+
+**Family dates and promises.** Keep family contacts together, save a confirmed PTM or school date as a local task, and put a date on a promise like movie night. Nothing is shared or booked.
 
 **Study charts.** Turn a short list of supplied values into a PDF with labelled bars and units. Sangati does not fill in missing values.
 

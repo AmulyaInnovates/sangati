@@ -1,6 +1,6 @@
 {
- "total_tools": 59,
- "total_actions": 277,
+ "total_tools": 60,
+ "total_actions": 281,
  "areas": [
   {
    "id": "business",
@@ -466,9 +466,21 @@
   {
    "id": "people",
    "name": "People and relationships",
-   "tools": 7,
-   "actions": 27,
+   "tools": 8,
+   "actions": 31,
    "list": [
+    {
+     "name": "family",
+     "title": "Family dates and promises",
+     "actions": [
+      "add_member",
+      "school_date",
+      "promise",
+      "read"
+     ],
+     "about": "Keep family contacts, confirmed school dates and dated promises in your own book.",
+     "changes": true
+    },
     {
      "name": "contacts",
      "title": "Contacts, dates and what is remembered",

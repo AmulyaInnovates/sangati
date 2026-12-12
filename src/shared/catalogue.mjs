@@ -30,8 +30,8 @@ export const CATALOGUE = [
   {
     "id": "people",
     "name": "People and relationships",
-    "tools": 7,
-    "actions": 27
+    "tools": 8,
+    "actions": 31
   },
   {
     "id": "everyday",

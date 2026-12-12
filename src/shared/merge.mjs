@@ -171,6 +171,9 @@ export const GROUPS = {
   ],
 
   people: [
+    { name: 'family', title: 'Family dates and promises', description: 'Keep family contacts, confirmed school dates and dated promises in your own book.', ops: [
+      ['add_member', 'add_family_contact'], ['school_date', 'record_family_school_date'], ['promise', 'record_family_promise'], ['read', 'read_family_book'],
+    ] },
     { name: 'contacts', title: 'Contacts, dates and what is remembered', description: 'The list, the birthdays and anniversaries coming, and one thing remembered about a person.', ops: [
       ['add', 'add_contact'], ['read', 'read_contacts'], ['dates', 'read_birthdays_and_dates'], ['gaps', 'read_contact_gaps'], ['remember', 'remember_about_person', 'remember'], ['remembered', 'remember_about_person', 'read'],
     ] },
