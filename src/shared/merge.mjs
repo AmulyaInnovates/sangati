@@ -320,6 +320,15 @@ export function mergedTools(area, all) {
       return out;
     };
     const opRequires = Object.fromEntries(ops.map(([op, inner]) => [op, requiredFor(inner)]));
+    // An action that needs one of two ids declares it here, as groups: the call
+    // must carry at least one field from each group. A flat required list cannot
+    // say "one of these", and a handler that guesses ends up looking up
+    // "undefined" and reporting a row nobody named.
+    const oneOfPerOp = {};
+    for (const [op, inner] of ops) {
+      const groups = Array.isArray(inner.one_of) ? inner.one_of.filter((g) => Array.isArray(g) && g.length) : [];
+      if (groups.length) oneOfPerOp[op] = groups.map((g) => g.map(String));
+    }
     // A tool that carries one action does not need to be told which one.
     const onlyOp = ops.length === 1 ? ops[0][0] : null;
     const inputShape = { op: onlyOp ? z.enum([onlyOp]).optional() : z.enum(ops.map(([op]) => op)) };
@@ -438,6 +447,8 @@ export function mergedTools(area, all) {
       op_requires: opRequires,
       // The sub-ops each action takes, for the tools that have them.
       ...(Object.keys(subOpsPerOp).length ? { sub_ops_per_op: subOpsPerOp } : {}),
+      // "One of these ids", per action, for the actions that need it.
+      ...(Object.keys(oneOfPerOp).length ? { one_of_per_op: oneOfPerOp } : {}),
       source: ops[0][1].source,
       // The actions this one name carries, in the order a person would ask.
       ops: ops.map(([op]) => op),

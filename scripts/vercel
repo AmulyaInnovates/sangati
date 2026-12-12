@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# The only way to reach the Vercel CLI from this repo. A deploy that did not just
+# run the suite is refused, because a red suite reached the live site once.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+TOKEN=".vercel-deploy-token"
+if [ ! -f "$TOKEN" ]; then
+  echo "refused: run the suite through scripts/deploy.sh (npm run deploy). A deploy on its own is not allowed." >&2
+  exit 1
+fi
+AGE=$(( $(date +%s) - $(stat -c %Y "$TOKEN") ))
+if [ "$AGE" -gt 900 ]; then
+  echo "refused: the suite token is ${AGE}s old. Run npm run deploy so the suite runs first." >&2
+  exit 1
+fi
+exec /tmp/vc/node_modules/.bin/vercel "$@"

@@ -72,6 +72,12 @@ function callFromSchema(schema, op) {
   const required = (schema['x-required-per-op'] && schema['x-required-per-op'][op]) || schema.required || [];
   const args = {};
   if ((schema.properties || {}).op) args.op = op;
+  // An action that needs one of two ids says so; a client reading the schema
+  // fills the first of the group, which is a call that runs.
+  for (const group of ((schema['x-one-of-per-op'] || {})[op] || [])) {
+    const field = group.find((f) => (schema.properties || {})[f]);
+    if (field) args[field] = valueFor((schema.properties || {})[field]);
+  }
   for (const field of required) {
     if (field === 'sub_op') {
       const sub = subOpFor(schema, op);

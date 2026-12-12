@@ -71,6 +71,8 @@ export const businessTools = [
     built: 'real',
     description: 'Composes a message to one customer from the shop\'s own facts and stores it as a draft. With an invoice_id it writes a dues reminder in the customer\'s language; without one it writes a plain follow-up. Drafting sends nothing.',
     source: store.SOURCE.drafts,
+    // One of these two, never neither: a reminder is about a bill or a person.
+    one_of: [['invoice_id', 'customer_id']],
     input: {
       customer_id: z.string().optional().describe('Customer id, phone or name. Not needed if invoice_id is given.'),
       invoice_id: z.string().optional().describe('Invoice id or number, e.g. INV-2411. Makes this a dues reminder.'),

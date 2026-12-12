@@ -30,3 +30,4 @@ keys/
 *.pem
 .vercel
 .env*
+.vercel-deploy-token

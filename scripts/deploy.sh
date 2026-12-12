@@ -11,4 +11,7 @@ npm test > /tmp/sangati-deploy-suite.log 2>&1 || {
   exit 1
 }
 echo "suite green, deploying"
-exec /tmp/vc/node_modules/.bin/vercel --prod --yes
+# The token the wrapper checks: a deploy is only allowed straight after a green run.
+date +%s > .vercel-deploy-token
+trap 'rm -f .vercel-deploy-token' EXIT
+exec "$(dirname "$0")/vercel" --prod --yes

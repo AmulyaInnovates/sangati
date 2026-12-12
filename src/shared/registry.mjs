@@ -188,6 +188,15 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     const needs = (tool.op_requires && action && tool.op_requires[action]) || [];
     // sub_op is not a field of the action's own body: the tool that carries
     // actions decides what a missing one means, and says so itself.
+    // A group of ids where one will do: the call needs at least one of them, and
+    // the refusal names the group, never a single field it might have wanted.
+    const groups = (tool.one_of_per_op && action && tool.one_of_per_op[action]) || [];
+    const emptyGroups = groups.filter((group) => !group.some((f) => cleanArgs && cleanArgs[f] !== undefined && cleanArgs[f] !== null && String(cleanArgs[f]).trim() !== ''));
+    if (emptyGroups.length) {
+      const sentence = `${tool.name} (op ${action}) needs ${emptyGroups.map((g) => g.join(' or ')).join(', and ')}. Nothing ran.`;
+      record({ decision: audit.DECISION.ERROR, code: 'BAD_ARGUMENTS', summary: sentence.slice(0, 200) });
+      return failure({ ...base, code: 'BAD_ARGUMENTS', message: sentence, hint: readHintFor(vertical, tool) });
+    }
     const missing = needs.filter((f) => f !== 'sub_op' && (cleanArgs[f] === undefined || cleanArgs[f] === null || cleanArgs[f] === ''));
     if (missing.length) {
       const sentence = `${tool.name} (op ${action}) needs ${missing.join(', ')}. Nothing ran.`;
@@ -478,6 +487,9 @@ export function inputJsonSchema(tool) {
     // A tool whose actions have their own actions publishes which sub-ops each
     // one takes, so a strict client does not have to parse the description.
     if (tool.sub_ops_per_op) schema['x-sub-ops-per-op'] = tool.sub_ops_per_op;
+    // An action that needs one of two ids says so here, so a client can build a
+    // call that will run rather than one that is refused for the id it left out.
+    if (tool.one_of_per_op) schema['x-one-of-per-op'] = tool.one_of_per_op;
     return schema;
   } catch { return null; }
 }

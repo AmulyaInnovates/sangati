@@ -54,9 +54,15 @@ for (const vertical of VERTICALS) {
     if (isMerged) merged += 1;
 
     // The declared list, whichever kind of tool it is.
+    // A field an action may satisfy by naming one of two ids counts as declared:
+    // the refusal names the group, and the group is in the published schema.
+    const oneOfFor = (op) => {
+      const map = (schema['x-one-of-per-op'] || {});
+      return (map[op] || []).flat();
+    };
     const declaredFor = (op) => {
-      if (isMerged) return tool.op_requires[op] || [];
-      return Array.isArray(schema.required) ? schema.required : [];
+      if (isMerged) return [...(tool.op_requires[op] || []), ...oneOfFor(op)];
+      return [...(Array.isArray(schema.required) ? schema.required : []), ...oneOfFor(op)];
     };
 
     // A declared field has to be a field the schema actually carries.
@@ -65,6 +71,18 @@ for (const vertical of VERTICALS) {
         if (!props.includes(field)) problems.push(`${vertical.id}/${tool.name}:${op} declares "${field}", which is not in its schema`);
       }
       if (declaredFor(op).length) withRequired += 1;
+    }
+
+    // A one-of group has to name fields the schema carries, and every action it
+    // is published for has to be an action of this tool.
+    for (const [op, groups] of Object.entries(schema['x-one-of-per-op'] || {})) {
+      if (!(tool.ops || [tool.name]).includes(op)) problems.push(`${vertical.id}/${tool.name}: one-of published for ${op}, which is not an action`);
+      for (const group of groups) {
+        if (!Array.isArray(group) || !group.length) { problems.push(`${vertical.id}/${tool.name}:${op} publishes an empty one-of group`); continue; }
+        for (const field of group) {
+          if (!props.includes(field)) problems.push(`${vertical.id}/${tool.name}:${op} one-of names "${field}", which is not in its schema`);
+        }
+      }
     }
 
     // And the schema a client reads has to carry the same list.
@@ -95,7 +113,8 @@ for (const vertical of VERTICALS) {
     const schema = inputJsonSchema(tool) || {};
     const isMerged = Boolean(tool.op_requires);
     for (const op of tool.ops || [tool.name]) {
-      const declared = isMerged ? (tool.op_requires[op] || []) : (Array.isArray(schema.required) ? schema.required : []);
+      const oneOfFields = ((schema['x-one-of-per-op'] || {})[op] || []).flat();
+      const declared = isMerged ? [...(tool.op_requires[op] || []), ...oneOfFields] : [...(Array.isArray(schema.required) ? schema.required : []), ...oneOfFields];
       const args = isMerged ? { op } : {};
       let env;
       try { env = await dispatch({ vertical, tool, args, grants, caller: 'test' }); } catch { continue; }
