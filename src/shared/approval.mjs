@@ -189,12 +189,14 @@ export function listStandingRules() {
 // A standing rule only covers the exact action it names, for the recipient it
 // names, under its limit, before its expiry.
 export function matchStandingRule({ vertical, action, recipient, channel, amountPaise = 0 }) {
-  const rows = all(`SELECT * FROM gate_standing_rules WHERE vertical = ? AND action = ? AND revoked_at IS NULL`, vertical, action);
+  const specified = (value) => typeof value === 'string' && Boolean(value.trim());
+  if (![vertical, action, recipient, channel].every(specified)) return null;
+  if (!Number.isSafeInteger(amountPaise) || amountPaise < 0) return null;
+  const rows = all(`SELECT * FROM gate_standing_rules WHERE vertical = ? AND action = ? AND recipient = ? AND channel = ? AND revoked_at IS NULL`, vertical, action, recipient, channel);
   for (const r of rows) {
-    if (Date.parse(r.expires_at) <= Date.now()) continue;
-    if (r.recipient && recipient && r.recipient !== recipient) continue;
-    if (r.channel && channel && r.channel !== channel) continue;
-    if (r.limit_paise !== null && r.limit_paise !== undefined && amountPaise > r.limit_paise) continue;
+    const expires = Date.parse(r.expires_at);
+    if (!Number.isFinite(expires) || expires <= Date.now()) continue;
+    if (amountPaise > 0 && (!Number.isSafeInteger(r.limit_paise) || amountPaise > r.limit_paise)) continue;
     return r;
   }
   return null;

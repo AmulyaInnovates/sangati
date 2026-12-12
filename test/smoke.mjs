@@ -118,7 +118,25 @@ const mismatch = await dispatch({ vertical: BIZ, tool: tool('send_whatsapp_messa
 await check('changing the words after the yes is caught', () => mismatch.error.code === 'APPROVAL_MISMATCH');
 
 console.log('\nstanding rules and switches');
-const standing = approvals.createStandingRule({ vertical: 'business', action: 'send_whatsapp_message', recipient: '+919000000015', expiresAt: new Date(Date.now() + 86400000).toISOString(), limitPaise: 500000, note: 'test' });
+const expiry = new Date(Date.now() + 86400000).toISOString();
+const whatsApp = { vertical: 'business', action: 'send_whatsapp_message', channel: 'whatsapp' };
+const blankCheque = approvals.createStandingRule({ ...whatsApp, expiresAt: expiry });
+await check('a rule without a recipient does not cover a send to a stranger', () => {
+  if (approvals.matchStandingRule({ ...whatsApp, recipient: '+919000000099' })) throw new Error('the rule matched a recipient it never named');
+});
+approvals.revokeStandingRule(blankCheque.id);
+const channelOmitted = approvals.createStandingRule({ vertical: 'business', action: whatsApp.action, recipient: '+919000000015', expiresAt: expiry });
+await check('an unspecified channel is not permission to use any channel', () => {
+  if (approvals.matchStandingRule({ ...whatsApp, recipient: '+919000000015' })) throw new Error('the rule matched a channel it never named');
+});
+approvals.revokeStandingRule(channelOmitted.id);
+
+const standing = approvals.createStandingRule({ vertical: 'business', action: 'send_whatsapp_message', recipient: '+919000000015', channel: 'whatsapp', expiresAt: expiry, limitPaise: 500000, note: 'test' });
+await check('a call must name the same action, recipient and channel', () => {
+  if (approvals.matchStandingRule(whatsApp)) throw new Error('a missing call recipient matched');
+  if (approvals.matchStandingRule({ ...whatsApp, recipient: '+919000000015', channel: 'email' })) throw new Error('another channel matched');
+  if (approvals.matchStandingRule({ ...whatsApp, recipient: '+919000000015', action: 'send_email' })) throw new Error('another action matched');
+});
 const d3 = await dispatch({ vertical: BIZ, tool: tool('draft_followup_message'), args: { invoice_id: 'INV-2415' }, grants: grants('business:D') });
 const auto = await dispatch({ vertical: BIZ, tool: tool('send_whatsapp_message'), args: { draft_id: d3.data.draft_id }, grants: grants('business:A') });
 await check('a standing rule that names the action and the recipient lifts that one act', () => {

@@ -26,6 +26,8 @@ does not invent a figure, a paper, a customer or a topic.
 
 ## What changed since the first draft of this file
 
+**No blank cheques.** An existing rule that leaves out the recipient or the channel cannot let a message go through.
+
 **The owner’s yes.** The account page now checks that the person signed in owns the book before approving an action or undoing a file. In the shared preview, a signed-in visitor can approve a change that stays in the demo book or undo a demo file. The preview cannot send messages, create payment links or write to connected apps.
 
 **Asking, in three tiers.** An act inside the owner's own book runs without a
