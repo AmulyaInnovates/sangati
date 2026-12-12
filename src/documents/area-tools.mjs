@@ -538,6 +538,49 @@ const finance = [
 
 const health = [
   maker({
+    name: 'make_vaccine_card',
+    title: 'Print the vaccine card',
+    description: 'One page for the clinic bag: the doses recorded as given, and the doses with a date that is due soon or already past, with the days left. It carries no national schedule, so a dose it was never told about is not on the card. Sends nothing.',
+    input: {
+      member: z.string().optional().describe('Whose card. Leave it out for the owner.'),
+      days_ahead: z.number().int().min(1).max(730).default(60),
+    },
+    words: (a) => `Make the vaccine card${a.member ? ` for ${a.member}` : ''} for the next ${a.days_ahead || 60} day(s).`,
+    look: async (a) => {
+      const extra = await import('../verticals/health/extras.mjs');
+      const member = a.member ? extra.memberByRef(a.member) : null;
+      if (a.member && !member) throw new ToolError('MEMBER_NOT_FOUND', `No family member matching "${a.member}".`);
+      const out = extra.vaccinesDue({ days: a.days_ahead || 60, memberId: member ? member.id : null, scoped: true });
+      if (!out.due.length && !out.given.length) {
+        throw new ToolError('NOTHING_TO_MAKE', 'No vaccination is recorded in this book, so there is no card to print. Record a dose that was given or one that is due first.');
+      }
+      return { ...out, who: member ? member.name : 'the owner' };
+    },
+    build: async (args, ctx) => {
+      const w = ctx.prepared;
+      const { makeAndFile } = await import('./make.mjs');
+      const blank = (n) => [Array.from({ length: n }, (_, i) => (i === 0 ? 'Nothing on record' : ''))];
+      const section = (heading, columns, rows) => [
+        { type: 'heading', text: heading },
+        { type: 'table', columns, rows: rows.length ? rows : blank(columns.length) },
+      ];
+      const blocks = [
+        ...section('Due or overdue', [{ header: 'Vaccine', width: 220 }, { header: 'Dose', width: 60 }, { header: 'Due', width: 110 }, { header: 'Days', width: 109, align: 'right' }],
+          w.due.map((v) => [v.vaccine, v.dose_no ?? '', v.due_on, v.overdue ? `${Math.abs(v.days_left)} day(s) overdue` : `${v.days_left} day(s) left`])),
+        ...section('Recorded as given', [{ header: 'Vaccine', width: 200 }, { header: 'Dose', width: 55 }, { header: 'Given', width: 95 }, { header: 'Where', width: 149 }],
+          w.given.map((v) => [v.vaccine, v.dose_no ?? '', v.given_on, v.place || ''])),
+      ];
+      const file = await makeAndFile(ctx, {
+        title: 'Vaccine card',
+        subtitle: `${w.who} · due in the next ${args.days_ahead || 60} day(s) · ${ymd()}`,
+        kind: 'vaccine_card',
+        blocks,
+        footerNote: 'Only vaccines with a row in this book. This build carries no national immunisation schedule, so a dose it was never told about is not on the card. Nothing was sent.',
+      });
+      return { data: { ...file, who: w.who, due: w.due.length, overdue: w.due.filter((v) => v.overdue).length, given: w.given.length } };
+    },
+  }),
+  maker({
     name: 'make_visit_summary',
     title: 'Make the visit summary for the doctor',
     description: 'One page for the doctor: appointments kept, how often each symptom came back, medicines started and stopped, the values that were out of range, adherence, follow-ups and what is missing from the record. It carries no diagnosis and no advice. Writes a file, so it stops for one yes.',

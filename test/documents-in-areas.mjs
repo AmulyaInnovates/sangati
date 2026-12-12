@@ -39,7 +39,7 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
 const expected = {
   business: ['invoice', 'quote', 'receipt', 'statement', 'deck', 'challan', 'purchase_order'],
   finance: ['statement', 'deck', 'payables_checklist', 'recurring_charge_review'],
-  health: ['visit_summary', 'medicine_sheet', 'claim_pack'],
+  health: ['visit_summary', 'medicine_sheet', 'claim_pack', 'vaccine_card'],
   time: ['plan_file', 'review_file', 'agenda_file', 'brief_file'],
   // Listing every filed document is find with nothing to search for, so it is
   // not an op of its own any more.

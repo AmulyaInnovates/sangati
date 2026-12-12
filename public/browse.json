@@ -1,6 +1,6 @@
 {
  "total_tools": 60,
- "total_actions": 286,
+ "total_actions": 287,
  "areas": [
   {
    "id": "business",
@@ -356,7 +356,7 @@
    "id": "health",
    "name": "Health and wellbeing",
    "tools": 9,
-   "actions": 36,
+   "actions": 37,
    "list": [
     {
      "name": "appointments",
@@ -451,9 +451,10 @@
      "actions": [
       "visit_summary",
       "medicine_sheet",
-      "claim_pack"
+      "claim_pack",
+      "vaccine_card"
      ],
-     "about": "The visit summary for the doctor, the medicine sheet, and the claim pack, each a real file behind the key.",
+     "about": "The visit summary for the doctor, the medicine sheet, the claim pack and the vaccine card, each a real file behind the key.",
      "changes": true
     },
     {

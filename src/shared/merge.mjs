@@ -164,8 +164,9 @@ export const GROUPS = {
     { name: 'claims', title: 'Insurance claims', description: 'A claim logged, the ones still open, and a claim moved on.', ops: [
       ['log', 'log_insurance_claim'], ['open', 'read_pending_claims'], ['update', 'update_claim_status'],
     ] },
-    { name: 'documents', title: 'Health documents as files', description: 'The visit summary for the doctor, the medicine sheet, and the claim pack, each a real file behind the key.', ops: [
+    { name: 'documents', title: 'Health documents as files', description: 'The visit summary for the doctor, the medicine sheet, the claim pack and the vaccine card, each a real file behind the key.', ops: [
       ['visit_summary', 'make_visit_summary'], ['medicine_sheet', 'make_prescription_sheet'], ['claim_pack', 'make_claim_pack'],
+      ['vaccine_card', 'make_vaccine_card'],
     ] },
     { name: 'connect', title: 'Another service', description: 'Zapier, and a page read off the web.', ops: [
       ['zapier', 'zapier_action'], ['fetch_page', 'fetch_page'],
