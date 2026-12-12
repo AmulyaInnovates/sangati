@@ -644,7 +644,7 @@ async function paintGate() {
       '<li>' +
         '<p class="s">' + esc(a.sentence || a.words || a.action || 'This one') + '</p>' +
         (a.detail ? '<div class="vis">' + esc(a.detail).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' : '') +
-        (a.why ? '<p class="why">' + esc(a.why) + '</p>' : '') +
+        (a.why_on_page || a.why ? '<p class="why">' + esc(a.why_on_page || a.why) + '</p>' : '') +
         '<div class="acts">' +
           '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="approved">yes, do it</button>' +
           '<button class="a-copy" type="button" data-decide="' + esc(a.id) + '" data-area="' + esc(a.area) + '" data-decision="denied">no</button>' +

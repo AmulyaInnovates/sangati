@@ -60,7 +60,7 @@ export default guard(async (req, res) => {
       words: r.words, created_at: r.created_at, expires_at: r.expires_at,
       status: r.status, decided_at: r.decided_at || null, decided_by: r.decided_by || null,
       decided_via: r.decided_via || null, decided_words: r.decided_words || null, claimed_by: r.claimed_by || null,
-      sentence: said.sentence, why: said.why, detail: said.detail || null, expired: said.expired, page_required: said.page_required,
+      sentence: said.sentence, why: said.why, why_on_page: said.why_on_page, detail: said.detail || null, expired: said.expired, page_required: said.page_required,
       outcome: outcomeFor(r),
     };
   };

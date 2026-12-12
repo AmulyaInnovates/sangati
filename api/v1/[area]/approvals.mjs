@@ -49,7 +49,7 @@ export default guard(async (req, res) => {
         id: r.id, tool: r.tool, action: r.action, recipient: r.recipient, channel: r.channel,
         words: r.words, created_at: r.created_at, expires_at: r.expires_at,
         status: r.status, decided_at: r.decided_at || null, decided_by: r.decided_by || null,
-        sentence: said.sentence, why: said.why, page_required: said.page_required,
+        sentence: said.sentence, why: said.why, why_on_page: said.why_on_page, page_required: said.page_required,
       };
     };
     const rows = pending(vertical.id).map(shape);

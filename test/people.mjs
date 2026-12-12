@@ -170,6 +170,11 @@ await check('the birthday rule drafts for a birthday two days away and sends not
   const meena = store.personById('Meena Sharma');
   run('INSERT INTO ppl_dates (id, person_id, kind, on_date, label) VALUES (?,?,?,?,?)', 'date_test_bday', meena.id, 'birthday', ymd, 'birthday');
   const before = all('SELECT * FROM biz_outbox').length;
+  // The tick above already recorded this rule as nothing_to_do, and a rule that ran
+  // inside its 45-minute window is skipped by design. That dedupe is not what this
+  // check is about, so the earlier run is cleared rather than the clock moved: the
+  // birthday rule's own schedule only matches at 08:00.
+  run("DELETE FROM rule_runs WHERE rule_id = 'people-birthday-3d'");
   const at = new Date();
   at.setHours(8, 0, 0, 0);
   const runner = createRunner({ vertical: 'people', now: () => at, dryRun: false, log: () => {} });

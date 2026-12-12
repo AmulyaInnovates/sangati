@@ -16,7 +16,7 @@ process.env.SANGATI_OUTBOX = join(dir, 'outbox');
 process.env.SANGATI_LOG_DIR = join(dir, 'logs');
 process.env.SANGATI_HEALTH_DIR = join(dir, 'health');
 
-const { ensureSeeded, all, get } = await import('../src/shared/db.mjs');
+const { ensureSeeded, all, get, run } = await import('../src/shared/db.mjs');
 const { dispatch } = await import('../src/shared/registry.mjs');
 const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
 const { ScopeSet } = await import('../src/shared/scopes.mjs');
@@ -228,6 +228,10 @@ await check('a time written in words is read and named, and a weekly medicine is
 });
 
 await check('the 8am rule names what it set and what it left alone', async () => {
+  // The tick above already recorded this rule, and a rule that ran inside its
+  // 45-minute window is skipped by design. Clear that run so this check reads the
+  // rule's own answer, not the dedupe's.
+  run("DELETE FROM rule_runs WHERE rule_id = 'health-medicine-times'");
   const at = new Date();
   at.setHours(8, 0, 0, 0);
   const runner = createRunner({ vertical: 'health', now: () => at, dryRun: false, log: () => {} });

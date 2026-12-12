@@ -50,3 +50,11 @@ ok('an approved one that has not run says so', unused.after === 'It has not run 
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
+
+// The page and the API say the same fact in two registers. Next to a YES button, a
+// sentence about the chat reads as "you do not need to be here", so the page never
+// carries that clause and the API always does.
+ok('a chat-tier row keeps the chat wording for the agent', /yes in the chat is enough/.test(doc.why), doc.why);
+ok('the same row on the page says what it is and stops', !/chat/i.test(doc.why_on_page), doc.why_on_page);
+ok('the page wording still says nothing leaves the account', /Nothing leaves your account/.test(doc.why_on_page), doc.why_on_page);
+ok('a page-required row reads the same in both places', mail.why_on_page === mail.why && /needs your yes on this page/.test(mail.why_on_page), mail.why_on_page);

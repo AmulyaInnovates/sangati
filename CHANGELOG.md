@@ -46,6 +46,25 @@ numbers are regenerated from the catalogue, not typed.
 Short lines, newest first. Counts are the whole tree: tools, then the actions
 behind them. The page's numbers are generated from the same catalogue.
 
+## 12 December, morning, seventh pass
+
+**The sentence on the account page spoke to the wrong reader.** A chat-tier row said
+"A change to your own book. Nothing leaves your account, so a yes in the chat is
+enough." Next to a YES, DO IT button, that clause reads as "you do not need to be
+here". The page now says what the change is and that it stays in their book, and
+stops there: "A change to your own book. Nothing leaves your account." The API
+response keeps the chat wording, because an agent is the one who can decide there.
+Both come from one function, so they cannot drift apart, and a test holds the page
+wording free of the chat clause.
+
+**Two rule tests were red only at certain times of day.** The 8am rule tests tick
+the runner twice at 08:00, and a rule that already ran inside its 45-minute window
+is skipped by design: so they passed before 07:15 and failed after it, which is
+what happened this morning. Each now clears the earlier run of the rule it is
+asking about, so it reads the rule's own answer instead of the dedupe's.
+
+**Counts.** Tools 54. Actions 232. Suite: 456 assertions, 29 scripts, 0 failed.
+
 ## 12 December, before dawn, sixth pass
 
 **Two reads in Time and two in People**, which finishes the order you set.

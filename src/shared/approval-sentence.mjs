@@ -82,10 +82,22 @@ export function sentenceFor(row) {
   if (!/[.!?]$/.test(sentence)) sentence += '.';
 
   const where = decideWhere({ vertical: row && row.vertical, tool: row && row.tool, action: row && row.action });
+  // Two readings of the same fact. An agent reading the API is told it can decide
+  // this in the chat; a person looking at the button on the page is told what the
+  // change is and that it stays in their book, and nothing about the chat, because
+  // next to a YES button that clause reads as "you do not need to be here".
   let why;
-  if (where.where === 'page') why = `This one needs your yes on this page, because ${where.why}.`;
-  else if (channel === 'file' || /document/.test(String((row && row.tool) || ''))) why = 'A document in your own records. Nothing leaves your account, so a yes in the chat is enough.';
-  else why = 'A change to your own book. Nothing leaves your account, so a yes in the chat is enough.';
+  let whyOnPage;
+  if (where.where === 'page') {
+    why = `This one needs your yes on this page, because ${where.why}.`;
+    whyOnPage = why;
+  } else if (channel === 'file' || /document/.test(String((row && row.tool) || ''))) {
+    why = 'A document in your own records. Nothing leaves your account, so a yes in the chat is enough.';
+    whyOnPage = 'A document in your own records. Nothing leaves your account.';
+  } else {
+    why = 'A change to your own book. Nothing leaves your account, so a yes in the chat is enough.';
+    whyOnPage = 'A change to your own book. Nothing leaves your account.';
+  }
 
   const now = Date.now();
   const expires = row && row.expires_at ? Date.parse(row.expires_at) : NaN;
@@ -94,7 +106,7 @@ export function sentenceFor(row) {
   // Which yes this needs comes from the one function the gate itself uses, so the
   // sentence on the page, the flag on the list and the refusal an agent gets can
   // never disagree.
-  return { sentence, why, detail, expired, page_required: where.where === 'page' };
+  return { sentence, why, why_on_page: whyOnPage, detail, expired, page_required: where.where === 'page' };
 }
 
 // One line about what happened, for a decision already made. The bound sentence
