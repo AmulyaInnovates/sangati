@@ -15,16 +15,18 @@ does not invent a figure, a paper, a customer or a topic.
 
 | Area | Tools | Actions |
 |---|---|---|
-| Business and entrepreneurship | 7 | 39 |
+| Business and entrepreneurship | 7 | 41 |
 | Financial management | 10 | 47 |
 | Time and productivity | 7 | 22 |
 | Health and wellbeing | 9 | 36 |
 | People and relationships | 7 | 27 |
 | Everyday operations | 14 | 61 |
 | Education | 4 | 29 |
-| **All seven** | **58** | **261** |
+| **All seven** | **58** | **263** |
 
 ## What changed since the first draft of this file
+
+**The shop’s website.** Save or clear one address. New customer drafts and the shop’s paperwork use the saved link; it is never looked up or sent automatically.
 
 **Try the approval step.** A Business message in the shared preview raises a sample approval. The page records your decision and says no message was sent. The preview never uses email or WhatsApp credentials.
 

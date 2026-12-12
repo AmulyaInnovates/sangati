@@ -17,7 +17,7 @@
 import { z } from 'zod';
 import { ToolError } from './registry.mjs';
 import { nowIso } from './time.mjs';
-import { dbLabel } from './db.mjs';
+import { dbLabel, setting } from './db.mjs';
 import { inr } from './format.mjs';
 import * as store from '../verticals/business/store.mjs';
 import { shop } from '../verticals/business/seed.mjs';
@@ -87,6 +87,7 @@ export const COMMON = [
         '',
         `Thank you,`,
         shopName,
+        ...(setting('shop_website') ? [setting('shop_website')] : []),
       ].filter((l) => l !== '').join('\n');
 
       const draft = store.saveDraft({

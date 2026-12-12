@@ -15,6 +15,7 @@ import { broadcastBody, enquiryReply, purchaseOrderBody, reminderBody } from './
 import { deliver, transportName } from '../../shared/transports.mjs';
 import { commonTools } from './common-tools.mjs';
 import { externalTools } from './external.mjs';
+import { websiteTools, shopWebsite } from './site.mjs';
 import { indiamartTools } from './indiamart.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
 
@@ -109,6 +110,8 @@ export const businessTools = [
         body = reminderBody({ customerName: customer.name, shopName: shopName(), language, kind: args.kind === 'followup' ? 'followup' : 'dues_reminder' });
       }
 
+      const website = shopWebsite();
+      if (website) body += `\n${website}`;
       const draft = store.saveDraft({
         kind: args.kind || 'dues_reminder', invoiceId: invoice?.id || null, customerId: customer.id,
         channel: args.channel, to: customer.phone, language, body,
@@ -792,7 +795,7 @@ businessTools.push(...commonTools);
 
 // External leaves: other people's services, wrapped with the same scopes, gate and
 // audit. Each refuses with NOT_CONFIGURED when its credential is absent.
-businessTools.push(...externalTools, ...indiamartTools);
+businessTools.push(...externalTools, ...indiamartTools, ...websiteTools);
 
 export const businessVertical = {
   id: 'business',

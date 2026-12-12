@@ -172,6 +172,7 @@ function letterhead(doc, shop) {
   doc.fontSize(22).fillColor(INK).text(shop.name || 'The shop');
   const line = [shop.address, shop.phone].filter(Boolean).join(' · ');
   if (line) doc.moveDown(0.15).fontSize(9).fillColor(MUTED).text(line);
+  if (shop.website) doc.fontSize(9).fillColor(MUTED).text(shop.website, { link: shop.website, underline: true });
   if (shop.upi) doc.fontSize(9).fillColor(MUTED).text(`UPI ${shop.upi}`);
 }
 

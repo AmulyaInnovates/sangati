@@ -33,7 +33,7 @@ const CHAT = [
   // Documents the owner asked for, filed in their own store.
   ['*', 'documents', '*', 'it makes and files a document in the owner\'s own store'],
   // The shop's own book.
-  ...['add', 'add_customer', 'enquiry', 'log_new_enquiry'].map((a) => ['business', 'customers', a, 'it writes a row in the shop\'s own book']),
+  ...['add', 'add_customer', 'enquiry', 'log_new_enquiry', 'set_shop_website'].map((a) => ['business', 'customers', a, 'it writes a row in the shop\'s own book']),
   ['business', 'stock', '*', 'it writes a row in the shop\'s own book'],
   ['business', 'invoices', 'create', 'it writes a row in the shop\'s own book'],
   ['business', 'invoices', 'draft_reminder', 'it writes a draft and sends nothing'],

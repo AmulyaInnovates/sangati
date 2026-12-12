@@ -37,7 +37,7 @@ function shopMeta() {
     upi: setting('shop_upi'),
     gstin: setting('shop_gstin'),
     state: setting('shop_state'),
-    address: setting('shop_address'),
+    website: setting('shop_website'),
   };
 }
 
