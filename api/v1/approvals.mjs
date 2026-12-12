@@ -14,23 +14,11 @@ import '../_env.mjs';
 import { cors, guard, keyFrom, ready, limited } from '../_remote.mjs';
 import { verifyToken, areasOf } from '../../src/shared/licence-key.mjs';
 import { listFor } from '../../src/shared/licence.mjs';
-import { verifySession } from '../_clerk.mjs';
+import { OWNER_REQUIRED, ownerForLicence } from '../_owner.mjs';
 import { pending, pendingForAccount, decide, getApproval, recentDecided } from '../../src/shared/approval.mjs';
 import { sentenceFor, outcomeFor } from '../../src/shared/approval-sentence.mjs';
 
 const INCLUDED_ALWAYS = [];
-
-async function ownerFrom(req) {
-  const token = String(req.headers['x-owner-session'] || '').trim();
-  if (!token) return { ok: false, message: 'The owner has to be signed in: send the Clerk session token as x-owner-session.' };
-  try {
-    const who = await verifySession(token);
-    if (!who || !who.ok || !who.sub) return { ok: false, message: `That session did not verify: ${who && who.reason}` };
-    return { ok: true, owner: { id: who.sub, email: (who.claims && who.claims.email) || null } };
-  } catch (err) {
-    return { ok: false, message: `That session did not verify: ${err.message}` };
-  }
-}
 
 function areasOfAccount(account, keyAreas) {
   const fromRows = listFor(account).filter((r) => r.status === 'active').map((r) => r.area);
@@ -82,8 +70,8 @@ export default guard(async (req, res) => {
     return;
   }
 
-  const owner = await ownerFrom(req);
-  if (!owner.ok) { res.status(403).json({ error: 'OWNER_SESSION_REQUIRED', message: owner.message }); return; }
+  const owner = await ownerForLicence(req, check.payload);
+  if (!owner) { res.status(403).json(OWNER_REQUIRED); return; }
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   const id = String(body.approval_id || '');
   const decision = String(body.decision || '');
@@ -94,9 +82,9 @@ export default guard(async (req, res) => {
   const row = getApproval(id);
   const mine = row && (row.account ? row.account === account : areas.includes(row.vertical));
   if (!row || !mine) {
-    res.status(404).json({ error: 'APPROVAL_NOT_FOUND', message: `No approval ${id} in this account.` });
+    res.status(404).json({ error: 'APPROVAL_NOT_FOUND', message: `No such approval in this account.` });
     return;
   }
-  const result = decide(id, decision, { by: `owner:${owner.owner.email || owner.owner.id}`, note: body.note || null });
-  res.status(result.ok ? 200 : 409).json({ ...result, decided_by: owner.owner.email || owner.owner.id, area: row.vertical });
+  const result = decide(id, decision, { by: `owner:${owner.id}`, note: body.note || null });
+  res.status(result.ok ? 200 : 409).json({ ...result, decided_by: owner.id, area: row.vertical });
 });

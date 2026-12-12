@@ -26,6 +26,8 @@ does not invent a figure, a paper, a customer or a topic.
 
 ## What changed since the first draft of this file
 
+**The owner’s yes.** The account page now checks that the person signed in owns the book before approving an action or undoing a file. A shared preview key cannot do either.
+
 **Asking, in three tiers.** An act inside the owner's own book runs without a
 question: a mark recorded, a syllabus kept, a report filed. It is written down, it
 appears on the page, and it can be undone. An act that reaches another person or

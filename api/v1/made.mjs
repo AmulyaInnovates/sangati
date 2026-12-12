@@ -11,21 +11,9 @@ import '../_env.mjs';
 import { cors, guard, keyFrom, ready, limited } from '../_remote.mjs';
 import { verifyToken, areasOf } from '../../src/shared/licence-key.mjs';
 import { listFor } from '../../src/shared/licence.mjs';
-import { verifySession } from '../_clerk.mjs';
+import { OWNER_REQUIRED, ownerForLicence } from '../_owner.mjs';
 import { listMade, madeById, undoMade } from '../../src/shared/made.mjs';
 import { openLink } from '../../src/shared/signed-link.mjs';
-
-async function ownerFrom(req) {
-  const token = String(req.headers['x-owner-session'] || '').trim();
-  if (!token) return { ok: false, message: 'The owner has to be signed in to delete a file: send the Clerk session token as x-owner-session.' };
-  try {
-    const who = await verifySession(token);
-    if (!who || !who.ok || !who.sub) return { ok: false, message: `That session did not verify: ${who && who.reason}` };
-    return { ok: true, owner: { id: who.sub, email: (who.claims && who.claims.email) || null } };
-  } catch (err) {
-    return { ok: false, message: `That session did not verify: ${err.message}` };
-  }
-}
 
 const areaName = (id) => String(id || '').replace(/^./, (c) => c.toUpperCase());
 
@@ -95,8 +83,8 @@ export default guard(async (req, res) => {
     return;
   }
 
-  const owner = await ownerFrom(req);
-  if (!owner.ok) { res.status(403).json({ error: 'OWNER_SESSION_REQUIRED', message: owner.message }); return; }
+  const owner = await ownerForLicence(req, check.payload);
+  if (!owner) { res.status(403).json(OWNER_REQUIRED); return; }
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   const id = String(body.made_id || '');
   if (!id) { res.status(400).json({ error: 'BAD_REQUEST', message: 'Send made_id.' }); return; }
@@ -106,5 +94,5 @@ export default guard(async (req, res) => {
     return;
   }
   const out = await undoMade(id, { account });
-  res.status(out.ok ? 200 : 409).json({ ...out, undone_by: owner.owner.email || owner.owner.id });
+  res.status(out.ok ? 200 : 409).json({ ...out, undone_by: owner.id });
 });
