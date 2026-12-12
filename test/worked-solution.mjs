@@ -22,3 +22,9 @@ const supplied=await call({solution_problem:'Explain the test observation.',solu
 assert.equal(supplied.data.verified,false);
 assert.match(read(supplied),/Not independently checked/);
 console.log('  ok    worked-solution PDFs open, show exact fractions checked by substitution, and label supplied work unverified');
+const check=await dispatch({vertical,tool,args:{op:'check_solution',submitted_steps:['Possibly x = 2.','x = 20 is not x = 2.5.','No proof yet.'],marking_criteria:[{criterion:'State the target root',accepted_phrases:['x = 2']},{criterion:'Check by substitution',accepted_phrases:['4 = 4']}]},grants:new ScopeSet(['education:R'])});
+assert.equal(check.data.score,null);
+assert.deepEqual(check.data.criteria[0].evidence,[{step:1,text:'Possibly x = 2.'}]);
+assert.equal(check.data.criteria[1].status,'not_found_review_needed');
+assert.match(check.data.note,/Review context/);
+console.log('  ok    the marking checker cites matching lines, avoids numeric partial matches and does not award points');

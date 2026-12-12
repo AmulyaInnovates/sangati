@@ -21,10 +21,12 @@ does not invent a figure, a paper, a customer or a topic.
 | Health and wellbeing | 9 | 36 |
 | People and relationships | 7 | 27 |
 | Everyday operations | 14 | 61 |
-| Education | 4 | 30 |
-| **All seven** | **59** | **275** |
+| Education | 4 | 31 |
+| **All seven** | **59** | **276** |
 
 ## What changed since the first draft of this file
+
+**Check a solution.** See which lines contain the phrases or equations in a supplied marking scheme, and which criteria still need review. The check does not award a mark.
 
 **Worked solutions.** Make a PDF that solves a linear equation and checks the result, or format supplied working with a note that it has not been checked.
 

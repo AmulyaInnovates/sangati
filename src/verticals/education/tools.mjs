@@ -15,6 +15,7 @@ import { ToolError } from '../../shared/registry.mjs';
 import { mergedTools } from '../../shared/merge.mjs';
 import { daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
 import * as study from './store.mjs';
+import { markingCheck } from './marking-check.mjs';
 import { workedSolution } from './solution.mjs';
 import { educationReportTools, educationSheetTools } from './reports.mjs';
 import * as everyday from '../everyday/store.mjs';
@@ -886,5 +887,6 @@ export const educationVertical = {
     ...educationReportTools,
     ...educationSheetTools,
     workedSolution,
+    markingCheck,
   ]),
 };
