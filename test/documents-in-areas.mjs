@@ -37,7 +37,7 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
 // One tool per noun now: each area's files are the ops of that area's
 // `documents` tool, and the op list is what a host reads to find them.
 const expected = {
-  business: ['invoice', 'quote', 'receipt', 'statement', 'deck', 'challan'],
+  business: ['invoice', 'quote', 'receipt', 'statement', 'deck', 'challan', 'purchase_order'],
   finance: ['statement', 'deck', 'payables_checklist', 'recurring_charge_review'],
   health: ['visit_summary', 'medicine_sheet', 'claim_pack'],
   time: ['plan_file', 'review_file', 'agenda_file'],

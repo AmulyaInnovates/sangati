@@ -51,9 +51,10 @@ export const GROUPS = {
     { name: 'forms', title: 'Forms and registrations', description: 'A form filled from answers, and a person registered onto an event or list.', ops: [
       ['fill', 'fill_form'], ['register', 'register_person'],
     ] },
-    { name: 'documents', title: 'The shop\'s paperwork as files', description: 'Invoice, quotation, receipt, statement, deck and delivery challan, each a real file handed back behind the key.', ops: [
+    { name: 'documents', title: 'The shop\'s paperwork as files', description: 'Invoice, quotation, receipt, statement, deck, delivery challan and the purchase order already drafted, each a real file handed back behind the key.', ops: [
       ['invoice', 'make_invoice'], ['quote', 'make_quote'], ['receipt', 'make_receipt'],
       ['statement', 'make_statement'], ['deck', 'make_deck'], ['challan', 'make_challan'],
+      ['purchase_order', 'make_purchase_order'],
     ] },
     { name: 'connect', title: 'Another service', description: 'Google, Zapier, a Notion or Airtable list, and a page read off the web.', ops: [
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'],

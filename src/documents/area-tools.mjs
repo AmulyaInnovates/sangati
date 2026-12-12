@@ -328,6 +328,51 @@ const business = [
       return { document: doc, challan: { invoice: inv.number, delivered_on: day, carried_by: args.carried_by || null } };
     },
   }),
+  maker({
+    name: 'make_purchase_order',
+    title: 'Print a purchase order already drafted',
+    description: 'Takes a purchase order recorded in this book and sets it as a page on the shop\'s letterhead, with a line for the person who authorises it. It prints the order exactly as it was recorded, so it cannot add an item or a price. It sends nothing to the supplier.',
+    input: { po_id: z.string().optional().describe('The recorded purchase order. Omit for the most recent one.') },
+    words: (a) => `Print purchase order ${a.po_id || 'most recently drafted'}.`,
+    look: async (a) => {
+      const biz = await import('../verticals/business/store.mjs');
+      const po = a.po_id ? biz.purchaseOrders(100).find((r) => r.id === a.po_id) : biz.purchaseOrders(1)[0];
+      if (!po) throw new ToolError('PURCHASE_ORDER_NOT_FOUND', 'No purchase order is recorded in this book, so there is nothing to print. Draft one from the stock that is below its reorder point first.');
+      return po;
+    },
+    build: async (args, ctx) => {
+      const po = ctx.prepared;
+      const { makeAndFile } = await import('./make.mjs');
+      const recorded = String(po.created_at || '').slice(0, 10);
+      const total = po.total_paise ? inr(po.total_paise).replace('₹', 'Rs ') : 'no total recorded';
+      // The recorded body opens with the order's own number, which is already the
+      // page title. Dropping that one repeated line is layout, not editing: every
+      // item, rate and total below it is printed exactly as it was recorded.
+      const bodyLines = String(po.body || '').trim().split('\n');
+      if (/^purchase order\b/i.test(bodyLines[0] || '')) bodyLines.shift();
+      const blocks = [
+        { type: 'paragraph', text: bodyLines.join('\n').trim() },
+        { type: 'heading', text: 'As recorded' },
+        { type: 'table', columns: [{ header: 'Field', width: 150 }, { header: 'Value', width: 349 }], rows: [
+          ['Number', po.po_number],
+          ['Supplier', po.supplier_name || 'not named'],
+          ['Status', po.status],
+          ['Total', total],
+          ['Recorded on', recorded || 'not recorded'],
+        ] },
+        { type: 'heading', text: 'Authorised by' },
+        { type: 'paragraph', text: 'Name and signature ______________________________   Date ______________' },
+      ];
+      const file = await makeAndFile(ctx, {
+        title: `Purchase order ${po.po_number}`,
+        subtitle: `${po.supplier_name || 'Supplier not named'} · recorded ${recorded || 'with no date'}`,
+        kind: 'purchase_order',
+        blocks,
+        footerNote: 'The order as it is recorded in this book. Nothing was sent to the supplier, and printing it does not place the order.',
+      });
+      return { data: { ...file, po_number: po.po_number, status: po.status, total_paise: po.total_paise || 0 } };
+    },
+  }),
 ];
 
 // ---- finance -------------------------------------------------------------

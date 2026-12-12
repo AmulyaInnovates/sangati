@@ -1,12 +1,12 @@
 {
  "total_tools": 60,
- "total_actions": 284,
+ "total_actions": 285,
  "areas": [
   {
    "id": "business",
    "name": "Business and entrepreneurship",
    "tools": 7,
-   "actions": 47,
+   "actions": 48,
    "list": [
     {
      "name": "invoices",
@@ -92,9 +92,10 @@
       "receipt",
       "statement",
       "deck",
-      "challan"
+      "challan",
+      "purchase_order"
      ],
-     "about": "Invoice, quotation, receipt, statement, deck and delivery challan, each a real file handed back behind the key.",
+     "about": "Invoice, quotation, receipt, statement, deck, delivery challan and the purchase order already drafted, each a real file handed back behind the key.",
      "changes": true
     },
     {

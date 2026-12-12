@@ -58,3 +58,25 @@ await withAccount('preview',async()=>{
  assert.equal(untimed.data.planned_minutes,null);
 });
 console.log('  ok    the preview agenda opens, shows only supplied time and creates no events');
+await withAccount('preview',async()=>{
+ const biz=await import('../src/verticals/business/store.mjs');
+ const v=VERTICALS_BY_ID.business;
+ const request={ vertical:v,tool:v.tools.find(t=>t.name==='documents'),grants:new ScopeSet(['business:A']),account:'preview' };
+ const call=(args)=>dispatch({...request,args});
+ if(!biz.purchaseOrders(5).length){
+  const empty=await call({op:'purchase_order'});
+  assert.equal(empty.status,'error',JSON.stringify(empty));
+  assert.equal(empty.error.code,'PURCHASE_ORDER_NOT_FOUND');
+ }
+ biz.savePurchaseOrder({poNumber:'PO-20261212-1',supplierName:'Fixture Traders',
+  body:'Purchase order PO-20261212-1\nFrom: Fixture Shop\nTo: Fixture Traders\n\n  Fixture Bolt (FIX-1): 12 piece @ Rs 40\n\nEstimated total: Rs 480\nDelivery to the shop.',
+  totalPaise:48000});
+ const out=await call({op:'purchase_order'});
+ assert.ok(out.made?.id,JSON.stringify(out));
+ assert.equal(out.data.po_number,'PO-20261212-1');
+ assert.equal(out.data.total_paise,48000);
+ const text=execFileSync('pdftotext',[join(dir,'docs',out.data.filed.file),'-'],{encoding:'utf8'});
+ for(const part of ['PO-20261212-1','Fixture Traders','Fixture Bolt','Rs 480','Authorised by','Nothing was sent to the supplier']) assert.ok(text.includes(part),text);
+ assert.equal(biz.purchaseOrders(1)[0].status,'draft');
+});
+console.log('  ok    the recorded purchase order prints as recorded, with its total and a signature line, and stays a draft');
