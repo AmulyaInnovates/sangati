@@ -1,6 +1,6 @@
 {
- "total_tools": 57,
- "total_actions": 255,
+ "total_tools": 58,
+ "total_actions": 256,
  "areas": [
   {
    "id": "business",
@@ -531,8 +531,8 @@
   {
    "id": "everyday",
    "name": "Everyday operations",
-   "tools": 13,
-   "actions": 60,
+   "tools": 14,
+   "actions": 61,
    "list": [
     {
      "name": "bills",
@@ -658,6 +658,15 @@
       "compress"
      ],
      "about": "Put PDFs together, take pages out, turn photos into one PDF, and make a QR code.",
+     "changes": true
+    },
+    {
+     "name": "poster",
+     "title": "Posters, thumbnails and social images",
+     "actions": [
+      "make"
+     ],
+     "about": "A headline, a kicker, a subline and a footer set onto a canvas of the size you name, in this house style, handed back as a PDF at that exact size and…",
      "changes": true
     },
     {

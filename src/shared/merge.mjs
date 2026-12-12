@@ -222,6 +222,9 @@ export const GROUPS = {
       ['count', 'word_count'], ['tidy', 'tidy_list'], ['convert', 'convert_units'],
       ['resize', 'resize_image'], ['to_format', 'convert_image'], ['compress', 'compress_pdf'],
     ] },
+    { name: 'poster', title: 'Posters, thumbnails and social images', description: 'A headline, a kicker, a subline and a footer set onto a canvas of the size you name, in this house style, handed back as a PDF at that exact size and an SVG of the same layout. No pictures, no stock art.', ops: [
+      ['make', 'poster'],
+    ] },
     { name: 'letters', title: 'One letter to a list of people', description: 'A letter merged against the contact list: one personalised draft per person, nothing sent, and no way to send the batch on one approval.', ops: [
       ['merge', 'merge_letter'],
     ] },

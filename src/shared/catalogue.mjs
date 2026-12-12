@@ -36,8 +36,8 @@ export const CATALOGUE = [
   {
     "id": "everyday",
     "name": "Everyday operations",
-    "tools": 13,
-    "actions": 60
+    "tools": 14,
+    "actions": 61
   },
   {
     "id": "education",

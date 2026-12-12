@@ -13,6 +13,7 @@ import { ToolError } from '../../shared/registry.mjs';
 import * as store from './store.mjs';
 import { documentToolsFor } from '../../documents/area-tools.mjs';
 import { fileTools } from './file-tools.mjs';
+import { posterTools } from './poster-tools.mjs';
 import { everydayExtraTools } from './tools-extra.mjs';
 import { everydayAutomationTools } from './automation.mjs';
 import * as finStore from '../finance/store.mjs';
@@ -26,6 +27,7 @@ import { openLink } from '../../shared/signed-link.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
 
 export const everydayTools = [
+  ...posterTools,
   {
     name: 'read_bill',
     title: 'Read a bill from a file',

@@ -20,9 +20,9 @@ does not invent a figure, a paper, a customer or a topic.
 | Time and productivity | 7 | 22 |
 | Health and wellbeing | 9 | 35 |
 | People and relationships | 7 | 27 |
-| Everyday operations | 13 | 60 |
+| Everyday operations | 14 | 61 |
 | Education | 4 | 29 |
-| **All seven** | **57** | **255** |
+| **All seven** | **58** | **256** |
 
 ## What changed since the first draft of this file
 

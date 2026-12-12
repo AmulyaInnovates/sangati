@@ -36,7 +36,7 @@ console.log('\nregistry');
 await check('56 tools across seven servers', () => {
   // Every tool the seven areas carry, documents included: the file tools live inside
   // the areas that own their rows, so there is no documents area of its own.
-  if (totalTools() !== 57) throw new Error(`got ${totalTools()}`);
+  if (totalTools() !== 58) throw new Error(`got ${totalTools()}`);
   // Each server carries the plan's own tools plus what it needs from the shared
   // layer: the common layer (email, form filling, registration) and the external
   // leaves that belong to that domain.
@@ -45,7 +45,7 @@ await check('56 tools across seven servers', () => {
   //   everyday  9 plan + 2 new + 3 common + 7 leaves = 21
   //   people    8 plan + 2 new + 2 common + 4 leaves = 16
   //   time      7 plan + 1 brief + 4 leaves = 12
-  const want = { business: 7, finance: 10, time: 7, health: 9, people: 7, everyday: 13, education: 4 };
+  const want = { business: 7, finance: 10, time: 7, health: 9, people: 7, everyday: 14, education: 4 };
   for (const [id, n] of Object.entries(want)) {
     if (VERTICALS_BY_ID[id].tools.length !== n) throw new Error(`${id} has ${VERTICALS_BY_ID[id].tools.length}, plan says ${n}`);
   }
