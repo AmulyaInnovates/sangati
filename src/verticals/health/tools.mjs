@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { mergedTools } from '../../shared/merge.mjs';
 import { leavesFor } from '../../shared/leaves.mjs';
 import { ToolError } from '../../shared/registry.mjs';
+import { nothingYet } from '../../shared/nothing-yet.mjs';
 import * as store from './store.mjs';
 import * as extra from './extras.mjs';
 import { healthExtraTools } from './tools-extra.mjs';
@@ -39,6 +40,7 @@ export const healthTools = [
           count: rows.length,
           appointments: rows,
           followups: store.followups({ status: 'open' }),
+          nothing_yet: rows.length ? undefined : nothingYet('appointments', 'health appointments (op book)'),
           reading: 'Only what someone recorded here. An appointment made by phone and never written down will not appear.',
         },
       };
@@ -127,6 +129,7 @@ export const healthTools = [
         data: {
           count: rows.length,
           records: rows,
+          nothing_yet: rows.length ? undefined : nothingYet('a stored record', 'health records (op file)'),
           encryption: encryptionState(),
           reading: 'A record is the file that was filed plus its hash. If the file on disk changes, the hash stops matching.',
         },
@@ -246,6 +249,7 @@ export const healthTools = [
       return {
         data: {
           count: rows.length,
+          nothing_yet: rows.length ? undefined : nothingYet('a medicine', 'health medicines (op add)'),
           medicines: rows.map((m) => ({
             id: m.id, name: m.name, dose: m.dose, timing: m.timing, prescriber: m.prescriber,
             started_on: m.started_on, until_on: m.until_on,

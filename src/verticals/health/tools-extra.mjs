@@ -8,6 +8,7 @@ import { inr } from '../../shared/format.mjs';
 import { daysBetween, isRealDate, ymd } from '../../shared/time.mjs';
 import * as store from './store.mjs';
 import * as extra from './extras.mjs';
+import { nothingYet } from '../../shared/nothing-yet.mjs';
 
 // A name, an id, "all", or nothing for the owner. Never a silent fallback: a
 // person who was asked for and not found is an error, not the owner's records,
@@ -153,6 +154,7 @@ export const healthExtraTools = [
           days,
           count: rows.length,
           patterns: rows,
+          nothing_yet: rows.length ? undefined : nothingYet('a logged symptom', 'health symptoms (op log)'),
           total_entries: extra.symptoms({ memberId: w.memberId, scoped: w.scoped, days }).length,
           reading: 'A pattern is only as good as the logging. Days nobody wrote down are missing, not clear.',
           caveat: 'This is a count of what was written down, not a diagnosis.',
@@ -217,6 +219,7 @@ export const healthExtraTools = [
           who: w.label,
           days,
           count: rows.length,
+          nothing_yet: rows.length ? undefined : nothingYet('a medicine', 'health medicines (op add)'),
           medicines: rows,
           reading: 'Missed is expected minus taken minus skipped. A dose nobody logged counts as missed here, which is the honest reading of an empty row, not a claim that it was not taken.',
         },
@@ -311,6 +314,7 @@ export const healthExtraTools = [
           due: out.due,
           overdue: out.due.filter((v) => v.overdue).length,
           given: out.given,
+          nothing_yet: (out.due.length + out.given.length) ? undefined : nothingYet('a vaccination', 'health vaccines (op add)'),
           reading: 'Only vaccines with a row here. This build does not carry a national immunisation schedule, so a due date it was never told is not on the list.',
         },
       };
@@ -383,6 +387,7 @@ export const healthExtraTools = [
           open_total_paise: open.reduce((s, c) => s + (c.claimed_paise || 0), 0),
           open_total_display: inr(open.reduce((s, c) => s + (c.claimed_paise || 0), 0)),
           oldest_days: open.length ? Math.max(...open.map((c) => c.days_since_filed)) : null,
+          nothing_yet: rows.length ? undefined : nothingYet('an insurance claim', 'health claims (op log)'),
           claims: rows.map((c) => ({
             id: c.id, insurer: c.insurer, policy_no: c.policy_no, hospital: c.hospital,
             claimed_display: inr(c.claimed_paise), settled_display: c.settled_paise === null ? null : inr(c.settled_paise),
@@ -549,6 +554,7 @@ export const healthExtraTools = [
       return {
         data: {
           ...out,
+          nothing_yet: Number(out.count || 0) ? undefined : nothingYet('a logged symptom', 'health symptoms (op log)'),
           reading: 'A symptom nobody logged is absent, not zero. Severity is averaged only over the entries that recorded one.',
         },
       };
