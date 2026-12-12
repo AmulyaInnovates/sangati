@@ -15,16 +15,18 @@ does not invent a figure, a paper, a customer or a topic.
 
 | Area | Tools | Actions |
 |---|---|---|
-| Business and entrepreneurship | 7 | 47 |
+| Business and entrepreneurship | 7 | 48 |
 | Financial management | 11 | 54 |
 | Time and productivity | 7 | 23 |
 | Health and wellbeing | 9 | 36 |
 | People and relationships | 8 | 31 |
 | Everyday operations | 14 | 61 |
 | Education | 4 | 32 |
-| **All seven** | **60** | **284** |
+| **All seven** | **60** | **285** |
 
 ## What changed since the first draft of this file
+
+**Purchase order as a page.** Print a purchase order already recorded in the book, exactly as recorded, with a line for the person who authorises it. It sends nothing and places nothing.
 
 **Meeting agenda.** Make a printable agenda from supplied topics, with room for decisions and next steps. It creates no event or invitation.
 A heading that follows a table now starts at the left margin instead of the table's right edge.
