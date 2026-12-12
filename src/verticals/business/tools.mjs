@@ -15,6 +15,7 @@ import { broadcastBody, enquiryReply, purchaseOrderBody, reminderBody } from './
 import { deliver, transportName } from '../../shared/transports.mjs';
 import { commonTools } from './common-tools.mjs';
 import { externalTools } from './external.mjs';
+import { nothingYet } from '../../shared/nothing-yet.mjs';
 
 const CHANNELS = z.enum(['whatsapp', 'sms']).describe('Delivery channel. whatsapp is the only one wired.');
 
@@ -178,6 +179,7 @@ export const businessTools = [
           total_due_paise: total,
           total_due_display: inr(total),
           items: rows,
+          nothing_yet: rows.length ? undefined : nothingYet('an invoice', 'business invoices (op create)'),
           reading: 'Outstanding = invoice total minus payments received. Days overdue counted from the due date, not the issue date.',
         },
         extra: { shop: shopName() },
@@ -522,6 +524,7 @@ export const businessTools = [
           count: rows.length,
           below_reorder: rows.filter((r) => r.below_reorder).length,
           items: rows,
+          nothing_yet: rows.length ? undefined : nothingYet('a stock line', 'business stock (op add_line)'),
           reading: 'A line is below its reorder point when quantity on hand is at or under it.',
         },
       };
@@ -694,6 +697,7 @@ export const businessTools = [
         data: {
           count: rows.length,
           transport_in_use: transportName(),
+          nothing_yet: rows.length ? undefined : nothingYet('a message sent from here', 'business messages (op send_whatsapp)'),
           items: rows.map((r) => ({ message_id: r.id, to: r.to_handle, status: r.status, transport: r.transport, created_at: r.created_at, approval_id: r.approval_id, body: r.body })),
           missing: 'Delivery receipts (delivered, read) and customer replies are not here. They need the WhatsApp Cloud API webhook, which this build does not run.',
         },

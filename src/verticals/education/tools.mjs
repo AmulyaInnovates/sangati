@@ -17,6 +17,7 @@ import { daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
 import * as study from './store.mjs';
 import * as everyday from '../everyday/store.mjs';
 import { canKeepDocuments } from '../../shared/doc-dir.mjs';
+import { nothingYet } from '../../shared/nothing-yet.mjs';
 
 const textFrom = ({ text, path, what }) => {
   if (String(text || '').trim()) return { body: String(text), sourcePath: null };
@@ -837,6 +838,7 @@ export const educationInsightTools = [
       return {
         data: {
           days_ahead, count: rows.length, exams: rows,
+          nothing_yet: rows.length ? undefined : nothingYet('an exam', 'education exams (op add)'),
           reading: 'Days left is counted from today to the exam date. Work is what was written down for that exam, and a task ticked off elsewhere shows as done only when the list was read again.',
         },
       };
