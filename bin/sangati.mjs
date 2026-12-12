@@ -6,7 +6,7 @@
 import '../src/shared/env.mjs';
 import { ensureSeeded } from '../src/shared/db.mjs';
 import { VERTICALS, VERTICALS_BY_ID, builtCounts, planCounts, totalTools } from '../src/shared/verticals.mjs';
-import { catalog, inputJsonSchema } from '../src/shared/registry.mjs';
+import { catalog, dispatch, inputJsonSchema } from '../src/shared/registry.mjs';
 import * as audit from '../src/shared/audit.mjs';
 import * as approvals from '../src/shared/approval.mjs';
 import { RULES, listRules, runDue, runRule, recentRuns, setRuleEnabled, isRuleEnabled } from '../src/shared/rules.mjs';
@@ -148,11 +148,46 @@ async function main() {
       break;
     }
 
+    // One call, the way a client would make it, from the terminal. The gate is
+    // the same gate: a call that acts stops and prints the id to approve.
+    case 'call': {
+      const [areaId, toolName] = positional();
+      if (!areaId || !toolName) {
+        console.error('usage: sangati call <area> <tool> --json \'{"op":"...", ...}\'');
+        process.exit(2);
+      }
+      const vertical = VERTICALS_BY_ID[areaId];
+      if (!vertical) { console.error(`No area ${areaId}. Try: ${VERTICALS.map((v) => v.id).join(', ')}`); process.exit(2); }
+      const tool = vertical.tools.find((t) => t.name === toolName);
+      if (!tool) { console.error(`No tool ${toolName} in ${areaId}. See: sangati registry --vertical ${areaId}`); process.exit(2); }
+      let args = {};
+      const raw = flag('json', null);
+      if (raw && raw !== true) {
+        try { args = JSON.parse(raw); } catch (err) { console.error(`--json is not JSON: ${err.message}`); process.exit(2); }
+      }
+      const { ScopeSet } = await import('../src/shared/scopes.mjs');
+      const grants = new ScopeSet([`${areaId}:R`, `${areaId}:A`, `${areaId}:D`]);
+      const env = await dispatch({ vertical, tool, args, grants, caller: 'cli' });
+      console.log(JSON.stringify(env, null, 2));
+      if (env && env.error && env.error.code === 'APPROVAL_REQUIRED' && env.approval) {
+        console.error(C.yellow(`\nNothing was done. Approve it with: sangati approve ${env.approval.id}`));
+      }
+      break;
+    }
+
     case 'approve':
     case 'deny': {
       const id = positional()[0];
       if (!id) { console.error('usage: sangati approve <approval_id>'); process.exit(2); }
-      const res = approvals.decide(id, cmd === 'approve' ? 'approved' : 'denied', { by: 'owner', note: flag('note') });
+      // The terminal is not the page. Anything that leaves the account or moves
+      // money needs the owner's own tap on the signed-in account page, and this
+      // command must not become the way around that.
+      const row = approvals.getApproval(id);
+      if (cmd === 'approve' && row && approvals.leavesTheAccount(row)) {
+        console.log(C.red('PAGE_REQUIRED'), `${row.tool} (${row.action}) needs the owner's own tap on the signed-in account page, not an approval typed in a terminal. Approval ${id} is still waiting. Nothing ran.`);
+        process.exit(1);
+      }
+      const res = approvals.decide(id, cmd === 'approve' ? 'approved' : 'denied', { by: 'owner', note: flag('note'), via: 'cli' });
       audit.record({
         vertical: res.ok ? res.approval.vertical : null, tool: 'gate_decide', scope: 'A', caller: 'owner',
         decision: res.ok ? (cmd === 'approve' ? 'executed' : 'denied') : 'denied',
