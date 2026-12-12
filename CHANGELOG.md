@@ -28,6 +28,8 @@ does not invent a figure, a paper, a customer or a topic.
 
 **Purchase order as a page.** Print a purchase order already recorded in the book, exactly as recorded, with a line for the person who authorises it. It sends nothing and places nothing.
 
+**Leave-by across midnight.** The leave-by rule read only today's calendar rows, so a meeting starting after midnight and within the next two hours was missed between 23:15 and midnight. It now reads the two-hour window from the clock. A fixed-clock test covers the crossing.
+
 **Vaccine card as a page.** Print the doses recorded as given and the ones due soon or overdue, with the days left, for the clinic bag. It carries no national schedule and sends nothing.
 
 **Meeting briefing as a page.** Print one person's briefing for a meeting: the last exchange, the promises still open to them, what is remembered, the meetings booked and what is missing from the record. It sends nothing.

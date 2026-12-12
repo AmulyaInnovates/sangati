@@ -252,14 +252,20 @@ export const RULES = [
     id: 'time-leave-by', vertical: 'time', kind: 'AUTO',
     title: 'Leave-by time for a meeting that names a place',
     schedule: '* * * * *', schedule_text: 'Every 15 minutes', minGapMinutes: 15, tool: 'read_calendar',
-    run: async () => {
+    run: async ({ now: at = null } = {}) => {
       const store = await import('../verticals/time/store.mjs');
       // The buffer is a stated assumption, not a measured travel time: nothing in
       // this build knows the roads. The rule says so in its own detail.
       const bufferMinutes = 30;
-      const today = store.events({ days: 1 }).filter((e) => e.location);
-      const now = Date.now();
-      const soon = today
+      // Two hours ahead can cross midnight, so the rows are read from the clock
+      // rather than from "today": a 00:10 meeting seen at 23:40 is still a
+      // meeting to leave for, and reading only today's rows lost it.
+      const now = at ? Date.parse(at) : Date.now();
+      const fromDay = ymd(new Date(now));
+      const toDay = ymd(new Date(now + 120 * 60_000));
+      const spanDays = Math.round((Date.parse(`${toDay}T00:00:00Z`) - Date.parse(`${fromDay}T00:00:00Z`)) / 86_400_000) + 1;
+      const window = store.events({ from: fromDay, days: spanDays }).filter((e) => e.location);
+      const soon = window
         .map((e) => ({ ...e, minutes_away: Math.round((Date.parse(e.start_at) - now) / 60_000) }))
         .filter((e) => e.minutes_away > 0 && e.minutes_away <= 120);
       if (!soon.length) return { outcome: 'nothing_to_do', detail: 'No meeting with a place on it in the next two hours.' };
