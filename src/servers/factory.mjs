@@ -32,7 +32,7 @@ export function buildServer(verticalId, { caller = 'mcp-client', grants: givenGr
   );
 
   registerVerticalTools({ server, vertical, grants, caller, account, log: log || ((m) => process.stderr.write(`[${vertical.mcpName}] ${m}\n`)) });
-  registerGateTools({ server, vertical, grants, caller: 'owner-console' });
+  registerGateTools({ server, vertical, grants, caller: 'owner-console', account });
 
   if (mode === 'dev-open') {
     process.stderr.write(`[${vertical.mcpName}] SANGATI_SCOPES is not set: granting ${verticalId}:R,D,A and gate:read. gate:owner is never granted. Set SANGATI_SCOPES to narrow this.\n`);

@@ -379,7 +379,7 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
 // These are not vertical tools and are not counted in the plan's 51. They are
 // the phone the owner taps. An agent connection must not hold gate:owner.
 
-export function registerGateTools({ server, vertical, grants, caller = 'owner-console' }) {
+export function registerGateTools({ server, vertical, grants, caller = 'owner-console', account = null }) {
   const gateCheck = (need) => (grants.has(need) ? null : denied({
     tool: 'gate', vertical: vertical.id, scope: need, source: 'sangati.gate:approvals (SQLite)',
     code: 'SCOPE_DENIED',
@@ -431,7 +431,7 @@ export function registerGateTools({ server, vertical, grants, caller = 'owner-co
   }, async ({ made_id }) => {
     const stop = gateCheck('gate:read');
     if (stop) return { content: [{ type: 'text', text: JSON.stringify(stop, null, 2) }], isError: false };
-    const out = await undoMade(made_id, { account: 'demo' });
+    const out = await undoMade(made_id, { account: account || 'demo' });
     audit.record({
       vertical: vertical.id, tool: 'gate_undo', scope: 'gate:read', caller: 'owner-console',
       decision: out.ok ? audit.DECISION.EXECUTED : audit.DECISION.ERROR,

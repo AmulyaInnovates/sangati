@@ -37,8 +37,20 @@ export async function undoMade(id, { account = null } = {}) {
   const row = madeById(id);
   if (!row) return { ok: false, code: 'NOT_MADE', message: `No made document ${id} in this book. The list op hands out the real ids.` };
   if (row.undone_at) return { ok: false, code: 'ALREADY_UNDONE', message: `${id} was already undone at ${row.undone_at}. Nothing to do.` };
+  // A row that names a stored file is not undone until the file is gone. Reporting
+  // success while the file still answers its link is the one thing an undo must
+  // never do, so a failed delete stops here and marks nothing.
   let deleted = false;
   if (row.file_id) deleted = await deleteFile(row.file_id, account);
+  if (row.file_id && !deleted) {
+    return {
+      ok: false,
+      code: 'FILE_NOT_DELETED',
+      id,
+      file_id: row.file_id,
+      message: `The file ${row.file_id} is still in the store, so ${id} was not marked undone. Nothing changed.`,
+    };
+  }
   run('UPDATE made_by_agent SET undone_at = ? WHERE id = ?', nowIso(), id);
   return {
     ok: true,
