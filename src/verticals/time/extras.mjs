@@ -7,6 +7,7 @@
 // only touched when one is configured, and the result says which happened.
 
 import { all, get, newId, run } from '../../shared/db.mjs';
+import { ToolError } from '../../shared/registry.mjs';
 import { addDays, daysBetween, nowIso, ymd } from '../../shared/time.mjs';
 import * as store from './store.mjs';
 import * as people from '../people/store.mjs';
@@ -98,9 +99,9 @@ export function planWeek({ from = null, travelMinutes = 20, workStart = '10:00',
 export function addBlock({ summary, days: blockDays, startTime, endTime, weeks = 8, kind = 'focus', location = null, notes = null }) {
   const wanted = (blockDays || []).map((d) => String(d).toLowerCase().slice(0, 3));
   const bad = wanted.filter((d) => !DAY_NAMES.includes(d));
-  if (bad.length) throw new Error(`A day is one of ${DAY_NAMES.join(', ')}, not "${bad[0]}".`);
-  if (!wanted.length) throw new Error('A recurring block needs at least one day of the week.');
-  if (minutesOf(`2000-01-01T${endTime}`) <= minutesOf(`2000-01-01T${startTime}`)) throw new Error('A block has to end after it starts.');
+  if (bad.length) throw new ToolError('BAD_DAY', `A day is one of ${DAY_NAMES.join(', ')}, not "${bad[0]}". Nothing was written.`);
+  if (!wanted.length) throw new ToolError('BAD_DAY', 'A recurring block needs at least one day of the week. Nothing was written.');
+  if (minutesOf(`2000-01-01T${endTime}`) <= minutesOf(`2000-01-01T${startTime}`)) throw new ToolError('BAD_TIME', 'A block has to end after it starts. Nothing was written.');
   const id = newId('blk');
   run('INSERT INTO tim_blocks (id, summary, kind, days_csv, start_time, end_time, weeks, location, notes, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
     id, summary, kind, wanted.join(','), startTime, endTime, weeks, location, notes, nowIso());
@@ -111,7 +112,7 @@ export function addBlock({ summary, days: blockDays, startTime, endTime, weeks =
 // exactly which dates it wrote.
 export function materialiseBlock({ blockId, from = null }) {
   const b = get('SELECT * FROM tim_blocks WHERE id = ?', blockId);
-  if (!b) throw new Error(`No block ${blockId}.`);
+  if (!b) throw new ToolError('NO_BLOCK', `No block ${blockId}. Nothing was written.`);
   const days = String(b.days_csv).split(',');
   const start = from || weekStart();
   const written = [];
@@ -183,7 +184,7 @@ export function protectBlock({ day, startTime, endTime, summary = 'Protected blo
 
 export function meetingPrep({ person, on = null }) {
   const p = people.personById(person) || people.people({ query: person, limit: 1 })[0] || null;
-  if (!p) throw new Error(`No contact matching "${person}".`);
+  if (!p) throw new ToolError('PERSON_NOT_FOUND', `No contact matching "${person}".`);
   const threads = all('SELECT * FROM ppl_threads WHERE person_id = ? ORDER BY last_at DESC', p.id);
   const last = threads[0] || null;
   const promises = all("SELECT * FROM ppl_promises WHERE person_id = ? AND status = 'open'", p.id);
