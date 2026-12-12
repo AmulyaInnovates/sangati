@@ -146,10 +146,11 @@ await check('the 7am rule summarises the day without writing anything', async ()
 });
 
 await check('the leave-by rule says its travel time is assumed, not measured', async () => {
-  const soon = new Date(Date.now() + 45 * 60_000);
-  store.addEvent({ summary: 'Supplier meeting', startAt: `${ymd(soon)}T${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}`, endAt: `${ymd(soon)}T${String(soon.getHours() + 1).padStart(2, '0')}:00`, location: 'Sector 21 market' });
+  // The same 45-minute gap as before, against a fixed clock: a meeting seeded from
+  // the wall clock landed on tomorrow's rows after 23:15 and made this test flap.
+  store.addEvent({ summary: 'Supplier meeting', startAt: '2026-12-12T14:45', endAt: '2026-12-12T15:30', location: 'Sector 21 market' });
   const { runRule } = await import('../src/shared/rules.mjs');
-  const out = await runRule('time-leave-by');
+  const out = await runRule('time-leave-by', { args: { now: '2026-12-12T14:00:00' } });
   assert(out.outcome === 'noticed', `${out.outcome}: ${out.detail}`);
   assert(/assumed, not measured/.test(out.detail || ''), out.detail);
 });
