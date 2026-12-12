@@ -672,7 +672,7 @@ const everyday = [
         ordered: z.boolean().optional().describe('For list: numbers instead of dots.'),
         columns: z.array(z.object({ header: z.string(), width: z.number().optional(), align: z.string().optional() })).optional().describe('For table.'),
         rows: z.array(z.array(z.string())).optional().describe('For table: one array per row, as many cells as columns.'),
-        path: z.string().optional().describe('For image: a file on this machine.'),
+        path: z.string().optional().describe('For image: a path on this machine, or a file id from POST /api/v1/files/upload.'),
         base64: z.string().optional().describe('For image: the bytes, base64, when there is no file path.'),
         caption: z.string().optional().describe('For image: the line under it.'),
       })).default([]).describe('The document, in order. An empty list is refused: this build writes none of the words.'),
@@ -699,14 +699,22 @@ const everyday = [
       return `Make the document "${a.title}", ${usable.length} part(s).`;
     },
     build: async (args, ctx) => {
-      const blocks = (args.blocks || []).filter((b) => {
+      // An image in the document can be named by a path on this machine or by the
+      // id the upload endpoint handed back. The id is brought down to a path here,
+      // before the maker reads anything.
+      const { refPath } = await import('../shared/file-ref.mjs');
+      const blocks = await Promise.all((args.blocks || []).map(async (b) => {
+        if (!b || b.type !== 'image' || !b.path) return b;
+        const got = await refPath(b.path, { account: ctx && ctx.account, what: 'image' });
+        return { ...b, path: got.path };
+      })).then((list) => list.filter((b) => {
         if (!b || !b.type) return false;
         if (b.type === 'heading' || b.type === 'paragraph') return String(b.text || '').trim().length > 0;
         if (b.type === 'list') return Array.isArray(b.items) && b.items.some((i) => String(i || '').trim());
         if (b.type === 'table') return Array.isArray(b.columns) && b.columns.length > 0;
         if (b.type === 'image') return Boolean(b.path || b.base64);
         return true;
-      });
+      }));
       if (!blocks.length) {
         throw new ToolError('NOTHING_TO_SET', 'A document needs its content: a heading, a paragraph, a list, a table or an image. This build writes none of it, so nothing was made.');
       }

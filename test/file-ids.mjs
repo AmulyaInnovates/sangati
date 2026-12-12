@@ -105,5 +105,43 @@ await check('the health record and the document filer say it too', async () => {
   assert(described(published(docs).file_path), 'documents (op file) does not mention a file id');
 });
 
+// The inputs that take a file outside the file jobs: the syllabus and the past
+// paper, the bank statement, the bill, and an image inside a made document. Each
+// has to say in its own schema that an id is allowed, or a buyer's agent will not
+// know to send one.
+await check('the other file inputs say an id is allowed too', async () => {
+  const eduSyllabus = VERTICALS_BY_ID.education.tools.find((t) => t.name === 'syllabus');
+  const eduPapers = VERTICALS_BY_ID.education.tools.find((t) => t.name === 'papers');
+  const finance = VERTICALS_BY_ID.finance.tools.find((t) => t.name === 'books');
+  const bills = VERTICALS_BY_ID.everyday.tools.find((t) => t.name === 'bills');
+  for (const [label, tool, field] of [
+    ['education.syllabus', eduSyllabus, 'path'],
+    ['education.papers', eduPapers, 'path'],
+    ['finance.books', finance, 'statement_path'],
+    ['everyday.bills', bills, 'path'],
+  ]) {
+    assert(tool, `${label} is missing`);
+    const fields = published(tool);
+    assert(described(fields[field]), `${label}.${field} does not mention a file id`);
+  }
+});
+
+await check('a syllabus named by an id is looked up, not read as a path', async () => {
+  const { dispatch } = await import('../src/shared/registry.mjs');
+  const { ScopeSet } = await import('../src/shared/scopes.mjs');
+  const { ensureSeeded } = await import('../src/shared/db.mjs');
+  process.env.SANGATI_DB = join(dir, 'ids.db');
+  await ensureSeeded();
+  const V = VERTICALS_BY_ID.education;
+  const tool = V.tools.find((t) => t.name === 'syllabus');
+  const env = await dispatch({
+    vertical: V, tool, args: { op: 'add', subject: 'Physics', path: 'f_0000000000' },
+    grants: new ScopeSet(['education:R', 'education:D', 'education:A']), caller: 'test',
+  });
+  assert(env.error, 'a made-up file id was read as a path');
+  assert(env.error.code === 'NO_FILE', `code ${env.error.code}`);
+  assert(/files\/upload/.test(env.error.message), `the refusal does not name the upload route: ${env.error.message}`);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

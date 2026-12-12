@@ -37,15 +37,17 @@ export const financeTools = [
     source: store.SOURCE.statement,
     input: {
       op: z.enum(['summary', 'import', 'categorise', 'subscriptions', 'transactions']).default('summary').describe('summary, import, categorise, subscriptions or transactions'),
-      statement_path: z.string().optional().describe('import: path to the statement CSV on this machine.'),
+      statement_path: z.string().optional().describe('import: the statement CSV, as a path on this machine or a file id from POST /api/v1/files/upload.'),
       account_label: z.string().optional().describe('import: which account this statement is for.'),
       month: z.string().optional().describe('transactions: YYYY-MM. Defaults to the current month.'),
       months: z.number().int().min(1).max(24).default(3).describe('summary: how many months of spending to group.'),
     },
-    handler: ({ op = 'summary', statement_path, account_label, month, months = 3 }) => {
+    handler: async ({ op = 'summary', statement_path, account_label, month, months = 3 }, ctx) => {
       if (op === 'import') {
         if (!statement_path) throw new ToolError('NO_FILE', 'import needs statement_path: the CSV you downloaded from the bank.');
-        const out = store.importStatement({ filePath: statement_path, accountLabel: account_label || 'shop current account' });
+        const { refPath } = await import('../../shared/file-ref.mjs');
+        const got = await refPath(statement_path, { account: ctx && ctx.account, what: 'statement' });
+        const out = store.importStatement({ filePath: got.path, accountLabel: account_label || 'shop current account' });
         return {
           data: {
             ...out,

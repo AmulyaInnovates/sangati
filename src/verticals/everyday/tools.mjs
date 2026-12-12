@@ -36,10 +36,12 @@ export const everydayTools = [
     source: 'sangati.everyday.parse: the bill file itself, read on this machine',
     input: {
       source: z.enum(['file', 'email', 'photo']).default('file').describe('file reads text, CSV or PDF. photo takes the fields read off a picture of the bill. email needs Google access.'),
-      path: z.string().optional().describe('Path to the bill file, for source=file.'),
+      path: z.string().optional().describe('The bill file, for source=file: a path on this machine, or a file id from POST /api/v1/files/upload.'),
       extracted: z.record(z.string(), z.any()).optional().describe('For source=photo: what the reader saw on the bill - vendor, gstin, bill_number, issued_on, lines[{description,qty,unit_price_paise,line_total_paise}], cgst_paise, sgst_paise, igst_paise, discount_paise, service_charge_paise, round_off_paise, grand_total_paise, qr.'),
     },
-    handler: ({ source = 'file', path, extracted }) => {
+    handler: async ({ source = 'file', path, extracted }, ctx) => {
+      // An uploaded bill is named by its id; it comes down to a path before it is read.
+      if (path) path = (await (await import('../../shared/file-ref.mjs')).refPath(path, { account: ctx && ctx.account, what: 'bill' })).path;
       if (source === 'email') throw new ToolError('NOT_CONFIGURED', "Reading a bill out of an email needs GOOGLE_ACCESS_TOKEN so this can search the owner's Gmail. Nothing was read.");
       if (source === 'photo') {
         // The words on a photograph are read by whatever read the picture; what

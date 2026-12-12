@@ -20,6 +20,10 @@ import * as everyday from '../everyday/store.mjs';
 import { canKeepDocuments } from '../../shared/doc-dir.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
 
+// A file can be named by a path on this machine or by the id the upload endpoint
+// handed back; refPath settles which before anything is read.
+const openRef = async (ref, ctx, what) => (await import('../../shared/file-ref.mjs')).refPath(ref, { account: ctx && ctx.account, what });
+
 const textFrom = ({ text, path, what }) => {
   if (String(text || '').trim()) return { body: String(text), sourcePath: null };
   if (path) {
@@ -49,13 +53,14 @@ export const educationTools = [
       class_name: z.string().optional().describe('The class or course it is for: "Class 10", "B.Com sem 3".'),
       title: z.string().optional().describe('What to call it, when the board or school names it.'),
       text: z.string().optional().describe('The syllabus itself, as text. Give this or path.'),
-      path: z.string().optional().describe('Path to the syllabus file on this machine: text, CSV or PDF.'),
+      path: z.string().optional().describe('The syllabus file: a path on this machine, or a file id from POST /api/v1/files/upload. Text, CSV or PDF.'),
       topics: z.array(z.string()).optional().describe('The topics, when they are already separated out.'),
     },
     // Read what was given before asking for a yes: a syllabus with no words in it
     // must refuse here, not after the owner has approved a call that cannot run.
-    approvalSpec: (args, ctx) => {
-      if (ctx) ctx.prechecked = textFrom({ text: args.text, path: args.path, what: 'syllabus' });
+    approvalSpec: async (args, ctx) => {
+      const filePath = args.path ? (await openRef(args.path, ctx, 'syllabus')).path : null;
+      if (ctx) ctx.prechecked = textFrom({ text: args.text, path: filePath, what: 'syllabus' });
       return {
         action: 'store_syllabus',
         recipient: 'your documents',
@@ -64,8 +69,9 @@ export const educationTools = [
         payload: { subject: args.subject, class_name: args.class_name || null },
       };
     },
-    handler: (args, ctx) => {
-      const { body, sourcePath } = (ctx && ctx.prechecked) || textFrom({ text: args.text, path: args.path, what: 'syllabus' });
+    handler: async (args, ctx) => {
+      const filePath = args.path ? (await openRef(args.path, ctx, 'syllabus')).path : null;
+      const { body, sourcePath } = (ctx && ctx.prechecked) || textFrom({ text: args.text, path: filePath, what: 'syllabus' });
       const row = study.addSyllabus({
         subject: args.subject, className: args.class_name || null, title: args.title || null,
         body, sourcePath, topics: args.topics || null,
@@ -135,11 +141,12 @@ export const educationTools = [
       exam_on: z.string().optional().describe('YYYY-MM-DD, when it was sat, if that is known.'),
       title: z.string().describe('What to call it: "Physics 2023 board paper".'),
       text: z.string().optional().describe('The paper itself, as text. Give this or path.'),
-      path: z.string().optional().describe('Path to the paper file on this machine: text, CSV or PDF.'),
+      path: z.string().optional().describe('The paper file: a path on this machine, or a file id from POST /api/v1/files/upload. Text, CSV or PDF.'),
       topics: z.array(z.string()).optional().describe('The topics the paper covered.'),
     },
-    approvalSpec: (args, ctx) => {
-      if (ctx) ctx.prechecked = textFrom({ text: args.text, path: args.path, what: 'paper' });
+    approvalSpec: async (args, ctx) => {
+      const filePath = args.path ? (await openRef(args.path, ctx, 'paper')).path : null;
+      if (ctx) ctx.prechecked = textFrom({ text: args.text, path: filePath, what: 'paper' });
       return {
         action: 'store_paper',
         recipient: 'your documents',
@@ -148,8 +155,9 @@ export const educationTools = [
         payload: { subject: args.subject, title: args.title, year: args.year ?? null },
       };
     },
-    handler: (args, ctx) => {
-      const { body, sourcePath } = (ctx && ctx.prechecked) || textFrom({ text: args.text, path: args.path, what: 'paper' });
+    handler: async (args, ctx) => {
+      const filePath = args.path ? (await openRef(args.path, ctx, 'paper')).path : null;
+      const { body, sourcePath } = (ctx && ctx.prechecked) || textFrom({ text: args.text, path: filePath, what: 'paper' });
       const row = study.addPaper({
         subject: args.subject, className: args.class_name || null, year: args.year ?? null,
         examOn: args.exam_on || null, title: args.title, body, sourcePath, topics: args.topics || null,
