@@ -15,6 +15,7 @@ import { broadcastBody, enquiryReply, purchaseOrderBody, reminderBody } from './
 import { deliver, transportName } from '../../shared/transports.mjs';
 import { commonTools } from './common-tools.mjs';
 import { externalTools } from './external.mjs';
+import { indiamartTools } from './indiamart.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
 
 const CHANNELS = z.enum(['whatsapp', 'sms']).describe('Delivery channel. whatsapp is the only one wired.');
@@ -647,6 +648,7 @@ export const businessTools = [
     approvalSpec: (args) => {
       const draft = store.draftById(args.draft_id);
       if (!draft) throw new ToolError('DRAFT_NOT_FOUND', `No draft ${args.draft_id}. Draft it first; this tool will not invent words.`);
+      if (draft.kind === 'indiamart_reply') throw new ToolError('INDIAMART_HANDOFF_ONLY', 'Use the IndiaMART reply handoff for this draft. Nothing was sent.');
       if (draft.status === 'sent') throw new ToolError('DRAFT_ALREADY_SENT', `Draft ${draft.id} was already sent. Draft a new one rather than sending the same words twice.`);
       if (!draft.to_handle) throw new ToolError('NO_RECIPIENT', `Draft ${draft.id} has no recipient.`);
       return {
@@ -790,7 +792,7 @@ businessTools.push(...commonTools);
 
 // External leaves: other people's services, wrapped with the same scopes, gate and
 // audit. Each refuses with NOT_CONFIGURED when its credential is absent.
-businessTools.push(...externalTools);
+businessTools.push(...externalTools, ...indiamartTools);
 
 export const businessVertical = {
   id: 'business',

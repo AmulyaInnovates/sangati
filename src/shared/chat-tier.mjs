@@ -33,7 +33,7 @@ const CHAT = [
   // Documents the owner asked for, filed in their own store.
   ['*', 'documents', '*', 'it makes and files a document in the owner\'s own store'],
   // The shop's own book.
-  ['business', 'customers', '*', 'it writes a row in the shop\'s own book'],
+  ...['add', 'add_customer', 'enquiry', 'log_new_enquiry'].map((a) => ['business', 'customers', a, 'it writes a row in the shop\'s own book']),
   ['business', 'stock', '*', 'it writes a row in the shop\'s own book'],
   ['business', 'invoices', 'create', 'it writes a row in the shop\'s own book'],
   ['business', 'invoices', 'draft_reminder', 'it writes a draft and sends nothing'],
@@ -99,6 +99,8 @@ const PAGE = [
   ['finance', 'bills', 'request_payment', 'it sends a payment request'],
   ['finance', 'bills', 'payment_link', 'it makes a payment link'],
   ['finance', 'loans', 'pay_emi', 'it moves money'],
+  ['business', 'customers', 'handoff_indiamart_reply', 'it prepares a handoff to a customer on WhatsApp or email'],
+  ['business', 'customers', 'pull_indiamart', 'it reads through a connected IndiaMART account'],
   ['business', 'invoices', 'payment_link', 'it makes a payment link'],
   ['everyday', 'bills', 'send_payment_link', 'it sends a payment link over WhatsApp'],
   ['everyday', 'bills', 'pay', 'it moves money'],

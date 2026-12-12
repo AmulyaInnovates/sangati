@@ -63,7 +63,12 @@ export function sentenceFor(row) {
 
   let sentence;
   let detail = null;
-  if (isMessage) {
+  if (action === 'handoff_indiamart_reply') {
+    let context = '';
+    try { context = JSON.parse(row.payload_json || '{}').approval_context || ''; } catch { /* old row */ }
+    sentence = `Prepare this ${channel === 'email' ? 'email' : 'WhatsApp message'} for ${recipient}.`;
+    detail = [context, words].filter(Boolean).join('\n\n');
+  } else if (isMessage) {
     // A message is not its body. The sentence names who it goes to and what it is
     // about; the body stays below it as the thing that would be sent, word for
     // word, because that is what the yes is bound to.

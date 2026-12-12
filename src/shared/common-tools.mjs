@@ -123,6 +123,7 @@ export const COMMON = [
       const draft = store.draftById(args.draft_id);
       if (!draft) throw new ToolError('DRAFT_NOT_FOUND', `No draft ${args.draft_id}. Draft it first; this tool will not invent words.`);
       if (draft.channel !== 'email') throw new ToolError('NOT_AN_EMAIL', `Draft ${draft.id} is a ${draft.channel} draft. Use send_whatsapp_message for those.`);
+      if (draft.kind === 'indiamart_reply') throw new ToolError('INDIAMART_HANDOFF_ONLY', 'Use the IndiaMART reply handoff for this draft. Nothing was sent.');
       if (draft.status === 'sent') throw new ToolError('DRAFT_ALREADY_SENT', `Draft ${draft.id} was already sent.`);
       if (!looksLikeEmail(draft.to_handle)) throw new ToolError('NO_RECIPIENT', `Draft ${draft.id} has no usable email address (${draft.to_handle || 'none'}).`);
       let subject = 'A note from the shop';

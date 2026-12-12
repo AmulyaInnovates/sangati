@@ -15,16 +15,18 @@ does not invent a figure, a paper, a customer or a topic.
 
 | Area | Tools | Actions |
 |---|---|---|
-| Business and entrepreneurship | 7 | 35 |
+| Business and entrepreneurship | 7 | 39 |
 | Financial management | 10 | 47 |
 | Time and productivity | 7 | 22 |
 | Health and wellbeing | 9 | 36 |
 | People and relationships | 7 | 27 |
 | Everyday operations | 14 | 61 |
 | Education | 4 | 29 |
-| **All seven** | **58** | **257** |
+| **All seven** | **58** | **261** |
 
 ## What changed since the first draft of this file
+
+**IndiaMART leads.** Business can import seller enquiries, link them to customer records, and prepare a WhatsApp or email reply for you to send after approval. Sangati does not send that reply or edit product listings. Listings stay in IndiaMART.
 
 **No blank cheques.** An existing rule that leaves out the recipient or the channel cannot let a message go through.
 

@@ -34,6 +34,8 @@ export const GROUPS = {
     ] },
     { name: 'customers', title: 'Customers and enquiries', description: 'One customer\'s history, a new customer, and a new enquiry logged.', ops: [
       ['history', 'read_customer_history'], ['add', 'add_customer'], ['enquiry', 'log_new_enquiry'], ['top', 'read_customer_ranking'],
+      ['pull_indiamart', 'indiamart_pull'], ['indiamart_leads', 'indiamart_leads'],
+      ['draft_indiamart_reply', 'indiamart_draft_reply'], ['handoff_indiamart_reply', 'indiamart_handoff_reply'],
     ] },
     { name: 'stock', title: 'Stock and suppliers', description: 'What is on hand, what to reorder, what the suppliers charge, and a purchase order drafted.', ops: [
       ['check', 'check_stock_level'], ['add_line', 'add_stock_line'], ['set_qty', 'set_stock_qty'], ['shortfall', 'read_stock_shortfall'],

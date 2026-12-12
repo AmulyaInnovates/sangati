@@ -66,6 +66,13 @@ CREATE TABLE IF NOT EXISTS biz_enquiries (
   id TEXT PRIMARY KEY, customer_id TEXT, customer_name TEXT, message TEXT,
   source TEXT, created_at TEXT, reply_draft TEXT, status TEXT);
 
+CREATE TABLE IF NOT EXISTS biz_indiamart_leads (
+  query_id TEXT PRIMARY KEY, enquiry_id TEXT NOT NULL, customer_id TEXT,
+  name TEXT, phone TEXT, email TEXT, query_type TEXT, query_time TEXT,
+  company TEXT, product TEXT);
+CREATE TABLE IF NOT EXISTS biz_indiamart_state (
+  id INTEGER PRIMARY KEY CHECK (id = 1), retry_at INTEGER NOT NULL, last_end INTEGER);
+
 CREATE TABLE IF NOT EXISTS biz_drafts (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, invoice_id TEXT, customer_id TEXT,
   channel TEXT, to_handle TEXT, language TEXT, body TEXT NOT NULL,

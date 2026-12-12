@@ -256,9 +256,10 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
       return failure({ ...base, code: 'NO_APPROVAL_SPEC', message: `${tool.name} acts but declares no approval spec, so it refuses to run.` });
     }
     if (publicPreview && !previewCanRun({ ...spec, vertical: vertical.id, tool: tool.name })) return refusePreview();
-    const binding = approvals.bindingOf({ vertical: vertical.id, tool: tool.name, action: spec.action, recipient: spec.recipient, channel: spec.channel, words: spec.words, payload: spec.payload });
+    const payload = spec.context ? { ...spec.payload, approval_context: spec.context } : spec.payload;
+    const binding = approvals.bindingOf({ vertical: vertical.id, tool: tool.name, action: spec.action, recipient: spec.recipient, channel: spec.channel, words: spec.words, payload });
 
-    const standing = approvals.matchStandingRule({
+    const standing = (spec.action === 'pull_indiamart' || spec.action === 'handoff_indiamart_reply') ? null : approvals.matchStandingRule({
       vertical: vertical.id, action: spec.action, recipient: spec.recipient,
       channel: spec.channel, amountPaise: spec.amountPaise || 0,
     });
@@ -279,7 +280,7 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
         account: ctx.account || null,
         vertical: vertical.id, tool: tool.name, action: spec.action,
         recipient: spec.recipient, channel: spec.channel, words: spec.words,
-        payload: spec.payload, binding, caller,
+        payload, binding, caller,
       });
       record({
         decision: audit.DECISION.APPROVAL_REQUIRED, code: 'APPROVAL_REQUIRED',
@@ -291,7 +292,7 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
         note: `This tool acts. It stopped before doing anything and asked for one yes, bound to these exact words and this exact recipient. It expires at ${created.expires_at}.`,
         approval: {
           id: created.id, tool: tool.name, action: spec.action, recipient: spec.recipient,
-          channel: spec.channel, words: spec.words, amount_paise: spec.amountPaise ?? null,
+          channel: spec.channel, words: spec.words, context: spec.context || null, amount_paise: spec.amountPaise ?? null,
           created_at: created.created_at, expires_at: created.expires_at,
           // Which yes this needs, said before anyone tries: a write into the
           // owner's own book can be decided in the chat, anything that leaves the
