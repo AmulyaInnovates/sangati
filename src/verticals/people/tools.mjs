@@ -17,7 +17,6 @@ import { deliver } from '../../shared/transports.mjs';
 import { shop } from '../business/seed.mjs';
 import { daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
-import { requireGiven } from '../../shared/args.mjs';
 
 export const peopleTools = [
   {
@@ -289,7 +288,6 @@ export const peopleTools = [
       // Refuse before asking: never stop for a yes on a promise that cannot be
       // filed because there is nobody to file it against.
       const p = store.personById(args.person);
-      requireGiven(args, ['person'], 'Naming the contact');
       if (!p) throw new ToolError('PERSON_NOT_FOUND', `No contact matching "${args.person}". Add them first, or name the contact exactly as they are in the list.`);
       return {
         action: 'log_a_promise',

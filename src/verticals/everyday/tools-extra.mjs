@@ -10,7 +10,6 @@ import * as store from './store.mjs';
 import * as extra from './extras.mjs';
 import { PLATFORMS, DROPPED, VERIFIED, platformsFor, uberLinks } from './links.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
-import { requireGiven } from '../../shared/args.mjs';
 
 export const everydayExtraTools = [
   {
@@ -318,7 +317,6 @@ export const everydayExtraTools = [
       const rows = extra.listItems({ includeBought: true });
       const s = String(args.item).toLowerCase();
       const found = rows.find((r) => r.id === args.item) || rows.find((r) => r.item.toLowerCase().includes(s));
-      requireGiven(args, ['item'], 'Ticking something off the list');
       if (!found) throw new ToolError('ITEM_NOT_FOUND', `No list item matching "${args.item}".`);
       return {
         action: 'mark_list_item_bought', recipient: 'own-store', channel: 'own-store',

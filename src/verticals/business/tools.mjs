@@ -16,7 +16,6 @@ import { deliver, transportName } from '../../shared/transports.mjs';
 import { commonTools } from './common-tools.mjs';
 import { externalTools } from './external.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
-import { requireGiven } from '../../shared/args.mjs';
 
 const CHANNELS = z.enum(['whatsapp', 'sms']).describe('Delivery channel. whatsapp is the only one wired.');
 
@@ -80,7 +79,6 @@ export const businessTools = [
       channel: CHANNELS.default('whatsapp'),
     },
     handler: (args) => {
-      requireGiven(args, ['invoice_id', 'customer_id'], 'A dues reminder');
       let customer;
       let invoice = null;
       if (args.invoice_id) {

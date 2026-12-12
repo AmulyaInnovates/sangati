@@ -23,7 +23,6 @@ import { deliver } from '../../shared/transports.mjs';
 import { shop } from '../business/seed.mjs';
 import { openLink } from '../../shared/signed-link.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
-import { requireGiven } from '../../shared/args.mjs';
 
 export const everydayTools = [
   {
@@ -413,7 +412,6 @@ export const everydayTools = [
     },
     approvalSpec: (args) => {
       const v = store.vendorById(args.vendor);
-      requireGiven(args, ['vendor'], 'Naming a vendor');
       if (!v) throw new ToolError('VENDOR_NOT_FOUND', `No vendor matching "${args.vendor}".`);
       return {
         action: 'book_visit', recipient: v.name, channel: 'own-store',

@@ -8,7 +8,6 @@ import { inr } from '../../shared/format.mjs';
 import * as store from './store.mjs';
 import * as extra from './extras.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
-import { requireGiven } from '../../shared/args.mjs';
 
 export const financeExtraTools = [
   {
@@ -316,7 +315,6 @@ export const financeExtraTools = [
     },
     approvalSpec: (args) => {
       const found = extra.goals().find((g) => g.id === args.goal || String(g.name).toLowerCase().includes(String(args.goal).toLowerCase()));
-      requireGiven(args, ['goal'], 'Naming a savings goal');
       if (!found) throw new ToolError('GOAL_NOT_FOUND', `No savings goal matching "${args.goal}".`);
       return {
         action: 'save_towards_goal', recipient: 'own-store', channel: 'own-store',
