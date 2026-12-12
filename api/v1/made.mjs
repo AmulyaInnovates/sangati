@@ -81,7 +81,7 @@ export default guard(async (req, res) => {
       .slice(0, 100)
       .map((r) => ({
         id: r.id, area: r.vertical, area_name: areaName(r.vertical), tool: r.tool, action: r.action,
-        name: r.name, title: r.title, made_at: r.made_at, undone_at: r.undone_at,
+        name: r.name, title: r.title, detail: r.detail || null, made_at: r.made_at, undone_at: r.undone_at,
         link: r.file_id && !r.undone_at ? openLink({ id: r.file_id, account }) : null,
         said: said(r),
       }));
