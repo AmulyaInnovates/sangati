@@ -437,15 +437,15 @@ export function moveExam({ examId, onDate, startTime = null, durationMinutes = n
 // How much of the syllabus the papers on file actually cover, topic by topic.
 export function topicCoverage({ subject, className = null } = {}) {
   const syllabus = syllabusFor({ subject, className });
-  if (!syllabus) return null;
+  if (!syllabus || (className && syllabus.class_name && syllabus.class_name.toLowerCase() !== className.toLowerCase())) return null;
   const topics = String(syllabus.topics || '').split(',').map((t) => t.trim()).filter(Boolean);
   // The words inside the paper count as a mention, which needs the body: reading
   // only the topics list marked a topic uncovered while a stored paper was about
   // it, and "no paper on file" has to be true when it is said.
-  const papers = papersOnFile({ subject, className, withBody: true });
+  const papers = papersOnFile({ subject, className: className || syllabus.class_name || null, withBody: true });
   const rows = topics.map((topic) => {
     const hits = papers.filter((p) => String(p.topics || '').toLowerCase().includes(topic.toLowerCase()) || String(p.body || '').toLowerCase().includes(topic.toLowerCase()));
-    const years = hits.map((p) => Number(p.year)).filter((y) => Number.isFinite(y));
+    const years = hits.map((p) => p.year).filter((y) => Number.isInteger(y) && y > 0);
     return { topic, papers: hits.length, last_year: years.length ? Math.max(...years) : null };
   });
   return { subject: syllabus.subject, topics: rows, papers_on_file: papers.length };

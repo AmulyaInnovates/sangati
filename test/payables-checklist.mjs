@@ -134,15 +134,17 @@ await withAccount('owner',async()=>{
  const study=await import('../src/verticals/education/store.mjs');
  const v=VERTICALS_BY_ID.education;
  const tool=v.tools.find(t=>t.name==='reports');
- const request={ vertical:v,tool,grants:new ScopeSet(['education:R','education:D','education:A']) };
+ const request={ vertical:v,tool,account:'owner',grants:new ScopeSet(['education:R','education:D','education:A']) };
  const call=(args,extra={})=>dispatch({...request,args,...extra});
  study.addSyllabus({subject:'Fixture Physics',className:'10',body:'Unit 1: motion. Unit 2: optics.',topics:['Fixture motion','Fixture optics','Fixture waves']});
  study.addPaper({subject:'Fixture Physics',className:'10',year:2024,title:'Fixture paper 2024',body:'Questions on fixture motion and fixture optics.',topics:['Fixture motion']});
- // Education files are approved on the page, not in chat, so the shared preview
- // refuses them by design; this pins that rather than pretending otherwise.
+ // This file action works in the owner book but is not enabled in the shared preview.
  const preview=await call({op:'coverage_sheet',subject:'Fixture Physics'},{account:'preview'});
  assert.equal(preview.status,'denied',JSON.stringify(preview));
  assert.equal(preview.error.code,'PREVIEW_LOCAL_ONLY');
+ study.addPaper({subject:'Fixture Physics',className:'11',year:2025,title:'Another class',body:'Fixture waves'});
+ const otherClass=await call({op:'coverage_sheet',subject:'Fixture Physics',class_name:'11'});
+ assert.equal(otherClass.error?.code,'NO_SUBJECT');
  const out=await call({op:'coverage_sheet',subject:'Fixture Physics'});
  assert.ok(out.made?.id,JSON.stringify(out));
  assert.equal(out.data.topics,3);

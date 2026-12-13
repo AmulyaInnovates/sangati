@@ -402,7 +402,7 @@ export const educationSheetTools = [
   {
     name: 'coverage_sheet_file',
     title: 'How much of the syllabus the papers cover, on one sheet',
-    description: 'Prints the syllabus topic by topic: how many papers on file mention each, the latest year one did, and the topics no paper mentions marked as such. It counts what is stored, not what was taught, and it adds nothing.',
+    description: 'Files a printable syllabus check: how many stored papers mention each topic, the latest recorded year, and what no stored paper mentions.',
     scope: 'A',
     status: 'ours',
     built: 'real',
@@ -415,6 +415,7 @@ export const educationSheetTools = [
     approvalSpec: (args) => {
       const out = study.topicCoverage({ subject: args.subject, className: args.class_name || null });
       if (!out) throw new ToolError('NO_SUBJECT', `No syllabus on file for ${args.subject}. Store it first (syllabus op add). Nothing was made.`);
+      if (!out.topics.length) throw new ToolError('NO_TOPICS', 'This syllabus has no named topics. Add topics before making a coverage sheet.');
       const uncovered = out.topics.filter((t) => !t.papers).length;
       return {
         action: 'make_coverage_sheet', recipient: 'your documents', channel: 'file',
@@ -425,6 +426,7 @@ export const educationSheetTools = [
     handler: async (args, ctx) => {
       const out = study.topicCoverage({ subject: args.subject, className: args.class_name || null });
       if (!out) throw new ToolError('NO_SUBJECT', 'No syllabus on file. Nothing was made.');
+      if (!out.topics.length) throw new ToolError('NO_TOPICS', 'This syllabus has no named topics. Add topics before making a coverage sheet.');
       const uncovered = out.topics.filter((t) => !t.papers).map((t) => t.topic);
       const rows = out.topics.map((t) => [t.papers ? 'covered' : 'no paper', t.topic, String(t.papers), t.last_year ? String(t.last_year) : '—']);
       const { makeAndFile } = await import('../../documents/make.mjs');
