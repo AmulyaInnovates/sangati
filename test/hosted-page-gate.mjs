@@ -23,7 +23,7 @@ const fixture = createServer((req, res) => {
 await new Promise((r) => fixture.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${fixture.address().port}`;
 
-const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
+const { VERTICALS, VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
 const { dispatch } = await import('../src/shared/registry.mjs');
 const { ScopeSet } = await import('../src/shared/scopes.mjs');
 const { ensureSeeded } = await import('../src/shared/db.mjs');
@@ -63,7 +63,9 @@ const out = await dispatch({ vertical: V, tool: invoices, args: { op: 'unpaid' }
 const body = out.content ? JSON.parse(out.content.map((c) => c.text || '').join(' ')) : out;
 ok('a stored read still answers while the gate is on', body.status === 'ok', JSON.stringify(body).slice(0, 200));
 const browse = JSON.parse(readFileSync(new URL('../public/browse.json', import.meta.url), 'utf8'));
-ok('the catalogue is unchanged: every tool and action is still offered', browse.total_tools === 60 && browse.total_actions === 287, `${browse.total_tools} tools, ${browse.total_actions} actions`);
+const codeTools = VERTICALS.reduce((n, v) => n + v.tools.length, 0);
+const codeActions = VERTICALS.reduce((n, v) => n + v.tools.reduce((m, t) => m + ((t.ops && t.ops.length) || 1), 0), 0);
+ok('the gate changes no count: the page ships the catalogue the code has', browse.total_tools === codeTools && browse.total_actions === codeActions, `page ${browse.total_tools}/${browse.total_actions} vs code ${codeTools}/${codeActions}`);
 
 // Self-hosted is untouched.
 delete process.env.VERCEL;
