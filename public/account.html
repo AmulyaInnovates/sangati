@@ -74,6 +74,28 @@
   .ledger .a-copy[data-decision="approved"]{background:var(--ink);color:var(--paper)}
   .ledger .a-copy[data-decision="approved"]:hover{background:var(--acc);border-color:var(--acc)}
   .ledger .meta{grid-column:1/-1;color:var(--mut);font-family:var(--mono);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;margin:.1rem 0 0}
+  /* The logo is the way home, from anywhere on the site. */
+  .logo{display:block;text-decoration:none;color:var(--ink)}
+  /* Each thing the agent made is one closed line: area and date, readable at a
+     glance. Opening it shows the file's name, where it is kept, and the undo. */
+  .ledger li.made-item{display:block;padding:0;border-top:1px solid var(--hair)}
+  .made-item>details>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:.25rem .8rem;padding:.85rem 0 .85rem 1.15rem;align-items:baseline;position:relative}
+  .made-item>details>summary::-webkit-details-marker{display:none}
+  .made-item .m-area{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase}
+  .made-item .m-when{font-family:var(--mono);font-size:.6rem;color:var(--mut);text-align:right;white-space:nowrap}
+  .made-item .m-name{grid-column:1/-1;color:var(--mut);font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .made-item[open] .m-name,.made-item>details[open] .m-name{white-space:normal}
+  .made-item .m-body{padding:0 0 1rem}
+  .made-item .m-body .acts{display:flex;flex-direction:row;gap:.6rem;flex-wrap:wrap;align-items:center;justify-content:flex-start}
+  .made-item .m-body .a-copy{display:inline-block;text-decoration:none;width:auto}
+  .made-item>details>summary::before{content:'+';position:absolute;left:0;top:.85rem;font-family:var(--mono);font-size:.8rem;color:var(--mut)}
+  .made-item>details[open]>summary::before{content:'\2212'}
+  .made-item.gone{opacity:.55}
+  .stored-files{margin-top:1rem}
+  .stored-files>summary{cursor:pointer;font-family:var(--mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;padding:.5rem 0;list-style:none}
+  .stored-files>summary::-webkit-details-marker{display:none}
+  .stored-files>summary::before{content:'+ '}
+  .stored-files[open]>summary::before{content:'\2212 '}
   .a-fine{font-size:.85rem;color:var(--mut);margin:.5rem 0 0}
 
   /* Already decided: one row per decision, a hairline between, the yes in bold. */
@@ -123,7 +145,7 @@
 <div class="grain"></div>
 <div class="wrap">
   <div class="top">
-    <span class="logo"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-230.00 -238.00 1223.00 476.00"><g  fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(227.9 -52.0) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg></span>
+    <a class="logo" href="/" aria-label="Sangati, home"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-230.00 -238.00 1223.00 476.00"><g  fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(227.9 -52.0) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg></a>
     <div class="auth" id="auth"><a class="authbtn" href="/account">Sign in</a></div>
   </div>
 
@@ -337,7 +359,9 @@ function renderStored() {
     (empty
       ? '<p class="a-fine" style="margin-top:0">Nothing stored yet. As soon as the AI writes to this book, what it holds is listed here.</p>'
       : (counts ? '<div class="nums">' + counts + '</div>' : '') +
-        (files ? '<div style="margin-top:1rem">' + files + '</div>' : '')) +
+        (files
+          ? '<details class="stored-files"><summary>' + (st.files || []).length + ' file' + ((st.files || []).length === 1 ? '' : 's') + ' stored</summary><div>' + files + '</div></details>'
+          : '')) +
     (st.note ? '<p class="a-fine">' + esc(st.note) + '</p>' : '');
   sec.style.display = '';
   box.querySelectorAll('[data-health-file]').forEach((btn) => btn.addEventListener('click', async () => {
@@ -769,20 +793,31 @@ async function renderMade() {
     const d = new Date(iso);
     return d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   };
-  box.innerHTML = rows.map((m) => (
-    '<li class="' + (m.undone_at ? 'gone' : '') + '">' +
-      '<p class="s">' + esc(m.said) + '</p>' +
-      (m.detail ? '<p class="a-fine">' + esc(m.detail) + '</p>' : '') +
-      (m.link && !m.undone_at ? '<p class="a-fine"><a href="' + esc(m.link) + '" target="_blank" rel="noopener">open the file</a></p>' : '') +
-      '<div class="acts">' +
-        (m.undone_at
-          ? '<p class="a-fine">undone ' + esc(when(m.undone_at)) + '</p>'
-          : '<button class="a-copy" type="button" data-undo="' + esc(m.id) + '">undo</button>') +
-      '</div>' +
-      '<p class="meta">' + esc(m.area_name) + ' \u00b7 ' + esc(when(m.made_at)) + '</p>' +
-      '<p class="a-fine" id="undoneout-' + esc(m.id) + '" aria-live="polite"></p>' +
-    '</li>'
-  )).join('');
+  box.innerHTML = rows.map((m) => {
+    const name = m.name || m.title || m.said || 'a file';
+    const size = m.byte_size ? Math.max(1, Math.round(Number(m.byte_size) / 1024)) + ' KB' : '';
+    const kept = 'kept in your book' + (m.mime ? ' \u00b7 ' + esc(m.mime) : '') + (size ? ' \u00b7 ' + size : '');
+    return '<li class="made-item' + (m.undone_at ? ' gone' : '') + '">' +
+      '<details>' +
+        '<summary>' +
+          '<span class="m-area">' + esc(m.area_name) + '</span>' +
+          '<span class="m-when">' + esc(when(m.made_at)) + '</span>' +
+          '<span class="m-name">' + esc(name) + (m.undone_at ? ' \u00b7 undone' : '') + '</span>' +
+        '</summary>' +
+        '<div class="m-body">' +
+          '<p class="meta">' + esc(kept) + '</p>' +
+          (m.detail ? '<p class="a-fine">' + esc(m.detail) + '</p>' : '') +
+          '<div class="acts">' +
+            (m.link && !m.undone_at ? '<a class="a-copy" href="' + esc(m.link) + '" target="_blank" rel="noopener">open the file</a>' : '') +
+            (m.undone_at
+              ? '<p class="a-fine">undone ' + esc(when(m.undone_at)) + '</p>'
+              : '<button class="a-copy" type="button" data-undo="' + esc(m.id) + '">undo</button>') +
+          '</div>' +
+          '<p class="a-fine" id="undoneout-' + esc(m.id) + '" aria-live="polite"></p>' +
+        '</div>' +
+      '</details>' +
+    '</li>';
+  }).join('');
 
   box.querySelectorAll('[data-undo]').forEach((btn) => {
     btn.addEventListener('click', async () => {
