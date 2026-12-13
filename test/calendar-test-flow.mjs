@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const dir=mkdtempSync(join(tmpdir(),'calendar-loop-'));
+process.env.SANGATI_DB=join(dir,'test.db');
+process.env.SANGATI_MASTER_KEY='local fixture';
+const { calendarTestFlow }=await import('../src/shared/calendar-test-flow.mjs');
+const { withAccount }=await import('../src/shared/db.mjs');
+const { CALENDAR_APP_SCOPE }=await import('../src/shared/calendar-consent.mjs');
+const identity={owner:'synthetic-owner',account:'synthetic-calendar-book',browserBinding:'synthetic-browser'};
+let shouldFail=true, exchanges=0;
+const flow=calendarTestFlow({clientId:'fixture',clientSecret:'fixture',authenticate:async r=>r?.session==='verified'?identity:null,
+ useBook:(fn,{account})=>withAccount(account,fn),fetcher:async(url)=>{
+  if(url.endsWith('/revoke')) return new Response(null,{status:200});
+  exchanges++;
+  return shouldFail?new Response(null,{status:400}):Response.json({scope:CALENDAR_APP_SCOPE,refresh_token:'synthetic-token'});
+ }});
+const call=(action,body,session='verified',method='POST')=>flow({action,body,request:{session},method});
+assert.equal((await call('start',null,'anonymous')).status,403);
+const start=async()=>new URL((await call('start')).body.url).searchParams.get('state');
+const state=await start();
+assert.equal((await call('finish',{state,code:'fixture'})).status,400);
+shouldFail=false;
+assert.equal((await call('finish',{state,code:'fixture'})).status,400);
+assert.equal(exchanges,1);
+assert.equal((await call('finish',{state:await start(),code:'fixture'})).body.authorized,true);
+assert.equal((await call('status',null,'verified','GET')).body.authorized,true);
+assert.deepEqual((await call('disconnect')).body,{authorized:false,providerRevoke:'confirmed'});
+assert.equal((await call('status',null,'verified','GET')).body.authorized,false);
+console.log('  ok    staged Calendar flow refuses anonymous access, requires a new consent after failure, reports status, and disconnects with no real provider call');
