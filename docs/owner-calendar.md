@@ -1,8 +1,8 @@
 # Connect a Google Calendar from the account page
 
-Status: staged only. The Sangati Google Cloud project is in Testing. The Calendar API and a separate web client with a local-only callback are set up. No test identity has been allowlisted yet. No calendar was connected and no buyer connection button is live. The existing global Google token and the Clerk login are not a buyer's Calendar connection.
+Status: staged only. The Sangati Google Cloud project is in Testing. The Calendar API and a separate web client with a local-only callback are set up. The approved Google identity is on the test-only allowlist. No calendar was connected and no buyer connection button is live. The existing global Google token and the Clerk login are not a buyer's Calendar connection.
 
-The staged lifecycle stores attempts and grants encrypted in the owner's book. It rejects an expired attempt or a different book, owner or browser, and consumes a valid attempt once. Local disconnect prevents further use of a saved grant. Provider revocation is tested with a simulated response only. A real browser callback, calendar selection and calendar actions are not wired to this module yet.
+The staged lifecycle stores attempts and grants encrypted in the owner's book. It rejects an expired attempt or a different book, owner or browser, and consumes a valid attempt once. Local disconnect prevents further use of a saved grant. Provider revocation is tested with a simulated response only. A loopback-only browser callback and owner page are wired and passed a simulated provider check. Google consent, a real provider callback, calendar selection and calendar actions remain unverified; no real Calendar data is used.
 
 ## What the owner sees
 
