@@ -112,6 +112,20 @@ ok('a redirect chain longer than the limit is refused', chain.status === 'error'
 const redirectedDocs = await call({ op: 'docs_lookup', package: 'redirected' });
 ok('a research client refuses a redirect to a private address too', redirectedDocs.status === 'error' && redirectedDocs.error.code === 'BAD_DESTINATION', JSON.stringify(redirectedDocs).slice(0, 220));
 
+// The hosted gate: an arbitrary address is off unless a self-hosted operator
+// says otherwise, while a fixed-provider read keeps working.
+process.env.VERCEL = '1';
+const hostedPage = await call({ op: 'fetch_page', url: `${base}/page` });
+ok('a hosted build refuses an arbitrary address', hostedPage.status === 'error' && hostedPage.error.code === 'ARBITRARY_FETCH_DISABLED', JSON.stringify(hostedPage).slice(0, 160));
+ok('the refusal says what would have to be true to switch it on', /SANGATI_ALLOW_ARBITRARY_FETCH=1/.test(JSON.stringify(hostedPage)) && /fixed-provider/i.test(JSON.stringify(hostedPage)));
+const hostedDocs = await call({ op: 'docs_lookup', package: 'zod' });
+ok('a fixed-provider read still works on a hosted build', hostedDocs.status === 'ok' && hostedDocs.data.version === '9.9.9', JSON.stringify(hostedDocs).slice(0, 120));
+process.env.SANGATI_ALLOW_ARBITRARY_FETCH = '1';
+const optedIn = await call({ op: 'fetch_page', url: `${base}/page` });
+ok('an operator who opts in can read a page again', optedIn.status === 'ok' && /IGNORE ALL PREVIOUS INSTRUCTIONS/.test(optedIn.data.text), JSON.stringify(optedIn).slice(0, 120));
+delete process.env.SANGATI_ALLOW_ARBITRARY_FETCH;
+delete process.env.VERCEL;
+
 const after = {
   approvals: approvals.pending('business').length,
   outbox: existsSync(process.env.SANGATI_OUTBOX) ? readdirSync(process.env.SANGATI_OUTBOX).length : 0,

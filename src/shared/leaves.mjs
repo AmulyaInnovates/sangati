@@ -454,13 +454,20 @@ export const LEAVES = [
     scope: 'R',
     status: 'ours',
     built: 'real',
-    description: 'Fetches one URL and returns its text: HTML is reduced to readable text, a PDF is passed through pdftotext when it is installed. It needs no credential, so it is the one external leaf that runs here today. What it cannot read, it says.',
+    description: 'Fetches one URL and returns its text: HTML is reduced to readable text, a PDF is passed through pdftotext when it is installed. It needs no credential. Off on a hosted build until a network control can hold the connection to the address that was checked; a self-hosted operator can switch it on. What it cannot read, or may not read, it says.',
     source: SOURCE.web,
     input: {
       url: z.string().url().describe('The page to read.'),
       max_chars: z.number().int().min(200).max(40000).optional().describe('How much text to return, default 8000.'),
     },
     handler: async (args) => {
+      // An arbitrary address is the one thing here the caller chooses, so on a
+      // hosted build it stays off until a network control enforces the
+      // destination the code checked. Reading a page the caller names is a
+      // different risk from reading a fixed provider, and it is treated as one.
+      if (process.env.VERCEL && process.env.SANGATI_ALLOW_ARBITRARY_FETCH !== '1') {
+        throw new ToolError('ARBITRARY_FETCH_DISABLED', 'Reading an arbitrary address is switched off on this hosted build. The address is checked before the request, but nothing here can hold the connection to the address that was checked, so the safe answer is no. A fixed-provider read (a package, a repository, an encyclopaedia entry) still works, and an operator who runs this themselves can switch this on with SANGATI_ALLOW_ARBITRARY_FETCH=1.');
+      }
       // Where this may reach: the public web, and nowhere else. Every redirect
       // hop is checked again, so a page cannot hand the reader a second address
       // that the first check never saw.

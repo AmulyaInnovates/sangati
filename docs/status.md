@@ -238,5 +238,25 @@ refused destination is reported as a refused destination, never as "unreachable"
 
 Residual risk, said plainly: the address is checked before the request, so a name
 that answers differently a moment later (DNS rebinding) is a window this code does
-not close. Closing it needs a pinned resolved address or an egress proxy. Until one
-of those exists, that is a release caveat, not a solved problem.
+not close. Closing it needs a pinned resolved address or an egress proxy.
+
+### Release blocker: arbitrary URLs
+
+Two kinds of outside read live here, and they carry different risk.
+
+- **Fixed-provider reads** - `docs_lookup`, `repo_read`, `topic_lookup`. The caller
+  chooses a package, a repository or a topic; the address comes from configuration.
+  Nothing returned can change where the next request goes, and each hop of a
+  redirect is checked. These are ready to recommend.
+- **Arbitrary-URL reads** - `fetch_page`. The caller chooses the address, so the
+  destination is the caller's to pick and this deployment's to police with code that
+  cannot hold the connection open to what it checked. That is a release blocker:
+  `fetch_page` is switched off on a hosted build (any build with `VERCEL` set) and
+  answers `ARBITRARY_FETCH_DISABLED`, naming what would have to be true to turn it
+  on. A self-hosted operator can enable it with `SANGATI_ALLOW_ARBITRARY_FETCH=1`,
+  which is their own network to police.
+
+Turning it on for hosted buyers needs a supported network control that enforces the
+actual destination - a pinned resolved address, an egress proxy, or a platform
+feature that does the same - not another check in application code. Until that
+exists, a release recommendation covers the fixed-provider reads only.
