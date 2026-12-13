@@ -17,7 +17,20 @@ import { createPrivateKey } from 'node:crypto';
 import { resolve } from 'node:path';
 import { all, dbPath, get, newId, ROOT, run } from './db.mjs';
 import { nowIso } from './time.mjs';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { areasOf, signPayload, verifyToken } from './licence-key.mjs';
+
+// One connection, one account. When a request arrives on the account-bound
+// endpoint the server has already decided which areas that account may use, from
+// the account's own rows, and it runs the request inside this context. The check
+// below then answers from that list instead of from a key in the request, so a
+// signed-in connection needs no licence key at all and every call is still
+// checked against the account's entitlements.
+const entitledContext = new AsyncLocalStorage();
+
+export function withEntitledAreas(areas, fn) {
+  return entitledContext.run(new Set((areas || []).map(String)), fn);
+}
 
 export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyday', 'education'];
 
@@ -150,6 +163,17 @@ export function issue({ account, area, days = 365, status = 'active', pricePaise
 // A book with no licence rows and no key is the demo and runs open, which is
 // what an unconfigured clone should do.
 export function checkFor(area) {
+  const entitled = entitledContext.getStore();
+  if (entitled) {
+    if (entitled.has(area)) return { enforced: true, ok: true, row: null, payload: null, message: null, reason: 'account' };
+    return {
+      enforced: true,
+      ok: false,
+      row: null,
+      reason: 'not on this account',
+      message: `${area} is not on this account's plan. Buy or renew the area on the account page, and the same connection picks it up on the next call. Nothing ran.`,
+    };
+  }
   const raw = String(process.env.SANGATI_LICENCE || '').trim();
   if (!raw) {
     if (!anyRows()) return { enforced: false, ok: true, row: null, message: null, reason: 'demo' };

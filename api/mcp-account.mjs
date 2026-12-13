@@ -1,0 +1,74 @@
+// One MCP connection per signed-in account.
+//
+// The client connects once. The token names the person; that person's book says
+// which areas are in force; this handler builds a server from exactly those areas,
+// inside that account's own book, and re-reads it on every request, so an upgrade
+// or a lapse takes effect without reconnecting.
+//
+// The token is checked the way the rest of this site checks one: a Clerk session
+// or OAuth access token, verified against the instance's published keys, with the
+// subject as the account. No two accounts are linked by matching email addresses,
+// and signing in here grants no Google service.
+//
+// The verifier is injectable so a test can drive this file with a synthetic
+// subject and a throwaway book. The default is the real one.
+import '../api/_env.mjs';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { cors, ready, tooBig } from './_remote.mjs';
+import { withBook } from '../src/shared/book-store.mjs';
+import { verifySession } from './_clerk.mjs';
+import { entitledAreas, entitlementSummary } from '../src/shared/entitlements.mjs';
+import { buildAccountServer } from '../src/servers/account.mjs';
+import { withEntitledAreas } from '../src/shared/licence.mjs';
+
+export const RESOURCE_METADATA_PATH = '/.well-known/oauth-protected-resource';
+
+function bearer(req) {
+  const m = /^Bearer\s+([^\s]+)$/i.exec(String(req.headers.authorization || ''));
+  return m ? m[1] : null;
+}
+
+export function makeAccountHandler({ verify = verifySession } = {}) {
+  return async function accountHandler(req, res) {
+    cors(res);
+    try {
+      if (req.method === 'OPTIONS') { res.status(204).end(); return; }
+      if (tooBig(req, res)) return;
+      const token = bearer(req);
+      const check = token ? await verify(token) : { ok: false, reason: 'no token' };
+      if (!check || !check.ok || !check.sub) {
+        // A 401 with this header is what starts sign-in in a client that speaks
+        // the MCP authorization spec.
+        res.setHeader('www-authenticate', `Bearer resource_metadata="${RESOURCE_METADATA_PATH}"`);
+        res.status(401).json({ error: 'AUTH_REQUIRED', message: `Sign in to Sangati to connect.${check && check.reason ? ` (${check.reason})` : ''}` });
+        return;
+      }
+      if (req.method !== 'POST') {
+        res.setHeader('allow', 'POST, OPTIONS');
+        res.status(405).json({ error: 'METHOD_NOT_ALLOWED', message: 'This endpoint answers MCP over POST.' });
+        return;
+      }
+      const account = String(check.sub);
+      // The book is chosen from the verified subject, and everything below runs
+      // inside it: this account's rows, never another's.
+      await withBook(async () => {
+        await ready();
+        const areas = entitledAreas(account);
+        if (!areas.length) {
+          res.status(403).json({ error: 'NO_ENTITLEMENT', message: entitlementSummary(account).note });
+          return;
+        }
+        const { server } = buildAccountServer({ account, areas, caller: `http:${account}`, log: (m) => process.stderr.write(`[sangati-account-http] ${m}\n`) });
+        const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+        res.on('close', () => { transport.close().catch(() => {}); server.close().catch(() => {}); });
+        await server.connect(transport);
+        const parsed = req.body && typeof req.body === 'object' ? req.body : undefined;
+        await withEntitledAreas(areas, () => transport.handleRequest(req, res, parsed));
+      }, { account });
+    } catch (err) {
+      if (!res.headersSent) res.status(500).json({ error: 'ACCOUNT_MCP_FAILED', message: String(err && err.message || err).slice(0, 200) });
+    }
+  };
+}
+
+export default makeAccountHandler();
