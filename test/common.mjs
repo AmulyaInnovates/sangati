@@ -190,7 +190,11 @@ await check('payment_link refuses an invoice with nothing left to pay', async ()
 });
 
 await check('fetch_page reads a page with no credential at all', async () => {
+  // A data: URL keeps this off the network. The tool only admits one under the
+  // test flag, because a real deployment reads http and https and nothing else.
+  process.env.SANGATI_ALLOW_PRIVATE_FETCH = '1';
   const env = await call('fetch_page', { url: 'data:text/html,<title>T</title><h1>Hello there</h1><script>x()</script>', max_chars: 500 });
+  delete process.env.SANGATI_ALLOW_PRIVATE_FETCH;
   assert(env.status === 'ok', `${env.status} ${env.error?.message || ''}`);
   assert(env.data.text.includes('Hello there'), env.data.text);
   assert(!env.data.text.includes('x()'), 'the script tag came through');
