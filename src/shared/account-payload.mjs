@@ -108,7 +108,11 @@ export function accountPayload(key, { now = new Date(), user = null } = {}) {
       tools: area.tools,
       status: p.status,
       renews_at: String(p.exp).slice(0, 10),
-      price_paise: ids.length === 1 ? p.price_paise : null,
+      // A preview key carries the price it was signed with, and no money moved for
+      // it. What a preview buyer is shown has to be the ladder in force, or the
+      // account page disagrees with the picker the moment a price changes. A real
+      // key keeps its own price, because that is the record of what was charged.
+      price_paise: ids.length === 1 ? (p.demo ? PAISE[1] : p.price_paise) : null,
       entry: {
         ...entryFor(area.id, raw),
         published: true,
@@ -137,7 +141,7 @@ export function accountPayload(key, { now = new Date(), user = null } = {}) {
     areas,
     summary: {
       areas: areas.length,
-      price_paise: p.price_paise,
+      price_paise: p.demo ? PAISE[ids.length] : p.price_paise,
       renews_at: [String(p.exp).slice(0, 10)],
       past_due: 0,
       lapsed_areas: [],

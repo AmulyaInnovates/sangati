@@ -464,6 +464,7 @@
     <p class="pick" id="pick">₹559</p>
     <p class="pick-meta" id="pickmeta">a month · 7 of seven areas · 287 actions</p>
     <p class="price-mono" id="ladder">₹99 an area, a month<br>Documents come with the area they belong to, at no extra charge</p>
+    <div class="chips" id="picks" aria-label="three choices worth a look"><span class="chip on">one area · ₹99</span><span class="chip">three areas · ₹269</span><span class="chip">all seven · ₹559</span></div>
     <p><button class="cta pay" id="paybtn" type="button">pay · preview</button></p>
     <div class="paybox" id="paybox" hidden>
       <p class="paylab">Preview payment</p>
@@ -549,7 +550,7 @@
 </div>
 
 <script>
-  const LADDER = [0, 99, 189, 275, 355, 429, 499, 559];
+  const LADDER = [0, 99, 189, 269, 349, 419, 489, 559];
   const TOOLS = { business: 48, finance: 54, time: 24, health: 37, people: 31, everyday: 61, education: 32 };
   const pickEl = document.getElementById('pick');
   const pickMeta = document.getElementById('pickmeta');
