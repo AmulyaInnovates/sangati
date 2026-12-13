@@ -71,6 +71,26 @@ function stripHtml(html) {
     .trim();
 }
 
+// A body is read with a ceiling even when the source does not declare its length:
+// a chunked answer would otherwise be pulled into memory whole before any check.
+async function readCapped(res, maxBytes, label) {
+  if (!res.body || typeof res.body.getReader !== 'function') return res.text();
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > maxBytes) {
+      try { await reader.cancel(); } catch { /* the socket is going away anyway */ }
+      throw new ToolError('RESPONSE_TOO_LARGE', `${label} sent more than ${maxBytes} bytes in one answer, so nothing was read.`);
+    }
+    chunks.push(Buffer.from(value));
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
 export const LEAVES = [
   // ---- 1. Zapier MCP -------------------------------------------------------
   {
@@ -465,7 +485,7 @@ export const LEAVES = [
       }
       if (res.status === 404) throw new ToolError('NOT_FOUND', `${plan.label} has nothing at that link. Nothing was invented.`);
       if (!res.ok) throw new ToolError('UPSTREAM_ERROR', `${plan.label} answered ${res.status}. Nothing was read.`);
-      const body = await res.text();
+      const body = await readCapped(res, 4_000_000, plan.label);
       let read = null;
       try { read = plan.parse(body); } catch { read = null; }
       if (!read || !String(read.text || '').trim()) throw new ToolError('NOT_FOUND', `${plan.label} had no text at that link. Nothing was invented.`);

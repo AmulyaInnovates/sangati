@@ -30,6 +30,13 @@ const fixture = createServer((req, res) => {
   if (url.pathname === '/repos/o/loop1') { res.writeHead(302, { location: '/repos/o/loop2' }); res.end(); return; }
   if (url.pathname === '/repos/o/loop2') { res.writeHead(302, { location: '/repos/o/loop3' }); res.end(); return; }
   if (url.pathname === '/repos/o/loop3') { res.writeHead(302, { location: '/repos/o/loop4' }); res.end(); return; }
+  if (url.pathname === '/repos/o/stream') {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    const chunk = 'x'.repeat(512 * 1024);
+    for (let i = 0; i < 10; i += 1) res.write(chunk);
+    res.end();
+    return;
+  }
   if (url.pathname === '/repos/o/huge') { res.writeHead(200, { 'content-type': 'application/json', 'content-length': '9000000' }); res.end('{}'); return; }
   return json(404, { message: 'not found' });
 });
@@ -101,6 +108,9 @@ const loop = await call({ op: 'link_read', url: 'https://github.com/o/loop1' });
 ok('a redirect chain is cut off', loop.status === 'error' && loop.error.code === 'TOO_MANY_REDIRECTS', JSON.stringify(loop).slice(0, 160));
 const huge = await call({ op: 'link_read', url: 'https://github.com/o/huge' });
 ok('an answer larger than the cap is refused before it is read', huge.status === 'error' && huge.error.code === 'RESPONSE_TOO_LARGE', JSON.stringify(huge).slice(0, 160));
+
+const streamed = await call({ op: 'link_read', url: 'https://github.com/o/stream' });
+ok('an answer with no declared length is still capped while it is read', streamed.status === 'error' && streamed.error.code === 'RESPONSE_TOO_LARGE', JSON.stringify(streamed).slice(0, 160));
 
 // Local only. A hosted build gets neither the link reader nor the page reader.
 process.env.VERCEL = '1';
