@@ -6,7 +6,7 @@ process.env.SANGATI_DB=join(mkdtempSync(join(tmpdir(),'calendar-fixture-')),'tes
 process.env.SANGATI_MASTER_KEY='test-only encryption fixture';
 const {withAccount,setting}=await import('../src/shared/db.mjs');
 const {CALENDAR_APP_SCOPE,CALENDAR_TEST_CALLBACK}=await import('../src/shared/calendar-consent.mjs');
-const {startCalendarConnection,finishCalendarConnection,calendarConnectionStatus,disconnectCalendarLocally}=await import('../src/shared/calendar-connection.mjs');
+const {startCalendarConnection,finishCalendarConnection,calendarConnectionStatus,disconnectCalendarLocally,disconnectCalendarConnection}=await import('../src/shared/calendar-connection.mjs');
 const ctx={account:'synthetic-education-calendar',owner:'fixture-owner',clientId:'fixture-client',clientSecret:'fixture-secret',browserBinding:'fixture-browser',redirectUri:CALENDAR_TEST_CALLBACK,now:1000};
 let exchanges=0;
 const fetcher=async (_url,opts)=>{
@@ -29,7 +29,11 @@ await withAccount(ctx.account,async()=>{
  await assert.rejects(()=>finishCalendarConnection(args),/no longer valid/);
  assert.equal(exchanges,1);
  assert.equal(calendarConnectionStatus(ctx).authorized,true);
- assert.equal(disconnectCalendarLocally(ctx).authorized,false);
+ assert.deepEqual(await disconnectCalendarConnection({...ctx, fetcher:async(url,opts)=>{
+  assert.equal(url,'https://oauth2.googleapis.com/revoke');
+  assert.equal(opts.body.get('token'),'fixture-refresh');
+  return new Response(null,{status:200});
+ }}),{authorized:false,providerRevoke:'confirmed'});
  assert.equal(setting('calendar.oauth.grant'),null);
  assert.equal(calendarConnectionStatus(ctx).authorized,false);
  const interrupted={...args,state:start(),fetcher:async (...request)=>{

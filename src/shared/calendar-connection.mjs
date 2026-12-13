@@ -67,7 +67,7 @@ export function calendarConnectionStatus({ account, owner }) {
   return { authorized: grant?.owner === owner, calendarSelected: false };
 }
 
-export function disconnectCalendarLocally({ account, owner }) {
+function detachGrant({ account, owner }) {
   requirePrivateBook({ account, owner });
   return tx(() => {
     const grant = read(GRANT, account);
@@ -75,6 +75,27 @@ export function disconnectCalendarLocally({ account, owner }) {
     setSetting(EPOCH, randomUUID());
     forget(ATTEMPT);
     forget(GRANT);
-    return { authorized: false, providerRevoke: 'not attempted' };
+    return grant;
   });
+}
+
+export function disconnectCalendarLocally(args) {
+  detachGrant(args);
+  return { authorized: false, providerRevoke: 'not attempted' };
+}
+
+export async function disconnectCalendarConnection({ account, owner, fetcher = fetch }) {
+  const grant = detachGrant({ account, owner });
+  if (!grant) return { authorized: false, providerRevoke: 'no grant' };
+  // Local disconnection is independent of Google's availability. Never log or
+  // return the credential; Google receives it only in the request body.
+  let revoked = false;
+  try {
+    const res = await fetcher('https://oauth2.googleapis.com/revoke', {
+      method:'POST', redirect:'error', signal:AbortSignal.timeout(10_000),
+      body:new URLSearchParams({ token:grant.refreshToken }),
+    });
+    revoked = res.ok;
+  } catch { /* saved access already removed */ }
+  return { authorized: false, providerRevoke: revoked ? 'confirmed' : 'unconfirmed' };
 }

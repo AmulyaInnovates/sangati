@@ -2,7 +2,7 @@
 
 Status: staged only. The Sangati Google Cloud project is in Testing. The Calendar API and a separate web client with a local-only callback are set up. No test identity has been allowlisted yet. No calendar was connected and no buyer connection button is live. The existing global Google token and the Clerk login are not a buyer's Calendar connection.
 
-The staged lifecycle stores attempts and grants encrypted in the owner's book. It rejects an expired attempt or a different book, owner or browser, and consumes a valid attempt once. Local disconnect prevents further use of a saved grant. Provider revocation, a real browser callback, calendar selection and calendar actions are not wired to this module yet.
+The staged lifecycle stores attempts and grants encrypted in the owner's book. It rejects an expired attempt or a different book, owner or browser, and consumes a valid attempt once. Local disconnect prevents further use of a saved grant. Provider revocation is tested with a simulated response only. A real browser callback, calendar selection and calendar actions are not wired to this module yet.
 
 ## What the owner sees
 
