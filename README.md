@@ -73,6 +73,18 @@ node bin/sangati.mjs runner --live                # the clock, for the scheduled
 
 ## Connect a client
 
+The hosted connection is the easiest setup. The local npm listing is not published.
+To run a local copy you have already received, use Node.js 22.13 or later, run
+`npm install` in that copy, and point your MCP client at its `bin/sangati.mjs`
+with `serve` and the area name as arguments. You can also build a tarball of
+that copy with `npm pack` and install that local file inside its own project.
+Neither route downloads a Sangati package from the public npm registry.
+
+The local copy uses a separate database; it does not sync your hosted book.
+Use an absolute path to a writable local database and keep private keys in
+local configuration only. A source checkout without a key can run the included
+synthetic example book. That is not a connected live account.
+
 Any MCP client that can spawn a stdio server. For Claude Desktop, put this in
 `claude_desktop_config.json` (absolute paths; the client's working directory is not yours):
 
