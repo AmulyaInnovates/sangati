@@ -26,6 +26,7 @@ const fixture = createHttpServer((req, res) => {
   const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
   if (url.pathname === '/zod/latest') return send(200, { name: 'zod', version: '9.9.9', license: 'MIT', readme: '# zod\n\nthe fixture README' });
   if (url.pathname === '/repos/o/r') return send(200, { full_name: 'o/r', description: 'fixture', stargazers_count: 5, license: { spdx_id: 'MIT' }, archived: false, pushed_at: '2026-12-01T00:00:00Z', default_branch: 'main', html_url: 'https://example.test/o/r' });
+  if (url.pathname === '/big') { const big = JSON.stringify({ pad: 'x'.repeat(200000), tail: 'end' }); res.writeHead(200, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(big) }); res.end(big); return; }
   if (url.pathname === '/redirect') { res.writeHead(302, { location: 'http://elsewhere.test/landing' }); res.end(); return; }
   if (url.pathname === '/w/api.php') return send(200, { query: { pages: [{ title: 'Fixture', extract: 'a fixture summary', fullurl: 'https://example.test/wiki/F' }] } });
   return send(404, { message: 'not found' });
@@ -78,7 +79,7 @@ const { ensureSeeded } = await import('../src/shared/db.mjs');
 const { dispatch } = await import('../src/shared/registry.mjs');
 const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
 const { ScopeSet } = await import('../src/shared/scopes.mjs');
-const { torEnabled, torEndpoint } = await import('../src/shared/tor.mjs');
+const { torEnabled, torEndpoint, torGet } = await import('../src/shared/tor.mjs');
 
 await ensureSeeded();
 const V = VERTICALS_BY_ID.business;
@@ -122,8 +123,16 @@ ok('a Tor port that is not there is an error', down.status === 'error' && down.e
 ok('and it does not fall back to a direct connection', seen.length === before, `${before} -> ${seen.length}`);
 ok('the refusal says there is no direct fallback', /does not fall back/i.test(JSON.stringify(down)));
 
+process.env.SANGATI_TOR_SOCKS = `127.0.0.1:${socksPort}`;
+
+// A document bigger than one packet has to arrive whole: a short body parses as
+// garbage, which is worse than an error.
+const bigRes = await torGet('http://registry.example/big', { allowHosts: (h) => h === 'registry.example' });
+const bigText = await bigRes.text();
+let bigDoc = null; try { bigDoc = JSON.parse(bigText); } catch { bigDoc = null; }
+ok('a document that spans several packets arrives whole', bigDoc && bigDoc.pad.length === 200000 && bigDoc.tail === 'end', `got ${bigText.length} bytes`);
+
 // A redirect may not carry the read off the hosts this action is allowed to read.
-const { torGet } = await import('../src/shared/tor.mjs');
 process.env.SANGATI_TOR_SOCKS = `127.0.0.1:${socksPort}`;
 let offList = null;
 try { await torGet('http://registry.example/redirect', { allowHosts: (h) => h === 'registry.example' }); } catch (e) { offList = e; }

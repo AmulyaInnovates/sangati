@@ -306,13 +306,31 @@ this repository's own; nothing was copied from Tor, and nothing carries a new
 licence obligation. Tor Browser's safety guidance and the Tor manual's `SocksPort`
 options are the reference for running the daemon this mode talks to.
 
-How it was tested: `test/tor-mode.mjs` stands up a local SOCKS5 server that speaks
-the same protocol and relays to a local fixture, then drives the three reads
-through it and checks that the hostname was sent to the proxy rather than resolved
-locally, that a refused redirect never opens a second connection, and that a port
-that is not there fails instead of falling back. That is a simulation of Tor's
-side of the protocol, not a run against a real Tor daemon: this build environment
-has no `tor` binary, so a real local Tor connection has not been exercised here.
-Before anyone relies on the mode, run it once against a real daemon with
-`SANGATI_TOR=1 SANGATI_TOR_SOCKS=127.0.0.1:9050` and confirm one read comes back
-and one fails with the daemon stopped.
+How it was tested, in two steps. `test/tor-mode.mjs` stands up a local SOCKS5
+server that speaks the same protocol and relays to a local fixture, then drives the
+three reads through it: the hostname is sent to the proxy rather than resolved
+here, a document that spans several packets arrives whole, a redirect that leaves
+the provider's hosts is refused without opening a second connection, and a port
+that is not there fails instead of falling back. That part is a simulation of
+Tor's side of the protocol and runs in the suite.
+
+The second step was a real daemon. Tor 0.4.9.11 was run locally on
+127.0.0.1:9050 and `scripts/tor-real-check.mjs` was pointed at it. All three reads
+came back over a Tor exit: the package metadata for `zod` (version 4.6.7), the
+GitHub record for `colinhacks/zod`, and the Wikipedia entry for Tor. The exit that
+answered reported `IsTor: true` (192.42.116.14 on that run) against this machine's
+own egress address (54.188.94.60), so the bytes did leave by Tor and not by the
+direct route. With the mode on, `fetch_page` was refused with
+`TOR_MODE_FETCH_PAGE_DISABLED`; with the port set to a closed one, `docs_lookup`
+failed with `TOR_UNAVAILABLE` and nothing went out directly.
+
+That real run also earned its keep: it found that the first version of the reader
+handed back a body as soon as the headers arrived, so a document that arrived in
+more than one packet came back truncated and failed to parse. The reader now waits
+for the content-length to be met, the last chunk to arrive, or the connection to
+close, and a fixture document of 200,000 bytes checks it.
+
+Still open before anyone relies on this: the mode has only been run on this
+machine's network, one exit, one daemon version; a hosted deployment that wants it
+would need its own check, and the hosted build would need a Tor daemon it manages,
+which is not part of this build.

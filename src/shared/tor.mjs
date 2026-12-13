@@ -113,40 +113,70 @@ function socksConnect(proxy, targetHost, targetPort, timeoutMs) {
   });
 }
 
+// Take apart a chunked body. Says whether the terminating chunk had arrived: a
+// body is only whole when it had, because the last chunk can land in a later
+// segment than the headers.
+function dechunk(body) {
+  const parts = [];
+  let offset = 0;
+  for (;;) {
+    const lineEnd = body.indexOf('\r\n', offset);
+    if (lineEnd === -1) return { payload: Buffer.concat(parts), complete: false };
+    const size = parseInt(body.subarray(offset, lineEnd).toString('latin1').trim(), 16);
+    if (!Number.isFinite(size)) return { payload: Buffer.concat(parts), complete: false };
+    if (size === 0) return { payload: Buffer.concat(parts), complete: true };
+    const start = lineEnd + 2;
+    if (body.length < start + size) return { payload: Buffer.concat(parts), complete: false };
+    parts.push(body.subarray(start, start + size));
+    offset = start + size + 2;
+  }
+}
+
 // Read one HTTP/1.1 response off a socket and return it as a Response, so the
-// call sites in leaves.mjs do not care which way the bytes went out.
+// call sites in leaves.mjs do not care which way the bytes went out. The body is
+// only handed back once it is whole: content-length satisfied, the last chunk
+// seen, or the other end closed. A short body would be a truncated document that
+// parses as garbage, which is worse than an error.
 function readResponse(socket, rest, maxBytes) {
   return new Promise((resolve, reject) => {
     let buffer = Buffer.from(rest || Buffer.alloc(0));
     let settled = false;
-    const finish = () => {
+    let head = null;
+    let status = 0;
+    let headers = null;
+    const finish = (ended) => {
       if (settled) return;
-      const split = buffer.indexOf('\r\n\r\n');
-      if (split === -1) return;
-      const head = buffer.subarray(0, split).toString('latin1');
-      const body = buffer.subarray(split + 4);
-      const [statusLine, ...headerLines] = head.split('\r\n');
-      const status = Number((/^HTTP\/1\.[01] (\d{3})/.exec(statusLine) || [])[1] || 0);
-      const headers = new Headers();
-      for (const line of headerLines) {
-        const i = line.indexOf(':');
-        if (i > 0) headers.set(line.slice(0, i).trim().toLowerCase(), line.slice(i + 1).trim());
-      }
-      let payload = body;
-      if (/chunked/i.test(headers.get('transfer-encoding') || '')) {
-        const parts = [];
-        let offset = 0;
-        for (;;) {
-          const lineEnd = payload.indexOf('\r\n', offset);
-          if (lineEnd === -1) break;
-          const size = parseInt(payload.subarray(offset, lineEnd).toString('latin1'), 16);
-          if (!Number.isFinite(size) || size === 0) break;
-          const start = lineEnd + 2;
-          parts.push(payload.subarray(start, start + size));
-          offset = start + size + 2;
+      if (!head) {
+        const split = buffer.indexOf('\r\n\r\n');
+        if (split === -1) return;
+        const raw = buffer.subarray(0, split).toString('latin1');
+        const [statusLine, ...headerLines] = raw.split('\r\n');
+        status = Number((/^HTTP\/1\.[01] (\d{3})/.exec(statusLine) || [])[1] || 0);
+        headers = new Headers();
+        for (const line of headerLines) {
+          const i = line.indexOf(':');
+          if (i > 0) headers.set(line.slice(0, i).trim().toLowerCase(), line.slice(i + 1).trim());
         }
-        payload = Buffer.concat(parts);
+        head = { bodyStart: split + 4 };
       }
+      const body = buffer.subarray(head.bodyStart);
+      let payload;
+      let complete;
+      if (/chunked/i.test(headers.get('transfer-encoding') || '')) {
+        const parsed = dechunk(body);
+        payload = parsed.payload;
+        complete = parsed.complete;
+      } else {
+        const declared = Number(headers.get('content-length'));
+        if (Number.isFinite(declared) && declared >= 0) {
+          payload = body.subarray(0, declared);
+          complete = body.length >= declared;
+        } else {
+          payload = body;
+          complete = ended;
+        }
+      }
+      if (!complete && !ended) return;
       settled = true;
       socket.destroy();
       resolve(new Response(payload, { status, headers }));
@@ -159,17 +189,17 @@ function readResponse(socket, rest, maxBytes) {
         reject(new ToolError('RESPONSE_TOO_LARGE', `The answer was larger than ${maxBytes} bytes, so nothing was returned.`));
         return;
       }
-      finish();
+      finish(false);
     };
     socket.on('data', onData);
-    socket.on('end', finish);
-    socket.on('close', finish);
+    socket.on('end', () => finish(true));
+    socket.on('close', () => finish(true));
     socket.on('error', (e) => {
       if (settled) return;
       settled = true;
       reject(new ToolError('TOR_ERROR', `The Tor connection broke while reading (${e.code || e.message}), so nothing was read.`));
     });
-    finish();
+    finish(false);
   });
 }
 
