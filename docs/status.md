@@ -263,3 +263,56 @@ Turning it on for hosted buyers needs a supported network control that enforces 
 actual destination - a pinned resolved address, an egress proxy, or a platform
 feature that does the same - not another check in application code. Until that
 exists, a release recommendation covers the fixed-provider reads only.
+
+### Optional Tor mode for the fixed-provider reads
+
+`SANGATI_TOR=1` sends the three fixed-provider reads - `docs_lookup`, `repo_read`,
+`topic_lookup` - out through a local Tor SOCKS port instead of this machine's own
+connection. The port is `127.0.0.1:9050` unless `SANGATI_TOR_SOCKS` names another
+`host:port`. Off by default; nothing changes for anyone who does not set it.
+
+What the mode does:
+
+- The hostname goes to the proxy and Tor resolves it. This process never asks the
+  local resolver who the provider is, so the address that was checked is not the
+  address that answers.
+- A redirect may only stay on the provider's own hosts. A hop that leaves the list
+  answers `UNAPPROVED_HOST` and no second connection is opened.
+- There is no direct fallback. If the Tor port is absent, refuses, or drops the
+  connection, the read fails with `TOR_UNAVAILABLE`, `TOR_REFUSED` or `TOR_ERROR`
+  and says that this build does not fall back. Quietly going out over the normal
+  connection would turn a privacy choice into a false claim.
+
+What it does not do:
+
+- It covers the fixed-provider reads only. `fetch_page` answers
+  `TOR_MODE_FETCH_PAGE_DISABLED` while the mode is on: reading an address the
+  caller names is not part of it, and the arbitrary-URL release blocker above is
+  unchanged by this mode.
+- Signed-in tools - Gmail, Calendar, Notion, Zapier, payments - are untouched. They
+  keep their own connection.
+- It is not anonymity. The provider still sees a request from a Tor exit; anything
+  on its side that identifies the caller identifies the caller. It hides the
+  network path for these reads, not the person.
+- Because Tor resolves the name, the resolved-address check that the direct path
+  runs cannot run here. The host allowlist and the per-hop redirect check are the
+  whole of the destination control in this mode.
+
+No dependency is added: Tor speaks SOCKS5 as RFC 1928 defines it, and this build
+implements the one command it needs, CONNECT with a domain name, then reads one
+HTTP/1.1 response. Tor's own specification records the extensions it adds and does
+not add BIND, UDP ASSOCIATE or GSSAPI, none of which is used here. The Tor code is
+this repository's own; nothing was copied from Tor, and nothing carries a new
+licence obligation. Tor Browser's safety guidance and the Tor manual's `SocksPort`
+options are the reference for running the daemon this mode talks to.
+
+How it was tested: `test/tor-mode.mjs` stands up a local SOCKS5 server that speaks
+the same protocol and relays to a local fixture, then drives the three reads
+through it and checks that the hostname was sent to the proxy rather than resolved
+locally, that a refused redirect never opens a second connection, and that a port
+that is not there fails instead of falling back. That is a simulation of Tor's
+side of the protocol, not a run against a real Tor daemon: this build environment
+has no `tor` binary, so a real local Tor connection has not been exercised here.
+Before anyone relies on the mode, run it once against a real daemon with
+`SANGATI_TOR=1 SANGATI_TOR_SOCKS=127.0.0.1:9050` and confirm one read comes back
+and one fails with the daemon stopped.

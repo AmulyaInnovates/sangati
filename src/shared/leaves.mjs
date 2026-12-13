@@ -23,6 +23,7 @@ import { join } from 'node:path';
 import { ToolError } from './registry.mjs';
 import { inr } from './format.mjs';
 import { upiLink, upiExplain } from './paylink.mjs';
+import { torEnabled, torGet } from './tor.mjs';
 
 const SOURCE = {
   zapier: 'zapier.com/mcp (their app actions, their credentials)',
@@ -165,6 +166,14 @@ async function fetchChecked(rawUrl, init = {}, options = {}) {
     url = await checkDestination(next, allowHosts);
   }
   throw new ToolError('TOO_MANY_REDIRECTS', `The address redirected more than ${MAX_HOPS} times, so nothing was read.`);
+}
+
+// Which way a fixed-provider read goes out. With Tor mode on it goes through the
+// local Tor SOCKS port and nowhere else: a Tor that is not there is an error, not
+// a reason to use the machine's own connection.
+function providerFetch(url, init, options) {
+  if (torEnabled()) return torGet(url, { headers: init.headers, allowHosts: options && options.allowHosts });
+  return fetchChecked(url, init, options);
 }
 
 // The hosts one fixed provider may answer from: its configured address plus the
@@ -480,6 +489,9 @@ export const LEAVES = [
       // hosted build it stays off until a network control enforces the
       // destination the code checked. Reading a page the caller names is a
       // different risk from reading a fixed provider, and it is treated as one.
+      if (torEnabled()) {
+        throw new ToolError('TOR_MODE_FETCH_PAGE_DISABLED', 'Tor mode covers the fixed-provider lookups only: a package, a repository, an encyclopaedia entry. Reading an address the caller names is not part of it, so nothing was read.');
+      }
       if (process.env.VERCEL && process.env.SANGATI_ALLOW_ARBITRARY_FETCH !== '1') {
         throw new ToolError('ARBITRARY_FETCH_DISABLED', 'Reading an arbitrary address is switched off on this hosted build. The address is checked before the request, but nothing here can hold the connection to the address that was checked, so the safe answer is no. A fixed-provider read (a package, a repository, an encyclopaedia entry) still works, and an operator who runs this themselves can switch this on with SANGATI_ALLOW_ARBITRARY_FETCH=1.');
       }
@@ -536,7 +548,7 @@ export const LEAVES = [
       const url = `${base}/${name.replace('/', '%2F')}/${which}`;
       let res;
       try {
-        res = await fetchChecked(url, { headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (reading one package)' }, signal: AbortSignal.timeout(12000) }, { allowHosts: allowed });
+        res = await providerFetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12000) }, { allowHosts: allowed });
       } catch (e) {
         // A refused destination is its own answer: reporting it as "unreachable"
         // would hide why nothing was read.
@@ -553,7 +565,7 @@ export const LEAVES = [
       let readmeFrom = readme ? 'the version document' : null;
       if (!readme) {
         try {
-          const full = await fetchChecked(`${base}/${name.replace('/', '%2F')}`, { headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (reading one package)' }, signal: AbortSignal.timeout(15000) }, { allowHosts: allowed });
+          const full = await providerFetch(`${base}/${name.replace('/', '%2F')}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15000) }, { allowHosts: allowed });
           if (full.ok) {
             const doc = await full.json();
             if (typeof doc.readme === 'string' && doc.readme) { readme = doc.readme; readmeFrom = 'the package document'; }
@@ -607,7 +619,7 @@ export const LEAVES = [
       const get = async (path) => {
         let res;
         try {
-          res = await fetchChecked(`${base}${path}`, { headers, signal: AbortSignal.timeout(12000) }, { allowHosts: allowed });
+          res = await providerFetch(`${base}${path}`, { headers, signal: AbortSignal.timeout(12000) }, { allowHosts: allowed });
         } catch (e) {
           if (e instanceof ToolError) throw e;
           throw new ToolError('UNREACHABLE', `GitHub could not be reached from here (${e.message}). Nothing was read.`);
@@ -671,7 +683,7 @@ export const LEAVES = [
       const url = `${base}?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=extracts|info&exintro=1&explaintext=1&inprop=url&format=json&formatversion=2`;
       let res;
       try {
-        res = await fetchChecked(url, { headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (reading one encyclopaedia entry)' }, signal: AbortSignal.timeout(12000) }, { allowHosts: allowed });
+        res = await providerFetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12000) }, { allowHosts: allowed });
       } catch (e) {
         if (e instanceof ToolError) throw e;
         throw new ToolError('UNREACHABLE', `Wikipedia could not be reached from here (${e.message}). Nothing was read.`);

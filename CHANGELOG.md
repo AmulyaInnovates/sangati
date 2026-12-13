@@ -26,6 +26,8 @@ does not invent a figure, a paper, a customer or a topic.
 
 ## What changed since the first draft of this file
 
+**Optional Tor mode for the public lookups.** A package's docs, one public repository and one encyclopaedia entry can go out through a local Tor port instead of the machine's own connection, when the operator sets `SANGATI_TOR=1`. The hostname is handed to Tor to resolve, a redirect may not leave the provider's own hosts, and if Tor is not there the read fails and says so rather than quietly going out directly. It covers those three reads only: reading an address the caller names stays off in this mode, and signed-in tools keep their own connection. Off unless it is asked for.
+
 **Purchase order as a page.** Print a purchase order already recorded in the book, exactly as recorded, with a line for the person who authorises it. It sends nothing and places nothing.
 
 **Leave-by across midnight.** The leave-by rule read only today's calendar rows, so a meeting starting after midnight and within the next two hours was missed between 23:15 and midnight. It now reads the two-hour window from the clock. A fixed-clock test covers the crossing.
