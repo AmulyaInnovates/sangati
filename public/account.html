@@ -26,6 +26,14 @@
   .grain{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.15;mix-blend-mode:multiply;
          background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.85'%20numOctaves='3'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20type='saturate'%20values='0'/%3E%3C/filter%3E%3Crect%20width='160'%20height='160'%20filter='url%28%23n%29'%20opacity='0.55'/%3E%3C/svg%3E");background-size:160px 160px}
   .wrap{max-width:44rem;margin:0 auto;padding:0 1.3rem 5rem}
+  /* The dashboard uses a laptop's width too, with the same reading order. */
+  @media (min-width:72rem){
+    .wrap{max-width:56rem}
+    body{font-size:18px}
+  }
+  @media (min-width:90rem){
+    .wrap{max-width:60rem}
+  }
   .top{display:flex;align-items:center;justify-content:space-between;gap:.9rem;padding:1.6rem 0 0}
   .top .logo{width:clamp(96px,26vw,128px);flex:0 0 auto}
   .auth{display:flex;align-items:center;gap:.5rem .7rem;justify-content:flex-end;flex-wrap:wrap;min-width:0}
