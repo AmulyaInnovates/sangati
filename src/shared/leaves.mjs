@@ -364,13 +364,23 @@ export const LEAVES = [
     scope: 'R',
     status: 'ours',
     built: 'real',
-    description: 'Fetches one URL and returns its text: HTML is reduced to readable text, a PDF is passed through pdftotext when it is installed. It needs no credential, so it is the one external leaf that runs here today. What it cannot read, it says.',
+    description: 'Fetches one URL and returns its text: HTML is reduced to readable text, a PDF is passed through pdftotext when it is installed. It needs no credential. On a hosted build it is switched off: the caller picks the address, and nothing here can hold the connection to the address it inspected. What it cannot read, it says.',
     source: SOURCE.web,
     input: {
       url: z.string().url().describe('The page to read.'),
       max_chars: z.number().int().min(200).max(40000).optional().describe('How much text to return, default 8000.'),
     },
     handler: async (args) => {
+      // The one thing here the caller chooses is the address, and on a hosted
+      // build there is no check that can hold the connection to the address it
+      // inspected. So a hosted build does not read a named address at all until a
+      // network control enforces the destination. No environment setting turns it
+      // back on: a variable set by whoever controls the deployment would turn a
+      // documented no into a silent yes. A self-hosted run is unaffected, because
+      // that network is the operator's own to police.
+      if (process.env.VERCEL) {
+        throw new ToolError('ARBITRARY_FETCH_DISABLED', 'Reading an address the caller names is switched off on this hosted build: nothing here can hold the connection to the address it inspected, so the safe answer is no. Nothing was read, and no environment setting switches it on. A self-hosted run reads pages as before.');
+      }
       const res = await fetch(args.url, { headers: { 'User-Agent': 'sangati-mcp/0.1 (reading one page)' } });
       const type = res.headers.get('content-type') || '';
       const max = args.max_chars || 8000;
