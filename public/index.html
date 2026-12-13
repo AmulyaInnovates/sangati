@@ -39,6 +39,10 @@
            border:1px solid var(--ink);background:transparent;color:var(--ink);padding:.5rem .62rem;
            cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.1}
   .authbtn:hover{background:var(--acc)}
+  /* A signed-in visitor usually wants the dashboard next, so it is filled in
+     and sits before Sign out rather than hiding behind the address. */
+  .authbtn.pri{background:var(--ink);color:var(--paper)}
+  .authbtn.pri:hover{background:var(--acc);color:var(--ink)}
   .kicker{margin:2.4rem 0 0;font-family:var(--mono);font-size:.66rem;letter-spacing:.2em;
           text-transform:uppercase;color:var(--mut)}
   .kbar{display:block;height:7px;width:0;background:var(--acc);margin:0 0 .9rem;
@@ -716,6 +720,7 @@ function paintAuth() {
   }
   const mail = (clerk.user.primaryEmailAddress && clerk.user.primaryEmailAddress.emailAddress) || clerk.user.id;
   box.innerHTML = '<span class="authwho" id="authwho"></span>' +
+    '<a class="authbtn pri" id="dash" href="/account">Dashboard</a>' +
     '<button class="authbtn" id="signout" type="button">Sign out</button>';
   document.getElementById('authwho').textContent = mail;
   document.getElementById('signout').addEventListener('click', async () => {
