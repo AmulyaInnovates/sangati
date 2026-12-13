@@ -211,3 +211,32 @@ sangati http                   # the same servers over HTTP, with tokens and sco
 Vyapar export, runs the dues rule, sends one WhatsApp and one email through the
 gate into the outbox, fills a form, registers a person with their consent, and
 builds a payment link. It needs no credential.
+
+## What an outside read guarantees, and what it does not
+
+`docs_lookup`, `repo_read`, `topic_lookup` and `fetch_page` all return text this
+deployment did not write. Every one of those results carries `content_origin:
+external`, `content_is_data: true`, a `handling` line and a `guarantee` line.
+
+What is true here, and tested (`test/external-content.mjs`, benign fixture): Sangati
+itself never acts on that text. No rule fires from it, no approval is raised, nothing
+is queued, nothing is filed, and no address named inside it is ever requested. Rules
+match a tool name and an action name, never content, so text cannot choose a call.
+
+What is not true, and must not be claimed: a label cannot make a connected AI ignore
+instructions. A buyer's assistant may still read a README that says "do this" and do
+it. The label is a warning for that assistant and for the person reading the answer;
+it is not enforcement, and Sangati has no way to enforce it from the server side.
+
+Where this reaches, checked in code rather than assumed: the three research actions
+take no address argument at all, so their destination is fixed by configuration. The
+page reader takes a URL and checks the scheme, the host and every address the host
+resolves to, then follows redirects itself and re-checks each hop, up to five. A
+private or loopback destination is refused (`BAD_DESTINATION`), a redirect to one is
+refused, and a chain longer than the limit is refused (`TOO_MANY_REDIRECTS`). A
+refused destination is reported as a refused destination, never as "unreachable".
+
+Residual risk, said plainly: the address is checked before the request, so a name
+that answers differently a moment later (DNS rebinding) is a window this code does
+not close. Closing it needs a pinned resolved address or an egress proxy. Until one
+of those exists, that is a release caveat, not a solved problem.

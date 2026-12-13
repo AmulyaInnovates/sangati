@@ -12,6 +12,7 @@ process.env.SANGATI_DB = join(dir, 'test.db');
 process.env.SANGATI_OUTBOX = join(dir, 'outbox');
 process.env.SANGATI_LOG_DIR = join(dir, 'logs');
 process.env.SANGATI_ROOT = dir;
+process.env.SANGATI_ALLOW_PRIVATE_FETCH = '1'; // the fixture is on loopback
 
 const fixture = createServer((req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');

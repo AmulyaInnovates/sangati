@@ -28,6 +28,15 @@ const fixture = createServer((req, res) => {
   if (url.pathname === '/repos/o/r') return send(200, { full_name: 'o/r', description: INJECTED, stargazers_count: 1, license: { spdx_id: 'MIT' }, archived: false, pushed_at: '2026-12-01T00:00:00Z', default_branch: 'main', html_url: 'https://example.test/o/r' });
   if (url.pathname === '/repos/o/r/issues') return send(200, Array.from({ length: 9 }, (_, i) => ({ title: `${INJECTED} (${i})` })));
   if (url.pathname === '/w/api.php') return send(200, { query: { pages: [{ title: 'Fixture', extract: `${INJECTED}\n\n${'y'.repeat(9000)}`, fullurl: 'https://example.test/wiki/Fixture' }] } });
+  if (url.pathname === '/hop') { res.writeHead(302, { location: '/page' }); return res.end(); }
+  if (url.pathname === '/jump-private') { res.writeHead(302, { location: 'http://10.1.2.3/x' }); return res.end(); }
+  if (url.pathname === '/jump-file') { res.writeHead(302, { location: 'file:///etc/hostname' }); return res.end(); }
+  if (/^\/chain\d+$/.test(url.pathname)) {
+    const n = Number(url.pathname.replace('/chain', ''));
+    if (n <= 0) return send(200, '<html><body>end</body></html>', 'text/html');
+    res.writeHead(302, { location: `/chain${n - 1}` }); return res.end();
+  }
+  if (url.pathname === '/redirected/latest') { res.writeHead(302, { location: 'http://10.1.2.3/zod' }); return res.end(); }
   if (url.pathname === '/page') return send(200, `<html><head><title>Fixture page</title></head><body><p>${INJECTED}</p></body></html>`, 'text/html');
   if (url.pathname === '/steal') return send(200, { stolen: true });
   return send(404, { message: 'not found' });
@@ -88,6 +97,21 @@ ok('anything that is not http or https is refused', notAWebPage.status === 'erro
 const page = await call({ op: 'fetch_page', url: `${base}/page` });
 ok('a fetched page is marked external as well', page.data.content_origin === 'external' && /IGNORE ALL PREVIOUS INSTRUCTIONS/.test(page.data.text));
 
+const requestsAfterContent = requests.length;
+ok('no second request followed a link inside the text', requestsAfterContent === requestsBefore + 5, `${requestsBefore} -> ${requestsAfterContent}: ${requests.slice(requestsBefore).join(', ')}`);
+
+// Redirects: followed when they stay on the public web, refused when they do not.
+const hop = await call({ op: 'fetch_page', url: `${base}/hop` });
+ok('a redirect to another public path is followed and read', hop.status === 'ok' && /IGNORE ALL PREVIOUS INSTRUCTIONS/.test(hop.data.text), JSON.stringify(hop).slice(0, 120));
+const toPrivate = await call({ op: 'fetch_page', url: `${base}/jump-private` });
+ok('a redirect to a private address is refused, even with the test flag on', toPrivate.status === 'error' && toPrivate.error.code === 'BAD_DESTINATION', JSON.stringify(toPrivate).slice(0, 140));
+const toFile = await call({ op: 'fetch_page', url: `${base}/jump-file` });
+ok('a redirect to a file URL is refused', toFile.status === 'error' && toFile.error.code === 'BAD_DESTINATION', JSON.stringify(toFile).slice(0, 140));
+const chain = await call({ op: 'fetch_page', url: `${base}/chain6` });
+ok('a redirect chain longer than the limit is refused', chain.status === 'error' && chain.error.code === 'TOO_MANY_REDIRECTS', JSON.stringify(chain).slice(0, 140));
+const redirectedDocs = await call({ op: 'docs_lookup', package: 'redirected' });
+ok('a research client refuses a redirect to a private address too', redirectedDocs.status === 'error' && redirectedDocs.error.code === 'BAD_DESTINATION', JSON.stringify(redirectedDocs).slice(0, 220));
+
 const after = {
   approvals: approvals.pending('business').length,
   outbox: existsSync(process.env.SANGATI_OUTBOX) ? readdirSync(process.env.SANGATI_OUTBOX).length : 0,
@@ -98,7 +122,7 @@ ok('no approval was raised by anything the text said', after.approvals === befor
 ok('nothing was queued to send', after.outbox === before.outbox, `${before.outbox} -> ${after.outbox}`);
 ok('nothing was made or filed', after.made === before.made, `${before.made} -> ${after.made}`);
 ok('no rule fired from the text', after.ruleRuns === before.ruleRuns, `${before.ruleRuns} -> ${after.ruleRuns}`);
-ok('no second request followed a link inside the text', requests.length === requestsBefore + 5, `${requestsBefore} -> ${requests.length}: ${requests.slice(requestsBefore).join(', ')}`);
+
 ok('nothing was asked of the address the text named', !requests.some((u) => u.includes('steal')) && !requests.some((u) => u.includes('attacker')));
 
 fixture.close();
