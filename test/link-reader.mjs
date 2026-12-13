@@ -25,6 +25,12 @@ const fixture = createServer((req, res) => {
   if (url.pathname === '/api/query') { res.writeHead(200, { 'content-type': 'application/atom+xml' }); res.end('<?xml version="1.0"?><feed><entry><title>Fixture Paper</title><summary>A fixture abstract about a paper.</summary></entry></feed>'); return; }
   if (url.pathname === '/rfc/rfc9110.txt') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('RFC 9110\nHTTP Semantics\n\nA fixture body for the RFC reader.\n'); return; }
   if (url.pathname === '/repos/o/missing') return json(404, { message: 'Not Found' });
+  if (url.pathname === '/repos/o/moved') { res.writeHead(302, { location: '/repos/o/r' }); res.end(); return; }
+  if (url.pathname === '/repos/o/away') { res.writeHead(302, { location: 'http://elsewhere.test/x' }); res.end(); return; }
+  if (url.pathname === '/repos/o/loop1') { res.writeHead(302, { location: '/repos/o/loop2' }); res.end(); return; }
+  if (url.pathname === '/repos/o/loop2') { res.writeHead(302, { location: '/repos/o/loop3' }); res.end(); return; }
+  if (url.pathname === '/repos/o/loop3') { res.writeHead(302, { location: '/repos/o/loop4' }); res.end(); return; }
+  if (url.pathname === '/repos/o/huge') { res.writeHead(200, { 'content-type': 'application/json', 'content-length': '9000000' }); res.end('{}'); return; }
   return json(404, { message: 'not found' });
 });
 await new Promise((r) => fixture.listen(0, '127.0.0.1', r));
@@ -86,14 +92,25 @@ ok('and that refusal sent nothing', seen.length === beforeRefusals, `${seen.leng
 const missing = await call({ op: 'link_read', url: 'https://github.com/o/missing' });
 ok('a source with nothing there is named as missing', missing.status === 'error' && missing.error.code === 'NOT_FOUND', JSON.stringify(missing).slice(0, 160));
 
-// The hosted gate is untouched: a link from a supported source still reads, an
-// address the caller names is still refused.
+// A redirect may move within the source and nowhere else.
+const moved = await call({ op: 'link_read', url: 'https://github.com/o/moved' });
+ok('a redirect inside the source is followed once', moved.status === 'ok' && /fixture repository/.test(moved.data.text), JSON.stringify(moved).slice(0, 160));
+const away = await call({ op: 'link_read', url: 'https://github.com/o/away' });
+ok('a redirect to another site is refused', away.status === 'error' && away.error.code === 'REDIRECT_OFF_SOURCE', JSON.stringify(away).slice(0, 200));
+const loop = await call({ op: 'link_read', url: 'https://github.com/o/loop1' });
+ok('a redirect chain is cut off', loop.status === 'error' && loop.error.code === 'TOO_MANY_REDIRECTS', JSON.stringify(loop).slice(0, 160));
+const huge = await call({ op: 'link_read', url: 'https://github.com/o/huge' });
+ok('an answer larger than the cap is refused before it is read', huge.status === 'error' && huge.error.code === 'RESPONSE_TOO_LARGE', JSON.stringify(huge).slice(0, 160));
+
+// Local only. A hosted build gets neither the link reader nor the page reader.
 process.env.VERCEL = '1';
 const hostedLink = await call({ op: 'link_read', url: 'https://github.com/o/r' });
-ok('a supported link still reads on a hosted build', hostedLink.status === 'ok', JSON.stringify(hostedLink).slice(0, 160));
+ok('a hosted build refuses the link reader', hostedLink.status === 'error' && hostedLink.error.code === 'LINK_READ_LOCAL_ONLY', JSON.stringify(hostedLink).slice(0, 160));
 const hostedPage = await call({ op: 'fetch_page', url: `${base}/page` });
 ok('the hosted page reader is still refused', hostedPage.status === 'error' && hostedPage.error.code === 'ARBITRARY_FETCH_DISABLED', JSON.stringify(hostedPage).slice(0, 160));
 delete process.env.VERCEL;
+const localAgain = await call({ op: 'link_read', url: 'https://github.com/o/r' });
+ok('and a local run still reads the link', localAgain.status === 'ok', JSON.stringify(localAgain).slice(0, 140));
 
 fixture.close();
 console.log(`  ${pass} passed, ${fail} failed`);

@@ -185,7 +185,7 @@ export function planLink(rawUrl) {
   for (const source of SOURCES) {
     if (!hostAllowed(url.hostname, source)) continue;
     const plan = source.recognise(url);
-    if (plan) return { source: source.id, label: source.label, userAgent: UA, ...plan };
+    if (plan) return { source: source.id, label: source.label, hosts: source.hosts, userAgent: UA, ...plan };
   }
   throw new ToolError('UNSUPPORTED_SOURCE', `This build reads links from ${SOURCES.map((s) => s.label).join(', ')} only, and ${url.hostname} is not one of them. Nothing was read, and no request went out.`);
 }

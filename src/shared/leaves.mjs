@@ -20,7 +20,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ToolError } from './registry.mjs';
-import { planLink } from './link-reader.mjs';
+import { planLink, hostAllowed } from './link-reader.mjs';
 import { inr } from './format.mjs';
 import { upiLink, upiExplain } from './paylink.mjs';
 
@@ -422,12 +422,46 @@ export const LEAVES = [
       max_chars: z.number().int().min(200).max(20000).optional().describe('How much text to return, default 4000.'),
     },
     handler: async (args) => {
+      // This prototype is local only. A hosted build keeps the page reader off, and
+      // it does not get a link reader either until the destinations and the redirect
+      // rule have been reviewed against a deployed build. One condition, no switch.
+      if (process.env.VERCEL) {
+        throw new ToolError('LINK_READ_LOCAL_ONLY', 'Reading a link is switched off on this hosted build: the prototype is local only. A link is read from a supported source\'s own API, and that path has not been reviewed for a hosted build. Nothing was read.');
+      }
       const plan = planLink(args.url);
-      let res;
-      try {
-        res = await fetch(plan.apiUrl, { headers: { accept: plan.accept, 'user-agent': plan.userAgent }, signal: AbortSignal.timeout(12000) });
-      } catch (e) {
-        throw new ToolError('UNREACHABLE', `${plan.label} could not be reached from here (${e.message}). Nothing was read.`);
+      // Redirects are followed here, one hop at a time, and a hop may not leave the
+      // source's own hosts. `redirect: manual` is what makes that possible: with the
+      // default, fetch would follow up to twenty hops wherever they pointed.
+      let res = null;
+      let url = plan.apiUrl;
+      for (let hop = 0; hop <= 2; hop += 1) {
+        let next;
+        try {
+          next = await fetch(url, { redirect: 'manual', headers: { accept: plan.accept, 'user-agent': plan.userAgent }, signal: AbortSignal.timeout(12000) });
+        } catch (e) {
+          throw new ToolError('UNREACHABLE', `${plan.label} could not be reached from here (${e.message}). Nothing was read.`);
+        }
+        if (next.status >= 300 && next.status < 400) {
+          const location = next.headers.get('location');
+          if (!location) { res = next; break; }
+          let target;
+          try { target = new URL(location, url); } catch { throw new ToolError('REDIRECT_REFUSED', `${plan.label} answered with a redirect this build cannot read. Nothing was read.`); }
+          // The hop may stay on the source's own domains, or on the very host this
+          // build configured for that source's API. Nothing else.
+          const configured = (() => { try { return new URL(plan.apiUrl).hostname; } catch { return ''; } })();
+          if (!hostAllowed(target.hostname, plan) && target.hostname !== configured) {
+            throw new ToolError('REDIRECT_OFF_SOURCE', `${plan.label} redirected to ${target.hostname}, which is not that source's own host, so nothing was read. A read may not be carried to another site by a redirect.`);
+          }
+          url = target.toString();
+          continue;
+        }
+        res = next;
+        break;
+      }
+      if (!res) throw new ToolError('TOO_MANY_REDIRECTS', `${plan.label} redirected more than twice, so nothing was read.`);
+      const declared = Number(res.headers.get('content-length'));
+      if (Number.isFinite(declared) && declared > 4_000_000) {
+        throw new ToolError('RESPONSE_TOO_LARGE', `${plan.label} offered ${declared} bytes, more than this build reads in one answer. Nothing was read.`);
       }
       if (res.status === 404) throw new ToolError('NOT_FOUND', `${plan.label} has nothing at that link. Nothing was invented.`);
       if (!res.ok) throw new ToolError('UPSTREAM_ERROR', `${plan.label} answered ${res.status}. Nothing was read.`);
