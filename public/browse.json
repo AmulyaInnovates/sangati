@@ -1,12 +1,12 @@
 {
  "total_tools": 60,
- "total_actions": 287,
+ "total_actions": 293,
  "areas": [
   {
    "id": "business",
    "name": "Business and entrepreneurship",
    "tools": 7,
-   "actions": 48,
+   "actions": 51,
    "list": [
     {
      "name": "invoices",
@@ -107,9 +107,12 @@
       "zapier",
       "list_read",
       "list_append",
-      "fetch_page"
+      "fetch_page",
+      "docs_lookup",
+      "repo_read",
+      "topic_lookup"
      ],
-     "about": "Google, Zapier, a Notion or Airtable list, and a page read off the web.",
+     "about": "Google, Zapier, a Notion or Airtable list, a page read off the web, a package's docs, a public repository and an encyclopaedia lookup.",
      "changes": true
     }
    ]
@@ -576,7 +579,7 @@
    "id": "everyday",
    "name": "Everyday operations",
    "tools": 14,
-   "actions": 61,
+   "actions": 64,
    "list": [
     {
      "name": "bills",
@@ -746,9 +749,12 @@
       "payment_link",
       "list_read",
       "list_append",
-      "fetch_page"
+      "fetch_page",
+      "docs_lookup",
+      "repo_read",
+      "topic_lookup"
      ],
-     "about": "Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, and a page read off the web.",
+     "about": "Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, a page read off the web, a package's docs, a public repository and an encycl…",
      "changes": true
     }
    ]

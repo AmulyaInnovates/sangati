@@ -58,7 +58,7 @@ tests and the audit trail are the same either way.
 | drafting | draft_followup_message, draft_invoice, draft_purchase_order, draft_broadcast | real |
 | acting, behind the gate | create_invoice_in_billing, log_new_enquiry, send_whatsapp_message | real |
 | the common layer | draft_email, send_email, fill_form, register_person | real |
-| external leaves | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page | real; every one except `fetch_page` and the UPI path of `payment_link` needs a key |
+| external leaves | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page, docs_lookup, repo_read, topic_lookup | real; every one except `fetch_page`, `docs_lookup`, `repo_read`, `topic_lookup` and the UPI path of `payment_link` needs a key. The three new ones are public and read-only: the npm registry, the GitHub API (60 reads an hour per address) and Wikipedia |
 
 The billing tool on the same store: dashboard, invoices (list, detail, new, record
 payment), customers (list, detail), stock, suppliers and rates, messages (drafts,
@@ -80,9 +80,9 @@ missing credential, and none of them invents a result.
 
 | server | leaves it carries |
 |---|---|
-| business | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page |
+| business | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page, docs_lookup, repo_read, topic_lookup |
 | finance | zapier_action, payment_link, list_store_read, list_store_append, fetch_page |
-| everyday | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page |
+| everyday | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page, docs_lookup, repo_read, topic_lookup |
 | people | zapier_action, google_read, google_write, send_email (Resend), fetch_page |
 | time | zapier_action, google_read, google_write, fetch_page |
 | health | zapier_action, fetch_page |

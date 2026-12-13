@@ -15,16 +15,18 @@ does not invent a figure, a paper, a customer or a topic.
 
 | Area | Tools | Actions |
 |---|---|---|
-| Business and entrepreneurship | 7 | 48 |
+| Business and entrepreneurship | 7 | 51 |
 | Financial management | 11 | 54 |
 | Time and productivity | 7 | 24 |
 | Health and wellbeing | 9 | 37 |
 | People and relationships | 8 | 31 |
-| Everyday operations | 14 | 61 |
+| Everyday operations | 14 | 64 |
 | Education | 4 | 32 |
-| **All seven** | **60** | **287** |
+| **All seven** | **60** | **293** |
 
 ## What changed since the first draft of this file
+
+**Three public lookups.** A package's documentation from the npm registry, one public repository from the GitHub API, and one encyclopaedia entry. No key and no account, each one names the service it actually read, and a miss is named as a miss. The address comes from configuration, so a caller chooses a package, a repository or a topic, never a URL.
 
 **Purchase order as a page.** Print a purchase order already recorded in the book, exactly as recorded, with a line for the person who authorises it. It sends nothing and places nothing.
 

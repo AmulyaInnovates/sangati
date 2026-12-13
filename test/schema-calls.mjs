@@ -50,7 +50,10 @@ function valueFor(node, depth = 0) {
     if (node.pattern === '^\\d{2}$') return '06';
     if (node.format === 'email') return 'someone@example.com';
     if (node.format === 'uri' || node.format === 'url') return 'https://example.com/';
-    return 'x';
+    // A schema that sets a minimum length is part of the contract too: a call
+    // built from it has to be long enough to pass, or the walk tests nothing.
+    const min = Number(node.minLength || 1);
+    return 'x'.repeat(Math.max(1, Math.min(min, 40)));
   }
   if (type === 'integer' || type === 'number') return Math.max(node.minimum ?? 1, 1);
   if (type === 'boolean') return true;

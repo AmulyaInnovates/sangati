@@ -29,6 +29,9 @@ const SOURCE = {
   razorpay: 'api.razorpay.com payment links',
   notion: 'api.notion.com / api.airtable.com',
   web: 'the open web, fetched by this process',
+  npm: 'registry.npmjs.org (public package metadata and README)',
+  github: 'api.github.com (public repository metadata, read only)',
+  wikipedia: 'en.wikipedia.org action API (public summaries)',
 };
 
 function missing(vars, what) {
@@ -405,6 +408,171 @@ export const LEAVES = [
       return { data: { url: args.url, content_type: type, title: /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.trim() || null, text: text.slice(0, max), note: 'HTML reduced to text.' } };
     },
     summary: (a) => `read ${a.url}`,
+  },
+  // ---- 7. read a package's documentation ------------------------------------
+  {
+    name: 'docs_lookup',
+    title: "Read a package's documentation",
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'Reads one published package from the npm registry: its version, licence, repository and the start of its README. The registry is public, so this needs no key and no account. A package that is not there is named as missing, never answered with an empty result.',
+    source: SOURCE.npm,
+    input: {
+      package: z.string().min(1).max(214).describe('The package name, for example zod or @instinct/files.'),
+      version: z.string().min(1).max(64).optional().describe('A version or dist-tag; omitted means latest.'),
+      max_chars: z.number().int().min(200).max(20000).optional().describe('How much README to return, default 4000.'),
+    },
+    handler: async (args) => {
+      const base = String(process.env.SANGATI_NPM_REGISTRY || 'https://registry.npmjs.org').replace(/\/+$/, '');
+      const name = String(args.package || '').trim();
+      if (!/^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/i.test(name)) {
+        throw new ToolError('BAD_PACKAGE', `"${name}" is not an npm package name, so nothing was read.`);
+      }
+      const which = args.version ? encodeURIComponent(args.version) : 'latest';
+      const url = `${base}/${name.replace('/', '%2F')}/${which}`;
+      let res;
+      try {
+        res = await fetch(url, { headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (reading one package)' }, signal: AbortSignal.timeout(12000) });
+      } catch (e) {
+        throw new ToolError('UNREACHABLE', `The npm registry could not be reached from here (${e.message}). Nothing was read.`);
+      }
+      if (res.status === 404) throw new ToolError('NOT_FOUND', `The npm registry has no ${name}${args.version ? ' at ' + args.version : ''}. Nothing was invented.`);
+      const body = await jsonOrThrow(res, 'the npm registry');
+      const max = args.max_chars || 4000;
+      // The version document does not always carry the README; the package
+      // document does. One extra read, only when it is missing, so the answer is
+      // the author's own words rather than a claim that there were none.
+      let readme = typeof body.readme === 'string' ? body.readme : null;
+      let readmeFrom = readme ? 'the version document' : null;
+      if (!readme) {
+        try {
+          const full = await fetch(`${base}/${name.replace('/', '%2F')}`, { headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (reading one package)' }, signal: AbortSignal.timeout(15000) });
+          if (full.ok) {
+            const doc = await full.json();
+            if (typeof doc.readme === 'string' && doc.readme) { readme = doc.readme; readmeFrom = 'the package document'; }
+          }
+        } catch { /* the answer below says the README was not available */ }
+      }
+      return {
+        data: {
+          package: body.name || name,
+          version: body.version || null,
+          description: body.description || null,
+          licence: body.license || null,
+          repository: (body.repository && (body.repository.url || body.repository)) || null,
+          homepage: body.homepage || null,
+          deprecated: body.deprecated || null,
+          readme: readme ? readme.slice(0, max) : null,
+          readme_from: readmeFrom,
+          registry: base,
+          note: readme
+            ? 'Public registry metadata. The README is the package author\'s own words, not a summary of them.'
+            : 'Public registry metadata. This package publishes no README text to the registry, so none is shown.',
+        },
+      };
+    },
+    summary: (a) => `read the docs for ${a.package}`,
+  },
+
+  // ---- 8. read one public repository, read only -----------------------------
+  {
+    name: 'repo_read',
+    title: 'Read a public repository',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'Reads one public GitHub repository through the public API: description, stars, licence, whether it is archived, when it last moved, and optionally its latest release or five open issue titles. Read only, no account and no token. GitHub allows sixty such reads an hour from one address, and this says so when that runs out rather than pretending the repository is empty.',
+    source: SOURCE.github,
+    input: {
+      repo: z.string().min(3).max(140).describe('owner/name, for example microsoft/playwright-mcp.'),
+      include: z.enum(['meta', 'release', 'issues']).optional().describe('meta (default), release for the latest release, or issues for five open issue titles.'),
+    },
+    handler: async (args) => {
+      const base = String(process.env.SANGATI_GITHUB_API || 'https://api.github.com').replace(/\/+$/, '');
+      const m = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(String(args.repo || '').trim());
+      if (!m) throw new ToolError('BAD_REPO', `"${args.repo}" is not owner/name, so nothing was read.`);
+      const headers = { accept: 'application/vnd.github+json', 'user-agent': 'sangati-mcp/0.1 (reading one public repository)' };
+      const get = async (path) => {
+        let res;
+        try {
+          res = await fetch(`${base}${path}`, { headers, signal: AbortSignal.timeout(12000) });
+        } catch (e) {
+          throw new ToolError('UNREACHABLE', `GitHub could not be reached from here (${e.message}). Nothing was read.`);
+        }
+        if (res.status === 403 || res.status === 429) {
+          throw new ToolError('RATE_LIMITED', 'GitHub allows sixty unauthenticated reads an hour from one address and this one is used up. Nothing was read; try again later.');
+        }
+        if (res.status === 404) return null;
+        return jsonOrThrow(res, 'GitHub');
+      };
+      const meta = await get(`/repos/${m[1]}/${m[2]}`);
+      if (!meta) throw new ToolError('NOT_FOUND', `GitHub has no public repository ${m[1]}/${m[2]}, or it is private. Nothing was invented.`);
+      const data = {
+        repo: meta.full_name || `${m[1]}/${m[2]}`,
+        description: meta.description || null,
+        stars: meta.stargazers_count ?? null,
+        forks: meta.forks_count ?? null,
+        open_issues: meta.open_issues_count ?? null,
+        licence: (meta.license && (meta.license.spdx_id || meta.license.name)) || null,
+        archived: !!meta.archived,
+        pushed_at: meta.pushed_at || null,
+        default_branch: meta.default_branch || null,
+        url: meta.html_url || null,
+        source_note: 'Read from the public GitHub API, unauthenticated.',
+      };
+      if (args.include === 'release') {
+        const rel = await get(`/repos/${m[1]}/${m[2]}/releases/latest`);
+        data.latest_release = rel ? { tag: rel.tag_name || null, name: rel.name || null, published_at: rel.published_at || null, url: rel.html_url || null } : null;
+      }
+      if (args.include === 'issues') {
+        const list = await get(`/repos/${m[1]}/${m[2]}/issues?state=open&per_page=5`);
+        data.open_issue_titles = Array.isArray(list) ? list.filter((i) => !i.pull_request).map((i) => i.title) : [];
+      }
+      return { data };
+    },
+    summary: (a) => `read ${a.repo}`,
+  },
+
+  // ---- 9. a public reference lookup ----------------------------------------
+  {
+    name: 'topic_lookup',
+    title: 'Look a topic up in a public reference',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: "Looks a topic up in Wikipedia's public API and returns the summary, the article address and the words it found. It is a reference, not a search engine: one encyclopaedia, no key, no scraping, and it says plainly when the encyclopaedia has nothing under that name.",
+    source: SOURCE.wikipedia,
+    input: {
+      query: z.string().min(1).max(200).describe('What to look up, for example model context protocol. At least two characters are needed to search.'),
+      max_chars: z.number().int().min(200).max(8000).optional().describe('How much of the summary to return, default 2000.'),
+    },
+    handler: async (args) => {
+      const base = String(process.env.SANGATI_WIKI_API || 'https://en.wikipedia.org/w/api.php');
+      const q = String(args.query || '').trim();
+      if (q.length < 2) throw new ToolError('BAD_QUERY', 'A lookup needs at least two characters. Nothing was read.');
+      const url = `${base}?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=extracts|info&exintro=1&explaintext=1&inprop=url&format=json&formatversion=2`;
+      let res;
+      try {
+        res = await fetch(url, { headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (reading one encyclopaedia entry)' }, signal: AbortSignal.timeout(12000) });
+      } catch (e) {
+        throw new ToolError('UNREACHABLE', `Wikipedia could not be reached from here (${e.message}). Nothing was read.`);
+      }
+      const body = await jsonOrThrow(res, 'Wikipedia');
+      const page = body && body.query && Array.isArray(body.query.pages) ? body.query.pages[0] : null;
+      if (!page) throw new ToolError('NOT_FOUND', `The encyclopaedia has nothing under "${q}". Nothing was invented.`);
+      const max = args.max_chars || 2000;
+      return {
+        data: {
+          query: q,
+          title: page.title || null,
+          url: page.fullurl || null,
+          extract: String(page.extract || '').slice(0, max) || null,
+          note: 'Wikipedia, the free encyclopaedia. A summary of one article, not a set of search results.',
+        },
+      };
+    },
+    summary: (a) => `looked up ${a.query}`,
   },
 ];
 
