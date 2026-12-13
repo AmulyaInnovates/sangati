@@ -246,15 +246,18 @@ Two kinds of outside read live here, and they carry different risk.
 
 - **Fixed-provider reads** - `docs_lookup`, `repo_read`, `topic_lookup`. The caller
   chooses a package, a repository or a topic; the address comes from configuration.
-  Nothing returned can change where the next request goes, and each hop of a
-  redirect is checked. These are ready to recommend.
+  Nothing returned can change where the next request goes, a redirect may only stay
+  on the provider's own hosts (`UNAPPROVED_HOST` otherwise), and each hop is checked
+  for scheme, host and resolved address. These are ready to recommend.
 - **Arbitrary-URL reads** - `fetch_page`. The caller chooses the address, so the
   destination is the caller's to pick and this deployment's to police with code that
   cannot hold the connection open to what it checked. That is a release blocker:
   `fetch_page` is switched off on a hosted build (any build with `VERCEL` set) and
   answers `ARBITRARY_FETCH_DISABLED`, naming what would have to be true to turn it
   on. A self-hosted operator can enable it with `SANGATI_ALLOW_ARBITRARY_FETCH=1`,
-  which is their own network to police.
+  which is their own network to police. That switch is not approval to enable
+  arbitrary fetching in Sangati's hosted build: the hosted answer stays no until a
+  network control exists, whoever sets the variable.
 
 Turning it on for hosted buyers needs a supported network control that enforces the
 actual destination - a pinned resolved address, an egress proxy, or a platform

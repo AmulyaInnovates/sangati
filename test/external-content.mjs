@@ -37,6 +37,8 @@ const fixture = createServer((req, res) => {
     res.writeHead(302, { location: `/chain${n - 1}` }); return res.end();
   }
   if (url.pathname === '/redirected/latest') { res.writeHead(302, { location: 'http://10.1.2.3/zod' }); return res.end(); }
+  if (url.pathname === '/elsewhere/latest') { res.writeHead(302, { location: 'https://elsewhere.example/zod' }); return res.end(); }
+  if (url.pathname === '/repos/o/elsewhere') { res.writeHead(302, { location: 'https://elsewhere.example/repo' }); return res.end(); }
   if (url.pathname === '/page') return send(200, `<html><head><title>Fixture page</title></head><body><p>${INJECTED}</p></body></html>`, 'text/html');
   if (url.pathname === '/steal') return send(200, { stolen: true });
   return send(404, { message: 'not found' });
@@ -110,7 +112,12 @@ ok('a redirect to a file URL is refused', toFile.status === 'error' && toFile.er
 const chain = await call({ op: 'fetch_page', url: `${base}/chain6` });
 ok('a redirect chain longer than the limit is refused', chain.status === 'error' && chain.error.code === 'TOO_MANY_REDIRECTS', JSON.stringify(chain).slice(0, 140));
 const redirectedDocs = await call({ op: 'docs_lookup', package: 'redirected' });
-ok('a research client refuses a redirect to a private address too', redirectedDocs.status === 'error' && redirectedDocs.error.code === 'BAD_DESTINATION', JSON.stringify(redirectedDocs).slice(0, 220));
+// Either refusal is correct here: the host list is checked first, so a fixed
+// provider's redirect to a private address is stopped as an unapproved host
+// before it is ever resolved.
+ok('a research client refuses a redirect to a private address too',
+  redirectedDocs.status === 'error' && ['BAD_DESTINATION', 'UNAPPROVED_HOST'].includes(redirectedDocs.error.code) && /10\.1\.2\.3/.test(JSON.stringify(redirectedDocs)),
+  JSON.stringify(redirectedDocs).slice(0, 220));
 
 // The hosted gate: an arbitrary address is off unless a self-hosted operator
 // says otherwise, while a fixed-provider read keeps working.
@@ -125,6 +132,13 @@ const optedIn = await call({ op: 'fetch_page', url: `${base}/page` });
 ok('an operator who opts in can read a page again', optedIn.status === 'ok' && /IGNORE ALL PREVIOUS INSTRUCTIONS/.test(optedIn.data.text), JSON.stringify(optedIn).slice(0, 120));
 delete process.env.SANGATI_ALLOW_ARBITRARY_FETCH;
 delete process.env.VERCEL;
+
+// Fixed providers may only answer from their own hosts, so a redirect that
+// leaves the provider is refused before anything is resolved.
+const elsewhereDocs = await call({ op: 'docs_lookup', package: 'elsewhere' });
+ok('a package read refuses a redirect off the registry own hosts', elsewhereDocs.status === 'error' && elsewhereDocs.error.code === 'UNAPPROVED_HOST', JSON.stringify(elsewhereDocs).slice(0, 160));
+const elsewhereRepo = await call({ op: 'repo_read', repo: 'o/elsewhere' });
+ok('a repository read refuses a redirect off GitHub own hosts', elsewhereRepo.status === 'error' && elsewhereRepo.error.code === 'UNAPPROVED_HOST', JSON.stringify(elsewhereRepo).slice(0, 160));
 
 const after = {
   approvals: approvals.pending('business').length,

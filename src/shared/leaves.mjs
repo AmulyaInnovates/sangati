@@ -115,7 +115,7 @@ function testFlag() { return process.env.SANGATI_ALLOW_PRIVATE_FETCH === '1'; }
 // answers with is checked, so a public name pointing at a private address is
 // refused too. Loopback is admitted only under the test flag; a private network
 // address is refused either way.
-async function checkDestination(rawUrl) {
+async function checkDestination(rawUrl, allowHosts = null) {
   let url;
   try { url = new URL(rawUrl); } catch { throw new ToolError('BAD_DESTINATION', `"${rawUrl}" is not a URL, so nothing was read.`); }
   const allowedScheme = /^https?:$/.test(url.protocol) || (testFlag() && url.protocol === 'data:');
@@ -124,6 +124,12 @@ async function checkDestination(rawUrl) {
   }
   if (url.protocol === 'data:') return url;
   const host = url.hostname.toLowerCase();
+  // A fixed provider has a short list of hosts it may answer from. A redirect
+  // that leaves that list is refused before anything is resolved or requested,
+  // so an approved provider cannot hand the reader to somewhere unapproved.
+  if (typeof allowHosts === 'function' && !allowHosts(host)) {
+    throw new ToolError('UNAPPROVED_HOST', `${host} is not one of the hosts this action reads from, so nothing was read.`);
+  }
   const literal = /^[\d.]+$/.test(host) || host.includes(':');
   let addresses = [];
   if (literal) addresses = [host];
@@ -148,16 +154,25 @@ async function checkDestination(rawUrl) {
 }
 
 // fetch, but the destination is re-checked on every redirect.
-async function fetchChecked(rawUrl, init = {}) {
-  let url = await checkDestination(rawUrl);
+async function fetchChecked(rawUrl, init = {}, options = {}) {
+  const allowHosts = options.allowHosts || null;
+  let url = await checkDestination(rawUrl, allowHosts);
   for (let hop = 0; hop <= MAX_HOPS; hop += 1) {
     const res = await fetch(url, { ...init, redirect: 'manual' });
     const location = res.headers.get('location');
     if (res.status < 300 || res.status >= 400 || !location) return res;
     const next = new URL(location, url).toString();
-    url = await checkDestination(next);
+    url = await checkDestination(next, allowHosts);
   }
   throw new ToolError('TOO_MANY_REDIRECTS', `The address redirected more than ${MAX_HOPS} times, so nothing was read.`);
+}
+
+// The hosts one fixed provider may answer from: its configured address plus the
+// provider's own domains, and nothing else.
+function providerHosts(baseUrl, suffixes) {
+  let baseHost = '';
+  try { baseHost = new URL(baseUrl).hostname.toLowerCase(); } catch { baseHost = ''; }
+  return (host) => host === baseHost || suffixes.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
 }
 
 export const LEAVES = [
@@ -517,10 +532,11 @@ export const LEAVES = [
         throw new ToolError('BAD_PACKAGE', `"${name}" is not an npm package name, so nothing was read.`);
       }
       const which = args.version ? encodeURIComponent(args.version) : 'latest';
+      const allowed = providerHosts(base, ['npmjs.org', 'npmjs.com']);
       const url = `${base}/${name.replace('/', '%2F')}/${which}`;
       let res;
       try {
-        res = await fetchChecked(url, { headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (reading one package)' }, signal: AbortSignal.timeout(12000) });
+        res = await fetchChecked(url, { headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (reading one package)' }, signal: AbortSignal.timeout(12000) }, { allowHosts: allowed });
       } catch (e) {
         // A refused destination is its own answer: reporting it as "unreachable"
         // would hide why nothing was read.
@@ -537,7 +553,7 @@ export const LEAVES = [
       let readmeFrom = readme ? 'the version document' : null;
       if (!readme) {
         try {
-          const full = await fetchChecked(`${base}/${name.replace('/', '%2F')}`, { headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (reading one package)' }, signal: AbortSignal.timeout(15000) });
+          const full = await fetchChecked(`${base}/${name.replace('/', '%2F')}`, { headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (reading one package)' }, signal: AbortSignal.timeout(15000) }, { allowHosts: allowed });
           if (full.ok) {
             const doc = await full.json();
             if (typeof doc.readme === 'string' && doc.readme) { readme = doc.readme; readmeFrom = 'the package document'; }
@@ -587,10 +603,11 @@ export const LEAVES = [
       const m = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(String(args.repo || '').trim());
       if (!m) throw new ToolError('BAD_REPO', `"${args.repo}" is not owner/name, so nothing was read.`);
       const headers = { accept: 'application/vnd.github+json', 'user-agent': 'sangati-mcp/0.1 (reading one public repository)' };
+      const allowed = providerHosts(base, ['github.com', 'githubusercontent.com', 'githubapp.com']);
       const get = async (path) => {
         let res;
         try {
-          res = await fetchChecked(`${base}${path}`, { headers, signal: AbortSignal.timeout(12000) });
+          res = await fetchChecked(`${base}${path}`, { headers, signal: AbortSignal.timeout(12000) }, { allowHosts: allowed });
         } catch (e) {
           if (e instanceof ToolError) throw e;
           throw new ToolError('UNREACHABLE', `GitHub could not be reached from here (${e.message}). Nothing was read.`);
@@ -650,10 +667,11 @@ export const LEAVES = [
       const base = String(process.env.SANGATI_WIKI_API || 'https://en.wikipedia.org/w/api.php');
       const q = String(args.query || '').trim();
       if (q.length < 2) throw new ToolError('BAD_QUERY', 'A lookup needs at least two characters. Nothing was read.');
+      const allowed = providerHosts(base, ['wikipedia.org', 'wikimedia.org', 'wiktionary.org']);
       const url = `${base}?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=extracts|info&exintro=1&explaintext=1&inprop=url&format=json&formatversion=2`;
       let res;
       try {
-        res = await fetchChecked(url, { headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (reading one encyclopaedia entry)' }, signal: AbortSignal.timeout(12000) });
+        res = await fetchChecked(url, { headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (reading one encyclopaedia entry)' }, signal: AbortSignal.timeout(12000) }, { allowHosts: allowed });
       } catch (e) {
         if (e instanceof ToolError) throw e;
         throw new ToolError('UNREACHABLE', `Wikipedia could not be reached from here (${e.message}). Nothing was read.`);

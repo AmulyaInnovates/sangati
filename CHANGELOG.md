@@ -139,3 +139,19 @@ keeps the store's id; reading a report back or indexing a document goes through 
 Three blobs from old book files remain in the git history. None carries real data,
 and nothing tracks them now. If this repo is ever made public, start from a fresh
 commit or rewrite the history rather than publishing the pack.
+
+## Release note: the page reader on a hosted build
+
+`fetch_page` is switched off on any hosted build (a build with `VERCEL` set) and
+answers `ARBITRARY_FETCH_DISABLED`. It reads one address the caller chooses, and
+application code can check that address but cannot hold the connection open to the
+one it checked, so a hosted build says no rather than pretending the check is a
+guarantee. `SANGATI_ALLOW_ARBITRARY_FETCH=1` exists for an operator running this on
+their own machine or network; it is not approval to switch arbitrary fetching on in
+Sangati's hosted build.
+
+The fixed-provider reads are unaffected and stay on: `docs_lookup`, `repo_read` and
+`topic_lookup`. Their address comes from configuration, their redirects may only
+stay on the provider's own hosts (an npm domain, a GitHub domain, a Wikimedia
+domain) and are refused with `UNAPPROVED_HOST` otherwise, and every hop is checked
+for scheme, host and resolved address.
