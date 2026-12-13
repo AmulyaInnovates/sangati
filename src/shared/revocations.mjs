@@ -18,6 +18,8 @@
 //   reason     one line, shown to the caller instead of the generic refusal.
 //
 import { createHash } from 'node:crypto';
+import { all, get, run, withAccount, DEMO_ACCOUNT } from './db.mjs';
+import { withBook } from './book-store.mjs';
 
 // The list is a source file on purpose: a revocation is a code change with a
 // commit and a deploy behind it, and `git log` is the record of who called back
@@ -51,4 +53,89 @@ export function revocationFor({ kid, payload = null, now = new Date(), list = RE
     return entry;
   }
   return null;
+}
+
+// ---- the owner's own list ---------------------------------------------------
+//
+// The list above is a source file, so a revocation there is a code change and a
+// deploy. That is the right shape for an emergency, and the wrong shape for the
+// person who just found their key pasted into a public repo. These two functions
+// keep revocations in the account's own book, which is read inside the same
+// verification path, so a revoke takes effect on the very next call and needs no
+// deploy at all.
+//
+// Both run inside the book they are given: a revocation recorded for one account
+// is written to that account's book and is invisible to every other account.
+
+const CREATE = `CREATE TABLE IF NOT EXISTS key_revocation (
+  kid text primary key,
+  account text,
+  revoked_at text not null,
+  reason text
+)`;
+
+// The revocation recorded for this key id in the current book, or null. A book
+// that has never had one has no table yet, which is not an error: it means
+// nothing has been called back.
+export function revokedInBook(kid) {
+  const id = String(kid || '').trim();
+  if (!id) return null;
+  try {
+    const row = get('SELECT kid, revoked_at, reason FROM key_revocation WHERE kid = ?', id);
+    if (!row) return null;
+    return { kid: row.kid, not_after: row.revoked_at, reason: row.reason || 'revoked from the dashboard' };
+  } catch {
+    return null;
+  }
+}
+
+// Record that this key stops working now. Call it inside withBook(..., {account}).
+export function revokeInBook({ kid, account = null, reason = null, now = new Date() }) {
+  const id = String(kid || '').trim();
+  if (!id) throw new Error('A revocation has to name the key id it ends.');
+  const at = now instanceof Date ? now.toISOString() : String(now);
+  run(CREATE);
+  run('INSERT OR REPLACE INTO key_revocation (kid, account, revoked_at, reason) VALUES (?, ?, ?, ?)', id, account, at, reason);
+  return { kid: id, account, revoked_at: at, reason };
+}
+
+// A key called back anywhere this deployment can see. Verification runs before
+// anyone knows whose book a key belongs to, so it looks in the book it is in and
+// then in the deployment's own registry book.
+export function revokedAnywhere(kid) {
+  const here = revokedInBook(kid);
+  if (here) return here;
+  try {
+    return withAccount(DEMO_ACCOUNT, () => revokedInBook(kid));
+  } catch {
+    return null;
+  }
+}
+
+// Every key this book has called back, newest first. The dashboard shows this so
+// a person can see what they have already stopped.
+export function revocationsInBook() {
+  try {
+    return get('SELECT 1 AS t FROM sqlite_master WHERE type = ? AND name = ?', 'table', 'key_revocation')
+      ? all('SELECT kid, account, revoked_at, reason FROM key_revocation ORDER BY revoked_at DESC')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+// Call a key back. Two writes, because they answer two different questions:
+// the account's own book keeps the record the owner can read back, and the
+// deployment's own book holds the registry that verification consults. The
+// second one is what makes the refusal land on the next call, since a key is
+// verified before anyone knows whose book it belongs to.
+export async function revokeKey({ kid, account = null, reason = null, now = new Date() }) {
+  const id = String(kid || '').trim();
+  if (!id) throw new Error('A revocation has to name the key id it ends.');
+  const at = now instanceof Date ? now.toISOString() : String(now);
+  const rec = { kid: id, account, revoked_at: at, reason };
+  const write = () => revokeInBook({ kid: id, account, reason, now: at });
+  if (account) await withBook(write, { account });
+  await withBook(write, {});
+  return rec;
 }
