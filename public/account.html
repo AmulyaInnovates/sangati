@@ -157,6 +157,13 @@
     <div id="decided"></div>
   </section>
 
+  <section class="a-sec" id="rulessec" style="display:none">
+    <h2 class="decided-h">Standing rules</h2>
+    <p class="a-fine">See the rules in this book, when they expire, and what ran under them. Turning a rule off stops future uses; it does not undo past work.</p>
+    <p class="a-fine" id="rules-status" aria-live="polite"></p>
+    <ul class="ledger" id="rules-list"></ul>
+  </section>
+
   <section class="a-sec" id="storesec" style="display:none">
     <p class="a-num">In your account</p>
     <div id="store"></div>
@@ -268,6 +275,7 @@ function render() {
   paintGate();
   // After the key is parsed, not before: the made list is fetched with it.
   renderMade();
+  renderStandingRules();
   document.getElementById('keypanel').innerHTML = lic && lic.key
     ? '<div class="vis" id="keyvis">' + esc(lic.key).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
       '<button class="a-copy" type="button" id="copykey">Copy my key</button>' +
@@ -748,6 +756,58 @@ async function paintGate() {
 // Tier 1 asks nothing, so this list is the owner's control over it. Each row says
 // what was made and when, links to the file, and offers one undo. The undo is a
 // real delete: if the file will not go, the row says so and stays.
+async function renderStandingRules() {
+  const sec = document.getElementById('rulessec');
+  const out = document.getElementById('rules-status');
+  const list = document.getElementById('rules-list');
+  const key = DATA?.licence?.key;
+  sec.style.display = 'none';
+  list.replaceChildren();
+  const token = key ? await tokenIfAny() : null;
+  if (!token || DATA?.licence?.key !== key) return;
+  const headers = { authorization:'Bearer ' + key, 'x-owner-session':token };
+  try {
+    const res = await fetch('/api/v1/standing-rules', { headers });
+    if (DATA?.licence?.key !== key || res.status === 403 || res.status === 404) return;
+    sec.style.display = '';
+    if (!res.ok) throw new Error('Unavailable');
+    const { rules } = await res.json();
+    if (DATA?.licence?.key !== key) return;
+    out.textContent = rules.length ? '' : 'No standing rules in the areas covered by this key.';
+    for (const rule of rules) {
+      const item = document.createElement('li');
+      const text = document.createElement('p');
+      text.textContent = `${rule.action.replaceAll('_', ' ')} to ${rule.recipient || 'no recipient recorded'} via ${rule.channel || 'no channel recorded'}. ${rule.state}. Expires ${when(rule.expires_at)}. Used ${rule.uses} time(s).`;
+      item.append(text);
+      for (const event of rule.recent) {
+        const line = document.createElement('p');
+        line.className = 'a-fine';
+        line.textContent = `${when(event.ts)}: ${event.summary || event.tool}`;
+        item.append(line);
+      }
+      if (rule.state === 'active' || rule.state === 'incomplete') {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'a-copy';
+        button.textContent = 'Turn off rule';
+        button.addEventListener('click', async () => {
+          button.disabled = true;
+          try {
+            const current = await tokenIfAny();
+            if (!current || DATA?.licence?.key !== key) throw new Error('Session changed');
+            const saved = await fetch('/api/v1/standing-rules', { method:'POST', headers:{ authorization:headers.authorization, 'x-owner-session':current, 'content-type':'application/json' }, body:JSON.stringify({ action:'revoke', rule_id:rule.id }) });
+            if (!saved.ok) throw new Error('Not saved');
+            await renderStandingRules();
+            out.textContent = 'Rule turned off.';
+          } catch { out.textContent = 'The rule could not be turned off. Refresh to check its status.'; button.disabled = false; }
+        });
+        item.append(button);
+      }
+      list.append(item);
+    }
+  } catch { if (DATA?.licence?.key === key) { sec.style.display = ''; out.textContent = 'Standing rules are unavailable right now.'; } }
+}
+
 async function renderMade() {
   const box = document.getElementById('made');
   const sec = document.getElementById('madesec');

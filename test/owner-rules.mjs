@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+const root = mkdtempSync(join(tmpdir(),'sangati-rule-fixture-'));
+process.env.SANGATI_DB = join(root,'test.db');
+process.env.SANGATI_LOG_DIR = join(root,'logs');
+const { withAccount } = await import('../src/shared/db.mjs');
+const { createStandingRule, matchStandingRule } = await import('../src/shared/approval.mjs');
+const { record, DECISION } = await import('../src/shared/audit.mjs');
+const { ownerRules, ownerRevokeRule } = await import('../src/shared/owner-rules.mjs');
+const spec = { vertical:'business', action:'save_note', recipient:'Fixture Desk', channel:'own-store' };
+let id;
+withAccount('synthetic-rule-book', () => {
+  const expiresAt = new Date(Date.now()+60_000).toISOString();
+  const rule = createStandingRule({...spec,expiresAt});
+  id = rule.id;
+  const incomplete = createStandingRule({...spec,channel:null,expiresAt});
+  record({vertical:'business',tool:'fixture',rule_id:id,decision:DECISION.AUTO,summary:'A synthetic rule use.'});
+  assert.deepEqual(ownerRules(['finance']),[]);
+  const rows = ownerRules(['business']);
+  assert.equal(rows.find(r => r.id === id).uses,1);
+  assert.equal(rows.find(r => r.id === id).recent[0].summary,'A synthetic rule use.');
+  assert.equal(rows.find(r => r.id === incomplete.id).state,'incomplete');
+  assert.equal(ownerRevokeRule({areas:['finance'],ruleId:id,owner:'fixture-owner'}),false);
+  assert.equal(matchStandingRule(spec).id,id);
+  assert.equal(ownerRevokeRule({areas:['business'],ruleId:id,owner:'fixture-owner'}),true);
+  assert.equal(ownerRules(['business']).find(r => r.id === id).state,'revoked');
+  assert.equal(matchStandingRule(spec),null);
+});
+withAccount('another-synthetic-book', () => {
+  assert.deepEqual(ownerRules(['business']),[]);
+  assert.equal(ownerRevokeRule({areas:['business'],ruleId:id,owner:'fixture-owner'}),false);
+});
+console.log('  ok    owner rule history and revoke stay inside the licensed book and do not erase prior use');
