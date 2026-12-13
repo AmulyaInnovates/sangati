@@ -12,6 +12,7 @@
 //   status: 'usable' | 'close' | 'ours'  (straight from the plan's ● ◐ ○)
 //   built:  'real' | 'partial' | 'stub'
 
+import { appendFileSync } from 'node:fs';
 import { z } from 'zod';
 import { ToolError } from './tool-error.mjs';
 import { A, D, R, requiredGrants, SCOPE_LABEL } from './scopes.mjs';
@@ -123,7 +124,7 @@ function readHintFor(vertical, tool) {
   return `A real id comes from a read first: ${list}. That read is where the ids on file are listed.`;
 }
 
-export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mcp-client', log = () => {}, account = 'demo' }) {
+async function dispatchInner({ vertical, tool, args = {}, grants, caller = 'mcp-client', log = () => {}, account = 'demo' }) {
   const ts = nowIso();
   // One tool can carry several actions with different scopes: reading the
   // invoices is R, creating one is A. The scope that is checked, recorded and
@@ -407,11 +408,67 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
   }
 }
 
+// One line per call when SANGATI_COVERAGE_LOG names a file. It records which
+// action was reached, whether it failed and whether it was refused - never the
+// arguments and never the result body. Unset, it costs nothing.
+function logCoverage({ area, tool, op, subOp, out }) {
+  const path = process.env.SANGATI_COVERAGE_LOG;
+  if (!path) return;
+  try {
+    const text = Array.isArray(out && out.content)
+      ? out.content.map((c) => (c && c.text) || '').join(' ').slice(0, 600)
+      : '';
+    appendFileSync(path, JSON.stringify({
+      area: area || null,
+      tool: tool || null,
+      op: op || null,
+      sub_op: subOp || null,
+      error: !!(out && out.isError),
+      refused: /Nothing ran\.|APPROVAL_REQUIRED|MISSING_INPUT|PAGE_REQUIRED|is not available|refus/i.test(text),
+    }) + '\n');
+  } catch { /* a coverage log must never break a call */ }
+}
+
+// Every call goes through one function, so the same function can say which
+// action a run actually reached. Off unless SANGATI_COVERAGE_LOG names a file:
+// it records the area, tool, action and sub-action, whether the call failed, and
+// whether it was refused - never the arguments and never the result body.
+export async function dispatch(input) {
+  const out = await dispatchInner(input);
+  const args = (input && input.args) || {};
+  logCoverage({
+    area: input && input.vertical && input.vertical.id,
+    tool: input && input.tool && input.tool.name,
+    op: args.__op || args.op || null,
+    subOp: args.sub_op || null,
+    out,
+  });
+  return out;
+}
+
 // ---- the owner's side of the gate -----------------------------------------
 // These are not vertical tools and are not counted in the plan's 51. They are
 // the phone the owner taps. An agent connection must not hold gate:owner.
 
 export function registerGateTools({ server, vertical, grants, caller = 'owner-console', account = null }) {
+  if (process.env.SANGATI_COVERAGE_LOG) {
+    const register = server.registerTool.bind(server);
+    server = {
+      ...server,
+      registerTool: (name, meta, handler) => register(name, meta, async (args) => {
+        const out = await handler(args);
+        // The owner's tools name their action by their own fields, not by an op:
+        // a decision is approved or denied, and the rule list is list/create/revoke.
+        const a = args || {};
+        const action = name === 'gate_decide' ? (a.decision === 'denied' ? 'deny' : 'approve')
+          : name === 'gate_undo' ? 'undo'
+          : name === 'gate_standing_rules' ? (a.op || 'list')
+          : 'list';
+        logCoverage({ area: vertical.id, tool: name, op: action, subOp: a.sub_op, out });
+        return out;
+      }),
+    };
+  }
   const gateCheck = (need) => (grants.has(need) ? null : denied({
     tool: 'gate', vertical: vertical.id, scope: need, source: 'sangati.gate:approvals (SQLite)',
     code: 'SCOPE_DENIED',
