@@ -291,8 +291,7 @@ function render() {
           'database before the answer goes back, so it survives a restart, a new instance and a redeploy.</p>' +
           (unpub && local
             ? '<details class="a-local"><summary>run it on your own machine instead</summary>' +
-              '<div class="vis">' + esc(local.text).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
-              '<p class="flag">Not published yet \u00b7 the npm package is not up, so this command fails today</p>' +
+              '<p class="a-fine">If you already have a local copy of Sangati, use its local setup guide. The npm package is not published. A local copy uses a separate book and does not sync the hosted one.</p>' +
               '</details>'
             : '') +
           (lapsed ? '<p class="a-refuse">' + esc(a.refusal || 'This area is not active, so it refuses. Nothing ran.') + '</p>' : '') +
@@ -593,7 +592,7 @@ function demoLine() {
   p.textContent = 'Preview key. No payment was taken and no card was used. '
     + 'This key was signed in advance so you can see what the dashboard looks like.'
     + (DATA.package_published === false
-      ? ' The npm package is not up yet, so the local npx alternative below will not install today. The hosted entry works now.'
+      ? ' The hosted entry works without an install. The local npm package is not published.'
       : '');
   app.prepend(p);
 }
