@@ -56,9 +56,10 @@ export const GROUPS = {
       ['statement', 'make_statement'], ['deck', 'make_deck'], ['challan', 'make_challan'],
       ['purchase_order', 'make_purchase_order'],
     ] },
-    { name: 'connect', title: 'Another service', description: 'Google, Zapier, a Notion or Airtable list, and a page read off the web.', ops: [
+    { name: 'connect', title: 'Another service', description: 'Google, Zapier, a Notion or Airtable list, a page read off the web, a package\'s docs, a public repository and an encyclopaedia lookup.', ops: [
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'],
       ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
+      ['docs_lookup', 'docs_lookup'], ['repo_read', 'repo_read'], ['topic_lookup', 'topic_lookup'],
     ] },
   ],
 
@@ -247,10 +248,11 @@ export const GROUPS = {
     { name: 'links', title: 'Links out to other apps', description: 'An Uber link with the trip filled in, a search on Swiggy, Blinkit, BigBasket or Flipkart, and which platforms are wired.', ops: [
       ['ride', 'ride_link'], ['search', 'open_platform_search'], ['platforms', 'read_platform_links'],
     ] },
-    { name: 'connect', title: 'Another service', description: 'Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, and a page read off the web.', ops: [
+    { name: 'connect', title: 'Another service', description: 'Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, a page read off the web, a package\'s docs, a public repository and an encyclopaedia lookup.', ops: [
       ['draft_email', 'draft_email'], ['send_email', 'send_email'], ['fill_form', 'fill_form'],
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'],
       ['payment_link', 'payment_link'], ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
+      ['docs_lookup', 'docs_lookup'], ['repo_read', 'repo_read'], ['topic_lookup', 'topic_lookup'],
     ] },
   ],
 
