@@ -134,6 +134,44 @@ const mineRows = (await rowsFor('qa-account')).map((r) => `${r.account}:${r.area
 const otherRows = (await rowsFor('qa-other')).map((r) => `${r.account}:${r.area}`);
 ok('each account reads only its own book', mineRows.includes('qa-account:everyday') && !mineRows.some((r) => r.startsWith('qa-other:')) && otherRows.includes('qa-other:everyday') && !otherRows.some((r) => r.startsWith('qa-account:')), `${mineRows.join(' ')} | ${otherRows.join(' ')}`);
 
+// 9. Rate limiting: the same limiter the per-area endpoint uses. A refused call
+//    never reaches the tools.
+const refusingLimit = async (req, res) => { res.status(429).json({ error: 'RATE_LIMITED', message: 'Too many requests. Try again shortly.' }); return true; };
+const limitedHandler = makeAccountHandler({ verify, limit: refusingLimit });
+const limitedApp = createServer(async (req, res) => {
+  res.status = (code) => { res.statusCode = code; return res; };
+  res.json = (body) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(body)); return res; };
+  await limitedHandler(req, res);
+});
+await new Promise((r) => limitedApp.listen(0, '127.0.0.1', r));
+const limitedRes = await fetch(`http://127.0.0.1:${limitedApp.address().port}/api/mcp-account`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer qa-token' }, body: '{}' });
+const limitedBody = await limitedRes.json();
+ok('a rate-limited call is refused before any tool runs', limitedRes.status === 429 && limitedBody.error === 'RATE_LIMITED', `${limitedRes.status} ${JSON.stringify(limitedBody)}`);
+limitedApp.close();
+
+// 10. The audience the endpoint requires is passed to the verifier, so a token
+//     minted for another resource cannot open it.
+process.env.SANGATI_MCP_RESOURCE = 'https://sangati.test/api/mcp-account';
+let seenOpts = null;
+const recordingVerify = async (token, opts) => { seenOpts = opts; return { ok: true, sub: 'qa-account' }; };
+const audienceApp = createServer(async (req, res) => {
+  res.status = (code) => { res.statusCode = code; return res; };
+  res.json = (body) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(body)); return res; };
+  await makeAccountHandler({ verify: recordingVerify, limit: async () => false })(req, res);
+});
+await new Promise((r) => audienceApp.listen(0, '127.0.0.1', r));
+await fetch(`http://127.0.0.1:${audienceApp.address().port}/api/mcp-account`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer qa-token' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }).catch(() => {});
+ok('the endpoint requires the configured resource as the audience', seenOpts && seenOpts.audience === 'https://sangati.test/api/mcp-account', JSON.stringify(seenOpts));
+audienceApp.close();
+delete process.env.SANGATI_MCP_RESOURCE;
+
+// 11. The metadata a client reads first says where to sign in, and names the
+//     resource it is for.
+const { resourceDocument } = await import('../api/protected-resource.mjs');
+const doc = resourceDocument({ origin: 'https://sangati.test' });
+ok('the protected-resource document names this endpoint as the resource', doc.resource === 'https://sangati.test/api/mcp-account', JSON.stringify(doc));
+ok('and points at the Clerk instance as the authorization server', Array.isArray(doc.authorization_servers) && /clerk/.test(doc.authorization_servers[0]), JSON.stringify(doc.authorization_servers));
+
 for (const c of clients) await c.close().catch(() => {});
 app.close();
 console.log(`  ${pass} passed, ${fail} failed`);

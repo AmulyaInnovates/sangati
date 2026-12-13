@@ -14,7 +14,7 @@
 // subject and a throwaway book. The default is the real one.
 import '../api/_env.mjs';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { cors, ready, tooBig } from './_remote.mjs';
+import { cors, limited, ready, tooBig } from './_remote.mjs';
 import { withBook } from '../src/shared/book-store.mjs';
 import { verifySession } from './_clerk.mjs';
 import { entitledAreas, entitlementSummary } from '../src/shared/entitlements.mjs';
@@ -28,14 +28,18 @@ function bearer(req) {
   return m ? m[1] : null;
 }
 
-export function makeAccountHandler({ verify = verifySession } = {}) {
+export function makeAccountHandler({ verify = verifySession, limit = limited } = {}) {
   return async function accountHandler(req, res) {
     cors(res);
     try {
       if (req.method === 'OPTIONS') { res.status(204).end(); return; }
       if (tooBig(req, res)) return;
       const token = bearer(req);
-      const check = token ? await verify(token) : { ok: false, reason: 'no token' };
+      // A token minted for another resource, or a website session token, must not
+      // open this endpoint. When the resource is configured, the audience is
+      // required; the verifier refuses a token without it.
+      const audience = String(process.env.SANGATI_MCP_RESOURCE || '').trim() || null;
+      const check = token ? await verify(token, { audience }) : { ok: false, reason: 'no token' };
       if (!check || !check.ok || !check.sub) {
         // A 401 with this header is what starts sign-in in a client that speaks
         // the MCP authorization spec.
@@ -48,6 +52,9 @@ export function makeAccountHandler({ verify = verifySession } = {}) {
         res.status(405).json({ error: 'METHOD_NOT_ALLOWED', message: 'This endpoint answers MCP over POST.' });
         return;
       }
+      // The same limiter the per-area endpoint uses, keyed by the person, so one
+      // account cannot hammer the endpoint through a shared connection.
+      if (await limit(req, res, check.sub)) return;
       const account = String(check.sub);
       // The book is chosen from the verified subject, and everything below runs
       // inside it: this account's rows, never another's.

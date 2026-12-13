@@ -27,14 +27,18 @@ const SOURCES = [
   { issuer: DEV_ISSUER.replace(/\/$/, ''), jwksUrl: DEV_JWKS },
 ];
 
-const cache = new Map();
+export function makeSessionVerifier(sources, { fetchJson = null } = {}) {
+  const cache = new Map();
+  const getJson = fetchJson || (async (url) => {
+    const res = await fetch(url, { headers: { accept: 'application/json' } });
+    if (!res.ok) throw new Error(`jwks ${res.status}`);
+    return res.json();
+  });
 
 async function jwks(source, force) {
   const hit = cache.get(source.jwksUrl);
   if (!force && hit && hit.keys.length && Date.now() - hit.at < 3_600_000) return hit.keys;
-  const res = await fetch(source.jwksUrl, { headers: { accept: 'application/json' } });
-  if (!res.ok) throw new Error(`jwks ${res.status}`);
-  const body = await res.json();
+  const body = await getJson(source.jwksUrl);
   const keys = Array.isArray(body.keys) ? body.keys : [];
   cache.set(source.jwksUrl, { at: Date.now(), keys });
   return keys;
@@ -42,7 +46,7 @@ async function jwks(source, force) {
 
 const readPart = (s) => JSON.parse(Buffer.from(s, 'base64url').toString('utf8'));
 
-export async function verifySession(token, { now = Date.now() } = {}) {
+return async function verifySession(token, { now = Date.now(), audience = null } = {}) {
   const parts = String(token || '').trim().split('.');
   if (parts.length !== 3) return { ok: false, reason: 'not a session token' };
   let header;
@@ -59,7 +63,7 @@ export async function verifySession(token, { now = Date.now() } = {}) {
   // which instance issued the session, and the issuer is checked against that one.
   let jwk = null;
   let from = null;
-  for (const source of SOURCES) {
+  for (const source of sources) {
     let keys = [];
     try { keys = await jwks(source, false); } catch { try { keys = await jwks(source, true); } catch { keys = []; } }
     let found = keys.find((k) => k.kid === header.kid);
@@ -88,5 +92,19 @@ export async function verifySession(token, { now = Date.now() } = {}) {
   if (claims.nbf && Number(claims.nbf) * 1000 > now + 60_000) return { ok: false, reason: 'the session is not valid yet' };
   if (!claims.sub) return { ok: false, reason: 'the session names no user' };
 
-  return { ok: true, reason: null, sub: String(claims.sub), claims };
+  // An audience is required when the caller names one. A token minted for another
+  // resource, or a session token for the website, must not open the MCP endpoint:
+  // without this check either would be accepted, because both are signed by the
+  // same instance.
+  if (audience) {
+    const aud = Array.isArray(claims.aud) ? claims.aud.map(String) : claims.aud ? [String(claims.aud)] : [];
+    if (!aud.includes(String(audience))) return { ok: false, reason: 'the token was issued for a different resource' };
+  }
+
+  return { ok: true, reason: null, sub: String(claims.sub), claims, audience: audience || null };
+};
 }
+
+// The real one: the production instance and the development instance, verified
+// against their published keys.
+export const verifySession = makeSessionVerifier(SOURCES);
