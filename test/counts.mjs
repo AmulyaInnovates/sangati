@@ -48,6 +48,19 @@ await check('every area row carries that area\'s real counts', () => {
   }
 });
 
+await check('no other count in the page text disagrees with the catalogue', () => {
+  // The prose said 288 while the strip above it said 294: the page's own promise
+  // is that a count here cannot disagree with the one above, so every plain
+  // "N actions" outside the per-area rows has to be the catalogue total.
+  const withoutRows = page.replace(/<span class="count">[^<]*<\/span>/g, '');
+  const counts = [...withoutRows.matchAll(/(\d+)\s+actions/g)].map((m) => Number(m[1]));
+  assert(counts.length >= 3, `expected the page to state the action total more than once, found ${counts.length}`);
+  for (const n of counts) assert(n === TOTAL_ACTIONS, `the page says ${n} actions in its text, catalogue has ${TOTAL_ACTIONS}`);
+  for (const m of withoutRows.matchAll(/All (\d+) tools/g)) {
+    assert(Number(m[1]) === TOTAL_TOOLS, `the page says ${m[1]} tools in its text, catalogue has ${TOTAL_TOOLS}`);
+  }
+});
+
 await check('the picker works from the same counts and the same ladder', () => {
   const tools = /const TOOLS = \{([^}]+)\}/.exec(page);
   assert(tools, 'the picker has no TOOLS map');
