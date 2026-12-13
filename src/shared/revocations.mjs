@@ -136,6 +136,41 @@ export async function revokeKey({ kid, account = null, reason = null, now = new 
   const rec = { kid: id, account, revoked_at: at, reason };
   const write = () => revokeInBook({ kid: id, account, reason, now: at });
   if (account) await withBook(write, { account });
-  await withBook(write, {});
-  return rec;
+  // The registry is what verification reads, so a failure here is not silent:
+  // the account's own record is already written, and the caller is told that the
+  // deployment-wide record did not land.
+  let registry = 'ok';
+  try {
+    await withBook(write, {});
+  } catch (err) {
+    registry = 'failed';
+    process.stderr.write(`[sangati-revoke] registry write failed for ${id}: ${(err && err.message) || err}\n`);
+  }
+  return { ...rec, registry };
+}
+
+// ---- the registry, loaded once per request --------------------------------
+//
+// On a deployment with a durable book the rows live in Postgres and are only
+// loaded inside withBook, which is async. Verification is sync and runs before
+// anyone knows the account, so the gate refreshes this set first and the sync
+// check reads it. A short max age keeps a burst of calls from re-reading it.
+let registry = { at: 0, kids: new Set() };
+
+export async function refreshRevocations({ maxAgeMs = 5000 } = {}) {
+  if (maxAgeMs && Date.now() - registry.at < maxAgeMs) return registry.kids;
+  try {
+    const rows = await withBook(() => all('SELECT kid FROM key_revocation'), {});
+    registry = { at: Date.now(), kids: new Set(rows.map((r) => r.kid)) };
+  } catch {
+    // Keep whatever was last read: a book that cannot be reached must not turn
+    // a called-back key back on.
+  }
+  return registry.kids;
+}
+
+export function revokedFromRegistry(kid) {
+  const id = String(kid || '').trim();
+  if (!id || !registry.kids.has(id)) return null;
+  return { kid: id, reason: 'revoked from the dashboard' };
 }

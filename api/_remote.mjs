@@ -14,6 +14,7 @@
 import './_env.mjs';
 import { verifyToken, areasOf } from '../src/shared/licence-key.mjs';
 import { verifyCredential } from '../src/shared/api-credentials.mjs';
+import { refreshRevocations } from '../src/shared/revocations.mjs';
 import { VERTICALS_BY_ID } from '../src/shared/verticals.mjs';
 import { ensureSeeded } from '../src/shared/db.mjs';
 import { ScopeSet } from '../src/shared/scopes.mjs';
@@ -110,6 +111,9 @@ export async function authorise(req, area) {
   if (!AREAS.includes(area)) return refusal(404, 'UNKNOWN_AREA', `No area "${area}". Try: ${AREAS.join(', ')}.`);
   const key = keyFrom(req);
   if (!key) return refusal(401, 'LICENCE_REQUIRED', 'Send the licence key as "Authorization: Bearer <key>". A host that can only take a URL may use ?key=<key> instead; it is a fallback, not the way in.');
+  // Read the revocation registry before checking: on a durable deployment the
+  // rows live in Postgres and the sync check can only see what was loaded.
+  await refreshRevocations();
   let check = verifyToken(key);
   if (!check.ok) {
     // A credential made on the dashboard is the other way in. It carries the

@@ -10,6 +10,7 @@
 import '../_env.mjs';
 import { cors, guard, keyFrom, ready, limited } from '../_remote.mjs';
 import { verifyToken, areasOf } from '../../src/shared/licence-key.mjs';
+import { refreshRevocations } from '../../src/shared/revocations.mjs';
 import { listFor } from '../../src/shared/licence.mjs';
 import { OWNER_REQUIRED, ownerForLicence } from '../_owner.mjs';
 import { listMade, madeById, undoMade } from '../../src/shared/made.mjs';
@@ -56,6 +57,7 @@ export default guard(async (req, res) => {
 
   const key = keyFrom(req);
   if (!key) { res.status(401).json({ error: 'LICENCE_REQUIRED', message: 'Send the licence key as "Authorization: Bearer <key>".' }); return; }
+  await refreshRevocations();
   const check = verifyToken(key);
   if (!check.ok) { res.status(403).json({ error: 'LICENCE_INVALID', message: `That licence key is not usable: ${check.reason}.` }); return; }
   await ready();

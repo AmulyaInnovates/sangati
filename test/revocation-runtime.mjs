@@ -22,7 +22,7 @@ await db.ensureSeeded();
 const { withBook } = await import('../src/shared/book-store.mjs');
 const { issue } = await import('../src/shared/licence.mjs');
 const { verifyToken } = await import('../src/shared/licence-key.mjs');
-const { revokeKey, revocationsInBook, revokedInBook } = await import('../src/shared/revocations.mjs');
+const { revokeKey, revocationsInBook, revokedInBook, refreshRevocations, revokedFromRegistry } = await import('../src/shared/revocations.mjs');
 
 let pass = 0, fail = 0;
 const ok = (name, cond, detail = '') => {
@@ -62,6 +62,19 @@ ok('revoking twice is recorded once, not an error', Boolean(await revokeKey({ ki
 
 const empty = await withBook(() => revocationsInBook(), { account: 'qa-never-revoked' });
 ok('a book that has called nothing back says so plainly', Array.isArray(empty) && empty.length === 0, JSON.stringify(empty));
+
+// The gate cannot read the registry synchronously, so it loads it first and the
+// sync check reads what was loaded. This is the path a durable deployment uses.
+const C = 'qa-gate';
+const c = await withBook(() => issue({ account: C, area: 'business', days: 30 }), { account: C });
+const cKid = verifyToken(c.token).key_id;
+await revokeKey({ kid: cKid, account: C, reason: 'gate path' });
+await refreshRevocations({ maxAgeMs: 0 });
+ok('after a refresh the sync check sees the revocation the gate will apply', Boolean(revokedFromRegistry(cKid)), String(cKid));
+ok('and the key itself is refused through that path', verifyToken(c.token).ok === false && verifyToken(c.token).revoked === true);
+await refreshRevocations({ maxAgeMs: 0 });
+const spared = verifyToken((await withBook(() => issue({ account: C, area: 'everyday', days: 30 }), { account: C })).token);
+ok('a key that was never revoked still verifies after the refresh', spared.ok === true, JSON.stringify(spared.reason));
 
 console.log(`  ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

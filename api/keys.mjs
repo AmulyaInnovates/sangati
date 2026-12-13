@@ -83,7 +83,7 @@ export function makeKeysHandler({ verify = verifySession } = {}) {
         }
         const rec = await revokeKey({ kid, account, reason: 'revoked from the dashboard' });
         res.status(200).json({
-          ok: true, revoked: rec.kid, revoked_at: rec.revoked_at,
+          ok: true, revoked: rec.kid, revoked_at: rec.revoked_at, registry: rec.registry || 'ok',
           note: 'Any app still using this key is refused on its next call. A ChatGPT or Claude connection that is already signed in is ended in that app, not here.',
         });
         return;
@@ -94,6 +94,7 @@ export function makeKeysHandler({ verify = verifySession } = {}) {
         // failure after the revoke leaves the account safer, not less safe.
         const kid = String(body.kid || '').trim();
         let revoked = null;
+      let registry = 'ok';
         if (kid) {
           if (!(await ownedKids()).includes(kid)) {
             res.status(403).json({ error: 'NOT_YOUR_KEY', message: 'That key is not on this account, so nothing was rotated.' });

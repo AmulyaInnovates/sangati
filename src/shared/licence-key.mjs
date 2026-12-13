@@ -16,7 +16,7 @@
 // Closing that needs the check to reach a server.
 
 import { createPublicKey, sign as cryptoSign, verify as cryptoVerify } from 'node:crypto';
-import { keyIdOf, revocationFor, revokedAnywhere } from './revocations.mjs';
+import { keyIdOf, revocationFor, revokedAnywhere, revokedFromRegistry } from './revocations.mjs';
 
 export const PREFIX = 'sgl1';
 
@@ -90,7 +90,7 @@ export function verifyToken(token, { now = new Date(), revoked = null } = {}) {
   // Two lists, one decision: the file list that ships with the code (an
   // emergency, and it needs a deploy) and the account's own book (what an owner
   // does from the dashboard, and it lands on the next call).
-  const called = revocationFor({ kid, payload, now, list: revoked || undefined }) || revokedAnywhere(kid);
+  const called = revocationFor({ kid, payload, now, list: revoked || undefined }) || revokedAnywhere(kid) || revokedFromRegistry(kid);
   if (called) {
     const when = called.not_after ? ` It stopped working at ${called.not_after}.` : '';
     return {
