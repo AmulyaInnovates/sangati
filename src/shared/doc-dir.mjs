@@ -68,5 +68,13 @@ function requireFileStore() {
   // Imported lazily: file-store pulls in the pg pool, which the CLI does not need.
   const mod = globalThis.__sangatiFileStore;
   if (mod) return mod;
-  return { filesAvailable: () => Boolean(process.env.SANGATI_DB_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL) };
+  // The same rule as book-store's durableUrl: a named store is the only one
+  // used, so this check cannot claim a store the book itself would refuse.
+  return {
+    filesAvailable: () => {
+      const named = process.env.SANGATI_DB_URL;
+      if (named !== undefined) return Boolean(String(named).trim());
+      return Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL);
+    },
+  };
 }

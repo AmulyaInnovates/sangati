@@ -41,8 +41,18 @@ export class BookBusy extends Error {
   }
 }
 
+// Which database this process may open. A deployment that names its book uses
+// that one and nothing else: it never falls through to DATABASE_URL or
+// POSTGRES_URL, so a QA or staging copy cannot quietly read or write the live
+// book. A named store that is blank is a misconfiguration and says so, rather
+// than silently switching to another database or to the local file.
 export function durableUrl(env = process.env) {
-  return env.SANGATI_DB_URL || env.DATABASE_URL || env.POSTGRES_URL || null;
+  if (env.SANGATI_DB_URL !== undefined) {
+    const named = String(env.SANGATI_DB_URL).trim();
+    if (!named) throw new Error('SANGATI_DB_URL is set but empty; refusing to fall back to another database.');
+    return named;
+  }
+  return env.DATABASE_URL || env.POSTGRES_URL || null;
 }
 
 let pool = null;

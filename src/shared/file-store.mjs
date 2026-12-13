@@ -33,7 +33,12 @@ async function ensureTable(client) {
   try { await table; } catch (e) { table = null; throw e; }
 }
 
-export function filesAvailable() { return !!durableUrl(); }
+// A named-but-blank store claims nothing here: the book refuses it outright,
+// and a caller asking whether files can be kept gets an honest "no" rather than
+// an error from a capability check.
+export function filesAvailable() {
+  try { return !!durableUrl(); } catch { return false; }
+}
 
 export async function putFile({ account, name, mime, bytes }) {
   const url = durableUrl();
