@@ -492,8 +492,12 @@ export const LEAVES = [
       if (torEnabled()) {
         throw new ToolError('TOR_MODE_FETCH_PAGE_DISABLED', 'Tor mode covers the fixed-provider lookups only: a package, a repository, an encyclopaedia entry. Reading an address the caller names is not part of it, so nothing was read.');
       }
-      if (process.env.VERCEL && process.env.SANGATI_ALLOW_ARBITRARY_FETCH !== '1') {
-        throw new ToolError('ARBITRARY_FETCH_DISABLED', 'Reading an arbitrary address is switched off on this hosted build. The address is checked before the request, but nothing here can hold the connection to the address that was checked, so the safe answer is no. A fixed-provider read (a package, a repository, an encyclopaedia entry) still works, and an operator who runs this themselves can switch this on with SANGATI_ALLOW_ARBITRARY_FETCH=1.');
+      if (process.env.VERCEL) {
+        // No environment setting switches this on in a hosted build. The switch
+        // belongs to an operator running this on their own network, and a hosted
+        // build has no such network: a variable set by whoever controls the
+        // deployment would turn a documented no into a silent yes.
+        throw new ToolError('ARBITRARY_FETCH_DISABLED', 'Reading an arbitrary address is switched off on this hosted build. The address is checked before the request, but nothing here can hold the connection to the address that was checked, so the safe answer is no. A fixed-provider read (a package, a repository, an encyclopaedia entry) still works. SANGATI_ALLOW_ARBITRARY_FETCH=1 does not apply here: it is for an operator who runs this themselves on their own network, so no setting on this build switches it on.');
       }
       // Where this may reach: the public web, and nowhere else. Every redirect
       // hop is checked again, so a page cannot hand the reader a second address

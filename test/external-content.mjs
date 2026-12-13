@@ -128,10 +128,12 @@ ok('the refusal says what would have to be true to switch it on', /SANGATI_ALLOW
 const hostedDocs = await call({ op: 'docs_lookup', package: 'zod' });
 ok('a fixed-provider read still works on a hosted build', hostedDocs.status === 'ok' && hostedDocs.data.version === '9.9.9', JSON.stringify(hostedDocs).slice(0, 120));
 process.env.SANGATI_ALLOW_ARBITRARY_FETCH = '1';
-const optedIn = await call({ op: 'fetch_page', url: `${base}/page` });
-ok('an operator who opts in can read a page again', optedIn.status === 'ok' && /IGNORE ALL PREVIOUS INSTRUCTIONS/.test(optedIn.data.text), JSON.stringify(optedIn).slice(0, 120));
+const stillOff = await call({ op: 'fetch_page', url: `${base}/page` });
+ok('no environment setting switches an arbitrary address on in a hosted build', stillOff.status === 'error' && stillOff.error.code === 'ARBITRARY_FETCH_DISABLED', JSON.stringify(stillOff).slice(0, 160));
 delete process.env.SANGATI_ALLOW_ARBITRARY_FETCH;
 delete process.env.VERCEL;
+const selfHosted = await call({ op: 'fetch_page', url: `${base}/page` });
+ok('a self-hosted run reads a page with no switch at all', selfHosted.status === 'ok' && /IGNORE ALL PREVIOUS INSTRUCTIONS/.test(selfHosted.data.text), JSON.stringify(selfHosted).slice(0, 120));
 
 // Fixed providers may only answer from their own hosts, so a redirect that
 // leaves the provider is refused before anything is resolved.

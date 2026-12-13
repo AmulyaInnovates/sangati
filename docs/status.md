@@ -255,9 +255,10 @@ Two kinds of outside read live here, and they carry different risk.
   `fetch_page` is switched off on a hosted build (any build with `VERCEL` set) and
   answers `ARBITRARY_FETCH_DISABLED`, naming what would have to be true to turn it
   on. A self-hosted operator can enable it with `SANGATI_ALLOW_ARBITRARY_FETCH=1`,
-  which is their own network to police. That switch is not approval to enable
-  arbitrary fetching in Sangati's hosted build: the hosted answer stays no until a
-  network control exists, whoever sets the variable.
+  which is their own network to police. That switch does nothing on a hosted
+  build: the build refuses the read whether or not the variable is set, so the
+  hosted answer stays no until a network control exists. This is enforced in the
+  code and checked by a test, not only written down.
 
 Turning it on for hosted buyers needs a supported network control that enforces the
 actual destination - a pinned resolved address, an egress proxy, or a platform
