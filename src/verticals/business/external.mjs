@@ -6,5 +6,5 @@ import { leavesFor } from '../../shared/leaves.mjs';
 
 export const externalTools = leavesFor('business', [
   'zapier_action', 'google_read', 'google_write', 'payment_link',
-  'list_store_read', 'list_store_append', 'fetch_page',
+  'list_store_read', 'list_store_append', 'fetch_page', 'link_read',
 ]);

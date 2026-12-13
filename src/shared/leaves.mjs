@@ -20,6 +20,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ToolError } from './registry.mjs';
+import { planLink } from './link-reader.mjs';
 import { inr } from './format.mjs';
 import { upiLink, upiExplain } from './paylink.mjs';
 
@@ -403,6 +404,48 @@ export const LEAVES = [
       const html = await res.text();
       const text = stripHtml(html);
       return { data: { url: args.url, content_type: type, title: /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.trim() || null, text: text.slice(0, max), note: 'HTML reduced to text.' } };
+    },
+    summary: (a) => `read ${a.url}`,
+  },
+
+  // ---- 9. read a link, from the source's own API ----------------------------
+  {
+    name: 'link_read',
+    title: 'Read a link from a supported public source',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'Takes a link from Wikipedia, GitHub, npm, arXiv or the RFC Editor and returns the text that source publishes for it, read from the source\'s own API. The address in the link is never fetched: this build recognises the source, takes the identifier out of the link, and asks the API instead, so a link cannot point it anywhere else. A link from any other site is refused by name and nothing goes out.',
+    source: SOURCE.web,
+    input: {
+      url: z.string().min(8).max(2000).describe('The link, for example https://en.wikipedia.org/wiki/Model_Context_Protocol'),
+      max_chars: z.number().int().min(200).max(20000).optional().describe('How much text to return, default 4000.'),
+    },
+    handler: async (args) => {
+      const plan = planLink(args.url);
+      let res;
+      try {
+        res = await fetch(plan.apiUrl, { headers: { accept: plan.accept, 'user-agent': plan.userAgent }, signal: AbortSignal.timeout(12000) });
+      } catch (e) {
+        throw new ToolError('UNREACHABLE', `${plan.label} could not be reached from here (${e.message}). Nothing was read.`);
+      }
+      if (res.status === 404) throw new ToolError('NOT_FOUND', `${plan.label} has nothing at that link. Nothing was invented.`);
+      if (!res.ok) throw new ToolError('UPSTREAM_ERROR', `${plan.label} answered ${res.status}. Nothing was read.`);
+      const body = await res.text();
+      let read = null;
+      try { read = plan.parse(body); } catch { read = null; }
+      if (!read || !String(read.text || '').trim()) throw new ToolError('NOT_FOUND', `${plan.label} had no text at that link. Nothing was invented.`);
+      const max = args.max_chars || 4000;
+      return {
+        data: {
+          link: args.url,
+          source: plan.label,
+          read_from: plan.apiUrl,
+          title: read.title || null,
+          text: String(read.text).slice(0, max),
+          note: `Read from ${plan.label}'s own API. The page at the link was not fetched, no script on it ran, and the only address this build contacted is the one in read_from.`,
+        },
+      };
     },
     summary: (a) => `read ${a.url}`,
   },

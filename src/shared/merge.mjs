@@ -59,6 +59,7 @@ export const GROUPS = {
     { name: 'connect', title: 'Another service', description: 'Google, Zapier, a Notion or Airtable list, and a page read off the web.', ops: [
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'],
       ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
+      ['link_read', 'link_read'],
     ] },
   ],
 
@@ -250,7 +251,7 @@ export const GROUPS = {
     { name: 'connect', title: 'Another service', description: 'Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, and a page read off the web.', ops: [
       ['draft_email', 'draft_email'], ['send_email', 'send_email'], ['fill_form', 'fill_form'],
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'],
-      ['payment_link', 'payment_link'], ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
+      ['payment_link', 'payment_link'], ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'], ['link_read', 'link_read'],
     ] },
   ],
 
