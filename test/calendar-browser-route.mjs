@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const dir=mkdtempSync(join(tmpdir(),'calendar-browser-'));
+Object.assign(process.env,{SANGATI_DB:join(dir,'book.db'),SANGATI_LOG_DIR:join(dir,'logs'),SANGATI_MASTER_KEY:'synthetic fixture key'});
+const auth=await import('../src/web/auth.mjs');
+const {createWebApp}=await import('../src/web/server.mjs');
+const {CALENDAR_APP_SCOPE,CALENDAR_TEST_CALLBACK}=await import('../src/shared/calendar-consent.mjs');
+auth.ensureOwnerUser({password:'fixture only'});
+const web=createServer(createWebApp({calendarTest:{clientId:'fixture-client',clientSecret:'fixture-secret',fetcher:async(url)=>url.endsWith('/revoke')?new Response(null,{status:200}):Response.json({scope:CALENDAR_APP_SCOPE,refresh_token:'synthetic token'})}}));
+await new Promise(resolve=>web.listen(0,'127.0.0.1',resolve));
+const base=`http://127.0.0.1:${web.address().port}`;
+const call=(path,init={})=>fetch(base+path,{redirect:'manual',...init});
+try {
+ assert.equal((await call('/api/google-calendar')).headers.get('location'),'/login');
+ const login=await call('/login',{method:'POST',body:new URLSearchParams({username:'owner',password:'fixture only'})});
+ assert.equal(login.status,303);
+ const headers={cookie:login.headers.get('set-cookie').split(';',1)[0]};
+ const page=await (await call('/api/google-calendar',{headers})).text();
+ assert.match(page,/Not connected/);
+ const csrf=page.match(/name="_csrf" value="([a-f0-9]+)"/)[1];
+ const started=await call('/api/google-calendar/start',{headers,method:'POST',body:new URLSearchParams({_csrf:csrf})});
+ const consent=new URL(started.headers.get('location'));
+ assert.equal(consent.origin,'https://accounts.google.com');
+ assert.equal(consent.searchParams.get('redirect_uri'),CALENDAR_TEST_CALLBACK);
+ const params=new URLSearchParams({state:consent.searchParams.get('state'),code:'fixture'});
+ const complete=await call('/api/google-calendar/callback?'+params,{headers});
+ assert.equal(complete.headers.get('location'),'/api/google-calendar?result=connected');
+ assert.match(await (await call('/api/google-calendar',{headers})).text(),/The test grant is saved/);
+ const disconnected=await call('/api/google-calendar/disconnect',{headers,method:'POST',body:new URLSearchParams({_csrf:csrf})});
+ assert.match(await disconnected.text(),/No existing events were removed/);
+ assert.match(await (await call('/api/google-calendar',{headers})).text(),/Not connected/);
+} finally { await new Promise(resolve=>web.close(resolve)); }
+console.log('  ok    loopback Calendar page connects and disconnects using only a synthetic provider');

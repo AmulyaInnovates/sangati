@@ -31,6 +31,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as licence from '../shared/licence.mjs';
 import { accountPayload } from '../shared/account-payload.mjs';
+import { calendarTestFlow } from '../shared/calendar-test-flow.mjs';
 
 const MAX_BODY = 1_000_000;
 
@@ -96,7 +97,12 @@ function customerRows() {
   });
 }
 
-export function createWebApp() {
+export function createWebApp({ calendarTest = null } = {}) {
+  const calendar = calendarTest && calendarTestFlow({ ...calendarTest, authenticate: async ({ session }) => session ? {
+    owner: session.user.id,
+    account: `local-calendar-${session.user.id}`,
+    browserBinding: session.session.id,
+  } : null });
   return async function handle(req, res) {
     const url = new URL(req.url, 'http://localhost');
     const path = url.pathname.replace(/\/+$/, '') || '/';
@@ -141,6 +147,34 @@ export function createWebApp() {
     if (!session) return redirect(res, '/login');
     const user = { name: session.user.display_name, csrf: session.session.csrf, id: session.user.id };
     const page = { shop, user };
+
+    // The Google test client accepts only localhost:7790. This route is off by
+    // default and does not exist in the hosted account dashboard.
+    if (calendar && /^\/api\/google-calendar(?:\/callback|\/start|\/disconnect)?$/.test(path)) {
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      res.setHeader('Cache-Control', 'no-store');
+      if (path.endsWith('/callback') && req.method === 'GET') {
+        if (url.searchParams.get('error')) return redirect(res, '/api/google-calendar?result=declined');
+        const result = await calendar({ method:'POST', action:'finish', request:{ session }, body:{ state:url.searchParams.get('state'), code:url.searchParams.get('code') } });
+        return redirect(res, `/api/google-calendar?result=${result.status === 200 ? 'connected' : 'not-connected'}`);
+      }
+      if (path === '/api/google-calendar' && req.method === 'GET') {
+        const result = await calendar({ method:'GET', action:'status', request:{ session } });
+        if (result.status !== 200) return send(res, 503, 'Calendar test setup is unavailable.');
+        const linked = result.body.authorized;
+        const message = new Map([['declined','Google consent was declined.'],['connected','Test grant saved. No calendar was selected or synced.'],['not-connected','No new grant was saved.']]).get(url.searchParams.get('result')) || '';
+        const action = linked ? 'disconnect' : 'start';
+        return send(res, 200, views.layout({ ...page, title:'Calendar connection test', body:`<h1>Calendar connection test</h1><p>${message}</p><p>${linked ? 'The test grant is saved. This does not select or sync a calendar.' : 'Not connected. Continue only with the separately approved test identity and consent.'}</p><form method="post" action="/api/google-calendar/${action}"><input type="hidden" name="_csrf" value="${views.esc(user.csrf)}"><button>${linked ? 'Disconnect' : 'Continue to Google'}</button></form>` }));
+      }
+      if (req.method !== 'POST' || !['/api/google-calendar/start','/api/google-calendar/disconnect'].includes(path)) return send(res, 405, 'Use the Calendar test page.');
+      const body = await readBody(req);
+      if (body.get('_csrf') !== user.csrf) return send(res, 403, 'Reload the Calendar test page and try again.');
+      const action = path.endsWith('/start') ? 'start' : 'disconnect';
+      const result = await calendar({ method:'POST', action, request:{ session } });
+      if (result.status !== 200) return send(res, 503, 'Calendar setup could not finish. Check its status before trying again.');
+      if (action === 'start') return redirect(res, result.body.url);
+      return send(res, 200, result.body.providerRevoke === 'unconfirmed' ? 'Disconnected here. Google did not confirm revocation.' : 'Disconnected. No existing events were removed.');
+    }
 
     // ---- what the account page reads -------------------------------------
     // Public product facts: the six areas and their real tool counts, straight
@@ -986,7 +1020,11 @@ export async function startWeb({ port = Number(process.env.SANGATI_WEB_PORT || 7
     log(`[web] first run: created the owner login "${owner.username}"`);
     if (owner.password) log(`[web] one-time password: ${owner.password}  (change it with: sangati web --set-password)`);
   }
-  const server = createServer(createWebApp());
+  const calendarTest = process.env.SANGATI_ENABLE_LOCAL_CALENDAR_TEST === '1' && host === '127.0.0.1' && port === 7790
+    && process.env.SANGATI_CALENDAR_TEST_CLIENT_ID && process.env.SANGATI_CALENDAR_TEST_CLIENT_SECRET
+    ? { clientId:process.env.SANGATI_CALENDAR_TEST_CLIENT_ID, clientSecret:process.env.SANGATI_CALENDAR_TEST_CLIENT_SECRET }
+    : null;
+  const server = createServer(createWebApp({ calendarTest }));
   await new Promise((resolve) => server.listen(port, host, resolve));
   log(`[web] ${setting('shop_name')} billing on http://${host}:${port}  (login: ${owner.username || auth.ownerUser()?.username})`);
   return { server, port, host, url: `http://${host}:${port}` };
