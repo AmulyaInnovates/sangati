@@ -19,6 +19,10 @@ process.env.SANGATI_ROOT = dir;
 delete process.env.DATABASE_URL;
 delete process.env.POSTGRES_URL;
 delete process.env.SANGATI_DB_URL;
+// The endpoint refuses every call until it is told which resource it is, so these
+// synthetic runs declare one. The last checks take it away again to prove that.
+const RESOURCE = 'https://sangati.test/api/mcp-account';
+process.env.SANGATI_MCP_RESOURCE = RESOURCE;
 
 const db = await import('../src/shared/db.mjs');
 const { ensureSeeded } = db;
@@ -151,7 +155,6 @@ limitedApp.close();
 
 // 10. The audience the endpoint requires is passed to the verifier, so a token
 //     minted for another resource cannot open it.
-process.env.SANGATI_MCP_RESOURCE = 'https://sangati.test/api/mcp-account';
 let seenOpts = null;
 const recordingVerify = async (token, opts) => { seenOpts = opts; return { ok: true, sub: 'qa-account' }; };
 const audienceApp = createServer(async (req, res) => {
@@ -161,16 +164,47 @@ const audienceApp = createServer(async (req, res) => {
 });
 await new Promise((r) => audienceApp.listen(0, '127.0.0.1', r));
 await fetch(`http://127.0.0.1:${audienceApp.address().port}/api/mcp-account`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer qa-token' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }).catch(() => {});
-ok('the endpoint requires the configured resource as the audience', seenOpts && seenOpts.audience === 'https://sangati.test/api/mcp-account', JSON.stringify(seenOpts));
+ok('the endpoint requires the configured resource as the audience', seenOpts && seenOpts.audience === RESOURCE, JSON.stringify(seenOpts));
 audienceApp.close();
-delete process.env.SANGATI_MCP_RESOURCE;
 
 // 11. The metadata a client reads first says where to sign in, and names the
-//     resource it is for.
-const { resourceDocument } = await import('../api/protected-resource.mjs');
-const doc = resourceDocument({ origin: 'https://sangati.test' });
-ok('the protected-resource document names this endpoint as the resource', doc.resource === 'https://sangati.test/api/mcp-account', JSON.stringify(doc));
+//     resource it is for. It says the same resource the endpoint enforces.
+const { resourceDocument, configuredResource } = await import('../api/protected-resource.mjs');
+const doc = resourceDocument();
+ok('the protected-resource document names this endpoint as the resource', doc.resource === RESOURCE, JSON.stringify(doc));
+ok('and that is exactly the value the endpoint enforces', configuredResource() === doc.resource, `${configuredResource()} vs ${doc.resource}`);
 ok('and points at the Clerk instance as the authorization server', Array.isArray(doc.authorization_servers) && /clerk/.test(doc.authorization_servers[0]), JSON.stringify(doc.authorization_servers));
+
+// 12. With no configured resource the endpoint fails closed: every call is
+//     refused and the verifier is never asked to bless a token.
+delete process.env.SANGATI_MCP_RESOURCE;
+let verifyCalls = 0;
+const countingVerify = async () => { verifyCalls += 1; return { ok: true, sub: 'qa-account' }; };
+const closedApp = createServer(async (req, res) => {
+  res.status = (code) => { res.statusCode = code; return res; };
+  res.json = (body) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(body)); return res; };
+  await makeAccountHandler({ verify: countingVerify, limit: async () => false })(req, res);
+});
+await new Promise((r) => closedApp.listen(0, '127.0.0.1', r));
+const closedRes = await fetch(`http://127.0.0.1:${closedApp.address().port}/api/mcp-account`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer qa-token' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
+const closedBody = await closedRes.json();
+ok('an unconfigured audience refuses every call instead of accepting one', closedRes.status === 503 && closedBody.error === 'MCP_NOT_CONFIGURED', `${closedRes.status} ${JSON.stringify(closedBody)}`);
+ok('and no token is even examined in that state', verifyCalls === 0, `verify called ${verifyCalls} times`);
+closedApp.close();
+
+// 13. And the metadata refuses to advertise a resource it cannot vouch for: no
+//     origin-derived value, because a Host header is whatever the caller sends.
+const metaApp = createServer(async (req, res) => {
+  res.status = (code) => { res.statusCode = code; return res; };
+  res.json = (body) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(body)); return res; };
+  await (await import('../api/protected-resource.mjs')).default(req, res);
+});
+await new Promise((r) => metaApp.listen(0, '127.0.0.1', r));
+const metaRes = await fetch(`http://127.0.0.1:${metaApp.address().port}/.well-known/oauth-protected-resource`, { headers: { 'x-forwarded-host': 'evil.example' } });
+const metaBody = await metaRes.json();
+ok('with no configured resource the metadata advertises nothing, whatever host is claimed', metaRes.status === 503 && metaBody.error === 'MCP_NOT_CONFIGURED' && !metaBody.resource, `${metaRes.status} ${JSON.stringify(metaBody)}`);
+metaApp.close();
+process.env.SANGATI_MCP_RESOURCE = RESOURCE;
 
 for (const c of clients) await c.close().catch(() => {});
 app.close();

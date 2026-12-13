@@ -10,14 +10,22 @@ export const RESOURCE_PATH = '/.well-known/oauth-protected-resource';
 
 const issuer = () => String(process.env.CLERK_ISSUER || 'https://clerk.alpha-forge.dev').replace(/\/$/, '');
 
-export function resourceDocument({ origin = null } = {}) {
-  const resource = String(process.env.SANGATI_MCP_RESOURCE || (origin ? `${origin}/api/mcp-account` : '')).replace(/\/$/, '');
+// The one value this deployment is allowed to call itself. It comes from
+// configuration only. It is never derived from the request, because a Host header
+// is whatever the caller sends, and an audience a caller can choose is no
+// audience at all.
+export function configuredResource() {
+  return String(process.env.SANGATI_MCP_RESOURCE || '').trim().replace(/\/$/, '') || null;
+}
+
+export function resourceDocument() {
+  const resource = configuredResource();
   return {
     resource,
     authorization_servers: [issuer()],
     scopes_supported: ['profile'],
     bearer_methods_supported: ['header'],
-    resource_documentation: `${resource ? resource.replace(/\/api\/mcp-account$/, '') : ''}/account`,
+    resource_documentation: resource ? `${resource.replace(/\/api\/mcp-account$/, '')}/account` : null,
   };
 }
 
@@ -27,9 +35,19 @@ export default async function handler(req, res) {
     res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
     return;
   }
+  const doc = resourceDocument();
+  if (!doc.resource) {
+    // Nothing to advertise: a client that reads a made-up resource here would
+    // request a token for it and then be refused, which looks like a broken
+    // product instead of a deployment that was never told what it serves.
+    res.setHeader('cache-control', 'no-store');
+    res.status(503).json({
+      error: 'MCP_NOT_CONFIGURED',
+      message: 'This deployment has not been told which resource it serves, so it advertises no sign-in. No call is served until SANGATI_MCP_RESOURCE is set.',
+    });
+    return;
+  }
   res.setHeader('cache-control', 'public, max-age=300');
   res.setHeader('content-type', 'application/json');
-  const proto = String(req.headers['x-forwarded-proto'] || 'https');
-  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
-  res.status(200).json(resourceDocument({ origin: host ? `${proto}://${host}` : null }));
+  res.status(200).json(doc);
 }

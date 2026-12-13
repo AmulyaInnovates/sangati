@@ -20,6 +20,7 @@ import { verifySession } from './_clerk.mjs';
 import { entitledAreas, entitlementSummary } from '../src/shared/entitlements.mjs';
 import { buildAccountServer } from '../src/servers/account.mjs';
 import { withEntitledAreas } from '../src/shared/licence.mjs';
+import { configuredResource } from './protected-resource.mjs';
 
 export const RESOURCE_METADATA_PATH = '/.well-known/oauth-protected-resource';
 
@@ -36,9 +37,15 @@ export function makeAccountHandler({ verify = verifySession, limit = limited } =
       if (tooBig(req, res)) return;
       const token = bearer(req);
       // A token minted for another resource, or a website session token, must not
-      // open this endpoint. When the resource is configured, the audience is
-      // required; the verifier refuses a token without it.
-      const audience = String(process.env.SANGATI_MCP_RESOURCE || '').trim() || null;
+      // open this endpoint. The audience is the resource this deployment is
+      // configured to be, the same value the metadata document advertises. With
+      // no such value the endpoint refuses every call rather than accepting a
+      // token whose audience nobody checked: fail closed, not fail open.
+      const audience = configuredResource();
+      if (!audience) {
+        res.status(503).json({ error: 'MCP_NOT_CONFIGURED', message: 'This endpoint has not been told which resource it is, so it refuses every call. Set SANGATI_MCP_RESOURCE.' });
+        return;
+      }
       const check = token ? await verify(token, { audience }) : { ok: false, reason: 'no token' };
       if (!check || !check.ok || !check.sub) {
         // A 401 with this header is what starts sign-in in a client that speaks
