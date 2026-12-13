@@ -13,6 +13,7 @@
 // the function. A dynamic import here was found missing at run time.
 import './_env.mjs';
 import { verifyToken, areasOf } from '../src/shared/licence-key.mjs';
+import { verifyCredential } from '../src/shared/api-credentials.mjs';
 import { VERTICALS_BY_ID } from '../src/shared/verticals.mjs';
 import { ensureSeeded } from '../src/shared/db.mjs';
 import { ScopeSet } from '../src/shared/scopes.mjs';
@@ -109,8 +110,21 @@ export async function authorise(req, area) {
   if (!AREAS.includes(area)) return refusal(404, 'UNKNOWN_AREA', `No area "${area}". Try: ${AREAS.join(', ')}.`);
   const key = keyFrom(req);
   if (!key) return refusal(401, 'LICENCE_REQUIRED', 'Send the licence key as "Authorization: Bearer <key>". A host that can only take a URL may use ?key=<key> instead; it is a fallback, not the way in.');
-  const check = verifyToken(key);
-  if (!check.ok) return refusal(403, 'LICENCE_INVALID', `That licence key is not usable: ${check.reason}.`);
+  let check = verifyToken(key);
+  if (!check.ok) {
+    // A credential made on the dashboard is the other way in. It carries the
+    // account and exactly the areas that account's rows say, so it is checked
+    // the same way and widens nothing.
+    const cred = verifyCredential(key);
+    if (cred.ok) {
+      const grantsFor = (areas) => new ScopeSet([`${area}:R`, `${area}:D`, `${area}:A`, 'gate:read', 'gate:chat']);
+      if (PRICED_AREAS.includes(area) && !cred.areas.includes(area)) {
+        return refusal(403, 'LICENCE_WRONG_AREA', `This credential covers ${cred.areas.join(', ')}; ${area} is not on it.`);
+      }
+      return { ok: true, key, payload: { v: 1, account: cred.account, area, status: 'active', credential: cred.id }, grants: grantsFor(cred.areas), account: cred.account };
+    }
+    return refusal(403, 'LICENCE_INVALID', `That licence key is not usable: ${check.reason}.`);
+  }
   const areas = areasOf(check.payload);
   // Every area has to be named by the key. Documents are not an area: the file
   // tools sit inside the areas above and are covered by that area's licence.

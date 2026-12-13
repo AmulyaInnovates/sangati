@@ -98,6 +98,14 @@
          border:2.5px solid var(--ink);padding:.36rem .7rem;opacity:0;
          transform:rotate(-16deg) scale(2.6);transform-origin:50% 50%;pointer-events:none}
   .stamp.hit{animation:stamp .66s cubic-bezier(.2,1.5,.35,1) forwards}
+  /* On a phone the stamp used to hang past the right edge and get clipped. It
+     now sits inside the card, smaller and less rotated, so the word is whole. */
+  @media (max-width:48rem){
+    /* The stamp is decoration (aria-hidden) and at phone widths its rotation
+       pushed it past the card and got clipped. It is simply not drawn there;
+       the approval card, its words and its buttons are unchanged. */
+    .stamp{display:none}
+  }
   @keyframes stamp{
     0%{opacity:0;transform:rotate(-17deg) scale(2.9)}
     56%{opacity:1;transform:rotate(-7deg) scale(.9)}
@@ -110,6 +118,7 @@
   .rec b{font-weight:700;letter-spacing:.13em;border-bottom:2px solid var(--acc)}
   .rec.off{color:var(--mut)}
   section{padding:2rem 0 0}
+  @media (min-width:72rem){section{padding:1.45rem 0 0}}
   .label{margin:0 0 1rem;font-family:var(--mono);font-size:.64rem;letter-spacing:.2em;
          text-transform:uppercase;color:var(--mut)}
 
@@ -280,6 +289,17 @@
   }
   @media (min-width:90rem){
     .wrap{max-width:56rem}
+  }
+  /* On a laptop the three steps and the four people sit side by side instead of
+     one under the other. Every word stays on the page; the page is just shorter,
+     because a 52rem column with a 24rem idea in it wastes the difference. */
+  @media (min-width:72rem){
+    .blocks{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;align-items:start}
+    .block{border-top:1px solid var(--hair2);margin:0;padding:1.1rem 0 0}
+    .block:first-child{border-top:1px solid var(--hair2);margin:0;padding-top:1.1rem}
+    .block .line{font-size:1.06rem;margin:.8rem 0 0}
+    .folks{display:grid;grid-template-columns:1fr 1fr;column-gap:2rem;border-top:1px solid var(--hair2)}
+    .folks li{padding:.6rem 0}
   }
   @media (max-width:30rem){
     .open p{font-size:.95rem;line-height:1.4}

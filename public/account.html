@@ -99,6 +99,15 @@
   .made-item>details>summary::before{content:'+';position:absolute;left:0;top:.85rem;font-family:var(--mono);font-size:.8rem;color:var(--mut)}
   .made-item>details[open]>summary::before{content:'\2212'}
   .made-item.gone{opacity:.55}
+  /* The key controls sit inside the black strip, so they are drawn for it. */
+  .keyctl{margin:1.1rem 0 0;border-top:1px solid rgba(255,255,255,.18);padding-top:.9rem}
+  .keyctl-lab{margin:0;font-family:var(--mono);font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;opacity:.7}
+  .keyctl-line{margin:.5rem 0 0;font-size:.86rem;line-height:1.45;opacity:.85;max-width:26rem}
+  .keyctl-acts{display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0 0}
+  .keyctl .a-copy{border-color:rgba(255,255,255,.55);color:var(--paper)}
+  .keyctl .a-copy:hover{background:rgba(255,255,255,.12)}
+  #newkey .vis{margin:.8rem 0 0;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.18);color:var(--paper);word-break:break-all}
+  #newkey .a-fine{opacity:.8}
   .stored-files{margin-top:1rem}
   .stored-files>summary{cursor:pointer;font-family:var(--mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;padding:.5rem 0;list-style:none}
   .stored-files>summary::-webkit-details-marker{display:none}
@@ -301,8 +310,22 @@ function render() {
   document.getElementById('keypanel').innerHTML = lic && lic.key
     ? '<div class="vis" id="keyvis">' + esc(lic.key).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
       '<button class="a-copy" type="button" id="copykey">Copy my key</button>' +
-      '<p class="a-fine" id="keysaid" aria-live="polite"></p>'
+      '<p class="a-fine" id="keysaid" aria-live="polite"></p>' +
+      // Two different things a person can end, said in one place: the key an app
+      // pasted in, and a connection that is already signed in somewhere else.
+      '<div class="keyctl" id="keyctl">' +
+        '<p class="keyctl-lab">If this key ever leaks</p>' +
+        '<p class="keyctl-line">Make a new key and the old one stops on the next call. Apps that pasted the old key are refused from then on.</p>' +
+        '<p class="keyctl-line">A ChatGPT or Claude connection that is already signed in is a session in that app. Revoking a key does not end it: end it there, or let the area lapse.</p>' +
+        '<div class="keyctl-acts">' +
+          '<button class="a-copy" type="button" id="rotakey">Make a new key</button>' +
+          '<button class="a-copy" type="button" id="revokekey">Revoke this key</button>' +
+        '</div>' +
+        '<p class="a-fine" id="keyctl-said" aria-live="polite"></p>' +
+        '<div id="newkey"></div>' +
+      '</div>'
     : '';
+  wireKeyControls();
 
   const connsec = document.getElementById('connsec');
   if (connsec) connsec.style.display = own.length ? '' : 'none';
@@ -448,6 +471,81 @@ async function copyEntry(id) {
   const said = document.getElementById('copysaid');
   if (said) said.textContent = ok ? 'The entry is on your clipboard.' : 'The copy did not work. Select the entry above and copy it by hand.';
   return ok;
+}
+
+// ---- key controls ------------------------------------------------------
+// The key id is the same id the server computes: a hash of the signed payload.
+// It is worked out here so the page can name the key it is about to call back,
+// without the server having to hand out a list first.
+async function keyIdOfCurrent() {
+  const key = DATA && DATA.licence && DATA.licence.key;
+  if (!key) return null;
+  const parts = String(key).split('.');
+  if (parts.length !== 3) return null;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sgl1.' + parts[1]));
+  const b64u = btoa(String.fromCharCode(...new Uint8Array(digest)))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return 'kid_' + b64u.slice(0, 16);
+}
+
+async function keysCall(body) {
+  const token = await sessionToken();
+  if (!token) return { status: 401, body: { message: 'Sign in first. Nothing changed.' } };
+  const res = await fetch('/api/keys', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(body),
+  });
+  let out = {};
+  try { out = await res.json(); } catch (e) { out = {}; }
+  return { status: res.status, body: out };
+}
+
+function wireKeyControls() {
+  const rot = document.getElementById('rotakey');
+  const rev = document.getElementById('revokekey');
+  const said = document.getElementById('keyctl-said');
+  const box = document.getElementById('newkey');
+  if (!rot || !rev) return;
+
+  const say = (text) => { if (said) said.textContent = text; };
+
+  rot.addEventListener('click', async () => {
+    if (!window.confirm('Make a new key? The key on this page stops working on the next call, and apps using it will be refused.')) return;
+    rot.disabled = true; rev.disabled = true;
+    say('Making a new key...');
+    const kid = await keyIdOfCurrent();
+    const out = await keysCall({ action: 'rotate', kid });
+    rot.disabled = false; rev.disabled = false;
+    if (out.status !== 200 || !out.body.credential) {
+      say(out.body.message || 'That did not go through. The old key is still the one that works.');
+      return;
+    }
+    const token = out.body.credential.token;
+    say(out.body.revoked ? 'The old key is called back. Here is the new one, shown once.' : 'Here is the new key, shown once.');
+    if (box) {
+      box.innerHTML = '<div class="vis" id="newkeyvis">' + esc(token).split('').reduce((acc, ch, i) => acc + ch, '').replace(/(.{44})/g, '$1<wbr>') + '</div>' +
+        '<button class="a-copy" type="button" id="copynewkey">Copy the new key</button>' +
+        '<p class="a-fine">It is not stored on this page and cannot be shown again. Paste it where the app asks for a key now.</p>';
+      const cp = document.getElementById('copynewkey');
+      if (cp) cp.addEventListener('click', async () => {
+        const { ok } = await writeAndVerify(token);
+        cp.textContent = ok ? 'copied' : 'copy failed, select it and copy by hand';
+      });
+    }
+  });
+
+  rev.addEventListener('click', async () => {
+    if (!window.confirm('Revoke this key now? Every app using it is refused from the next call. A signed-in ChatGPT or Claude connection is ended in that app, not here.')) return;
+    rot.disabled = true; rev.disabled = true;
+    say('Revoking...');
+    const kid = await keyIdOfCurrent();
+    const out = await keysCall({ action: 'revoke', kid });
+    rot.disabled = false; rev.disabled = false;
+    say(out.status === 200
+      ? 'Called back. Any app still using this key is refused on its next call.'
+      : (out.body.message || 'That did not go through, so the key is still live.'));
+  });
 }
 
 // The key itself, which is the one thing this page exists to hand over.
