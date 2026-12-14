@@ -142,6 +142,7 @@
        border:1px solid var(--hair2);color:var(--ink);padding:.5rem .7rem;cursor:pointer}
   .tab[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
   .pane[hidden]{display:none}
+  .pane code.cmd{font-family:var(--mono);font-size:var(--t-small);overflow-wrap:anywhere;border-bottom:1px solid var(--hair2)}
   .step{display:grid;grid-template-columns:2.2rem 1fr;gap:.2rem .9rem;padding:.9rem 0;border-bottom:1px solid var(--hair)}
   .step .n{font-family:var(--mono);font-size:var(--t-label);color:var(--mut);letter-spacing:.1em}
   .step h3{margin:0;font-size:var(--t-body);font-weight:700;letter-spacing:-.01em}
@@ -628,30 +629,27 @@
 
   <section class="areas" id="setup">
     <p class="label">set up in one URL</p>
-    <p class="askonce">Paste the address. Approve once.</p>
-    <div class="tabs" role="tablist" aria-label="Where you are connecting">
-      <button class="tab" role="tab" id="tab-chatgpt" aria-controls="pane-chatgpt" aria-selected="true">ChatGPT</button>
-      <button class="tab" role="tab" id="tab-claude" aria-controls="pane-claude" aria-selected="false">Claude</button>
-      <button class="tab" role="tab" id="tab-key" aria-controls="pane-key" aria-selected="false">Your own key</button>
+    <p class="askonce">One address, three clients. Each pane is what that client actually did when we ran it.</p>
+    <div class="tabs" role="tablist" aria-label="Which client">
+      <button class="tab" type="button" role="tab" id="tab-app" aria-controls="pane-app" aria-selected="true">Claude or ChatGPT app</button>
+      <button class="tab" type="button" role="tab" id="tab-code" aria-controls="pane-code" aria-selected="false" tabindex="-1">Claude Code</button>
+      <button class="tab" type="button" role="tab" id="tab-rest" aria-controls="pane-rest" aria-selected="false" tabindex="-1">REST</button>
     </div>
-    <div class="pane" id="pane-chatgpt" role="tabpanel" aria-labelledby="tab-chatgpt">
-      <div class="step"><span class="n">01</span><div><h3>Add a connector</h3><p>Settings, Connectors, Add custom connector. Paste the address. A workspace admin adds it once for everyone.</p></div></div>
-      <div class="step"><span class="n">02</span><div><h3>Approve with your account</h3><p>A Sangati page opens, names the app, and asks once. Press Allow.</p></div></div>
-      <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>Ask in the chat. The connector answers from your book.</p></div></div>
-      <div class="urlbox"><code id="url-chatgpt">https://sangati.alpha-forge.dev/api/mcp-account</code><button type="button" data-copy="url-chatgpt">copy</button></div>
+    <div class="urlbox"><code id="url-app">https://sangati.alpha-forge.dev/api/mcp-account</code><button type="button" data-copy="url-app">copy</button></div>
+    <div class="pane" id="pane-app" role="tabpanel" aria-labelledby="tab-app">
+      <div class="step"><span class="n">01</span><div><h3>Add a connector</h3><p>In the app's settings, add a custom connector and paste the address above. In a workspace, an admin adds it once for everyone.</p></div></div>
+      <div class="step"><span class="n">02</span><div><h3>Approve once</h3><p>A Sangati page opens, names the app, and asks once. Press Allow.</p></div></div>
+      <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>The app's tools are the ones your areas hold. Anything that sends or spends still stops for a yes.</p></div></div>
     </div>
-    <div class="pane" id="pane-claude" role="tabpanel" aria-labelledby="tab-claude" hidden>
-      <div class="step"><span class="n">01</span><div><h3>Add a connector</h3><p>Settings, Connectors, Add custom connector. Paste the address.</p></div></div>
-      <div class="step"><span class="n">02</span><div><h3>Approve with your account</h3><p>Claude does the same: one Sangati page, one Allow.</p></div></div>
-      <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>Ask in the chat; approvals work the same way.</p></div></div>
-      <div class="urlbox"><code id="url-claude">https://sangati.alpha-forge.dev/api/mcp-account</code><button type="button" data-copy="url-claude">copy</button></div>
+    <div class="pane" id="pane-code" role="tabpanel" aria-labelledby="tab-code" hidden>
+      <div class="step"><span class="n">01</span><div><h3>Add it</h3><p>One command:<br><code class="cmd">claude mcp add --transport http sangati https://sangati.alpha-forge.dev/api/mcp-account</code></p></div></div>
+      <div class="step"><span class="n">02</span><div><h3>Authenticate</h3><p>Run <code class="cmd">/mcp</code> inside Claude Code and choose Authenticate. It opens the Sangati page and signs in by itself.</p></div></div>
+      <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>Until you authenticate it reports "Needs authentication" and offers no tools, which is what we saw when we ran this command.</p></div></div>
     </div>
-    <div class="pane" id="pane-key" role="tabpanel" aria-labelledby="tab-key" hidden>
-      <div class="step"><span class="n">01</span><div><h3>Take your key</h3><p>Your dashboard shows one key for the areas you hold. Copy it there.</p></div></div>
-      <div class="step"><span class="n">02</span><div><h3>Paste it where the app asks</h3><p>An app that wants a key rather than a sign-in takes this one, and keeps it in that app.</p></div></div>
-      <div class="step"><span class="n">03</span><div><h3>Keep it yours</h3><p>If it leaks, make a new key on the dashboard: the old one stops on the next call.</p></div></div>
-      <div class="urlbox"><code id="url-key">https://sangati.alpha-forge.dev/account</code><button type="button" data-copy="url-key">copy</button></div>
-      <p class="hint" style="margin-top:.6rem">This is the fallback route, and it works today for the per-area endpoints.</p>
+    <div class="pane" id="pane-rest" role="tabpanel" aria-labelledby="tab-rest" hidden>
+      <div class="step"><span class="n">01</span><div><h3>Get a token</h3><p>Approve a connector once against <code class="cmd">/.well-known/oauth-authorization-server</code>, or use a key from your dashboard as a Bearer token.</p></div></div>
+      <div class="step"><span class="n">02</span><div><h3>Initialize</h3><p>POST a JSON-RPC <code class="cmd">initialize</code> to the address with <code class="cmd">Authorization: Bearer &lt;token&gt;</code>.</p></div></div>
+      <div class="step"><span class="n">03</span><div><h3>List</h3><p>POST <code class="cmd">tools/list</code> for the tools your areas hold, then <code class="cmd">tools/call</code> for one.</p></div></div>
     </div>
   </section>
 
@@ -1208,7 +1206,7 @@ function wireConnect() {
       let copied = false;
       try { await navigator.clipboard.writeText(address); copied = true; } catch (err) {
         try {
-          const box = document.getElementById('url-chatgpt');
+          const box = document.getElementById('url-app');
           if (box) { const r = document.createRange(); r.selectNodeContents(box); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); copied = document.execCommand('copy'); }
         } catch (err2) { copied = false; }
       }
@@ -1216,7 +1214,7 @@ function wireConnect() {
       if (setup) setup.scrollIntoView({ behavior: 'smooth', block: 'start' });
       // Whether or not the clipboard was allowed, the address is put in front of
       // them and selected, so the next step is one keystroke either way.
-      const box = document.getElementById('url-chatgpt');
+      const box = document.getElementById('url-app');
       if (box) {
         try {
           const r = document.createRange(); r.selectNodeContents(box);
