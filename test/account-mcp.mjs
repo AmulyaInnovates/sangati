@@ -28,7 +28,7 @@ const db = await import('../src/shared/db.mjs');
 const { ensureSeeded } = db;
 const { withBook } = await import('../src/shared/book-store.mjs');
 const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
-const { makeAccountHandler } = await import('../api/mcp-account.mjs');
+const { makeAccountHandler } = await import('../src/servers/account-endpoint.mjs');
 const { StreamableHTTPServerTransport } = await import('@modelcontextprotocol/sdk/server/streamableHttp.js');
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
@@ -169,7 +169,7 @@ audienceApp.close();
 
 // 11. The metadata a client reads first says where to sign in, and names the
 //     resource it is for. It says the same resource the endpoint enforces.
-const { resourceDocument, configuredResource } = await import('../api/protected-resource.mjs');
+const { resourceDocument, configuredResource } = await import('../src/shared/protected-resource.mjs');
 const doc = resourceDocument();
 ok('the protected-resource document names this endpoint as the resource', doc.resource === RESOURCE, JSON.stringify(doc));
 ok('and that is exactly the value the endpoint enforces', configuredResource() === doc.resource, `${configuredResource()} vs ${doc.resource}`);
@@ -197,7 +197,7 @@ closedApp.close();
 const metaApp = createServer(async (req, res) => {
   res.status = (code) => { res.statusCode = code; return res; };
   res.json = (body) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(body)); return res; };
-  await (await import('../api/protected-resource.mjs')).default(req, res);
+  await (await import('../src/shared/protected-resource.mjs')).default(req, res);
 });
 await new Promise((r) => metaApp.listen(0, '127.0.0.1', r));
 const metaRes = await fetch(`http://127.0.0.1:${metaApp.address().port}/.well-known/oauth-protected-resource`, { headers: { 'x-forwarded-host': 'evil.example' } });

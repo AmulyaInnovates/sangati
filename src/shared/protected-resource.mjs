@@ -4,7 +4,7 @@
 // from a WWW-Authenticate header on a 401) to learn which authorization server
 // issues tokens for this resource and which scopes it understands. Clerk runs the
 // authorization server; this file only points at it.
-import './_env.mjs';
+import '../../api/_env.mjs';
 
 export const RESOURCE_PATH = '/.well-known/oauth-protected-resource';
 

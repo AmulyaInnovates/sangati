@@ -12,15 +12,15 @@
 //
 // The verifier is injectable so a test can drive this file with a synthetic
 // subject and a throwaway book. The default is the real one.
-import '../api/_env.mjs';
+import '../../api/_env.mjs';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { cors, limited, ready, tooBig } from './_remote.mjs';
-import { withBook } from '../src/shared/book-store.mjs';
-import { verifySession } from './_clerk.mjs';
-import { entitledAreas, entitlementSummary } from '../src/shared/entitlements.mjs';
-import { buildAccountServer } from '../src/servers/account.mjs';
-import { withEntitledAreas } from '../src/shared/licence.mjs';
-import { configuredResource } from './protected-resource.mjs';
+import { cors, limited, ready, tooBig } from '../../api/_remote.mjs';
+import { withBook } from '../shared/book-store.mjs';
+import { verifySession } from '../../api/_clerk.mjs';
+import { entitledAreas, entitlementSummary } from '../shared/entitlements.mjs';
+import { buildAccountServer } from './account.mjs';
+import { withEntitledAreas } from '../shared/licence.mjs';
+import { configuredResource } from '../shared/protected-resource.mjs';
 
 export const RESOURCE_METADATA_PATH = '/.well-known/oauth-protected-resource';
 

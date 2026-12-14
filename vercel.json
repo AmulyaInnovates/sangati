@@ -10,7 +10,11 @@
   "rewrites": [
     {
       "source": "/.well-known/oauth-protected-resource",
-      "destination": "/api/protected-resource"
+      "destination": "/api/account?__route=resource"
+    },
+    {
+      "source": "/api/mcp-account",
+      "destination": "/api/account?__route=mcp-account"
     }
   ]
 }

@@ -12,9 +12,20 @@ import { accountPayload } from '../src/shared/account-payload.mjs';
 import { withBook } from '../src/shared/book-store.mjs';
 import { storedFor } from '../src/shared/stored.mjs';
 import { verifySession } from './_clerk.mjs';
+import accountEndpoint from '../src/servers/account-endpoint.mjs';
+import protectedResource from '../src/shared/protected-resource.mjs';
 import './_env.mjs';
 
+// Three URLs, one function. A Vercel deployment on this plan may carry twelve
+// serverless functions, and the account MCP endpoint and the metadata document
+// would have made thirteen. They are routes, not separate programs, so they are
+// dispatched here and reachable at their own paths through the rewrites in
+// vercel.json.
 export default async function handler(req, res) {
+  const url0 = new URL(req.url, 'https://' + (req.headers.host || 'localhost'));
+  const route = url0.searchParams.get('__route') || '';
+  if (route === 'mcp-account' || url0.pathname === '/api/mcp-account') return accountEndpoint(req, res);
+  if (route === 'resource' || url0.pathname.startsWith('/.well-known/oauth-protected-resource')) return protectedResource(req, res);
   if (req.method !== 'GET') { res.status(405).json({ error: 'method not allowed' }); return; }
   const url = new URL(req.url, 'https://' + (req.headers.host || 'localhost'));
   // The dashboard sends the licence in x-licence-key. The query form stays as a

@@ -29,7 +29,7 @@ delete process.env.DATABASE_URL; delete process.env.POSTGRES_URL; delete process
 const db = await import('../src/shared/db.mjs');
 await db.ensureSeeded();
 const { withBook } = await import('../src/shared/book-store.mjs');
-const { makeAccountHandler } = await import('../api/mcp-account.mjs');
+const { makeAccountHandler } = await import('../src/servers/account-endpoint.mjs');
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
 
