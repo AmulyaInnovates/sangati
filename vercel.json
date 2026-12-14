@@ -15,6 +15,22 @@
     {
       "source": "/api/mcp-account",
       "destination": "/api/account?__route=mcp-account"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server",
+      "destination": "/api/account?__route=oauth-as"
+    },
+    {
+      "source": "/oauth/register",
+      "destination": "/api/account?__route=oauth-register"
+    },
+    {
+      "source": "/oauth/authorize",
+      "destination": "/api/account?__route=oauth-authorize"
+    },
+    {
+      "source": "/oauth/token",
+      "destination": "/api/account?__route=oauth-token"
     }
   ]
 }

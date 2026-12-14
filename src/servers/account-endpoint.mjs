@@ -21,6 +21,16 @@ import { entitledAreas, entitlementSummary } from '../shared/entitlements.mjs';
 import { buildAccountServer } from './account.mjs';
 import { withEntitledAreas } from '../shared/licence.mjs';
 import { configuredResource } from '../shared/protected-resource.mjs';
+import { makeStore } from '../shared/oauth-server.mjs';
+import { all, get, run } from '../shared/db.mjs';
+
+// Our own OAuth access tokens, kept in the deployment's system book. A licence key
+// or a Clerk session token is checked first and unchanged; this is the third way
+// in, and it is the one a connector registered for itself uses.
+export async function resolveOwnToken(token) {
+  if (!token || !token.startsWith('sg_at_')) return null;
+  return withBook(async () => makeStore({ all, get, run }).resolveAccess(token), { account: '_oauth' });
+}
 
 export const RESOURCE_METADATA_PATH = '/.well-known/oauth-protected-resource';
 
@@ -29,7 +39,7 @@ function bearer(req) {
   return m ? m[1] : null;
 }
 
-export function makeAccountHandler({ verify = verifySession, limit = limited } = {}) {
+export function makeAccountHandler({ verify = verifySession, limit = limited, resolveOwn = resolveOwnToken } = {}) {
   return async function accountHandler(req, res) {
     cors(res);
     try {
@@ -46,7 +56,11 @@ export function makeAccountHandler({ verify = verifySession, limit = limited } =
         res.status(503).json({ error: 'MCP_NOT_CONFIGURED', message: 'This endpoint has not been told which resource it is, so it refuses every call. Set SANGATI_MCP_RESOURCE.' });
         return;
       }
-      const check = token ? await verify(token, { audience }) : { ok: false, reason: 'no token' };
+      let check = token ? await verify(token, { audience }) : { ok: false, reason: 'no token' };
+      if ((!check || !check.ok) && token) {
+        const own = await resolveOwn(token);
+        if (own) check = { ok: true, sub: own.userId, reason: null };
+      }
       if (!check || !check.ok || !check.sub) {
         // A 401 with this header is what starts sign-in in a client that speaks
         // the MCP authorization spec.

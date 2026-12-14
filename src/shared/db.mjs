@@ -409,6 +409,19 @@ CREATE TABLE IF NOT EXISTS rule_runs (
   id INTEGER PRIMARY KEY AUTOINCREMENT, rule_id TEXT NOT NULL, ran_at TEXT NOT NULL,
   outcome TEXT NOT NULL, detail TEXT, audit_id INTEGER);
 
+-- ---- our own OAuth server: clients, single-use codes, hashed tokens ----
+CREATE TABLE IF NOT EXISTS oauth_clients (
+  client_id TEXT PRIMARY KEY, client_name TEXT NOT NULL, redirect_uris TEXT NOT NULL,
+  created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS oauth_codes (
+  code_hash TEXT PRIMARY KEY, client_id TEXT NOT NULL, user_id TEXT NOT NULL, redirect_uri TEXT NOT NULL,
+  code_challenge TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT);
+CREATE TABLE IF NOT EXISTS oauth_tokens (
+  token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL, family TEXT NOT NULL, client_id TEXT NOT NULL,
+  user_id TEXT NOT NULL, scope TEXT, created_at TEXT NOT NULL, expires_at TEXT NOT NULL,
+  used_at TEXT, revoked_at TEXT);
+CREATE INDEX IF NOT EXISTS oauth_tokens_family ON oauth_tokens(family);
+
 -- ---- licences: one row per account per area, as docs/licensing.md describes ----
 CREATE TABLE IF NOT EXISTS licence_rows (
   id TEXT PRIMARY KEY, account TEXT NOT NULL, area TEXT NOT NULL,

@@ -18,11 +18,18 @@ export function configuredResource() {
   return String(process.env.SANGATI_MCP_RESOURCE || '').trim().replace(/\/$/, '') || null;
 }
 
+export function oauthSelf() {
+  return String(process.env.SANGATI_OAUTH_SELF || '') === '1';
+}
+
 export function resourceDocument() {
   const resource = configuredResource();
+  // Our own authorization server once it is switched on; Clerk until then, so a
+  // half-finished sign-in is never advertised to a client.
+  const self = resource ? resource.replace(/\/api\/mcp-account\/?$/, '').replace(/\/$/, '') : null;
   return {
     resource,
-    authorization_servers: [issuer()],
+    authorization_servers: [oauthSelf() && self ? self : issuer()],
     scopes_supported: ['profile'],
     bearer_methods_supported: ['header'],
     resource_documentation: resource ? `${resource.replace(/\/api\/mcp-account$/, '')}/account` : null,

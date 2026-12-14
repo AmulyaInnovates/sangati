@@ -12,9 +12,19 @@ import { accountPayload } from '../src/shared/account-payload.mjs';
 import { withBook } from '../src/shared/book-store.mjs';
 import { storedFor } from '../src/shared/stored.mjs';
 import { verifySession } from './_clerk.mjs';
+import { limited } from './_remote.mjs';
 import accountEndpoint from '../src/servers/account-endpoint.mjs';
 import protectedResource from '../src/shared/protected-resource.mjs';
 import './_env.mjs';
+import { all, get, run } from '../src/shared/db.mjs';
+import { makeOAuthRoutes, makeDefaultStore } from '../src/servers/oauth-routes.mjs';
+import { configuredResource } from '../src/shared/protected-resource.mjs';
+
+// The OAuth server is built but closed until SANGATI_OAUTH_SELF is set: the routes
+// answer 404 before that, and the metadata keeps pointing at Clerk, so nothing a
+// client can reach changes until the flip is deliberate.
+const oauthOn = () => String(process.env.SANGATI_OAUTH_SELF || '') === '1';
+const withOAuth = (fn) => withBook(async () => fn(makeDefaultStore({ all, get, run })), { account: '_oauth' });
 
 // Three URLs, one function. A Vercel deployment on this plan may carry twelve
 // serverless functions, and the account MCP endpoint and the metadata document
@@ -26,6 +36,22 @@ export default async function handler(req, res) {
   const route = url0.searchParams.get('__route') || '';
   if (route === 'mcp-account' || url0.pathname === '/api/mcp-account') return accountEndpoint(req, res);
   if (route === 'resource' || url0.pathname.startsWith('/.well-known/oauth-protected-resource')) return protectedResource(req, res);
+  if (route === 'oauth-as' || url0.pathname === '/.well-known/oauth-authorization-server') {
+    if (!oauthOn()) { res.status(404).json({ error: 'NOT_ENABLED' }); return; }
+    const routes = makeOAuthRoutes({ resource: configuredResource, store: null, verifySession });
+    return withOAuth((store) => makeOAuthRoutes({ resource: configuredResource, store, verifySession }).metadata(req, res));
+  }
+  if (route.startsWith('oauth-')) {
+    if (!oauthOn()) { res.status(404).json({ error: 'NOT_ENABLED' }); return; }
+    if (await limited(req, res, 'oauth:' + (req.headers['x-forwarded-for'] || 'local'))) return;
+    return withOAuth(async (store) => {
+      const routes = makeOAuthRoutes({ resource: configuredResource, store, verifySession });
+      if (route === 'oauth-register') return routes.register(req, res);
+      if (route === 'oauth-authorize') return routes.authorize(req, res);
+      if (route === 'oauth-token') return routes.token(req, res);
+      res.status(404).json({ error: 'unknown oauth endpoint' });
+    });
+  }
   if (req.method !== 'GET') { res.status(405).json({ error: 'method not allowed' }); return; }
   const url = new URL(req.url, 'https://' + (req.headers.host || 'localhost'));
   // The dashboard sends the licence in x-licence-key. The query form stays as a
