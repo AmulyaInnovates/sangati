@@ -1281,11 +1281,11 @@ function wireHow() {
   if (!items.length || !blocks.length) return;
   const on = id => items.forEach(a => a.classList.toggle('is-on', a.dataset.how === id));
   items.forEach(a => a.addEventListener('click', () => on(a.dataset.how)));
-  // The step that owns the line a third of the way down the window is the one
-  // being read, so a section resting with its top at the top of the window marks
-  // itself, not the step below it.
+  // The step that owns the reading line, just under the header, is the one being
+  // read. Blocks are short, so a line low in the window would mark the next step
+  // while the current one is still at the top.
   const pick = () => {
-    const line = window.innerHeight * 0.34;
+    const line = Math.min(140, window.innerHeight * 0.2);
     let current = blocks[0].id;
     for (const b of blocks) if (b.getBoundingClientRect().top <= line) current = b.id;
     on(current);
