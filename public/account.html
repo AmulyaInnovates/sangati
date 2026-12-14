@@ -311,6 +311,30 @@
   @keyframes bm-draw{to{stroke-dashoffset:0}}
   @keyframes bm-dot{to{opacity:1}}
   @media (prefers-reduced-motion:reduce){#boot{display:none}}
+
+  /* The keys panel and the connect panel take their shapes from the dashboard the
+     owner pointed at: one bordered panel, pills for the masked keys, a pill row for
+     the clients, and the copy control inside the address box. */
+  .kpanel{border:1px solid var(--hair2);border-radius:14px;padding:1rem 1rem .9rem;background:transparent}
+  .ktab{border-collapse:collapse}
+  .ktab th{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.12em;text-transform:uppercase;
+           color:var(--mut);font-weight:400;text-align:left;padding:.35rem .6rem .35rem 0;border-bottom:1px solid var(--hair2)}
+  .ktab td{padding:.55rem .6rem .55rem 0;border-bottom:1px solid var(--hair);vertical-align:middle}
+  .kpill{display:inline-block;border:1px solid var(--hair2);border-radius:999px;padding:.05rem .5rem;
+         font-family:var(--mono);font-size:.78em;letter-spacing:.02em;background:transparent;color:var(--ink)}
+  .kbig{font-size:.92em;padding:.15rem .7rem}
+  .krevoked{color:var(--mut);font-size:.9em}
+  .keymasked{margin:.55rem 0 0;color:var(--mut);font-size:var(--t-small)}
+  .knew{display:flex;gap:.5rem;flex-wrap:wrap;margin:.9rem 0 0}
+  .knew input{flex:1 1 12rem;min-height:44px;border:1px solid var(--hair2);border-radius:10px;padding:.5rem .7rem;
+              font:inherit;background:transparent;color:var(--ink)}
+  .knew .kcreate{border-radius:10px;background:var(--acc);color:var(--ink);border:1px solid var(--ink);font-weight:700}
+  .krev{background:none;border:0;font:inherit;color:var(--ink);text-decoration:underline;cursor:pointer;padding:.2rem 0}
+  .cpanel{border:1px solid var(--hair2);border-radius:14px;padding:1rem}
+  .cpick{margin:0}
+  .cpb{border-radius:999px}
+  .chead{margin:.9rem 0 0;font-weight:700;font-size:var(--t-lead);line-height:1.25}
+  .csub{margin:.25rem 0 0;color:var(--mut);font-size:var(--t-small)}
 </style>
 </head>
 <body>
@@ -347,14 +371,14 @@
     <p class="a-fine">Same key system, not a second one. Replacing swaps the key your account runs on; a named key is a credential for one client. Revoking a named key stops that client and leaves your key working.</p>
     <div class="kpanel">
       <table class="ktab">
-        <thead><tr><th scope="col">Name</th><th scope="col">Key</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
+        <thead><tr><th scope="col">Name</th><th scope="col">Key</th><th scope="col">Created</th><th scope="col"></th></tr></thead>
         <tbody id="krows"></tbody>
       </table>
       <p class="a-fine" id="kempty">No named keys yet.</p>
       <form class="knew" id="knew">
         <label class="sr" for="kname">Key name</label>
         <input id="kname" name="name" placeholder="Key name (e.g. laptop)" maxlength="60" autocomplete="off">
-        <button class="kcreate" type="submit">Add a named key</button>
+        <button class="kcreate" type="submit">Create key</button>
       </form>
       <p class="a-fine" id="ksaid" aria-live="polite"></p>
     </div>
@@ -363,7 +387,7 @@
   <section class="a-sec" id="clientssec">
     <h2 class="decided-h">Connect your MCP client</h2>
     <p class="a-fine">Pick your client. Copy the line. Paste it. Three of these were run here; the rest carry the format their vendor documents, and each one says which.</p>
-    <div class="clients">
+    <div class="clients cpanel">
       <div class="cpick" id="acpick" role="tablist" aria-label="Which client">
         <button type="button" class="cpb is-on" role="tab" aria-selected="true">Claude or ChatGPT app</button>
         <button type="button" class="cpb" role="tab" aria-selected="false">Claude Code</button>
@@ -373,6 +397,8 @@
         <button type="button" class="cpb" role="tab" aria-selected="false">VS Code</button>
         <button type="button" class="cpb" role="tab" aria-selected="false">Cursor</button>
       </div>
+      <p class="chead">Copy the line, paste it, approve with your account</p>
+      <p class="csub">Three of these were run here. The rest carry their vendor's documented format, and each says so.</p>
       <div class="ccode"><code id="acccode"></code><button type="button" id="accopy">copy</button></div>
       <ol class="csteps" id="acsteps"></ol>
       <p class="cstate" id="acstate"></p>
@@ -512,7 +538,8 @@ function render() {
   // After the key is parsed, not before: the made list is fetched with it.
   renderMade();
   document.getElementById('keypanel').innerHTML = lic && lic.key
-    ? '<div class="vis" id="keyvis">' + esc(lic.key).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
+    ? '<div class="vis" id="keyvis"><span class="kpill kbig" id="keypill">' + esc(maskKey(lic.key)) + '</span></div>' +
+      '<p class="keymasked">The whole key is copied by the button below. It is never printed on the page.</p>' +
       '<button class="a-copy" type="button" id="copykey">Copy my key</button>' +
       '<p class="a-fine" id="keysaid" aria-live="polite"></p>' +
       // Two different things a person can end, said in one place: the key an app
@@ -591,12 +618,9 @@ function render() {
           'The key is what lets this area run, and it is the only thing to keep private. ' +
           'Reads and writes both come from the book on the server, and a write is kept: it is saved to the ' +
           'database before the answer goes back, so it survives a restart, a new instance and a redeploy.</p>' +
-          (unpub && local
-            ? '<details class="a-local"><summary>run it on your own machine instead</summary>' +
-              '<div class="vis">' + esc(local.text).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
-              '<p class="flag">Not published yet \u00b7 the npm package is not up, so this command fails today</p>' +
-              '</details>'
-            : '') +
+          // The local npx block is gone: it printed the whole key in a config and the
+          // package it named is not published, so the command could not work.
+
           (lapsed ? '<p class="a-refuse">' + esc(a.refusal || 'This area is not active, so it refuses. Nothing ran.') + '</p>' : '') +
           '</div>';
       }).join('')
@@ -755,6 +779,12 @@ async function keysCall(body) {
 // key is added to the table the moment the server answers, with the whole key
 // shown once so it can be copied; after a reload only its first characters are
 // shown, because the rest was never stored. A revoked key keeps its row.
+function maskKey(k) {
+  // Enough to tell one key from another, never enough to use it.
+  if (!k) return '';
+  return k.slice(0, 12) + '\u2026' + (k.length > 24 ? k.slice(-4) : '');
+}
+
 function maskOf(c) {
   if (c.prefix) return 'sang_cred_' + c.prefix + '\u2026';
   if (c.token) return c.token.slice(0, 17) + '\u2026';
@@ -788,7 +818,7 @@ function renderKeys() {
     return '<tr class="krow' + (revoked ? ' revoked' : '') + (fresh ? ' fresh' : '') + '">' +
       '<td>' + esc(c.label || 'untitled') + '</td>' +
       '<td><span class="kchip">' + esc(maskOf(c)) + '</span>' +
-        (revoked ? ' <span class="a-fine" style="display:inline">(revoked)</span>' : '') +
+        (revoked ? ' <span class="krevoked">(revoked)</span>' : '') +
         (fresh ? ' <button class="krev" type="button" data-copy="' + esc(c.token) + '">copy</button>' : '') +
       '</td>' +
       '<td>' + esc(dayLabel(c.created_at) || '') + '</td>' +
@@ -945,10 +975,12 @@ async function copyKey() {
   const said = document.getElementById('keysaid');
   if (!key) { if (said) said.textContent = 'There is no key to copy yet.'; return false; }
   const { ok, verified } = await writeAndVerify(key);
-  if (btn) { btn.textContent = ok ? 'copied' : 'copy failed, select the key below'; btn.classList.toggle('done', ok); }
+  if (btn) { btn.textContent = ok ? 'copied' : 'copy failed'; btn.classList.toggle('done', ok); }
+  // Only if the clipboard is refused does the key appear, and only because they asked for it.
+  if (!ok) { const vis = document.getElementById('keyvis'); if (vis) vis.textContent = key; }
   window.__a.copiedKey = ok ? key : null;
   window.__a.keyVerified = verified;
-  if (said) said.textContent = ok ? 'Your key is on your clipboard. Paste it where the app asks for it.' : 'The copy did not work. Select the key below and copy it by hand.';
+  if (said) said.textContent = ok ? 'Your key is on your clipboard. Paste it where the app asks for it.' : 'The copy did not work, so the key is shown above. Copy it by hand.';
   return ok;
 }
 
