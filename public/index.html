@@ -335,6 +335,73 @@
   .faq details[open] summary::after{content:"\2212"}
   .faq p{margin:0 0 var(--s-4);font-size:var(--t-small);line-height:1.55;color:var(--mut);max-width:24rem}
 
+  /* ---- the pass that makes the page read as a sequence ----
+     Each section is its own band: a rule across the top, its number and name in
+     small caps, then a headline that is much larger than the label. */
+  section.areas,section.faq{border-top:1px solid var(--hair2);padding-top:1.9rem;margin-top:2.4rem}
+  .hero + section.areas{border-top:0;margin-top:1.7rem}
+  .label{font-size:var(--t-micro);letter-spacing:.28em}
+  .label .lno{display:inline-block;margin-right:.9em;color:var(--acc-text);font-weight:700;letter-spacing:.18em}
+  .askonce{font-size:clamp(1.5rem,2.8vw,2.45rem);line-height:1.05;letter-spacing:-.032em;max-width:30ch}
+  .faq .askonce{margin-bottom:1.1rem}
+
+  /* the sequence bar: which part of the page you are in, kept at the top */
+  .seqbar{position:sticky;top:0;z-index:40;display:flex;align-items:baseline;gap:.7rem;
+          padding:.45rem 0 .4rem;background:var(--paper);border-bottom:1px solid var(--hair2);
+          font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+  .seqbar .ticks{display:flex;gap:.55rem;flex:0 0 auto}
+  .seqbar .tick{color:var(--mut);opacity:.45;font-weight:700}
+  .seqbar .tick.on{color:var(--acc-text);opacity:1}
+  .seqbar .sname{color:var(--ink);margin-left:.35rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media (max-width:47.99rem){.seqbar .sname{display:none}.seqbar .ticks{gap:.45rem}}
+
+  /* the connector flow, drawn in the markup: three nodes and two arrows, the
+     second arrow carrying the yes that stops it */
+  .flow{margin:1.5rem 0 0;display:grid;grid-template-columns:1fr;gap:0;align-items:stretch}
+  .fnode{border:1px solid var(--ink);padding:.85rem .9rem;display:flex;flex-direction:column;gap:.3rem;background:var(--paper)}
+  .fnode .fk{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.18em;text-transform:uppercase;color:var(--acc-text);font-weight:700}
+  .fnode .fv{font-size:var(--t-small);line-height:1.35}
+  .fnode.world{border-style:dashed}
+  .farrow{position:relative;height:2.1rem;margin:0 auto;width:2px;background:var(--ink)}
+  .farrow::after{content:"";position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);
+                 border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--ink)}
+  .farrow.stop{background:var(--acc)}
+  .farrow.stop::after{border-top-color:var(--acc)}
+  .farrow.stop .fyes{position:absolute;left:1rem;top:50%;transform:translateY(-50%);white-space:nowrap;
+                     font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.16em;text-transform:uppercase;
+                     color:var(--acc-text);font-weight:700;background:var(--paper);padding:.1rem .35rem}
+  @media (min-width:56rem){
+    .flow{grid-template-columns:1fr 3.2rem 1fr 3.2rem 1fr;align-items:center}
+    .farrow{height:2px;width:auto;margin:0}
+    .farrow::after{left:auto;right:-1px;bottom:auto;top:50%;transform:translateY(-50%);
+                   border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:7px solid var(--ink);border-right:0}
+    .farrow.stop::after{border-left-color:var(--acc);border-top-color:transparent}
+    .farrow.stop .fyes{left:50%;top:-1.05rem;transform:translateX(-50%)}
+  }
+
+  /* the approval record: a bordered record with an orange spine, not a table */
+  .gatefig{border:1px solid var(--ink);border-left:6px solid var(--acc);background:var(--paper);margin:1.4rem 0 0}
+  .gatefig p{display:grid;grid-template-columns:5.4rem 1fr;gap:.7rem;margin:0;padding:.7rem .9rem;
+             border-bottom:1px solid var(--hair);align-items:baseline}
+  .gatefig p:last-child{border-bottom:0}
+  .gatefig .gk{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+  .gatefig .gv{font-size:var(--t-body);font-weight:700;line-height:1.35}
+  .gatefig .ghead{background:var(--ink);border-bottom:1px solid var(--ink)}
+  .gatefig .ghead .gk{color:var(--paper);opacity:.7}
+  .gatefig .ghead .gv{color:var(--paper);font-weight:400;font-family:var(--mono);font-size:var(--t-micro);
+                      letter-spacing:.16em;text-transform:uppercase}
+  /* actions per area, drawn from the same counts the page states above */
+  .bars{list-style:none;margin:1.2rem 0 0;padding:0;display:grid;gap:.45rem}
+  .bars li{display:grid;grid-template-columns:6.4rem 1fr 2.2rem;gap:.7rem;align-items:center}
+  .bars .bn{font-size:var(--t-small);font-weight:700;letter-spacing:-.01em}
+  .bars .bt{display:block;height:.65rem;background:var(--hair2)}
+  .bars .bf{display:block;height:100%;background:var(--acc)}
+  .bars .bv{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.1em;color:var(--mut);text-align:right}
+  @media (max-width:47.99rem){.bars li{grid-template-columns:4.9rem 1fr 2rem;gap:.5rem}}
+  @media (max-width:47.99rem){
+    .gatefig p{grid-template-columns:1fr;gap:.25rem}
+  }
+
   /* close */
   .close{margin:2.2rem 0 0;background:var(--ink);color:var(--paper);padding:1.5rem 1.3rem 1.7rem}
   .close .label2{margin:0;font-family:var(--mono);font-size:var(--t-section);letter-spacing:.2em;
@@ -520,6 +587,8 @@
     <div class="auth" id="auth"><a class="authbtn" href="/account">Sign in</a></div>
   </header>
 
+  <div class="seqbar" id="seqbar" aria-hidden="true"><span class="ticks" id="seqtick"></span><span class="sname" id="seqname">the yes</span></div>
+
   <section class="hero">
     <p class="kicker"><span class="kbar" aria-hidden="true"></span>For one person's whole life</p>
     <div class="hero-grid">
@@ -547,10 +616,11 @@
   </section>
 
   <section class="areas" id="gate">
-    <p class="label">the yes</p>
+    <p class="label"><span class="lno">01</span>the yes</p>
     <p class="askonce">It stops. You say yes once. Then that yes is spent.</p>
     <p class="hint">One approval covers one act. It is bound to the exact words and the exact number they go to, it is spent the first time it is used, and it expires if nobody uses it.</p>
     <div class="gatefig" aria-label="The four things an approval carries">
+      <p class="ghead"><span class="gk">record</span><span class="gv">one act, approved once</span></p>
       <p><span class="gk">what</span><span class="gv">send_whatsapp · +91 90000 00011</span></p>
       <p><span class="gk">bound to</span><span class="gv">those words, that number, that tool</span></p>
       <p><span class="gk">uses</span><span class="gv">one. a second call with the same yes is refused</span></p>
@@ -560,7 +630,7 @@
   </section>
 
   <section class="areas" id="files">
-    <p class="label">what it makes</p>
+    <p class="label"><span class="lno">02</span>what it makes</p>
     <p class="askonce">Files, not features.</p>
     <p class="hint">Two files made by the live connector from one demo book, then downloaded and opened to check. Sample rows from a demo book: Sharma General Store, seven invoices, Rs 36,850.00 outstanding.</p>
     <div class="filestrip">
@@ -577,7 +647,7 @@
   </section>
 
   <section class="areas" id="four">
-    <p class="label">four people · the same seven areas</p>
+    <p class="label"><span class="lno">03</span>four people · the same seven areas</p>
     <ul class="folks">
       <li><b>A student</b> — the syllabus kept, last year's papers matched to a topic, the exam on the calendar. <span class="tag">education · time</span></li>
       <li><b>A freelancer</b> — the invoice 41 days unpaid, chased in the words you approved. <span class="tag">business · finance</span></li>
@@ -623,7 +693,7 @@
   </section>
 
   <section class="areas" id="price">
-    <p class="label">the seven areas</p>
+    <p class="label"><span class="lno">04</span>the seven areas</p>
     <p class="askonce">Pick how much of your life it holds.</p>
     <!-- One control, not two. The list is the choice, the rail is the same choice
          as a number, and the price is what that number costs. Tap a row and the
@@ -667,6 +737,16 @@
     <p class="label">what is inside</p>
     <p class="askonce">Every tool, in the open.</p>
     <p class="hint" style="margin-bottom:1.1rem">All 60 tools and the 287 actions behind them, area by area. Read from the build itself, so a count here cannot disagree with the one above.</p>
+    <ul class="bars" aria-label="Actions per area, counted from the build">
+      <li><span class="bn">Business</span><span class="bt"><span class="bf" style="width:78.7%"></span></span><span class="bv">48</span></li>
+      <li><span class="bn">Finance</span><span class="bt"><span class="bf" style="width:88.5%"></span></span><span class="bv">54</span></li>
+      <li><span class="bn">Time</span><span class="bt"><span class="bf" style="width:39.3%"></span></span><span class="bv">24</span></li>
+      <li><span class="bn">Health</span><span class="bt"><span class="bf" style="width:60.7%"></span></span><span class="bv">37</span></li>
+      <li><span class="bn">People</span><span class="bt"><span class="bf" style="width:50.8%"></span></span><span class="bv">31</span></li>
+      <li><span class="bn">Everyday</span><span class="bt"><span class="bf" style="width:100%"></span></span><span class="bv">61</span></li>
+      <li><span class="bn">Education</span><span class="bt"><span class="bf" style="width:52.5%"></span></span><span class="bv">32</span></li>
+    </ul>
+    <p class="hint" style="margin:0 0 1.1rem">Actions per area. The seven add up to the 287 above, because both come from the same list.</p>
     <p><button class="browseopen" id="browsebtn" type="button">browse all 60 tools</button></p>
   </section>
   <section class="band">
@@ -680,9 +760,17 @@
 
 
   <section class="areas" id="connect">
-    <p class="label">connect</p>
+    <p class="label"><span class="lno">05</span>connect</p>
     <p class="askonce">Your work is scattered. One URL holds it.</p>
     <p class="hint" style="margin-bottom:0">A receipt in one app, a reminder in another, an invoice in a third. Sangati keeps one book, and puts it behind one address, so your agent can just ask. There is no key to copy.</p>
+    <figure class="flow" aria-label="Your agent asks Sangati, Sangati reads and writes your own book, and anything that leaves the book stops for one yes">
+      <div class="fnode"><span class="fk">your agent</span><span class="fv">asks in words</span></div>
+      <div class="farrow" aria-hidden="true"></div>
+      <div class="fnode"><span class="fk">sangati</span><span class="fv">reads and writes your own book</span></div>
+      <div class="farrow stop" aria-hidden="true"><span class="fyes">one yes</span></div>
+      <div class="fnode world"><span class="fk">the world</span><span class="fv">someone else, or money</span></div>
+    </figure>
+    <p class="hint" style="margin-top:.7rem">The first two arrows are free: reads and writes inside your own book run without a question. The third is the one that stops.</p>
     <p class="mcp-cta">
       <button class="cta" id="connectbtn" type="button" aria-describedby="connectwhy">Connect Sangati MCP</button>
       <span class="mcp-state" id="connectstate">copies the address</span>
@@ -691,7 +779,7 @@
   </section>
 
   <section class="areas" id="setup">
-    <p class="label">set up in one URL</p>
+    <p class="label"><span class="lno">06</span>set up in one URL</p>
     <p class="askonce">One address, three clients. Each pane is what that client actually did when we ran it.</p>
     <div class="tabs" role="tablist" aria-label="Which client">
       <button class="tab" type="button" role="tab" id="tab-app" aria-controls="pane-app" aria-selected="true">Claude or ChatGPT app</button>
@@ -717,7 +805,7 @@
   </section>
 
   <section class="areas" id="how">
-    <p class="label">how it works</p>
+    <p class="label"><span class="lno">07</span>how it works</p>
     <p class="askonce">Four steps, in this order.</p>
     <div class="how">
       <nav class="how-rail" aria-label="How it works, step by step">
@@ -760,36 +848,51 @@ INV-2411  Ramesh Yadav    ₹4,850.00  43 days
     </div>
   </section>
 
-  <section class="faq">
-    <p class="label">questions</p>
+  <section class="faq" id="faq">
+    <p class="label"><span class="lno">08</span>questions</p>
+    <p class="askonce">The short answers.</p>
+    <div class="faqlist">
     <details>
-      <summary>What files does it make?</summary>
-      <p>A receipt, an invoice, a quotation, the statement of what is owed, and a deck for the month. Each is a real PDF or PPTX built from your rows, and comes back behind your key. Everyday can also set any document from a title and its content.</p>
+      <summary>What happens when it wants to send something?</summary>
+      <p>It stops, and asks you once. The yes is tied to those words, that number or address, and that one tool.</p>
     </details>
     <details>
-      <summary>Does it need an account?</summary>
-      <p>Yes, one account for the licence.</p>
+      <summary>Can the same yes be used twice?</summary>
+      <p>No. One approval covers one act: a second call with the same yes is refused, and an unused yes expires ten minutes after it is asked.</p>
     </details>
     <details>
-      <summary>Does my data leave the machine?</summary>
-      <p>The book stays on your machine. A licence check reaches our server, and a tool reaches an outside service only when you gave it that key.</p>
+      <summary>Do files inside my own book need a yes?</summary>
+      <p>No. A file made inside your own book runs, is listed, and can be undone. Only what leaves the book stops.</p>
     </details>
     <details>
-      <summary>What if a bill is photographed?</summary>
-      <p>It is refused with a reason. There is no OCR, so nothing is guessed at.</p>
+      <summary>What counts as leaving the book?</summary>
+      <p>A message to someone else, a call to another service with your key, or anything that moves money.</p>
     </details>
     <details>
-      <summary>Which agent does it work with?</summary>
-      <p>Any MCP client that can start a local server. Claude Desktop is the one in the docs; your own agent works the same way.</p>
+      <summary>How does a client connect?</summary>
+      <p>Paste one address where the client asks for a connector. The app registers itself, a Sangati page asks you once, and you press Allow.</p>
     </details>
     <details>
-      <summary>What happens if I say no?</summary>
-      <p>Nothing is sent. The approval stays unused, and the same words cannot be sent twice.</p>
+      <summary>Which clients are written up?</summary>
+      <p>Three, each from what it actually did when we ran it: the Claude and ChatGPT apps, Claude Code, and REST with a key.</p>
     </details>
     <details>
-      <summary>Can it move money?</summary>
-      <p>No. It prepares a payment link. A person taps it.</p>
+      <summary>How is a key kept?</summary>
+      <p>The dashboard shows a key once; after a reload it is masked. Making a new key stops the old one on the next call.</p>
     </details>
+    <details>
+      <summary>Can I take an area off?</summary>
+      <p>Yes, from the account page. It goes off everywhere, including an app that is already connected, until you paste the key again.</p>
+    </details>
+    <details>
+      <summary>What does it cost?</summary>
+      <p>₹99 a month for one area. Each area you add costs less than the last, up to ₹559 for all seven, and the documents come with the area they belong to.</p>
+    </details>
+    <details>
+      <summary>Is payment open?</summary>
+      <p>Not yet. The pay button opens a preview that charges nothing and takes no card, and issues a real signed key for the areas you picked.</p>
+    </details>
+    </div>
   </section>
 
   <section class="close">
@@ -1295,7 +1398,40 @@ function wireConnect() {
     });
   }
 }
-function boot() { wireConnect(); wireHow(); }
+function wireSeq() {
+  const bar = document.getElementById('seqbar');
+  if (!bar) return;
+  const parts = [...document.querySelectorAll('section.areas, section.faq')]
+    .map((sec) => ({ sec, label: sec.querySelector('.label') }))
+    .filter((x) => x.label);
+  const tickbox = document.getElementById('seqtick');
+  const sname = document.getElementById('seqname');
+  const nameOf = (el) => (el.textContent || '').replace(/^\s*\d+\s*/, '').trim();
+  const numOf = (el) => {
+    const n = el.querySelector('.lno');
+    return n ? n.textContent.trim() : '';
+  };
+  // The bar is the page's own table of contents: every section's number, with the
+  // one you are in lit. It is a sequence, not a second copy of the label below it.
+  if (tickbox) tickbox.innerHTML = parts.map((p) => '<span class="tick">' + numOf(p.label) + '</span>').join('');
+  const ticks = tickbox ? [...tickbox.children] : [];
+  const pick = () => {
+    const line = 120;
+    let cur = parts[0];
+    for (const p of parts) if (p.sec.getBoundingClientRect().top <= line) cur = p;
+    if (!cur) return;
+    const n = numOf(cur.label);
+    sname.textContent = nameOf(cur.label);
+    ticks.forEach((t, i) => t.classList.toggle('on', numOf(parts[i].label) === n));
+  };
+  let queued = false;
+  const schedule = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; pick(); }); };
+  addEventListener('scroll', schedule, { passive: true });
+  addEventListener('resize', schedule);
+  pick();
+}
+
+function boot() { wireConnect(); wireHow(); wireSeq(); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 
