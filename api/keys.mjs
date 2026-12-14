@@ -110,9 +110,15 @@ export function makeKeysHandler({ verify = verifySession } = {}) {
       // The areas it carries are the rows this account already holds, so a new key
       // can never widen anything. The token is returned once and not written down.
       if (action === 'create') {
+        // File it under the account that holds the rows: the signed-in person once
+        // their key is bound, and the licence account only before that. The key on
+        // the page is not consulted at all when the person's own book already holds
+        // the areas, because a key that is bound to someone else must not be able to
+        // block a person from making a credential for their own account.
         const presented = String(body.key || '').trim();
         let who = account;
-        if (presented) {
+        const held = await withBook(() => all('SELECT area FROM licence_rows WHERE account = ?', who), { account: who });
+        if (!held.length && presented) {
           const verified = verifyToken(presented);
           if (verified.ok) {
             const claim = await withBook(() => claimOwner({ account: verified.payload.account, sub: account }), { account: verified.payload.account });
@@ -120,11 +126,6 @@ export function makeKeysHandler({ verify = verifySession } = {}) {
             who = verified.payload.account;
           }
         }
-        // File it under the account that holds the rows, which is the signed-in
-        // person once their key is bound and the licence account before that. A
-        // credential then carries exactly the areas the page is showing.
-        const held = await withBook(() => all('SELECT area FROM licence_rows WHERE account = ?', who), { account: who });
-        if (!held.length && presented) { const v = verifyToken(presented); if (v.ok) who = v.payload.account; }
         const label = body.label ? String(body.label).slice(0, 60) : 'made on the dashboard';
         const made = await issueCredentialFor({ account: who, label });
         res.status(200).json({
