@@ -131,6 +131,8 @@
   .stored-files>summary::before{content:'+ '}
   .stored-files[open]>summary::before{content:'\2212 '}
   .a-fine{font-size:.85rem;color:var(--mut);margin:.5rem 0 0}
+  /* a label that is read by a screen reader and not drawn */
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   /* API keys: one panel, a table, and the field that makes the next row. The row
      stays after a revoke and is marked, because a key that was called back is
      still something the person did and may need to remember. */
