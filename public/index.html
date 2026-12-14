@@ -429,6 +429,7 @@
   .how-p{margin:.5rem 0 0;font-size:.95rem;line-height:1.55;color:var(--mut);max-width:33rem}
   .how-code{margin:1rem 0 0;max-width:33rem;background:var(--ink);color:#EDE6DA;border-radius:.9rem;
     padding:.95rem 1.05rem;font-family:var(--mono);font-size:.73rem;line-height:1.7;overflow-x:auto;white-space:pre}
+  .how-code .c-cap{color:#C9BFB1}
   .how-code .c-cmd{color:var(--acc)}
   .how-code .c-dim{color:#9A9083}
   .how-code .c-ok{color:#7FD6A0}
@@ -670,7 +671,8 @@
           <p class="how-label">Step 03</p>
           <h3 class="how-h">Your agent calls tools.</h3>
           <p class="how-p">It sees only the tools your areas include, and calls them when it needs them. Anything that leaves your account, or moves money, waits for your own tap.</p>
-          <pre class="how-code" aria-label="A real Sangati call and the result it returned"><span class="c-cmd">&gt; tools/call invoices</span>
+          <pre class="how-code" aria-label="A real Sangati call and the shape of its response, with sample rows from a demo workspace"><span class="c-cap"># sample rows · a demo workspace, not your data</span>
+<span class="c-cmd">&gt; tools/call invoices</span>
 { "op": "unpaid" }
 
 <span class="c-dim">&lt; result</span>
