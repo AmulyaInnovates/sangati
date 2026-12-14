@@ -25,6 +25,7 @@ const CREATE = `CREATE TABLE IF NOT EXISTS api_credential (
   account text,
   hash text not null,
   label text,
+  prefix text,
   created_at text not null,
   revoked_at text,
   last_used_at text
@@ -40,9 +41,16 @@ export function issueCredential({ account, label = null, now = null }) {
   const id = 'cred_' + randomBytes(6).toString('hex');
   const at = now || nowIso();
   run(CREATE);
-  run('INSERT INTO api_credential (id, account, hash, label, created_at, revoked_at, last_used_at) VALUES (?, ?, ?, ?, ?, NULL, NULL)',
-    id, who, hashOf(token), label, at);
-  return { id, token, account: who, label, created_at: at };
+  // The first characters are kept so the dashboard can show a key it can no
+  // longer print: eight characters of a 192-bit random token identify the row to
+  // a person without making it guessable. The rest is never stored.
+  // Only the eight random characters after the fixed prefix are kept: the fixed
+  // part is the same for every key, and the rest of the token is never stored.
+  const prefix = token.slice(CREDENTIAL_PREFIX.length, CREDENTIAL_PREFIX.length + 8);
+  try { run('ALTER TABLE api_credential ADD COLUMN prefix text'); } catch { /* already there */ }
+  run('INSERT INTO api_credential (id, account, hash, label, prefix, created_at, revoked_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)',
+    id, who, hashOf(token), label, prefix, at);
+  return { id, token, prefix, account: who, label, created_at: at };
 }
 
 // Where the row lives: the account's own book for the owner's list, and the
@@ -84,8 +92,9 @@ export async function issueCredentialFor({ account, label = null, now = null }) 
   const made = await withBook(() => issueCredential({ account, label, now }), { account });
   await withBook(() => {
     run(CREATE);
-    run('INSERT OR REPLACE INTO api_credential (id, account, hash, label, created_at, revoked_at, last_used_at) VALUES (?, ?, ?, ?, ?, NULL, NULL)',
-      made.id, made.account, hashOf(made.token), label, made.created_at);
+    try { run('ALTER TABLE api_credential ADD COLUMN prefix text'); } catch { /* already there */ }
+    run('INSERT OR REPLACE INTO api_credential (id, account, hash, label, prefix, created_at, revoked_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)',
+      made.id, made.account, hashOf(made.token), label, made.prefix, made.created_at);
   }, {});
   return made;
 }
@@ -115,8 +124,8 @@ export function revokeCredential({ id, account = null, now = null }) {
 export function listCredentials({ account = null } = {}) {
   try {
     const rows = account
-      ? all('SELECT id, account, label, created_at, revoked_at, last_used_at FROM api_credential WHERE account = ? ORDER BY created_at DESC', account)
-      : all('SELECT id, account, label, created_at, revoked_at, last_used_at FROM api_credential ORDER BY created_at DESC');
+      ? all('SELECT id, account, label, prefix, created_at, revoked_at, last_used_at FROM api_credential WHERE account = ? ORDER BY created_at DESC', account)
+      : all('SELECT id, account, label, prefix, created_at, revoked_at, last_used_at FROM api_credential ORDER BY created_at DESC');
     return rows;
   } catch {
     return [];

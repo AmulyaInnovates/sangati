@@ -58,12 +58,22 @@ export function makeKeysHandler({ verify = verifySession } = {}) {
       await ready();
 
       if (action === 'status') {
-        const out = await withBook(() => ({
-          keys: all('SELECT area, status, renews_at, token FROM licence_rows WHERE account = ? ORDER BY area', account)
-            .map((r) => ({ area: r.area, status: r.status, renews_at: r.renews_at || null, kid: kidOfToken(r.token) })),
-          credentials: listCredentials({ account }),
-          revoked: revocationsInBook(),
-        }), { account });
+        // The licence rows live under the signed-in person once their key is bound,
+        // and under the licence account before that. Read both, so a key made in
+        // either state is still in the list.
+        const presentedKey = String(body.key || '').trim();
+        let licenceAccount = null;
+        if (presentedKey) { const v = verifyToken(presentedKey); if (v.ok) licenceAccount = v.payload.account; }
+        const out = await withBook(() => {
+          const keys = all('SELECT area, status, renews_at, token FROM licence_rows WHERE account = ? ORDER BY area', account)
+            .map((r) => ({ area: r.area, status: r.status, renews_at: r.renews_at || null, kid: kidOfToken(r.token) }));
+          const mine = listCredentials({ account });
+          const theirs = licenceAccount && licenceAccount !== account ? listCredentials({ account: licenceAccount }) : [];
+          const seen = new Set();
+          const credentials = [...mine, ...theirs].filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)))
+            .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+          return { keys, credentials, revoked: revocationsInBook() };
+        }, { account });
         res.status(200).json(out);
         return;
       }
@@ -94,6 +104,35 @@ export function makeKeysHandler({ verify = verifySession } = {}) {
           res.status(403).json({ error: 'OWNER_MISMATCH', message: 'This key belongs to an account that is already bound to a different signed-in person, so nothing changed.' });
           return;
         }
+      }
+
+      // Making a key for this account, from the dashboard, by the person signed in.
+      // The areas it carries are the rows this account already holds, so a new key
+      // can never widen anything. The token is returned once and not written down.
+      if (action === 'create') {
+        const presented = String(body.key || '').trim();
+        let who = account;
+        if (presented) {
+          const verified = verifyToken(presented);
+          if (verified.ok) {
+            const claim = await withBook(() => claimOwner({ account: verified.payload.account, sub: account }), { account: verified.payload.account });
+            if (!claim.ok) { res.status(403).json({ error: 'OWNER_MISMATCH', message: 'This key belongs to an account that is already bound to a different signed-in person, so nothing changed.' }); return; }
+            who = verified.payload.account;
+          }
+        }
+        // File it under the account that holds the rows, which is the signed-in
+        // person once their key is bound and the licence account before that. A
+        // credential then carries exactly the areas the page is showing.
+        const held = await withBook(() => all('SELECT area FROM licence_rows WHERE account = ?', who), { account: who });
+        if (!held.length && presented) { const v = verifyToken(presented); if (v.ok) who = v.payload.account; }
+        const label = body.label ? String(body.label).slice(0, 60) : 'made on the dashboard';
+        const made = await issueCredentialFor({ account: who, label });
+        res.status(200).json({
+          ok: true,
+          credential: { id: made.id, token: made.token, prefix: made.prefix, label: made.label, created_at: made.created_at },
+          note: 'This is shown once. Paste it where the app asks for a key. It carries only the areas this account already has, and it can be revoked here at any time.',
+        });
+        return;
       }
 
       if (action === 'revoke') {
