@@ -208,29 +208,39 @@
     *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
   }
 
-  /* picker */
-  .rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair2)}
-  .rows li{border-bottom:1px solid var(--hair);transition:border-color .35s ease}
+  /* picker: seven areas as a 4x2 grid of cells, one column on a phone, with the
+     eighth cell doing something real (all seven at once) rather than sitting empty */
+  .rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;
+        border:1px solid var(--hair2);border-top:1px solid var(--hair2)}
+  .rows li{border-bottom:1px solid var(--hair)}
+  .rows li:last-child{border-bottom:0}
+  @media (min-width:56rem){
+    .rows{grid-template-columns:repeat(4,1fr)}
+    .rows li{border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+    .rows li:nth-child(4n){border-right:0}
+    .rows li:nth-child(n+5){border-bottom:0}
+  }
   /* name above its documents, the action count in the right margin: the count was
      wrapping to a second row under the tick, which read as a stray line. */
   /* The count sits on the name's line and the documents take the full width under
      both, so a narrow phone wraps the documents twice instead of three times and
      nothing is cut off by the row's height. */
-  .rows label{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;
-              align-items:center;column-gap:.9rem;row-gap:var(--s-1);
-              max-height:8rem;overflow:hidden;padding:.9rem 0;cursor:pointer;
-              transition:max-height .45s cubic-bezier(.2,.85,.2,1),padding .45s ease,opacity .3s ease}
-  .rows .mk{grid-column:1;grid-row:1/span 2;align-self:start;margin-top:.5rem}
-  .rows .name{grid-column:2;grid-row:1}
-  .rows .docs{grid-column:2/span 2;grid-row:2}
-  .rows .count{grid-column:3;grid-row:1;text-align:right}
+  .rows label{display:block;position:relative;height:100%;padding:1rem 1rem 1.05rem;cursor:pointer}
+  .rows .mk{position:absolute;top:1.05rem;right:1rem}
+  .rows .name{display:block;padding-right:1.5rem}
   .rows .mk{width:.62rem;height:.62rem;background:var(--acc);transform:scale(1);
             transition:transform .3s cubic-bezier(.2,1.4,.4,1),background .3s}
+  .rows .allcell button{display:block;width:100%;height:100%;text-align:left;font:inherit;color:inherit;
+            background:transparent;border:0;padding:1rem 1rem 1.05rem;cursor:pointer}
+  .rows .allcell button[aria-pressed="true"]{background:var(--acc)}
+  .rows .allcell .hint2{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.07em;
+            text-transform:uppercase;margin-top:.35rem;line-height:1.5}
   .rows input:not(:checked) + .mk{background:transparent;border:1px solid var(--hair2);transform:scale(.72)}
   .rows .name{font-size:var(--t-name);font-weight:700;letter-spacing:-.012em}
-  .rows .count{font-family:var(--mono);font-size:var(--t-section);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+  .rows .count{display:block;font-family:var(--mono);font-size:var(--t-section);letter-spacing:.1em;
+               text-transform:uppercase;color:var(--mut);margin-top:.55rem;text-align:left}
   .rows .docs{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.07em;
-              text-transform:uppercase;color:var(--mut);margin-top:var(--s-1);line-height:1.5}
+              text-transform:uppercase;color:var(--mut);margin-top:.35rem;line-height:1.5}
   .rows input{position:absolute;opacity:0;width:0;height:0;font-size:var(--t-body)}
   #areacount{font-size:var(--t-body)}
   .hint{margin:var(--s-4) 0 0;font-size:var(--t-small);color:var(--mut)}
@@ -576,6 +586,7 @@
       <li data-id="people"><label><input type="checkbox" data-id="people"><span class="mk" aria-hidden="true"></span><span class="name">People</span><span class="docs">a printed list, when one earns it</span><span class="count">8 tools · 31 actions</span></label></li>
       <li data-id="everyday"><label><input type="checkbox" data-id="everyday"><span class="mk" aria-hidden="true"></span><span class="name">Everyday</span><span class="docs">notices · warranties · renewals · any document</span><span class="count">14 tools · 61 actions</span></label></li>
       <li data-id="education"><label><input type="checkbox" data-id="education"><span class="mk" aria-hidden="true"></span><span class="name">Education</span><span class="docs">syllabus · past papers · exam dates</span><span class="count">4 tools · 32 actions</span></label></li>
+      <li class="allcell"><button type="button" id="pickall" aria-pressed="false"><span class="name">All seven</span><span class="hint2">every area at once, the top of the ladder</span><span class="count">₹559 a month · 287 actions</span></button></li>
     </ul>
       <p class="hint">Tap an area to leave it out. Each tool takes a few actions: <b>customers</b> with <b>history</b>, <b>add</b> or <b>enquiry</b>.</p>
       <div class="slider">
@@ -642,7 +653,7 @@
       <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>The app's tools are the ones your areas hold. Anything that sends or spends still stops for a yes.</p></div></div>
     </div>
     <div class="pane" id="pane-code" role="tabpanel" aria-labelledby="tab-code" hidden>
-      <div class="step"><span class="n">01</span><div><h3>Add it</h3><p>One command:<br><code class="cmd">claude mcp add --transport http sangati https://sangati.alpha-forge.dev/api/mcp-account</code></p></div></div>
+      <div class="step"><span class="n">01</span><div><h3>Add the server</h3><p>One command:<br><code class="cmd">claude mcp add --transport http sangati https://sangati.alpha-forge.dev/api/mcp-account</code></p></div></div>
       <div class="step"><span class="n">02</span><div><h3>Authenticate</h3><p>Run <code class="cmd">/mcp</code> inside Claude Code and choose Authenticate. It opens the Sangati page and signs in by itself.</p></div></div>
       <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>Until you authenticate it reports "Needs authentication" and offers no tools, which is what we saw when we ran this command.</p></div></div>
     </div>
@@ -672,7 +683,7 @@
         <article class="how-block" id="how-2">
           <p class="how-label">Step 02</p>
           <h3 class="how-h">Add the URL.</h3>
-          <p class="how-p">Paste one address into ChatGPT or Claude and approve once.</p>
+          <p class="how-p">Paste it where the client asks for a connector. The three panes above cover each client, one at a time.</p>
         </article>
         <article class="how-block" id="how-3">
           <p class="how-label">Step 03</p>
@@ -793,6 +804,8 @@ const PRICE_AREAS = [
         t.classList.toggle('on', Number(t.dataset.n) <= n);
       });
     }
+    const all = document.getElementById('pickall');
+    if (all) all.setAttribute('aria-pressed', n === 7 ? 'true' : 'false');
     const said = document.getElementById('picksaid');
     if (said) {
       said.textContent = n === 0 ? 'No area picked yet, so there is no price.'
@@ -818,6 +831,8 @@ const PRICE_AREAS = [
   document.querySelectorAll('#ledger input').forEach(cb => cb.addEventListener('change', paintPick));
   const rail = document.getElementById('areacount');
   if (rail) rail.addEventListener('input', () => setCount(Number(rail.value)));
+  const pickall = document.getElementById('pickall');
+  if (pickall) pickall.addEventListener('click', () => setCount(7));
   paintPick();
 
 
@@ -1145,6 +1160,9 @@ function wireHow() {
     const line = Math.min(140, window.innerHeight * 0.2);
     let current = blocks[0].id;
     for (const b of blocks) if (b.getBoundingClientRect().top <= line) current = b.id;
+    // The last step is short, so at the end of the page it never reaches the
+    // reading line on its own and its rail item could never light up.
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = blocks[blocks.length - 1].id;
     on(current);
   };
   let queued = false;
