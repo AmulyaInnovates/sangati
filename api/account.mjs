@@ -55,12 +55,17 @@ export default async function handler(req, res) {
     const session = m ? await verifySession(m[1]) : { ok: false };
     if (!session || !session.ok || !session.sub) { res.status(401).json({ error: 'AUTH_REQUIRED', message: 'Sign in to change your own account.' }); return; }
     const body = req.body && typeof req.body === 'object' ? req.body : {};
-    const out = await withBook(() => removeArea({ sub: session.sub, area: body.area }), { account: session.sub });
+    // Both the removal and the list it answers with are read in the same book, so
+    // the reply cannot report a state from a different one.
+    const out = await withBook(() => {
+      const r = removeArea({ sub: session.sub, area: body.area });
+      return { ...r, removed_areas: removedAreas(session.sub) };
+    }, { account: session.sub });
     res.setHeader('cache-control', 'no-store');
     res.status(out.ok ? 200 : 400).json({
       removed: out.removed || 0,
       reason: out.reason || null,
-      removed_areas: removedAreas(session.sub),
+      removed_areas: out.removed_areas || [],
     });
     return;
   }
