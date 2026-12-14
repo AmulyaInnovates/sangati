@@ -570,6 +570,31 @@
   #signin,.browsebtn,.paybtn{min-height:44px}
   .cap{max-width:34rem}
   .pane p{max-width:34rem}
+
+  /* ---- height pass: the same words with less air in three places ---- */
+  #gate{padding-top:1.2rem;margin-top:1.5rem}
+  #gate .askonce{margin-bottom:.45rem}
+  #gate .hint{margin:.5rem 0 0}
+  #gate .gatefig{margin:.85rem 0 0;padding:0}
+  #gate .gatefig p{padding:.45rem .85rem}
+  #files{padding-top:1.2rem;margin-top:1.5rem}
+  #files .askonce{margin-bottom:.45rem}
+  #files .hint{margin:.5rem 0 0}
+  #files .filestrip{margin:.9rem 0 0;gap:.9rem}
+  @media (min-width:44rem){#files .filestrip{max-width:36rem;grid-template-columns:1.05fr .95fr}}
+  #files .filestrip figcaption{margin:.4rem 0 0}
+  .rows label{padding:.7rem .8rem .75rem}
+  .rows .docs{margin-top:.2rem}
+  .rows .count{margin-top:.3rem}
+  .rows .allcell button{padding:.7rem .8rem .75rem}
+  .rows .allcell .hint2{margin-top:.2rem}
+  @media (max-width:55.99rem){.rows label,.rows .allcell button{padding:.6rem .7rem .65rem}}
+  /* on the phone the two artefacts keep their shape but stop taking the full
+     column height: they were 221px each and pushed the section past one screen */
+  @media (max-width:43.99rem){
+    #files .filestrip img{max-height:148px;width:auto;max-width:100%}
+    #files .filestrip{gap:.7rem}
+  }
 </style>
 </head>
 <body>
