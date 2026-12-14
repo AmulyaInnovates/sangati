@@ -246,6 +246,71 @@
   @keyframes bm-draw{to{stroke-dashoffset:0}}
   @keyframes bm-dot{to{opacity:1}}
   @media (prefers-reduced-motion:reduce){#boot{display:none}}
+
+  .cslide{margin:1.2rem 0 0}
+  .cpick{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;gap:.5rem;overflow-x:auto;
+         scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:.15rem}
+  .cpick::-webkit-scrollbar{display:none}
+  .cpb{scroll-snap-align:start;font-family:var(--mono);font-size:var(--t-label);letter-spacing:.14em;
+       text-transform:uppercase;background:transparent;border:1px solid var(--hair2);color:var(--ink);
+       padding:.5rem .7rem;min-height:44px;cursor:pointer;white-space:nowrap}
+  .cpb:hover{border-color:var(--ink)}
+  .cpb.is-on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:700}
+  .ccode{display:flex;align-items:center;gap:.6rem;margin:.9rem 0 0;border:1px solid var(--ink);
+         border-left:5px solid var(--acc);padding:.55rem .6rem;flex-wrap:wrap;min-height:3.2rem}
+  .ccode code{font-family:var(--mono);font-size:var(--t-code);overflow-wrap:anywhere;flex:1 1 12rem;line-height:1.55;
+               max-height:100%;overflow-y:auto;min-width:0;white-space:pre-wrap}
+  .ccode button{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.12em;text-transform:uppercase;
+                border:1px solid var(--ink);background:transparent;padding:.4rem .55rem;cursor:pointer;min-height:44px}
+  .ccode button:hover{background:var(--acc)}
+  .csteps{margin:.85rem 0 0;padding-left:1.05rem;font-size:var(--t-small);line-height:1.45}
+  .csteps li{margin:.3rem 0}
+  .csteps code.cmd{font-family:var(--mono);font-size:var(--t-section);border-bottom:1px solid var(--hair2)}
+  .cstate{margin:.7rem 0 0;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.1em;
+          text-transform:uppercase;color:var(--mut);line-height:1.55}
+  /* the box keeps one height whatever is in it, so nothing below it moves when
+     the pick changes */
+  /* phone: the box is one fixed four-line height for every pick, so nothing below
+     it moves; a longer command scrolls inside the box instead of pushing the page */
+  @media (max-width:55.99rem){.ccode{height:5.6rem;min-height:5.6rem;align-items:flex-start}
+    .ccode code{white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden;overflow-y:auto;
+      max-height:100%;flex:1 1 0;min-width:0;padding-right:.2rem}
+    .csteps{min-height:5.6rem}
+    .cstate{min-height:2.9rem}}
+    @media (min-width:56rem){.cpick{display:flex;flex-wrap:wrap;overflow:visible;scroll-snap-type:none}
+    .ccode{height:7rem;min-height:7rem;align-items:flex-start}}
+
+  /* The mark draws itself once on load, then the sheet lifts. It is fixed, inert and
+     pointer-events:none, so it never blocks the page or moves anything on it. */
+  #boot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--paper);
+        pointer-events:none;opacity:1;transition:opacity .18s linear}
+  #boot.out{opacity:0}
+  #boot .bootmark{width:min(52vw,260px);height:auto;color:var(--ink);display:block}
+  /* laptop and up: the mark is the whole screen, so it can carry more size */
+  @media (min-width:56rem){#boot .bootmark{width:min(30vw,420px)}}
+  #boot .bm-ring path,#boot .bm-word path,#boot .bm-word circle:not(.bm-dot){
+    stroke-dasharray:1;stroke-dashoffset:1;animation:bm-draw .22s cubic-bezier(.35,0,.2,1) forwards}
+  #boot .bm-dot{opacity:0;animation:bm-dot .14s linear .43s forwards}
+  #boot .bm-ring path:nth-child(1){animation-delay:0s}
+  #boot .bm-ring path:nth-child(2){animation-delay:.028s}
+  #boot .bm-ring path:nth-child(3){animation-delay:.056s}
+  #boot .bm-ring path:nth-child(4){animation-delay:.084s}
+  #boot .bm-ring path:nth-child(5){animation-delay:.112s}
+  #boot .bm-ring path:nth-child(6){animation-delay:.14s}
+  #boot .bm-word path:nth-child(1){animation-delay:.16s}
+  #boot .bm-word circle:nth-child(2){animation-delay:.19s}
+  #boot .bm-word path:nth-child(3){animation-delay:.22s}
+  #boot .bm-word path:nth-child(4){animation-delay:.25s}
+  #boot .bm-word circle:nth-child(5){animation-delay:.28s}
+  #boot .bm-word path:nth-child(6){animation-delay:.31s}
+  #boot .bm-word circle:nth-child(7){animation-delay:.34s}
+  #boot .bm-word path:nth-child(8){animation-delay:.37s}
+  #boot .bm-word path:nth-child(9){animation-delay:.40s}
+  #boot .bm-word path:nth-child(10){animation-delay:.43s}
+  #boot .bm-word path:nth-child(12){animation-delay:.46s}
+  @keyframes bm-draw{to{stroke-dashoffset:0}}
+  @keyframes bm-dot{to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){#boot{display:none}}
 </style>
 </head>
 <body>
@@ -278,56 +343,34 @@
   <p class="acctline"><span class="a-acct"></span><span id="sum" class="sum"></span></p>
 
   <section class="a-sec" id="keyssec">
-    <p class="a-num">API keys</p>
+    <p class="a-num">Extra keys minted from this one</p>
+    <p class="a-fine">This is the same key system, not a second one. Your key above is the one the account runs on: it carries the areas and the expiry. A named key below is another copy of it for one client, and each can be revoked on its own. Revoking a named key stops that client and leaves this one working.</p>
     <div class="kpanel">
       <table class="ktab">
         <thead><tr><th scope="col">Name</th><th scope="col">Key</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
         <tbody id="krows"></tbody>
       </table>
-      <p class="a-fine" id="kempty">No keys yet. Make one below and it appears in this table at once.</p>
-      <form class="knew" id="knew">
-        <label class="sr" for="kname">Key name</label>
-        <input id="kname" name="name" placeholder="Key name (e.g. laptop)" maxlength="60" autocomplete="off">
-        <button class="kcreate" type="submit">Create key</button>
-      </form>
+      <p class="a-fine" id="kempty">No named keys yet.</p>
       <p class="a-fine" id="ksaid" aria-live="polite"></p>
     </div>
   </section>
 
   <section class="a-sec" id="clientssec">
     <h2 class="decided-h">Connect your MCP client</h2>
-    <p class="a-fine">Paste this address where the client asks for a connector. The Claude and ChatGPT apps and Claude Code sign in by themselves, on a Sangati page you approve once, so there is no key to copy for them; REST can use that same sign-in, or a key from the table above on the per-area endpoint. A key is not accepted on the account address. Each pane is written from what that client actually did when we ran it.</p>
+    <p class="a-fine">Pick your client. Copy the line. Paste it. Three of these were run here; the rest carry the format their vendor documents, and each one says which.</p>
     <div class="clients">
-      <div class="tabs" role="tablist" aria-label="Which client">
-        <button class="tab" type="button" role="tab" id="tab-app" aria-controls="pane-app" aria-selected="true">Claude or ChatGPT app</button>
-        <button class="tab" type="button" role="tab" id="tab-code" aria-controls="pane-code" aria-selected="false" tabindex="-1">Claude Code</button>
-        <button class="tab" type="button" role="tab" id="tab-rest" aria-controls="pane-rest" aria-selected="false" tabindex="-1">REST</button>
+      <div class="cpick" id="acpick" role="tablist" aria-label="Which client">
+        <button type="button" class="cpb is-on" role="tab" aria-selected="true">Claude or ChatGPT app</button>
+        <button type="button" class="cpb" role="tab" aria-selected="false">Claude Code</button>
+        <button type="button" class="cpb" role="tab" aria-selected="false">REST, with a key</button>
+        <button type="button" class="cpb" role="tab" aria-selected="false">Codex CLI</button>
+        <button type="button" class="cpb" role="tab" aria-selected="false">Gemini CLI</button>
+        <button type="button" class="cpb" role="tab" aria-selected="false">VS Code</button>
+        <button type="button" class="cpb" role="tab" aria-selected="false">Cursor</button>
       </div>
-      <div class="urlrow">
-        <code id="mcpurl">https://sangati.alpha-forge.dev/api/mcp-account</code>
-        <button class="a-copy" type="button" id="copyurl">Copy address</button>
-      </div>
-      <div class="pane" id="pane-app" role="tabpanel" aria-labelledby="tab-app">
-        <ol class="steps">
-          <li><b>Add a connector.</b> In the app's settings, add a custom connector and paste the address above.</li>
-          <li><b>Approve once.</b> A Sangati page opens, names the app, and asks once. Press Allow.</li>
-          <li><b>Ask.</b> The app's tools are the ones your areas hold. Nothing is copied by hand.</li>
-        </ol>
-      </div>
-      <div class="pane" id="pane-code" role="tabpanel" aria-labelledby="tab-code" hidden>
-        <ol class="steps">
-          <li><b>Add it.</b> One command:<br><code class="cmd">claude mcp add --transport http sangati https://sangati.alpha-forge.dev/api/mcp-account</code></li>
-          <li><b>Authenticate.</b> Run <code class="cmd">/mcp</code> inside Claude Code and choose Authenticate. It opens the Sangati page and signs in by itself.</li>
-          <li><b>Ask.</b> Until you authenticate it reports "Needs authentication" and offers no tools, which is what we saw when we ran this command.</li>
-        </ol>
-      </div>
-      <div class="pane" id="pane-rest" role="tabpanel" aria-labelledby="tab-rest" hidden>
-        <ol class="steps">
-          <li><b>Get a token.</b> Approve a connector once against <code class="cmd">/.well-known/oauth-authorization-server</code>, or take a key from the table above. A key is accepted on the per-area endpoint <code class="cmd">https://sangati.alpha-forge.dev/api/mcp/business</code>, not on the account address.</li>
-          <li><b>Initialize.</b> POST a JSON-RPC <code class="cmd">initialize</code> to that endpoint with <code class="cmd">Authorization: Bearer &lt;token&gt;</code>.</li>
-          <li><b>List.</b> POST <code class="cmd">tools/list</code> for the tools your areas hold, then <code class="cmd">tools/call</code> for one.</li>
-        </ol>
-      </div>
+      <div class="ccode"><code id="acccode"></code><button type="button" id="accopy">copy</button></div>
+      <ol class="csteps" id="acsteps"></ol>
+      <p class="cstate" id="acstate"></p>
     </div>
   </section>
 
@@ -456,6 +499,10 @@ function render() {
 
   const lic = DATA.licence;
   document.getElementById('keysec').style.display = lic && lic.key ? '' : 'none';
+  // The named-key list belongs to the key above it: with no key loaded there is
+  // nothing to mint from, so it goes away with the section it sits under.
+  const ks = document.getElementById('keyssec');
+  if (ks) ks.style.display = lic && lic.key ? '' : 'none';
   paintGate();
   // After the key is parsed, not before: the made list is fetched with it.
   renderMade();
@@ -1122,7 +1169,9 @@ async function loadAccount() {
     if (payload.key_tied && !payload.user) { notice('tied'); return; }
     if (payload.reason && payload.reason !== 'no key') { keyForm(payload.reason); return; }
     render();
-    keyForm(null);
+    // One key section, not two: the paste box is only for someone who has no key
+    // loaded yet. With a key in hand the page shows the key itself and nothing else.
+    if (!(payload.licence && payload.licence.key)) keyForm(null);
     return;
   }
   render();
@@ -1362,6 +1411,78 @@ if (hasSessionHint()) loadClerk();
   // from the end of the draw, not from page load, so a slow load never cuts it short.
   var DRAW_END = 650, HOLD = 1200;
   setTimeout(lift, DRAW_END + HOLD);
+})();
+
+// The connect slider, the same one the homepage uses: one code field, its contents
+// swapped by the pick above it.
+(function () {
+  const A = 'https://sangati.alpha-forge.dev/api/mcp-account';
+  const REST = 'curl -X POST https://sangati.alpha-forge.dev/api/mcp/business \\\n  -H "authorization: Bearer $KEY" \\\n  -H "content-type: application/json" \\\n  -d \'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\'';
+  const CLIENTS = [
+    { code: A,
+      steps: ['<b>Add a connector.</b> In the app\'s settings, add a custom connector and paste the line above.',
+              '<b>Approve once.</b> A Sangati page names the app and asks once. Press Allow.'],
+      state: 'The app signs in by itself. There is no key to copy.' },
+    { code: 'claude mcp add --transport http sangati ' + A,
+      steps: ['<b>Run it.</b> It answers "Added HTTP MCP server".',
+              '<b>Authenticate.</b> Run <code class="cmd">/mcp</code> and choose Authenticate.'],
+      state: 'Before that it lists as "Needs authentication" and offers no tools.' },
+    { code: REST,
+      steps: ['<b>Take the key</b> for that area from your dashboard.',
+              '<b>Call tools/list</b> on the same endpoint, then tools/call.'],
+      state: 'Checked: 200, serverInfo sangati-business. A key works on the per-area endpoint, not on the account address.' }
+    ,
+    { code: '[mcp_servers.sangati]\nurl = "https://sangati.alpha-forge.dev/api/mcp-account"',
+      steps: ['<b>Add the block.</b> Append it to <code class="cmd">~/.codex/config.toml</code>.',
+              '<b>Sign in.</b> Run <code class="cmd">codex mcp login sangati</code>.'],
+      state: 'From Codex\'s MCP docs. Not run here: codex mcp add hung.' },
+    { code: '{\n  "mcpServers": {\n    "sangati": { "httpUrl": "https://sangati.alpha-forge.dev/api/mcp-account" }\n  }\n}',
+      steps: ['<b>Add it to settings.</b> Put it in <code class="cmd">~/.gemini/settings.json</code>.',
+              '<b>Start it.</b> Run <code class="cmd">/mcp</code> in Gemini CLI; it runs the sign-in.'],
+      state: 'From Gemini CLI\'s MCP docs. Not run here.' },
+    { code: '{\n  "mcpServers": {\n    "sangati": { "type": "http", "url": "https://sangati.alpha-forge.dev/api/mcp-account" }\n  }\n}',
+      steps: ['<b>Add the file.</b> Put it in <code class="cmd">.mcp.json</code> at the workspace root.',
+              '<b>Start it.</b> Start Sangati from the MCP servers list in Copilot chat.'],
+      state: 'From VS Code\'s MCP reference. Not run here.' }
+    ,
+    { code: '{\n  "mcpServers": {\n    "sangati": { "url": "https://sangati.alpha-forge.dev/api/mcp-account" }\n  }\n}',
+      steps: ['<b>Add the file.</b> Put it in <code class="cmd">~/.cursor/mcp.json</code>, or in a project\'s <code class="cmd">.cursor/mcp.json</code>.',
+              '<b>Restart Cursor.</b> It shows up under Tools & Integrations, then MCP tools.'],
+      state: 'From GitHub\'s install guide for their MCP server, not Cursor\'s own docs. Not run here.' }
+  ];
+  const picks = [...document.querySelectorAll('#acpick .cpb')];
+  const code = document.getElementById('acccode');
+  const steps = document.getElementById('acsteps');
+  const state = document.getElementById('acstate');
+  const row = document.getElementById('acpick');
+  const centerPick = (el) => {
+    if (!row || row.scrollWidth <= row.clientWidth + 1) return;
+    const left = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
+    row.scrollTo({ left: Math.max(0, Math.min(left, row.scrollWidth - row.clientWidth)), behavior: 'smooth' });
+  };
+  const show = (i) => {
+    const c = CLIENTS[i];
+    picks.forEach((p, k) => { p.classList.toggle('is-on', k === i); p.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
+    code.textContent = c.code;
+    steps.innerHTML = c.steps.map((t) => '<li>' + t + '</li>').join('');
+    state.textContent = c.state;
+    // Scroll only the label row sideways to bring the pick into view. Never call
+    // scrollIntoView here: at load it also scrolls the window, which opened the page
+    // down at this section instead of the top.
+    centerPick(picks[i]);
+  };
+  picks.forEach((p, i) => p.addEventListener('click', () => show(i)));
+  document.getElementById('accopy').addEventListener('click', async (e) => {
+    const b = e.currentTarget, was = b.textContent;
+    let ok = false;
+    try { await navigator.clipboard.writeText(code.textContent); ok = true; } catch (err) {
+      const r = document.createRange(); r.selectNodeContents(code); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    }
+    b.textContent = ok ? 'copied' : 'select and copy';
+    setTimeout(() => { b.textContent = was; }, 1500);
+  });
+  show(0);
 })();
 </script>
 </body>
