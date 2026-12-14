@@ -595,6 +595,39 @@
     #files .filestrip img{max-height:148px;width:auto;max-width:100%}
     #files .filestrip{gap:.7rem}
   }
+
+  /* one code field, one slider above it: the field's contents swap as the pick moves */
+  .cslide{margin:1.2rem 0 0}
+  .cpick{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;gap:.5rem;overflow-x:auto;
+         scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:.15rem}
+  .cpick::-webkit-scrollbar{display:none}
+  .cpb{scroll-snap-align:start;font-family:var(--mono);font-size:var(--t-label);letter-spacing:.14em;
+       text-transform:uppercase;background:transparent;border:1px solid var(--hair2);color:var(--ink);
+       padding:.5rem .7rem;min-height:44px;cursor:pointer;white-space:nowrap}
+  .cpb:hover{border-color:var(--ink)}
+  .cpb.is-on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:700}
+  .ccode{display:flex;align-items:center;gap:.6rem;margin:.9rem 0 0;border:1px solid var(--ink);
+         border-left:5px solid var(--acc);padding:.55rem .6rem;flex-wrap:wrap;min-height:3.2rem}
+  .ccode code{font-family:var(--mono);font-size:var(--t-code);overflow-wrap:anywhere;flex:1 1 12rem;line-height:1.55}
+  .ccode button{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.12em;text-transform:uppercase;
+                border:1px solid var(--ink);background:transparent;padding:.4rem .55rem;cursor:pointer;min-height:44px}
+  .ccode button:hover{background:var(--acc)}
+  .csteps{margin:.85rem 0 0;padding-left:1.05rem;font-size:var(--t-small);line-height:1.45}
+  .csteps li{margin:.3rem 0}
+  .csteps code.cmd{font-family:var(--mono);font-size:var(--t-section);border-bottom:1px solid var(--hair2)}
+  .cstate{margin:.7rem 0 0;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.1em;
+          text-transform:uppercase;color:var(--mut);line-height:1.55}
+  /* the box keeps one height whatever is in it, so nothing below it moves when
+     the pick changes */
+  /* phone: the box is one fixed four-line height for every pick, so nothing below
+     it moves; a longer command scrolls inside the box instead of pushing the page */
+  @media (max-width:55.99rem){.ccode{height:5.6rem;min-height:5.6rem;align-items:flex-start}
+    .ccode code{white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden;overflow-y:auto;
+      max-height:100%;flex:1 1 0;min-width:0;padding-right:.2rem}
+    .csteps{min-height:6.2rem}
+    .cstate{min-height:1.9rem}}
+  @media (min-width:56rem){.cpick{grid-auto-columns:1fr;overflow:visible;scroll-snap-type:none}
+    .ccode{min-height:4.2rem}}
 </style>
 </head>
 <body>
@@ -780,27 +813,16 @@
 
   <section class="areas" id="setup">
     <p class="label"><span class="lno">06</span>set up in one URL</p>
-    <p class="askonce">One address, three clients. Each pane is what that client actually did when we ran it.</p>
-    <div class="tabs" role="tablist" aria-label="Which client">
-      <button class="tab" type="button" role="tab" id="tab-app" aria-controls="pane-app" aria-selected="true">Claude or ChatGPT app</button>
-      <button class="tab" type="button" role="tab" id="tab-code" aria-controls="pane-code" aria-selected="false" tabindex="-1">Claude Code</button>
-      <button class="tab" type="button" role="tab" id="tab-rest" aria-controls="pane-rest" aria-selected="false" tabindex="-1">REST</button>
-    </div>
-    <div class="urlbox"><code id="url-app">https://sangati.alpha-forge.dev/api/mcp-account</code><button type="button" data-copy="url-app">copy</button></div>
-    <div class="pane" id="pane-app" role="tabpanel" aria-labelledby="tab-app">
-      <div class="step"><span class="n">01</span><div><h3>Add a connector</h3><p>In the app's settings, add a custom connector and paste the address above. In a workspace, an admin adds it once for everyone.</p></div></div>
-      <div class="step"><span class="n">02</span><div><h3>Approve once</h3><p>A Sangati page opens, names the app, and asks once. Press Allow.</p></div></div>
-      <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>The app's tools are the ones your areas hold. Anything that sends or spends still stops for a yes.</p></div></div>
-    </div>
-    <div class="pane" id="pane-code" role="tabpanel" aria-labelledby="tab-code" hidden>
-      <div class="step"><span class="n">01</span><div><h3>Add the server</h3><p>One command:<br><code class="cmd">claude mcp add --transport http sangati https://sangati.alpha-forge.dev/api/mcp-account</code></p></div></div>
-      <div class="step"><span class="n">02</span><div><h3>Authenticate</h3><p>Run <code class="cmd">/mcp</code> inside Claude Code and choose Authenticate. It opens the Sangati page and signs in by itself.</p></div></div>
-      <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>Until you authenticate it reports "Needs authentication" and offers no tools, which is what we saw when we ran this command.</p></div></div>
-    </div>
-    <div class="pane" id="pane-rest" role="tabpanel" aria-labelledby="tab-rest" hidden>
-      <div class="step"><span class="n">01</span><div><h3>Get a token</h3><p>Approve a connector once against <code class="cmd">/.well-known/oauth-authorization-server</code>, or use a key from your dashboard as a Bearer token.</p></div></div>
-      <div class="step"><span class="n">02</span><div><h3>Initialize</h3><p>POST a JSON-RPC <code class="cmd">initialize</code> to the address with <code class="cmd">Authorization: Bearer &lt;token&gt;</code>.</p></div></div>
-      <div class="step"><span class="n">03</span><div><h3>List</h3><p>POST <code class="cmd">tools/list</code> for the tools your areas hold, then <code class="cmd">tools/call</code> for one.</p></div></div>
+    <p class="askonce">Pick your client. Copy the line. Paste it.</p>
+    <div class="cslide">
+      <div class="cpick" id="cpick" role="tablist" aria-label="Which client">
+        <button type="button" class="cpb is-on" role="tab" aria-selected="true">Claude or ChatGPT app</button>
+        <button type="button" class="cpb" role="tab" aria-selected="false">Claude Code</button>
+        <button type="button" class="cpb" role="tab" aria-selected="false">REST, with a key</button>
+      </div>
+      <div class="ccode"><code id="ccode"></code><button type="button" id="ccopy">copy</button></div>
+      <ol class="csteps" id="csteps"></ol>
+      <p class="cstate" id="cstate"></p>
     </div>
   </section>
 
@@ -1435,6 +1457,50 @@ function boot() { wireConnect(); wireHow(); wireSeq(); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 
+
+// The connect slider: one code field, its contents swapped by the pick above it.
+(function () {
+  const A = 'https://sangati.alpha-forge.dev/api/mcp-account';
+  const REST = 'curl -X POST https://sangati.alpha-forge.dev/api/mcp/business \\\n  -H "authorization: Bearer $KEY" \\\n  -H "content-type: application/json" \\\n  -d \'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\'';
+  const CLIENTS = [
+    { code: A,
+      steps: ['<b>Add a connector.</b> In the app\'s settings, add a custom connector and paste the line above.',
+              '<b>Approve once.</b> A Sangati page names the app and asks once. Press Allow.'],
+      state: 'The app signs in by itself. There is no key to copy.' },
+    { code: 'claude mcp add --transport http sangati ' + A,
+      steps: ['<b>Run it.</b> It answers "Added HTTP MCP server".',
+              '<b>Authenticate.</b> Run <code class="cmd">/mcp</code> and choose Authenticate.'],
+      state: 'Before that it lists as "Needs authentication" and offers no tools.' },
+    { code: REST,
+      steps: ['<b>Take the key</b> for that area from your dashboard.',
+              '<b>Call tools/list</b> on the same endpoint, then tools/call.'],
+      state: 'Checked: 200, serverInfo sangati-business. A key works on the per-area endpoint, not on the account address.' }
+  ];
+  const picks = [...document.querySelectorAll('.cpb')];
+  const code = document.getElementById('ccode');
+  const steps = document.getElementById('csteps');
+  const state = document.getElementById('cstate');
+  const show = (i) => {
+    const c = CLIENTS[i];
+    picks.forEach((p, k) => { p.classList.toggle('is-on', k === i); p.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
+    code.textContent = c.code;
+    steps.innerHTML = c.steps.map((t) => '<li>' + t + '</li>').join('');
+    state.textContent = c.state;
+    if (picks[i].scrollIntoView) picks[i].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  };
+  picks.forEach((p, i) => p.addEventListener('click', () => show(i)));
+  document.getElementById('ccopy').addEventListener('click', async (e) => {
+    const b = e.currentTarget, was = b.textContent;
+    let ok = false;
+    try { await navigator.clipboard.writeText(code.textContent); ok = true; } catch (err) {
+      const r = document.createRange(); r.selectNodeContents(code); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    }
+    b.textContent = ok ? 'copied' : 'select and copy';
+    setTimeout(() => { b.textContent = was; }, 1500);
+  });
+  show(0);
+})();
 </script>
 </body>
 </html>

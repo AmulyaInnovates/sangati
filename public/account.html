@@ -257,7 +257,7 @@
 
   <section class="a-sec" id="clientssec">
     <h2 class="decided-h">Connect your MCP client</h2>
-    <p class="a-fine">Paste this address where the client asks for a connector. The Claude and ChatGPT apps and Claude Code sign in by themselves, on a Sangati page you approve once, so there is no key to copy for them; REST can use that same sign-in or a key from the table above. Each pane is written from what that client actually did when we ran it.</p>
+    <p class="a-fine">Paste this address where the client asks for a connector. The Claude and ChatGPT apps and Claude Code sign in by themselves, on a Sangati page you approve once, so there is no key to copy for them; REST can use that same sign-in, or a key from the table above on the per-area endpoint. A key is not accepted on the account address. Each pane is written from what that client actually did when we ran it.</p>
     <div class="clients">
       <div class="tabs" role="tablist" aria-label="Which client">
         <button class="tab" type="button" role="tab" id="tab-app" aria-controls="pane-app" aria-selected="true">Claude or ChatGPT app</button>
@@ -284,8 +284,8 @@
       </div>
       <div class="pane" id="pane-rest" role="tabpanel" aria-labelledby="tab-rest" hidden>
         <ol class="steps">
-          <li><b>Get a token.</b> Approve a connector once against <code class="cmd">/.well-known/oauth-authorization-server</code>, or use a key from the table above as a Bearer token.</li>
-          <li><b>Initialize.</b> POST a JSON-RPC <code class="cmd">initialize</code> to the address with <code class="cmd">Authorization: Bearer &lt;token&gt;</code>.</li>
+          <li><b>Get a token.</b> Approve a connector once against <code class="cmd">/.well-known/oauth-authorization-server</code>, or take a key from the table above. A key is accepted on the per-area endpoint <code class="cmd">https://sangati.alpha-forge.dev/api/mcp/business</code>, not on the account address.</li>
+          <li><b>Initialize.</b> POST a JSON-RPC <code class="cmd">initialize</code> to that endpoint with <code class="cmd">Authorization: Bearer &lt;token&gt;</code>.</li>
           <li><b>List.</b> POST <code class="cmd">tools/list</code> for the tools your areas hold, then <code class="cmd">tools/call</code> for one.</li>
         </ol>
       </div>
