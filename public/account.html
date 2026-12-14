@@ -343,14 +343,19 @@
   <p class="acctline"><span class="a-acct"></span><span id="sum" class="sum"></span></p>
 
   <section class="a-sec" id="keyssec">
-    <p class="a-num">Extra keys minted from this one</p>
-    <p class="a-fine">This is the same key system, not a second one. Your key above is the one the account runs on: it carries the areas and the expiry. A named key below is another copy of it for one client, and each can be revoked on its own. Revoking a named key stops that client and leaves this one working.</p>
+    <p class="a-num">Named keys</p>
+    <p class="a-fine">Same key system, not a second one. Replacing swaps the key your account runs on; a named key is a credential for one client. Revoking a named key stops that client and leaves your key working.</p>
     <div class="kpanel">
       <table class="ktab">
         <thead><tr><th scope="col">Name</th><th scope="col">Key</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
         <tbody id="krows"></tbody>
       </table>
       <p class="a-fine" id="kempty">No named keys yet.</p>
+      <form class="knew" id="knew">
+        <label class="sr" for="kname">Key name</label>
+        <input id="kname" name="name" placeholder="Key name (e.g. laptop)" maxlength="60" autocomplete="off">
+        <button class="kcreate" type="submit">Add a named key</button>
+      </form>
       <p class="a-fine" id="ksaid" aria-live="polite"></p>
     </div>
   </section>
@@ -514,10 +519,10 @@ function render() {
       // pasted in, and a connection that is already signed in somewhere else.
       '<div class="keyctl" id="keyctl">' +
         '<p class="keyctl-lab">If this key ever leaks</p>' +
-        '<p class="keyctl-line">Make a new key and the old one stops on the next call. Apps that pasted the old key are refused from then on.</p>' +
+        '<p class="keyctl-line">Replace this key and the old one stops on the next call. Apps that pasted the old key are refused from then on.</p>' +
         '<p class="keyctl-line">A ChatGPT or Claude connection that is already signed in is a session in that app. Revoking a key does not end it: end it there, or let the area lapse.</p>' +
         '<div class="keyctl-acts">' +
-          '<button class="a-copy" type="button" id="rotakey">Make a new key</button>' +
+          '<button class="a-copy" type="button" id="rotakey">Replace this key</button>' +
           '<button class="a-copy" type="button" id="revokekey">Revoke this key</button>' +
         '</div>' +
         '<p class="a-fine" id="keyctl-said" aria-live="polite"></p>' +
@@ -898,7 +903,7 @@ function wireKeyControls() {
   const say = (text) => { if (said) said.textContent = text; };
 
   rot.addEventListener('click', async () => {
-    if (!window.confirm('Make a new key? The key on this page stops working on the next call, and apps using it will be refused.')) return;
+    if (!window.confirm('Replace this key? The key on this page stops working on the next call, and apps using it will be refused.')) return;
     rot.disabled = true; rev.disabled = true;
     say('Making a new key...');
     const out = await keysCall({ action: 'rotate', key: DATA.licence.key });
