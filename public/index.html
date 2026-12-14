@@ -629,9 +629,46 @@
     .cstate{min-height:2.9rem}}
   @media (min-width:56rem){.cpick{display:flex;flex-wrap:wrap;overflow:visible;scroll-snap-type:none}
     .ccode{height:7rem;min-height:7rem;align-items:flex-start}}
+
+  /* The mark draws itself once on load, then the sheet lifts. It is fixed, inert and
+     pointer-events:none, so it never blocks the page or moves anything on it. */
+  #boot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--paper);
+        pointer-events:none;opacity:1;transition:opacity .18s linear}
+  #boot.out{opacity:0}
+  #boot .bootmark{width:min(52vw,260px);height:auto;color:var(--ink);display:block}
+  #boot .bm-ring path,#boot .bm-word path,#boot .bm-word circle:not(.bm-dot){
+    stroke-dasharray:1;stroke-dashoffset:1;animation:bm-draw .26s cubic-bezier(.35,0,.2,1) forwards}
+  #boot .bm-dot{opacity:0;animation:bm-dot .16s linear .58s forwards}
+  #boot .bm-ring path:nth-child(1){animation-delay:0s}
+  #boot .bm-ring path:nth-child(2){animation-delay:.035s}
+  #boot .bm-ring path:nth-child(3){animation-delay:.07s}
+  #boot .bm-ring path:nth-child(4){animation-delay:.105s}
+  #boot .bm-ring path:nth-child(5){animation-delay:.14s}
+  #boot .bm-ring path:nth-child(6){animation-delay:.175s}
+  #boot .bm-word path:nth-child(1){animation-delay:.22s}
+  #boot .bm-word circle:nth-child(2){animation-delay:.26s}
+  #boot .bm-word path:nth-child(3){animation-delay:.30s}
+  #boot .bm-word path:nth-child(4){animation-delay:.34s}
+  #boot .bm-word circle:nth-child(5){animation-delay:.38s}
+  #boot .bm-word path:nth-child(6){animation-delay:.42s}
+  #boot .bm-word circle:nth-child(7){animation-delay:.46s}
+  #boot .bm-word path:nth-child(8){animation-delay:.50s}
+  #boot .bm-word path:nth-child(9){animation-delay:.54s}
+  #boot .bm-word path:nth-child(10){animation-delay:.58s}
+  #boot .bm-word path:nth-child(12){animation-delay:.62s}
+  @keyframes bm-draw{to{stroke-dashoffset:0}}
+  @keyframes bm-dot{to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){#boot{display:none}}
 </style>
 </head>
 <body>
+<div id="boot" role="presentation" aria-hidden="true">
+  <svg class="bootmark" viewBox="-423 -377 846 753" xmlns="http://www.w3.org/2000/svg">
+    <g transform="translate(0 -139.00)"><g class="bm-ring" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round"><path pathLength="1" d="M 21.65 -137.50 L 108.25 -87.50"/><path pathLength="1" d="M 129.90 -50.00 L 129.90 50.00"/><path pathLength="1" d="M 108.25 87.50 L 21.65 137.50"/><path pathLength="1" d="M -21.65 137.50 L -108.25 87.50"/><path pathLength="1" d="M -129.90 50.00 L -129.90 -50.00"/><path pathLength="1" d="M -108.25 -87.50 L -21.65 -137.50"/></g></g>
+    <g class="bm-word" transform="translate(-341.5 140.50)" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle pathLength="1" cx="145.00" cy="50.00" r="42"/><path pathLength="1" d="M 187.00 0.00 L 187.00 100.00"/><path pathLength="1" d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle pathLength="1" cx="375.00" cy="50.00" r="42"/><path pathLength="1" d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle pathLength="1" cx="490.00" cy="50.00" r="42"/><path pathLength="1" d="M 532.00 0.00 L 532.00 100.00"/><path pathLength="1" d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path pathLength="1" d="M 563.00 0.00 L 643.00 0.00"/><circle class="bm-dot" cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path pathLength="1" d="M 675.00 12.00 L 675.00 100.00"/></g>
+  </svg>
+</div>
+
 
 <div class="grain" aria-hidden="true"></div>
 <div class="wrap">
@@ -1532,6 +1569,27 @@ else boot();
     setTimeout(() => { b.textContent = was; }, 1500);
   });
   show(0);
+})();
+</script>
+<script>
+// The opening sheet: the mark draws itself, then the sheet lifts. Hard cap below, so
+// it is gone in about a second whatever happens, and it never takes a click.
+(function () {
+  var b = document.getElementById('boot');
+  if (!b) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { b.remove(); return; }
+  var done = false;
+  function lift() {
+    if (done) return; done = true;
+    b.classList.add('out');
+    setTimeout(function () { if (b && b.parentNode) b.remove(); }, 220);
+  }
+  var t0 = Date.now();
+  setTimeout(lift, 800);            // hard cap: the sheet starts lifting at 800ms
+  window.addEventListener('load', function () {
+    // a fast load never cuts the mark short: the sheet still waits for the draw
+    setTimeout(lift, Math.max(0, 760 - (Date.now() - t0)));
+  });
 })();
 </script>
 </body>
