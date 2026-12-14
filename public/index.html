@@ -235,7 +235,10 @@
   .docnav button:disabled:hover{background:transparent;border-color:var(--ink)}
   .docnav .count{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;color:var(--mut)}
   .docstack:focus-visible{outline:2px solid var(--acc);outline-offset:6px}
-  @media (prefers-reduced-motion: reduce){ .doccard{transition:none} }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+    .doccard{transition:none}
+  }
 
   /* picker */
   .rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair2)}
@@ -462,6 +465,15 @@
   .customrow button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   .customnote{margin:.5rem 0 0;font-size:.82rem;line-height:1.45;color:var(--mut)}
   .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  /* interface pass: a visible focus ring everywhere, 44px touch targets, and a
+     line length that stays readable on a wide screen */
+  a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
+    outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
+  button,.tab,.chip,.cta,.browsebtn,.paybtn,.bp-close,.docprev,.docnext,.customrow button,.customrow input{min-height:44px}
+  .docprev,.docnext,.bp-close{min-width:44px}
+  .customnote,.hint,.what,.bp-sub,.askonce,.how-p{max-width:34rem}
+  .pricerow{min-height:3rem}
+  @media (max-width:760px){ .picks{min-height:44px} }
 </style>
 </head>
 <body>
@@ -529,7 +541,7 @@
       <span class="count" id="doccount" aria-live="polite">1 of 3</span>
     </div>
     <figure style="margin:1.6rem 0 0">
-      <img src="/receipt-crop.png" alt="A receipt made by Sangati from a shop's book: Sharma General Store, Receipt No. P-I3, Rs 4,000.00, Four thousand rupees only." style="display:block;width:100%;max-width:390px;height:auto;border:1px solid var(--hair)">
+      <img src="/receipt-crop.png" width="827" height="491" alt="A receipt made by Sangati from a shop's book: Sharma General Store, Receipt No. P-I3, Rs 4,000.00, Four thousand rupees only." style="display:block;width:100%;max-width:390px;height:auto;border:1px solid var(--hair)">
       <figcaption class="hint" style="margin-top:.6rem">This one came back from the live API, through the key, and was opened to check.</figcaption>
     </figure>
   </section>
@@ -776,10 +788,10 @@ INV-2411  Ramesh Yadav    ₹4,850.00  43 days
 <div class="bpanel" id="bpanel" role="dialog" aria-modal="true" aria-labelledby="bptitle">
   <div class="bpanel-in">
     <div class="bp-top">
-      <p class="bp-title" id="bptitle">Browse 57 tools</p>
+      <p class="bp-title" id="bptitle">Browse 60 tools</p>
       <button class="bp-close" id="bpclose" type="button">close</button>
     </div>
-    <p class="bp-sub" id="bpsub">Seven areas, 250 actions. Pick an area, then a tool, to see what it takes.</p>
+    <p class="bp-sub" id="bpsub">Seven areas, 287 actions. Pick an area, then a tool, to see what it takes.</p>
     <div class="bp-grid" id="bpgrid"></div>
     <div id="bplist" hidden></div>
     <div id="bpone" hidden></div>
