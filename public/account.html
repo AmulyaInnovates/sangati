@@ -1360,7 +1360,7 @@ if (hasSessionHint()) loadClerk();
   // The draw itself finishes at about 780ms (last stroke delay .62s + .26s of drawing).
   // The sheet then holds the finished mark for 1.1s and lifts. Both numbers are counted
   // from the end of the draw, not from page load, so a slow load never cuts it short.
-  var DRAW_END = 780, HOLD = 1100;
+  var DRAW_END = 780, HOLD = 1600;
   setTimeout(lift, DRAW_END + HOLD);
 })();
 </script>
