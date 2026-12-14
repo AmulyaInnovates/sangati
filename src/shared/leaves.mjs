@@ -20,6 +20,8 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ToolError } from './registry.mjs';
+import { currentBook } from './db.mjs';
+import { keyBucket, limitedBy } from './rate-limit.mjs';
 import { inr } from './format.mjs';
 import { upiLink, upiExplain } from './paylink.mjs';
 
@@ -29,6 +31,13 @@ const SOURCE = {
   razorpay: 'api.razorpay.com payment links',
   notion: 'api.notion.com / api.airtable.com',
   web: 'the open web, fetched by this process',
+  // Public data: one fixed address each, no key, and the caller chooses a value,
+  // never an address.
+  weather: 'Open-Meteo (api.open-meteo.com, no key, no account)',
+  place: 'Open-Meteo geocoding (geocoding-api.open-meteo.com, no key, no account)',
+  currency: 'Frankfurter (api.frankfurter.dev, the ECB reference rates, no key, no account)',
+  pincode: 'India Post, through api.postalpincode.in (no key, no account)',
+  ifsc: 'Razorpay\'s public IFSC lookup (ifsc.razorpay.com, no key, no account)',
 };
 
 function missing(vars, what) {
@@ -68,6 +77,77 @@ function stripHtml(html) {
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+// The five public lookups below sit on three services nobody here has a contract
+// with, so they are capped per book the same way an HTTP call is capped per key:
+// one bucket, one statement, the same counters, durable where the deployment has
+// a database. A refusal names the limit and when the count resets, so an agent
+// can slow down instead of retrying blind.
+export const PUBLIC_PER_MINUTE = 60;
+
+async function withinPublicBudget(what) {
+  const bucket = keyBucket(`public:${currentBook().key}`);
+  const hit = await limitedBy(bucket, PUBLIC_PER_MINUTE);
+  if (!hit.ok) {
+    const inSeconds = Math.max(1, hit.retry);
+    throw new ToolError('RATE_LIMITED', `This book has used its ${PUBLIC_PER_MINUTE} public lookups for this minute, so ${what} was not called. The count resets in ${inSeconds} second${inSeconds === 1 ? '' : 's'}. Nothing was read, and nothing is guessed.`);
+  }
+}
+
+// One fixed address, parameters the caller cannot turn into another address, a
+// timeout and a size cap. That is what separates these from fetch_page: a caller
+// picks a PIN code, a currency or a place, never a host. A 404 is not an upstream
+// fault here, it is an answer, so it is named as one.
+async function publicJson(url, what, { notFound } = {}) {
+  let res;
+  try {
+    res = await fetch(url, {
+      redirect: 'error',
+      headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (one public lookup)' },
+      signal: AbortSignal.timeout(9000),
+    });
+  } catch (err) {
+    throw new ToolError('UPSTREAM_UNREACHABLE', `${what} could not be reached from this machine (${err.name === 'TimeoutError' ? 'it did not answer within 9 seconds' : err.message}). Nothing was returned, and nothing is guessed.`);
+  }
+  const text = await res.text();
+  if (res.status === 404 && notFound) throw new ToolError(notFound.code, notFound.message);
+  if (!res.ok) throw new ToolError('UPSTREAM_ERROR', `${what} answered ${res.status}. Nothing was returned, and nothing is guessed.`);
+  if (text.length > 400000) throw new ToolError('UPSTREAM_ERROR', `${what} answered with more than this build will read, so nothing was returned.`);
+  try { return JSON.parse(text); } catch { throw new ToolError('UPSTREAM_ERROR', `${what} answered with something that is not JSON.`); }
+}
+
+// The weather codes the forecast service uses, in words. A code this build does
+// not know is reported as its number rather than guessed at.
+const SKY = {
+  0: 'clear', 1: 'mainly clear', 2: 'partly cloudy', 3: 'overcast',
+  45: 'fog', 48: 'freezing fog',
+  51: 'light drizzle', 53: 'drizzle', 55: 'heavy drizzle', 56: 'freezing drizzle', 57: 'heavy freezing drizzle',
+  61: 'light rain', 63: 'rain', 65: 'heavy rain', 66: 'freezing rain', 67: 'heavy freezing rain',
+  71: 'light snow', 73: 'snow', 75: 'heavy snow', 77: 'snow grains',
+  80: 'light showers', 81: 'showers', 82: 'heavy showers', 85: 'snow showers', 86: 'heavy snow showers',
+  95: 'a thunderstorm', 96: 'a thunderstorm with hail', 99: 'a thunderstorm with heavy hail',
+};
+const sky = (code) => SKY[code] || `weather code ${code}`;
+
+// The one place a name points at, and the other places it could have meant, so
+// the answer says which town it used instead of assuming.
+async function placeMatches(query) {
+  const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
+  url.searchParams.set('name', query);
+  url.searchParams.set('count', '5');
+  url.searchParams.set('language', 'en');
+  url.searchParams.set('format', 'json');
+  const body = await publicJson(url, 'The place lookup');
+  const rows = Array.isArray(body?.results) ? body.results : [];
+  return rows.map((r) => ({
+    name: r.name,
+    region: [r.admin1, r.country].filter(Boolean).join(', ') || null,
+    latitude: r.latitude,
+    longitude: r.longitude,
+    timezone: r.timezone || null,
+    population: typeof r.population === 'number' ? r.population : null,
+  }));
 }
 
 export const LEAVES = [
@@ -405,6 +485,215 @@ export const LEAVES = [
       return { data: { url: args.url, content_type: type, title: /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.trim() || null, text: text.slice(0, max), note: 'HTML reduced to text.' } };
     },
     summary: (a) => `read ${a.url}`,
+  },
+
+  // ---- 7. public data: no key, no account, one fixed address each ----------
+  {
+    name: 'weather',
+    title: 'The weather for a place',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'Today and the next few days for a place named in words: what it is now, the high and the low, and the chance of rain, from Open-Meteo. It needs no key and no account. The place is looked up first; when a name fits more than one town the result says which town it used and which others it could have been. Nothing is written and nothing is guessed: a place it cannot find is named as not found.',
+    source: SOURCE.weather,
+    input: {
+      place: z.string().describe('The place in words, e.g. "Faridabad" or "Connaught Place, Delhi".'),
+      days: z.number().int().min(1).max(7).optional().describe('How many days to look at, default 3.'),
+    },
+    handler: async (args) => {
+      const place = String(args.place || '').trim();
+      if (place.length < 2) throw new ToolError('INVALID_PLACE', 'A place needs at least two letters to look up. Nothing was called.');
+      await withinPublicBudget('the weather service');
+      const matches = await placeMatches(place);
+      if (!matches.length) throw new ToolError('NO_SUCH_PLACE', `No place called "${place}" was found. Nothing was called after that, and no weather is reported.`);
+      const at = matches[0];
+      const days = args.days || 3;
+      const url = new URL('https://api.open-meteo.com/v1/forecast');
+      url.searchParams.set('latitude', String(at.latitude));
+      url.searchParams.set('longitude', String(at.longitude));
+      url.searchParams.set('current', 'temperature_2m,precipitation,weather_code');
+      url.searchParams.set('daily', 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max');
+      url.searchParams.set('timezone', 'auto');
+      url.searchParams.set('forecast_days', String(days));
+      const body = await publicJson(url, 'The weather service');
+      const daily = body?.daily || {};
+      const rows = Array.isArray(daily.time) ? daily.time.map((date, i) => ({
+        date,
+        sky: sky(daily.weather_code?.[i]),
+        high_c: daily.temperature_2m_max?.[i] ?? null,
+        low_c: daily.temperature_2m_min?.[i] ?? null,
+        rain_chance_pct: daily.precipitation_probability_max?.[i] ?? null,
+      })) : [];
+      const current = body?.current || {};
+      return {
+        data: {
+          place: { name: at.name, region: at.region, latitude: at.latitude, longitude: at.longitude, timezone: at.timezone },
+          other_places: matches.slice(1).map((m) => ({ name: m.name, region: m.region })),
+          now: {
+            at: current.time ?? null,
+            temperature_c: current.temperature_2m ?? null,
+            rain_mm: current.precipitation ?? null,
+            sky: current.weather_code == null ? null : sky(current.weather_code),
+          },
+          days: rows,
+          note: 'From Open-Meteo for the place named first. It is a forecast, not a record of what happened, and it is the town named above even when another shares the name.',
+        },
+      };
+    },
+    summary: (a) => `weather for ${a.place}`,
+  },
+
+  {
+    name: 'place',
+    title: 'Find a place and its coordinates',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'Turns a place name into the towns it could mean, with coordinates, the state or region, the country and the timezone, from Open-Meteo\'s public lookup. It needs no key and no account. Up to five matches come back and none is picked for the caller. Nothing is written.',
+    source: SOURCE.place,
+    input: {
+      query: z.string().describe('The place name to look up.'),
+    },
+    handler: async (args) => {
+      const query = String(args.query || '').trim();
+      if (query.length < 2) throw new ToolError('INVALID_PLACE', 'A place needs at least two letters to look up. Nothing was called.');
+      await withinPublicBudget('the place lookup');
+      const matches = await placeMatches(query);
+      if (!matches.length) throw new ToolError('NO_SUCH_PLACE', `No place matching "${query}" was found. Nothing is reported in its place.`);
+      return {
+        data: {
+          query,
+          matches,
+          count: matches.length,
+          note: 'Open-Meteo\'s public place lookup. Two towns can share a name, so the one meant has to be picked by region rather than by the first row.',
+        },
+      };
+    },
+    summary: (a) => `places matching ${a.query}`,
+  },
+
+  {
+    name: 'currency',
+    title: 'An exchange rate and a conversion',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'The exchange rate between two currencies on the latest published day, and what an amount comes to in the other one, from Frankfurter\'s copy of the European Central Bank reference rates. It needs no key and no account. The rate carries its own date, because a rate is only true for a day. Nothing is written, and no bank\'s own rate is claimed.',
+    source: SOURCE.currency,
+    input: {
+      from: z.string().describe('The currency the amount is in, as a three letter code, e.g. USD.'),
+      to: z.string().describe('The currency to convert to, as a three letter code, e.g. INR.'),
+      amount: z.number().positive().optional().describe('The amount to convert, default 1.'),
+    },
+    handler: async (args) => {
+      const from = String(args.from || '').trim().toUpperCase();
+      const to = String(args.to || '').trim().toUpperCase();
+      if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to)) {
+        throw new ToolError('INVALID_CURRENCY', 'A currency is a three letter code, like USD or INR. Nothing was called.');
+      }
+      const amount = args.amount ?? 1;
+      if (!(amount > 0)) throw new ToolError('INVALID_AMOUNT', 'The amount has to be more than zero. Nothing was called.');
+      if (from === to) {
+        return { data: { from, to, rate: 1, amount, converted: amount, date: null, note: 'Both sides are the same currency, so the amount is unchanged and no rate was fetched.' } };
+      }
+      await withinPublicBudget('the exchange rate service');
+      const url = new URL('https://api.frankfurter.dev/v1/latest');
+      url.searchParams.set('base', from);
+      url.searchParams.set('symbols', to);
+      const body = await publicJson(url, 'The exchange rate service');
+      const rate = body?.rates?.[to];
+      if (typeof rate !== 'number') {
+        throw new ToolError('NO_SUCH_RATE', `No ${from} to ${to} rate was published for ${body?.date || 'the latest day'}. The currencies may be spelled right and still not be quoted against each other. Nothing is converted.`);
+      }
+      return {
+        data: {
+          from, to, rate,
+          amount,
+          converted: Math.round(amount * rate * 100) / 100,
+          date: body?.date ?? null,
+          note: `The European Central Bank reference rate published for ${body?.date || 'the latest day'}. A bank, a card and a payment app each add their own margin, so this is the reference, not the rate anyone will be given.`,
+        },
+      };
+    },
+    summary: (a) => `${a.from} to ${a.to}`,
+  },
+
+  {
+    name: 'pincode',
+    title: 'What a PIN code covers',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'The state, the district and the post offices a six digit Indian PIN code covers, from India Post\'s public lookup. It needs no key and no account. It is for filling an address and checking one, not for proving where someone lives. A code that does not exist is named as not found.',
+    source: SOURCE.pincode,
+    input: {
+      pincode: z.string().describe('The six digit PIN code.'),
+    },
+    handler: async (args) => {
+      const pin = String(args.pincode || '').trim();
+      if (!/^\d{6}$/.test(pin)) throw new ToolError('INVALID_PINCODE', 'A PIN code is six digits. Nothing was called.');
+      await withinPublicBudget('the PIN code lookup');
+      const body = await publicJson(new URL(`https://api.postalpincode.in/pincode/${pin}`), 'The PIN code lookup', {
+        notFound: { code: 'NO_SUCH_PINCODE', message: `PIN code ${pin} is not in India Post\'s list. Nothing is reported for it.` },
+      });
+      const row = Array.isArray(body) ? body[0] : body;
+      const offices = Array.isArray(row?.PostOffice) ? row.PostOffice : [];
+      if (String(row?.Status || '').toLowerCase() !== 'success' || !offices.length) {
+        throw new ToolError('NO_SUCH_PINCODE', `PIN code ${pin} is not in India Post\'s list. Nothing is reported for it.`);
+      }
+      const first = offices[0];
+      return {
+        data: {
+          pincode: pin,
+          state: first.State || null,
+          district: first.District || null,
+          division: first.Division || null,
+          area_count: offices.length,
+          areas: offices.slice(0, 12).map((o) => ({ name: o.Name, branch_type: o.BranchType || null, delivery: o.DeliveryStatus || null })),
+          note: `India Post\'s list for this code, ${offices.length} office(s). An address is more than a PIN code, so this fills the town and the state and stops there.`,
+        },
+      };
+    },
+    summary: (a) => `PIN ${a.pincode}`,
+  },
+
+  {
+    name: 'ifsc',
+    title: 'The bank branch behind an IFSC',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'The bank, the branch, the address and whether the branch takes IMPS, RTGS and UPI, from Razorpay\'s public IFSC lookup. It needs no key and no account. It is for putting the right branch on an invoice or a payment request and for checking one before money is sent, not for confirming that an account number is real: the account number is not part of an IFSC.',
+    source: SOURCE.ifsc,
+    input: {
+      ifsc: z.string().describe('The eleven character IFSC, e.g. HDFC0000001.'),
+    },
+    handler: async (args) => {
+      const code = String(args.ifsc || '').trim().toUpperCase();
+      if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(code)) {
+        throw new ToolError('INVALID_IFSC', 'An IFSC is eleven characters: four letters, a zero, then six letters or digits. Nothing was called.');
+      }
+      await withinPublicBudget('the IFSC lookup');
+      const body = await publicJson(new URL(`https://ifsc.razorpay.com/${code}`), 'The IFSC lookup', {
+        notFound: { code: 'NO_SUCH_IFSC', message: `No branch is listed for ${code}. Nothing is reported for it.` },
+      });
+      return {
+        data: {
+          ifsc: code,
+          bank: body?.BANK || null,
+          branch: body?.BRANCH || null,
+          address: body?.ADDRESS || null,
+          city: body?.CITY || null,
+          district: body?.DISTRICT || null,
+          state: body?.STATE || null,
+          contact: body?.CONTACT || null,
+          micr: body?.MICR || null,
+          supports: { imps: body?.IMPS === true, rtgs: body?.RTGS === true, upi: body?.UPI === true, neft: body?.NEFT === true },
+          note: 'The branch as Razorpay\'s public lookup has it. An IFSC names a branch, not an account, so this cannot tell you whose account a number is.',
+        },
+      };
+    },
+    summary: (a) => `IFSC ${a.ifsc}`,
   },
 ];
 

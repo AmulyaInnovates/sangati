@@ -396,6 +396,6 @@ export const timeVertical = {
     ...timeTools,
     ...timeExtraTools,
     ...documentToolsFor('time'),
-    ...leavesFor('time', ['zapier_action', 'google_read', 'google_write', 'fetch_page']),
+    ...leavesFor('time', ['zapier_action', 'google_read', 'google_write', 'fetch_page', 'weather', 'place']),
   ]),
 };

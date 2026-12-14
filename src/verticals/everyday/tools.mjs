@@ -539,6 +539,6 @@ export const everydayVertical = {
     ...documentToolsFor('everyday'),
     ...fileTools,
     ...commonFor('everyday', ['draft_email', 'send_email', 'fill_form']),
-    ...leavesFor('everyday', ['zapier_action', 'google_read', 'google_write', 'payment_link', 'list_store_read', 'list_store_append', 'fetch_page']),
+    ...leavesFor('everyday', ['zapier_action', 'google_read', 'google_write', 'payment_link', 'list_store_read', 'list_store_append', 'fetch_page', 'weather', 'place', 'pincode']),
   ]),
 };

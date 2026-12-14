@@ -1,12 +1,12 @@
 {
  "total_tools": 60,
- "total_actions": 287,
+ "total_actions": 296,
  "areas": [
   {
    "id": "business",
    "name": "Business and entrepreneurship",
    "tools": 7,
-   "actions": 48,
+   "actions": 51,
    "list": [
     {
      "name": "invoices",
@@ -107,9 +107,12 @@
       "zapier",
       "list_read",
       "list_append",
-      "fetch_page"
+      "fetch_page",
+      "pincode",
+      "ifsc",
+      "currency"
      ],
-     "about": "Google, Zapier, a Notion or Airtable list, and a page read off the web.",
+     "about": "Google, Zapier, a Notion or Airtable list, a page read off the web, and three public lookups that need no key: a PIN code, an IFSC branch, and an exch…",
      "changes": true
     }
    ]
@@ -118,7 +121,7 @@
    "id": "finance",
    "name": "Financial management",
    "tools": 11,
-   "actions": 54,
+   "actions": 55,
    "list": [
     {
      "name": "books",
@@ -257,9 +260,10 @@
       "zapier",
       "list_read",
       "list_append",
-      "fetch_page"
+      "fetch_page",
+      "currency"
      ],
-     "about": "Zapier, a Notion or Airtable list, and a page read off the web.",
+     "about": "Zapier, a Notion or Airtable list, a page read off the web, and an exchange rate that needs no key.",
      "changes": true
     }
    ]
@@ -268,7 +272,7 @@
    "id": "time",
    "name": "Time and productivity",
    "tools": 7,
-   "actions": 24,
+   "actions": 26,
    "list": [
     {
      "name": "calendar",
@@ -345,9 +349,11 @@
       "google_read",
       "google_write",
       "zapier",
-      "fetch_page"
+      "fetch_page",
+      "weather",
+      "place"
      ],
-     "about": "Google Calendar and Tasks, Zapier, and a page read off the web.",
+     "about": "Google Calendar and Tasks, Zapier, a page read off the web, and the weather and the coordinates of a place, neither of which needs a key.",
      "changes": true
     }
    ]
@@ -576,7 +582,7 @@
    "id": "everyday",
    "name": "Everyday operations",
    "tools": 14,
-   "actions": 61,
+   "actions": 64,
    "list": [
     {
      "name": "bills",
@@ -746,9 +752,12 @@
       "payment_link",
       "list_read",
       "list_append",
-      "fetch_page"
+      "fetch_page",
+      "weather",
+      "place",
+      "pincode"
      ],
-     "about": "Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, and a page read off the web.",
+     "about": "Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, a page read off the web, and three public lookups that need no key: the weat…",
      "changes": true
     }
    ]

@@ -58,7 +58,7 @@ tests and the audit trail are the same either way.
 | drafting | draft_followup_message, draft_invoice, draft_purchase_order, draft_broadcast | real |
 | acting, behind the gate | create_invoice_in_billing, log_new_enquiry, send_whatsapp_message | real |
 | the common layer | draft_email, send_email, fill_form, register_person | real |
-| external leaves | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page | real; every one except `fetch_page` and the UPI path of `payment_link` needs a key |
+| external leaves | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page, weather, place, currency, pincode, ifsc | real; every one except `fetch_page`, the five public lookups and the UPI path of `payment_link` needs a key |
 
 The billing tool on the same store: dashboard, invoices (list, detail, new, record
 payment), customers (list, detail), stock, suppliers and rates, messages (drafts,
@@ -78,13 +78,20 @@ The leaves live once, in `src/shared/leaves.mjs`, and each server takes the ones
 that belong to it. Every one of them refuses with `NOT_CONFIGURED` naming the
 missing credential, and none of them invents a result.
 
+Five leaves are public data and need no credential at all: `weather` and `place`
+(Open-Meteo), `currency` (Frankfurter, the ECB reference rates), `pincode` (India
+Post) and `ifsc` (Razorpay's public branch lookup). Each one calls a single fixed
+address with a value the caller chooses, never an address, which is what keeps
+them apart from `fetch_page`; each refuses input it cannot use before calling
+anything, and a code it cannot find is named as not found. They are capped at sixty a minute per book, through the same counter the HTTP limit uses, so a loop cannot spend a shared free service on one book's behalf; the refusal names the limit and when the count resets.
+
 | server | leaves it carries |
 |---|---|
-| business | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page |
-| finance | zapier_action, payment_link, list_store_read, list_store_append, fetch_page |
-| everyday | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page |
+| business | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page, pincode, ifsc, currency |
+| finance | zapier_action, payment_link, list_store_read, list_store_append, fetch_page, currency |
+| everyday | zapier_action, google_read, google_write, payment_link, list_store_read, list_store_append, fetch_page, weather, place, pincode |
 | people | zapier_action, google_read, google_write, send_email (Resend), fetch_page |
-| time | zapier_action, google_read, google_write, fetch_page |
+| time | zapier_action, google_read, google_write, fetch_page, weather, place |
 | health | zapier_action, fetch_page |
 
 Health carries no sharing leaf on purpose: its rule is that nothing leaves the

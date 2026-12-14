@@ -15,16 +15,18 @@ does not invent a figure, a paper, a customer or a topic.
 
 | Area | Tools | Actions |
 |---|---|---|
-| Business and entrepreneurship | 7 | 48 |
-| Financial management | 11 | 54 |
-| Time and productivity | 7 | 24 |
+| Business and entrepreneurship | 7 | 51 |
+| Financial management | 11 | 55 |
+| Time and productivity | 7 | 26 |
 | Health and wellbeing | 9 | 37 |
 | People and relationships | 8 | 31 |
-| Everyday operations | 14 | 61 |
+| Everyday operations | 14 | 64 |
 | Education | 4 | 32 |
-| **All seven** | **60** | **287** |
+| **All seven** | **60** | **296** |
 
 ## What changed since the first draft of this file
+
+**Five public lookups, no key and no account.** The toolkit could read a page it was handed and nothing else that lives outside the book. Five leaves now answer from public services, each at one fixed address with the caller choosing a value rather than an address: the weather for a place (Open-Meteo), the coordinates and region behind a place name (the same), an exchange rate and a conversion (Frankfurter's copy of the ECB reference rates), what a six digit PIN code covers (India Post), and the bank branch behind an IFSC (Razorpay's public lookup). Business carries the PIN code, the branch and the rate; Finance the rate; Time the weather and a place; Everyday the weather, a place and a PIN code. Each refuses input it cannot use before calling anything, reports a service that is down as down, and names a code it cannot find as not found instead of inventing one. A rate carries its own date, because a rate is only true for a day. They are also capped: sixty lookups a minute per book, counted in the same place and the same way as the HTTP limit, and a refusal names the limit and the seconds until the count resets.
 
 **Purchase order as a page.** Print a purchase order already recorded in the book, exactly as recorded, with a line for the person who authorises it. It sends nothing and places nothing.
 

@@ -56,9 +56,10 @@ export const GROUPS = {
       ['statement', 'make_statement'], ['deck', 'make_deck'], ['challan', 'make_challan'],
       ['purchase_order', 'make_purchase_order'],
     ] },
-    { name: 'connect', title: 'Another service', description: 'Google, Zapier, a Notion or Airtable list, and a page read off the web.', ops: [
+    { name: 'connect', title: 'Another service', description: 'Google, Zapier, a Notion or Airtable list, a page read off the web, and three public lookups that need no key: a PIN code, an IFSC branch, and an exchange rate.', ops: [
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'],
       ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
+      ['pincode', 'pincode'], ['ifsc', 'ifsc'], ['currency', 'currency'],
     ] },
   ],
 
@@ -107,8 +108,9 @@ export const GROUPS = {
     { name: 'documents', title: 'Statements and the review deck as files', description: 'The statement of what is owed and the month\'s review deck, each a real file behind the key.', ops: [
       ['statement', 'make_statement'], ['deck', 'make_deck'], ['payables_checklist', 'make_payables_checklist'], ['recurring_charge_review', 'make_recurring_charge_review'],
     ] },
-    { name: 'connect', title: 'Another service', description: 'Zapier, a Notion or Airtable list, and a page read off the web.', ops: [
+    { name: 'connect', title: 'Another service', description: 'Zapier, a Notion or Airtable list, a page read off the web, and an exchange rate that needs no key.', ops: [
       ['zapier', 'zapier_action'], ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
+      ['currency', 'currency'],
     ] },
   ],
 
@@ -132,8 +134,9 @@ export const GROUPS = {
       ['plan_file', 'make_week_plan'], ['review_file', 'make_week_review'], ['agenda_file', 'make_meeting_agenda'],
       ['brief_file', 'make_meeting_brief'],
     ] },
-    { name: 'connect', title: 'Another service', description: 'Google Calendar and Tasks, Zapier, and a page read off the web.', ops: [
+    { name: 'connect', title: 'Another service', description: 'Google Calendar and Tasks, Zapier, a page read off the web, and the weather and the coordinates of a place, neither of which needs a key.', ops: [
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'], ['fetch_page', 'fetch_page'],
+      ['weather', 'weather'], ['place', 'place'],
     ] },
   ],
 
@@ -247,10 +250,11 @@ export const GROUPS = {
     { name: 'links', title: 'Links out to other apps', description: 'An Uber link with the trip filled in, a search on Swiggy, Blinkit, BigBasket or Flipkart, and which platforms are wired.', ops: [
       ['ride', 'ride_link'], ['search', 'open_platform_search'], ['platforms', 'read_platform_links'],
     ] },
-    { name: 'connect', title: 'Another service', description: 'Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, and a page read off the web.', ops: [
+    { name: 'connect', title: 'Another service', description: 'Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, a page read off the web, and three public lookups that need no key: the weather, a place, and a PIN code.', ops: [
       ['draft_email', 'draft_email'], ['send_email', 'send_email'], ['fill_form', 'fill_form'],
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'],
       ['payment_link', 'payment_link'], ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
+      ['weather', 'weather'], ['place', 'place'], ['pincode', 'pincode'],
     ] },
   ],
 
