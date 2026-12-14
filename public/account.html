@@ -159,6 +159,19 @@
            color:var(--ink);font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}
   .kcreate:hover{background:var(--ink);color:var(--paper)}
   .kcreate:disabled{opacity:.5;cursor:default}
+  /* Connect your MCP client: a tab row, the address, and only the steps that
+     client needs. The pill is the accent because it is the live choice. */
+  .clients{margin:1rem 0 0;border:1px solid var(--ink);background:var(--paper);padding:1rem 1.1rem 1.2rem}
+  .tabs{display:flex;gap:.4rem;flex-wrap:wrap;border-bottom:1px solid var(--hair);padding-bottom:.8rem}
+  .tab{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;background:transparent;
+       border:1px solid var(--hair2);border-radius:999px;color:var(--ink);padding:.5rem .8rem;cursor:pointer;min-height:44px}
+  .tab[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:700}
+  .urlrow{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:1rem 0 0}
+  .urlrow code{font-family:var(--mono);font-size:.72rem;border:1px solid var(--hair2);padding:.5rem .6rem;flex:1 1 14rem;overflow-wrap:anywhere}
+  .pane[hidden]{display:none}
+  .steps{margin:.9rem 0 0;padding-left:1.2rem;font-size:.9rem;line-height:1.5}
+  .steps li{margin:.45rem 0}
+  .steps .cmd{font-family:var(--mono);font-size:.72rem;background:rgba(20,18,16,.06);padding:.12rem .3rem;overflow-wrap:anywhere}
 
   /* Already decided: one row per decision, a hairline between, the yes in bold. */
   .decided{padding:1rem 0;border-top:1px solid var(--hair);font-size:1rem;line-height:1.5;color:var(--mut)}
@@ -239,6 +252,43 @@
         <button class="kcreate" type="submit">Create key</button>
       </form>
       <p class="a-fine" id="ksaid" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="a-sec" id="clientssec">
+    <h2 class="decided-h">Connect your MCP client</h2>
+    <p class="a-fine">Paste this address where the app asks for a connector. The app signs in by itself, on a Sangati page you approve once, so there is no key to copy for the two clients below that do it. Every pane here is written from what that client actually did when we ran it.</p>
+    <div class="clients">
+      <div class="tabs" role="tablist" aria-label="Which client">
+        <button class="tab" type="button" role="tab" id="tab-app" aria-controls="pane-app" aria-selected="true">Claude or ChatGPT app</button>
+        <button class="tab" type="button" role="tab" id="tab-code" aria-controls="pane-code" aria-selected="false" tabindex="-1">Claude Code</button>
+        <button class="tab" type="button" role="tab" id="tab-rest" aria-controls="pane-rest" aria-selected="false" tabindex="-1">REST</button>
+      </div>
+      <div class="urlrow">
+        <code id="mcpurl">https://sangati.alpha-forge.dev/api/mcp-account</code>
+        <button class="a-copy" type="button" id="copyurl">Copy address</button>
+      </div>
+      <div class="pane" id="pane-app" role="tabpanel" aria-labelledby="tab-app">
+        <ol class="steps">
+          <li><b>Add a connector.</b> In the app's settings, add a custom connector and paste the address above.</li>
+          <li><b>Approve once.</b> A Sangati page opens, names the app, and asks once. Press Allow.</li>
+          <li><b>Ask.</b> The app's tools are the ones your areas hold. Nothing is copied by hand.</li>
+        </ol>
+      </div>
+      <div class="pane" id="pane-code" role="tabpanel" aria-labelledby="tab-code" hidden>
+        <ol class="steps">
+          <li><b>Add it.</b> One command:<br><code class="cmd">claude mcp add --transport http sangati https://sangati.alpha-forge.dev/api/mcp-account</code></li>
+          <li><b>Authenticate.</b> Run <code class="cmd">/mcp</code> inside Claude Code and choose Authenticate. It opens the Sangati page and signs in by itself.</li>
+          <li><b>Ask.</b> Until you authenticate it reports "Needs authentication" and offers no tools, which is what we saw when we ran this command.</li>
+        </ol>
+      </div>
+      <div class="pane" id="pane-rest" role="tabpanel" aria-labelledby="tab-rest" hidden>
+        <ol class="steps">
+          <li><b>Get a token.</b> Approve a connector once against <code class="cmd">/.well-known/oauth-authorization-server</code>, or use a key from the table above as a Bearer token.</li>
+          <li><b>Initialize.</b> POST a JSON-RPC <code class="cmd">initialize</code> to the address with <code class="cmd">Authorization: Bearer &lt;token&gt;</code>.</li>
+          <li><b>List.</b> POST <code class="cmd">tools/list</code> for the tools your areas hold, then <code class="cmd">tools/call</code> for one.</li>
+        </ol>
+      </div>
     </div>
   </section>
 
@@ -390,6 +440,7 @@ function render() {
     : '';
   wireKeyControls();
   loadCredentials();
+  wireClients();
   const knew = document.getElementById('knew');
   if (knew && !knew.dataset.wired) { knew.dataset.wired = '1'; knew.addEventListener('submit', createKey); }
   document.querySelectorAll('[data-remove]').forEach((b) => {
@@ -709,6 +760,40 @@ async function revokeKeyRow(b) {
     said.textContent = 'Nothing changed: the request did not reach the server.';
     b.disabled = false;
   }
+}
+
+// The client tabs: one pane at a time, arrow keys move between tabs, and the
+// address is one copy control for all three because it is the same address.
+function wireClients() {
+  const tabs = [...document.querySelectorAll('#clientssec .tab')];
+  if (!tabs.length) return;
+  const show = (tab) => {
+    tabs.forEach((t) => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      const pane = document.getElementById(t.getAttribute('aria-controls'));
+      if (pane) pane.hidden = !on;
+    });
+  };
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => show(tab));
+    tab.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const i = tabs.indexOf(tab);
+      const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus(); show(next);
+    });
+  });
+  const copy = document.getElementById('copyurl');
+  if (copy) copy.addEventListener('click', async () => {
+    const text = (document.getElementById('mcpurl') || {}).textContent || '';
+    const was = copy.textContent;
+    try { await navigator.clipboard.writeText(text.trim()); copy.textContent = 'Copied'; }
+    catch (e) { copy.textContent = 'Select it'; }
+    setTimeout(() => { copy.textContent = was; }, 1600);
+  });
 }
 
 function wireKeyControls() {
