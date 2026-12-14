@@ -608,7 +608,8 @@
   .cpb.is-on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:700}
   .ccode{display:flex;align-items:center;gap:.6rem;margin:.9rem 0 0;border:1px solid var(--ink);
          border-left:5px solid var(--acc);padding:.55rem .6rem;flex-wrap:wrap;min-height:3.2rem}
-  .ccode code{font-family:var(--mono);font-size:var(--t-code);overflow-wrap:anywhere;flex:1 1 12rem;line-height:1.55}
+  .ccode code{font-family:var(--mono);font-size:var(--t-code);overflow-wrap:anywhere;flex:1 1 12rem;line-height:1.55;
+               max-height:100%;overflow-y:auto;min-width:0;white-space:pre-wrap}
   .ccode button{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.12em;text-transform:uppercase;
                 border:1px solid var(--ink);background:transparent;padding:.4rem .55rem;cursor:pointer;min-height:44px}
   .ccode button:hover{background:var(--acc)}
@@ -624,10 +625,10 @@
   @media (max-width:55.99rem){.ccode{height:5.6rem;min-height:5.6rem;align-items:flex-start}
     .ccode code{white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden;overflow-y:auto;
       max-height:100%;flex:1 1 0;min-width:0;padding-right:.2rem}
-    .csteps{min-height:6.2rem}
-    .cstate{min-height:1.9rem}}
-  @media (min-width:56rem){.cpick{grid-auto-columns:1fr;overflow:visible;scroll-snap-type:none}
-    .ccode{min-height:4.2rem}}
+    .csteps{min-height:5.6rem}
+    .cstate{min-height:2.9rem}}
+  @media (min-width:56rem){.cpick{display:flex;flex-wrap:wrap;overflow:visible;scroll-snap-type:none}
+    .ccode{height:7rem;min-height:7rem;align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -819,6 +820,9 @@
         <button type="button" class="cpb is-on" role="tab" aria-selected="true">Claude or ChatGPT app</button>
         <button type="button" class="cpb" role="tab" aria-selected="false">Claude Code</button>
         <button type="button" class="cpb" role="tab" aria-selected="false">REST, with a key</button>
+        <button type="button" class="cpb" role="tab" aria-selected="false">Codex CLI</button>
+        <button type="button" class="cpb" role="tab" aria-selected="false">Gemini CLI</button>
+        <button type="button" class="cpb" role="tab" aria-selected="false">VS Code</button>
       </div>
       <div class="ccode"><code id="ccode"></code><button type="button" id="ccopy">copy</button></div>
       <ol class="csteps" id="csteps"></ol>
@@ -1475,6 +1479,19 @@ else boot();
       steps: ['<b>Take the key</b> for that area from your dashboard.',
               '<b>Call tools/list</b> on the same endpoint, then tools/call.'],
       state: 'Checked: 200, serverInfo sangati-business. A key works on the per-area endpoint, not on the account address.' }
+    ,
+    { code: '[mcp_servers.sangati]\nurl = "https://sangati.alpha-forge.dev/api/mcp-account"',
+      steps: ['<b>Add the block.</b> Append it to <code class="cmd">~/.codex/config.toml</code>.',
+              '<b>Sign in.</b> Run <code class="cmd">codex mcp login sangati</code>.'],
+      state: 'From Codex\'s MCP docs. Not run here: codex mcp add hung.' },
+    { code: '{\n  "mcpServers": {\n    "sangati": { "httpUrl": "https://sangati.alpha-forge.dev/api/mcp-account" }\n  }\n}',
+      steps: ['<b>Add it to settings.</b> Put it in <code class="cmd">~/.gemini/settings.json</code>.',
+              '<b>Start it.</b> Run <code class="cmd">/mcp</code> in Gemini CLI; it runs the sign-in.'],
+      state: 'From Gemini CLI\'s MCP docs. Not run here.' },
+    { code: '{\n  "mcpServers": {\n    "sangati": { "type": "http", "url": "https://sangati.alpha-forge.dev/api/mcp-account" }\n  }\n}',
+      steps: ['<b>Add the file.</b> Put it in <code class="cmd">.mcp.json</code> at the workspace root.',
+              '<b>Start it.</b> Start Sangati from the MCP servers list in Copilot chat.'],
+      state: 'From VS Code\'s MCP reference. Not run here.' }
   ];
   const picks = [...document.querySelectorAll('.cpb')];
   const code = document.getElementById('ccode');
