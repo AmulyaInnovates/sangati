@@ -54,10 +54,13 @@ ok('both accounts start holding their area', entitledAreas(me).join() === 'busin
   ok('a request with no signed-in person removes nothing', !out.ok && out.removed === 0, JSON.stringify(out));
 }
 {
-  // A different key is a new decision, so it clears the record and binds.
+  // A page load presents the same key again and must not undo the removal.
   const again = accountPayload(keys['business+finance'], { user: { id: me, email: 'me@example.com' } });
   bindKeyAreas({ sub: me, payload: again });
-  ok('a different key brings its areas back and clears the removal', entitledAreas(me).sort().join() === 'business,finance', entitledAreas(me).sort().join());
+  ok('a page load with a key does not clear a removal by itself', entitledAreas(me).sort().join() === 'finance', entitledAreas(me).sort().join());
+  // Pasting a key in is the person's own new decision, so that clears it.
+  bindKeyAreas({ sub: me, payload: again, pasted: true });
+  ok('pasting a key in brings its areas back and clears the removal', entitledAreas(me).sort().join() === 'business,finance', entitledAreas(me).sort().join());
 }
 {
   // A longer entitlement elsewhere is never shortened by someone else's removal.

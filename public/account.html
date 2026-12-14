@@ -804,7 +804,7 @@ async function loadAccount() {
   usedBoundKey = !!bound;
   let payload = null;
   try {
-    const res = await fetch('/api/account', { headers: { ...headers, 'x-licence-key': key } });
+    const res = await fetch('/api/account', { headers: { ...headers, 'x-licence-key': key, ...(KEY ? { 'x-key-pasted': '1' } : {}) } });
     if (!res.ok) { notice('no-server'); return; }
     payload = await res.json();
   } catch (e) {

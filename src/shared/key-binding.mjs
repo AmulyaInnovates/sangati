@@ -58,7 +58,7 @@ function lastKeyId(sub) {
   }
 }
 
-export function bindKeyAreas({ sub, payload, now = null }) {
+export function bindKeyAreas({ sub, payload, now = null, pasted = false }) {
   const person = String(sub || '').trim();
   if (!person) return { ok: false, reason: 'no signed-in person', bound: [] };
   const licence = payload && payload.licence;
@@ -69,12 +69,13 @@ export function bindKeyAreas({ sub, payload, now = null }) {
 
   const at = now || nowIso();
   const today = String(at).slice(0, 10);
+  // A removal stands until the person pastes a key in themselves. A page load
+  // presents the same key again, and that must not quietly undo their choice, so
+  // the clearing happens only on an explicit paste.
   const suppressed = new Set(removedAreas(person));
-  // A hash of the whole key, not a prefix of it: every key from this issuer starts
-  // with the same few characters, so a prefix would call two different keys the same.
   const keyId = createHash('sha256').update(String((payload.licence && payload.licence.key) || '')).digest('hex').slice(0, 16);
-  const sameKey = lastKeyId(person) === keyId;
-  if (!sameKey) clearSuppressions(person);
+  if (pasted) clearSuppressions(person);
+  const sameKey = !pasted;
   const bound = [];
   for (const area of areas) {
     if (sameKey && suppressed.has(area.id)) continue;

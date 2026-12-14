@@ -105,7 +105,8 @@ export default async function handler(req, res) {
   // The write happens in their own book and touches nobody else's rows.
   if (payload.signed_in && payload.licence && payload.licence.key && user && user.id) {
     try {
-      const bind = await withBook(() => bindKeyAreas({ sub: user.id, payload }), { account: user.id });
+      const pasted = String(req.headers['x-key-pasted'] || '') === '1';
+      const bind = await withBook(() => bindKeyAreas({ sub: user.id, payload, pasted }), { account: user.id });
       if (bind && bind.bound && bind.bound.length) payload.bound_areas = bind.bound;
     } catch (err) {
       process.stderr.write(`[sangati-account] key binding failed: ${err && (err.code || err.message)}\n`);
