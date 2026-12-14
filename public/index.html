@@ -148,8 +148,24 @@
     .folks li:nth-child(3),.folks li:nth-child(4){border-bottom:0}
     .folks li:nth-child(3){border-top:0}
   }
+  .folks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:1rem;border-top:0}
+  .folks li{display:grid;grid-template-columns:7rem 1fr;grid-template-rows:auto auto;gap:.4rem .85rem;
+            padding:.9rem;border:1px solid var(--hair2);background:var(--paper)}
+  .folks .pwho{grid-column:2;grid-row:1;margin:0;font-size:var(--t-small);line-height:1.42}
+  .folks .pdoc{grid-column:1;grid-row:1/span 2;position:relative;padding:0 .4rem .4rem 0;align-self:start}
+  .folks .pdoc::before,.folks .pdoc::after{content:"";position:absolute;top:0;left:0;right:.4rem;bottom:.4rem;
+            border:1px solid var(--hair2);background:var(--paper);z-index:1}
+  .folks .pdoc::before{transform:translate(.4rem,.4rem)}
+  .folks .pdoc::after{transform:translate(.2rem,.2rem)}
+  .folks .psheet{position:relative;z-index:2;display:grid;gap:.16rem;align-content:start;height:auto;overflow:hidden;
+            border:1px solid var(--ink);background:var(--paper);padding:.4rem .45rem}
+  .folks .psheet span{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.08em;text-transform:uppercase;
+            color:var(--mut);line-height:1.45}
+  .folks .psheet span:first-child{color:var(--ink);font-weight:700}
+  @media (min-width:56rem){.folks{grid-template-columns:1fr 1fr}}
   .folks .tag{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.13em;text-transform:uppercase;
               color:var(--mut);white-space:nowrap;margin-left:.3rem}
+  .folks .tag{grid-column:2;grid-row:2;align-self:end}
   .lead{margin:var(--s-6) 0 var(--s-4);font-size:var(--t-body);line-height:1.5;max-width:22rem}
 
   @keyframes cardIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
@@ -206,23 +222,6 @@
     .proof .cell:not(:first-child){border-left:1px solid var(--hair);padding-left:1rem}
     .proof .cell{padding-right:1rem}
   }
-
-  /* three blocks: a visual and one line */
-  .blocks{padding:0}
-  .block{padding:1.6rem 0 0;margin:1.6rem 0 0;border-top:1px solid var(--hair2)}
-  .block:first-child{border-top:0;margin-top:0;padding-top:1.6rem}
-  .block .bl{margin:0 0 var(--s-2);font-family:var(--mono);font-size:var(--t-label);letter-spacing:.2em;
-             text-transform:uppercase;color:var(--mut)}
-  .vis{border:1px solid var(--ink);padding:.85rem .95rem;font-family:var(--mono);
-       font-size:var(--t-code);line-height:1.58;letter-spacing:0;overflow:hidden}
-  .vis .dim{color:var(--mut)}
-  .vis .kw{color:var(--acc-text)}
-  .vis .pr{color:var(--acc-text)}
-  .block .line{margin:var(--s-4) 0 0;font-size:var(--t-line);line-height:1.3;font-weight:700;letter-spacing:-.022em}
-  .chips{display:flex;gap:.4rem;flex-wrap:wrap}
-  .chip{border:1px solid var(--hair2);padding:.3rem .45rem;font-size:var(--t-label);letter-spacing:.08em;
-        text-transform:uppercase}
-  .chip.on{background:var(--acc);border-color:var(--ink);color:var(--ink);font-weight:700}
 
   /* the three document kinds as one stack of cards: the front one is the
      reading, the two behind peek out so it is obvious there are more */
@@ -435,10 +434,6 @@
      one under the other. Every word stays on the page; the page is just shorter,
      because a 52rem column with a 24rem idea in it wastes the difference. */
   @media (min-width:72rem){
-    .blocks{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;align-items:start}
-    .block{border-top:1px solid var(--hair2);margin:0;padding:1.1rem 0 0}
-    .block:first-child{border-top:1px solid var(--hair2);margin:0;padding-top:1.1rem}
-    .block .line{font-size:var(--t-lead);margin:.8rem 0 0}
     .folks{display:grid;grid-template-columns:1fr 1fr;column-gap:2rem;border-top:1px solid var(--hair2)}
     .folks li{padding:.6rem 0}
   }
@@ -649,47 +644,27 @@
   <section class="areas" id="four">
     <p class="label"><span class="lno">03</span>four people · the same seven areas</p>
     <ul class="folks">
-      <li><b>A student</b> — the syllabus kept, last year's papers matched to a topic, the exam on the calendar. <span class="tag">education · time</span></li>
-      <li><b>A freelancer</b> — the invoice 41 days unpaid, chased in the words you approved. <span class="tag">business · finance</span></li>
-      <li><b>A family</b> — a parent's medicine sheet, the vaccine a child is due, the school notice filed. <span class="tag">health · everyday</span></li>
-      <li><b>A shopkeeper</b> — stock checked, a quotation sent, the GST sheet for the month. <span class="tag">business · finance</span></li>
+      <li>
+        <div class="pdoc" aria-hidden="true"><span class="psheet"><span>syllabus</span><span>past papers</span><span>week plan</span></span></div>
+        <p class="pwho"><b>A student</b> — the syllabus kept, last year's papers matched to a topic, the exam on the calendar.</p>
+        <span class="tag">education · time</span>
+      </li>
+      <li>
+        <div class="pdoc" aria-hidden="true"><span class="psheet"><span>invoice</span><span>statement</span><span>GST sheet</span></span></div>
+        <p class="pwho"><b>A freelancer</b> — the invoice 41 days unpaid, chased in the words you approved.</p>
+        <span class="tag">business · finance</span>
+      </li>
+      <li>
+        <div class="pdoc" aria-hidden="true"><span class="psheet"><span>medicines</span><span>claim pack</span><span>renewals</span></span></div>
+        <p class="pwho"><b>A family</b> — a parent's medicine sheet, the vaccine a child is due, the school notice filed.</p>
+        <span class="tag">health · everyday</span>
+      </li>
+      <li>
+        <div class="pdoc" aria-hidden="true"><span class="psheet"><span>quotation</span><span>ageing</span><span>GST sheet</span></span></div>
+        <p class="pwho"><b>A shopkeeper</b> — stock checked, a quotation sent, the GST sheet for the month.</p>
+        <span class="tag">business · finance</span>
+      </li>
     </ul>
-  </section>
-
-  <section class="blocks">
-    <div class="block">
-      <p class="bl">01 · connect</p>
-      <div class="vis">
-        <div class="dim">// claude_desktop_config.json</div>
-        <div><span class="kw">"mcpServers"</span>: {</div>
-        <div>&nbsp;&nbsp;<span class="kw">"sangati-business"</span>: {</div>
-        <div>&nbsp;&nbsp;&nbsp;&nbsp;"command": "node",</div>
-        <div>&nbsp;&nbsp;&nbsp;&nbsp;"args": ["••••••••••••••••"]</div>
-        <div>&nbsp;&nbsp;}</div>
-        <div>}</div>
-      </div>
-      <p class="line">The real entry for an area is issued after you buy it.</p>
-    </div>
-
-    <div class="block">
-      <p class="bl">02 · ask</p>
-      <div class="vis">
-        <div><span class="pr">&gt;</span> what is still unpaid</div>
-        <div class="dim">7 invoices · ₹36,850</div>
-        <div><span class="pr">&gt;</span> what expires this month</div>
-        <div class="dim">3 documents · 20 Dec, 1 Jan, 7 Feb</div>
-      </div>
-      <p class="line">It reads your book, and nothing else.</p>
-    </div>
-
-    <div class="block">
-      <p class="bl">03 · approve</p>
-      <div class="vis">
-        <div class="chips"><span class="chip">R read</span><span class="chip">D draft</span><span class="chip on">A act · yes, or undoable</span></div>
-        <div class="dim" style="margin-top:.75rem">binding sha256(vertical, tool, action, recipient, channel, words)</div>
-      </div>
-      <p class="line">This action, this person, these words.</p>
-    </div>
   </section>
 
   <section class="areas" id="price">
