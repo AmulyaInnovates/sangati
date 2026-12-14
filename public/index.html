@@ -115,6 +115,41 @@
   .stamp.hit{animation:stamp .66s cubic-bezier(.2,1.5,.35,1) forwards}
   /* On a phone the stamp used to hang past the right edge and get clipped. It
      now sits inside the card, smaller and less rotated, so the word is whole. */
+
+  /* ---- connect, set up, how it works, price slider ---- */
+  .mcp-cta{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:1.1rem 0 0}
+  .mcp-state{font-family:var(--mono);font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);
+             border:1px solid var(--hair2);padding:.35rem .5rem}
+  /* Gated, not dead: it looks unavailable, and pressing it says why. */
+  .cta.gated{opacity:.5}
+  .cta.gated:hover{background:var(--ink);color:var(--paper)}
+  .tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:1.2rem 0 0;border-bottom:1px solid var(--hair2);padding-bottom:.6rem}
+  .tab{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;background:transparent;
+       border:1px solid var(--hair2);color:var(--ink);padding:.5rem .7rem;cursor:pointer}
+  .tab[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .pane[hidden]{display:none}
+  .step{display:grid;grid-template-columns:2.2rem 1fr;gap:.2rem .9rem;padding:.9rem 0;border-bottom:1px solid var(--hair)}
+  .step .n{font-family:var(--mono);font-size:.62rem;color:var(--mut);letter-spacing:.1em}
+  .step h3{margin:0;font-size:1rem;font-weight:700;letter-spacing:-.01em}
+  .step p{margin:.25rem 0 0;font-size:.92rem;line-height:1.5;color:var(--mut)}
+  .urlbox{display:flex;align-items:center;gap:.5rem;margin:.9rem 0 0;border:1px solid var(--ink);padding:.55rem .6rem;flex-wrap:wrap}
+  .urlbox code{font-family:var(--mono);font-size:.68rem;overflow-wrap:anywhere;flex:1 1 12rem}
+  .urlbox button{font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--ink);
+                 background:transparent;padding:.4rem .6rem;cursor:pointer;white-space:nowrap}
+  .urlbox button:hover{background:var(--acc)}
+  .slider{margin:1.2rem 0 0}
+  .slider input[type=range]{width:100%;accent-color:var(--acc);height:1.6rem}
+  .slider .ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.55rem;color:var(--mut);letter-spacing:.08em}
+  .pricerow{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;margin:.9rem 0 0}
+  .pricerow .amt{font-size:2.1rem;font-weight:800;letter-spacing:-.03em}
+  .pricerow .per{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+  .included{list-style:none;margin:.8rem 0 0;padding:0;display:grid;gap:.35rem}
+  .included li{font-size:.92rem;line-height:1.45;display:flex;gap:.5rem;align-items:baseline}
+  .included li .dot{width:.5rem;height:.5rem;background:var(--acc);flex:0 0 auto;margin-top:.4rem}
+  .included li.off{color:var(--mut)}
+  .included li.off .dot{background:var(--hair2)}
+  .what{font-size:.95rem;line-height:1.5;margin:.9rem 0 0;max-width:30rem}
+
   @media (max-width:48rem){
     /* The stamp is decoration (aria-hidden) and at phone widths its rotation
        pushed it past the card and got clipped. It is simply not drawn there;
@@ -510,7 +545,7 @@
     <p class="hint">Tap an area to leave it out. Each tool takes a few actions: <b>customers</b> with <b>history</b>, <b>add</b> or <b>enquiry</b>.</p>
     <p class="pick" id="pick">₹559</p>
     <p class="pick-meta" id="pickmeta">a month · 7 of seven areas · 287 actions</p>
-    <p class="price-mono" id="ladder">₹99 an area, a month<br>Documents come with the area they belong to, at no extra charge</p>
+    <p class="price-mono" id="ladder">₹99 a month for one area, and each area you add costs less than the last<br>Documents come with the area they belong to, at no extra charge</p>
     <p><button class="cta pay" id="paybtn" type="button">pay · preview</button></p>
     <div class="paybox" id="paybox" hidden>
       <p class="paylab">Preview payment</p>
@@ -538,6 +573,70 @@
     </div>
   </section>
 
+
+
+  <section class="areas" id="connect">
+    <p class="label">connect</p>
+    <p class="askonce">Your work is scattered. One URL holds it.</p>
+    <p class="hint" style="margin-bottom:0">A receipt in one app, a reminder in another, an invoice in a third. Sangati keeps one book, and puts it behind one address, so your agent can just ask.</p>
+    <p class="mcp-cta">
+      <button class="cta gated" id="connectbtn" type="button" aria-disabled="true" aria-describedby="connectwhy">Connect Sangati MCP</button>
+      <span class="mcp-state">not open yet</span>
+    </p>
+    <p class="hint" id="connectwhy" style="margin-top:.7rem">The address answers and refuses politely, but sign-in is not finished: the redirect URLs the connector needs are not saved yet, so a connector added today stops at sign-in. This button switches on the day that flow is proven end to end, not before.</p>
+  </section>
+
+  <section class="areas" id="setup">
+    <p class="label">set up in one URL</p>
+    <p class="askonce">Paste the address. Approve once.</p>
+    <div class="tabs" role="tablist" aria-label="Where you are connecting">
+      <button class="tab" role="tab" id="tab-chatgpt" aria-controls="pane-chatgpt" aria-selected="true">ChatGPT</button>
+      <button class="tab" role="tab" id="tab-claude" aria-controls="pane-claude" aria-selected="false">Claude</button>
+      <button class="tab" role="tab" id="tab-key" aria-controls="pane-key" aria-selected="false">Your own key</button>
+    </div>
+    <div class="pane" id="pane-chatgpt" role="tabpanel" aria-labelledby="tab-chatgpt">
+      <div class="step"><span class="n">01</span><div><h3>Add a connector</h3><p>Settings, Connectors, Add custom connector. Paste the address. A workspace admin adds it once for everyone.</p></div></div>
+      <div class="step"><span class="n">02</span><div><h3>Approve with your account</h3><p>ChatGPT opens Sangati's sign-in by itself, from the address's own metadata. No key to copy, no settings block.</p></div></div>
+      <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>It sees the tools for the areas your account holds, and nothing else. Anything that sends or spends still stops for your yes.</p></div></div>
+      <div class="urlbox"><code id="url-chatgpt">https://sangati.alpha-forge.dev/api/mcp-account</code><button type="button" data-copy="url-chatgpt">copy</button></div>
+      <p class="hint" style="margin-top:.6rem">Not usable yet: step 2 stops at sign-in until the connector's redirect URLs are saved.</p>
+    </div>
+    <div class="pane" id="pane-claude" role="tabpanel" aria-labelledby="tab-claude" hidden>
+      <div class="step"><span class="n">01</span><div><h3>Add a connector</h3><p>Settings, Connectors, Add custom connector. Paste the address.</p></div></div>
+      <div class="step"><span class="n">02</span><div><h3>Approve with your account</h3><p>Claude reads the same metadata and opens Sangati's sign-in. No key to copy.</p></div></div>
+      <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>The tools that answer are the ones your account's areas cover. Approvals work the same way.</p></div></div>
+      <div class="urlbox"><code id="url-claude">https://sangati.alpha-forge.dev/api/mcp-account</code><button type="button" data-copy="url-claude">copy</button></div>
+      <p class="hint" style="margin-top:.6rem">Not usable yet, for the same reason as above.</p>
+    </div>
+    <div class="pane" id="pane-key" role="tabpanel" aria-labelledby="tab-key" hidden>
+      <div class="step"><span class="n">01</span><div><h3>Take your key</h3><p>Your dashboard shows one key for the areas you hold. Copy it there.</p></div></div>
+      <div class="step"><span class="n">02</span><div><h3>Paste it where the app asks</h3><p>An app that wants a key rather than a sign-in takes this one, and keeps it in that app.</p></div></div>
+      <div class="step"><span class="n">03</span><div><h3>Keep it yours</h3><p>If it leaks, make a new key on the dashboard: the old one stops on the next call.</p></div></div>
+      <div class="urlbox"><code id="url-key">https://sangati.alpha-forge.dev/account</code><button type="button" data-copy="url-key">copy</button></div>
+      <p class="hint" style="margin-top:.6rem">This is the fallback route, and it works today for the per-area endpoints.</p>
+    </div>
+  </section>
+
+  <section class="areas" id="how">
+    <p class="label">how it works</p>
+    <p class="askonce">Three steps, in this order.</p>
+    <div class="step"><span class="n">01</span><div><h3>Sign in</h3><p>One account, one book. Your areas are the ones you hold, read from your own rows on every call.</p></div></div>
+    <div class="step"><span class="n">02</span><div><h3>Add the URL</h3><p>Paste one address into ChatGPT or Claude and approve once. The app finds the sign-in itself.</p></div></div>
+    <div class="step"><span class="n">03</span><div><h3>Ask, and approve</h3><p>The agent reads your book and drafts the work. Anything that leaves your account, or moves money, waits for your own tap.</p></div></div>
+  </section>
+
+  <section class="areas" id="price">
+    <p class="label">price</p>
+    <p class="askonce">Pick how much of your life it holds.</p>
+    <div class="slider">
+      <input type="range" id="areacount" min="1" max="7" step="1" value="1" aria-label="How many areas" aria-describedby="pricedesc">
+      <div class="ticks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div>
+    </div>
+    <div class="pricerow"><span class="amt" id="priceamt">&#8377;99</span><span class="per" id="priceper">a month &middot; 1 area &middot; 7 tools</span></div>
+    <ul class="included" id="arealist"></ul>
+    <p class="what" id="pricedesc"></p>
+    <p class="hint" style="margin-top:.9rem">Payment is not open yet. Nothing is charged here, no card details are taken, and the prices above are the ones approved for launch.</p>
+  </section>
 
   <section class="faq">
     <p class="label">questions</p>
@@ -596,7 +695,20 @@
 </div>
 
 <script>
-  const LADDER = [0, 99, 189, 275, 355, 429, 499, 559];
+// The ladder is the one approved for launch, and the areas are the build's own
+// seven, in the build's order with their tool counts. Declared before anything
+// reads them: a const read before its declaration throws and takes the whole
+// page's script with it.
+const LADDER = [0, 99, 189, 269, 349, 419, 489, 559];
+const PRICE_AREAS = [
+  ['Business', 7, 'dues chased, stock reorder drafted, a new enquiry answered'],
+  ['Finance', 11, 'bills due, renewals, what the statements say'],
+  ['Time', 7, "the day's brief, leave-by times, tasks given a slot"],
+  ['Health', 9, 'medicine times, lab reports read, follow-ups'],
+  ['People', 8, 'replies owed, birthdays, the silence that matters'],
+  ['Everyday', 14, 'expiries, missing bills, quiet vendors'],
+  ['Education', 4, 'syllabus kept, past papers matched, exams on the calendar'],
+];
   const TOOLS = { business: 48, finance: 54, time: 24, health: 37, people: 31, everyday: 61, education: 32 };
   const pickEl = document.getElementById('pick');
   const pickMeta = document.getElementById('pickmeta');
@@ -1078,6 +1190,83 @@ if (hasSessionHint()) loadClerk();
     if (e.key === 'Escape' && panel.classList.contains('bp-open')) close();
   });
 })();
+// ---- connect, set up, price -------------------------------------------------
+// The ladder is the one that was approved for launch. It lives here once, so the
+// slider, the price and the words below cannot disagree with each other.
+
+function renderPrice() {
+  const n = Number(document.getElementById('areacount').value);
+  const amount = document.getElementById('priceamt');
+  const per = document.getElementById('priceper');
+  const list = document.getElementById('arealist');
+  const desc = document.getElementById('pricedesc');
+  if (!amount || !list || !desc) return;
+  const tools = PRICE_AREAS.slice(0, n).reduce((sum, a) => sum + a[1], 0);
+  amount.textContent = '\u20B9' + LADDER[n];
+  per.textContent = 'a month \u00b7 ' + n + (n === 1 ? ' area' : ' areas') + ' \u00b7 ' + tools + ' tools';
+  list.innerHTML = PRICE_AREAS.map((a, i) => '<li class="' + (i < n ? '' : 'off') + '"><span class="dot"></span><span><b>' + a[0] + '</b> \u2014 ' + a[1] + ' tools, ' + a[2] + '</span></li>').join('');
+  desc.textContent = n === 7
+    ? 'All seven areas: every one of the 60 tools Sangati has, and all 23 rules running.'
+    : 'The ' + n + (n === 1 ? ' area' : ' areas') + ' above, ' + tools + ' tools. The other ' + (7 - n) + ' stay closed until you add them, and adding one costs less than the last.';
+  const slider = document.getElementById('areacount');
+  if (slider) slider.setAttribute('aria-valuetext', '\u20B9' + LADDER[n] + ' a month, ' + n + (n === 1 ? ' area' : ' areas') + ', ' + tools + ' tools');
+}
+
+function wireConnect() {
+  const slider = document.getElementById('areacount');
+  if (slider) { slider.addEventListener('input', renderPrice); renderPrice(); }
+
+  const tabs = Array.from(document.querySelectorAll('.tab'));
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        const pane = document.getElementById(t.getAttribute('aria-controls'));
+        if (pane) pane.hidden = !on;
+      });
+    });
+    tab.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const i = tabs.indexOf(tab);
+      const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus(); next.click();
+    });
+  });
+
+  document.querySelectorAll('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const el = document.getElementById(btn.dataset.copy);
+      const text = el ? el.textContent.trim() : '';
+      let ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+        try {
+          const r = document.createRange(); r.selectNodeContents(el);
+          const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+          ok = document.execCommand('copy');
+        } catch (e2) { ok = false; }
+      }
+      const was = btn.textContent;
+      btn.textContent = ok ? 'copied' : 'select it and copy';
+      setTimeout(() => { btn.textContent = was; }, 1600);
+    });
+  });
+
+  const connect = document.getElementById('connectbtn');
+  if (connect) {
+    // Deliberately inert until the flow is proven: a button that promises a
+    // connection it cannot make is worse than one that says it is not ready.
+    connect.addEventListener('click', (e) => {
+      e.preventDefault();
+      const why = document.getElementById('connectwhy');
+      if (why) why.textContent = 'Still not open: the connector stops at sign-in until its redirect URLs are saved. Nothing was started.';
+    });
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireConnect);
+else wireConnect();
+
 </script>
 </body>
 </html>

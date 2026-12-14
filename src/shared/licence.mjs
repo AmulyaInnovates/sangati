@@ -36,9 +36,9 @@ export const AREAS = ['business', 'finance', 'time', 'health', 'people', 'everyd
 
 // The price ladder, one list. The page, the account summary and this file read the
 // same numbers, and each extra area costs less than the one before it: one area ₹99,
-// two ₹189, three ₹275, four ₹355, five ₹429, six ₹499, seven ₹559. Six is exactly
-// the ₹499 that was live before Education existed, so no rounding moves it.
-export const PAISE = [0, 9900, 18900, 27500, 35500, 42900, 49900, 55900];
+// two ₹189, three ₹269, four ₹349, five ₹419, six ₹489, seven ₹559. Six is exactly
+// the ₹489 that was approved for launch, so no rounding moves it.
+export const PAISE = [0, 9900, 18900, 26900, 34900, 41900, 48900, 55900];
 
 export const STATUSES = ['active', 'past_due', 'canceled'];
 

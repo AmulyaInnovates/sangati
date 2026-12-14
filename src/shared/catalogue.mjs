@@ -52,6 +52,6 @@ export const TOTAL_ACTIONS = CATALOGUE.reduce((n, a) => n + a.actions, 0);
 
 // The price ladder, copied from src/shared/licence.mjs at generation time. It is
 // the only ladder in the build; a test fails if the two ever disagree.
-export const PAISE = [0,9900,18900,27500,35500,42900,49900,55900];
+export const PAISE = [0,9900,18900,26900,34900,41900,48900,55900];
 
 export const short = (a) => a.id.charAt(0).toUpperCase() + a.id.slice(1);
