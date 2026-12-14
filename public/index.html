@@ -116,6 +116,30 @@
   .open{margin:1rem 0 0;max-width:23rem}
   .open p{margin:0 0 .55rem;font-size:var(--t-body);line-height:1.42}
   .open p:last-child{margin-bottom:0}
+  /* the hero: one band that says what this is and what to do next, closed off by
+     the four facts at its own bottom edge */
+  .hero{padding:0}
+  .hero-grid{display:grid;grid-template-columns:1fr}
+  .hero-side{margin:1.1rem 0 0}
+  .hero .open{max-width:34rem}
+  .hero-yes{margin:1rem 0 0;padding-left:.75rem;border-left:3px solid var(--acc);
+            font-size:var(--t-lead);font-weight:700;letter-spacing:-.02em;line-height:1.25}
+  .hero-acts{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.1rem;margin:1.35rem 0 0}
+  .hero-acts .cta{margin:0}
+  /* a button-shaped anchor keeps the button's look: no link underline inside it */
+  a.cta,a.hero-jump.cta{text-decoration:none}
+  .hero-jump{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.14em;text-transform:uppercase;
+             color:var(--ink);text-decoration:none;border-bottom:1px solid var(--hair2);padding:.5rem 0}
+  .hero-jump:hover{border-bottom-color:var(--acc)}
+  @media (min-width:72rem){
+    .hero-grid{grid-template-columns:1.55fr .85fr;column-gap:2.8rem;align-items:start}
+    .hero-acts{flex-direction:column;align-items:flex-start;gap:.5rem}
+    /* two clean lines, each on its own .hl, instead of a ragged four */
+    .hero h1{font-size:clamp(40px,3.9vw,58px)}
+    .hero-side{margin:0 0 .35rem}
+    .hero h1{margin-top:0}
+    .hero .open{max-width:26rem}
+  }
   .askonce{margin:0 0 .85rem;font-size:var(--t-line);line-height:1.12;letter-spacing:-.028em;font-weight:700}
   .folks{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair2)}
   .folks li{padding:.68rem 0;border-bottom:1px solid var(--hair);font-size:var(--t-small);line-height:1.42}
@@ -496,13 +520,31 @@
     <div class="auth" id="auth"><a class="authbtn" href="/account">Sign in</a></div>
   </header>
 
-  <p class="kicker"><span class="kbar" aria-hidden="true"></span>For one person's whole life</p>
-  <h1><span class="hl">You are one person</span> <span class="hl acc">running a whole life.</span></h1>
-  <div class="open">
-    <p>Converts any AI agent into a powerful one, like Instinct.</p>
-    <p>It keeps your records, does the routine work, and asks before it sends or spends anything.</p>
-    <p>You just have to say yes.</p>
+  <section class="hero">
+    <p class="kicker"><span class="kbar" aria-hidden="true"></span>For one person's whole life</p>
+    <div class="hero-grid">
+      <h1><span class="hl">You are one person</span> <span class="hl acc">running a whole life.</span></h1>
+      <div class="hero-side">
+        <div class="open">
+          <p>Converts any AI agent into a powerful one, like Instinct.</p>
+          <p>It keeps your records, does the routine work, and asks before it sends or spends anything.</p>
+        </div>
+        <p class="hero-yes">You just have to say yes.</p>
+        <div class="hero-acts">
+          <a class="cta" href="#onechoice">Pick your areas</a>
+          <a class="hero-jump" href="#how">See how it works</a>
+        </div>
+      </div>
+    </div>
+  <div class="proof">
+    <div class="cell"><p class="v">60</p><p class="k">tools · 287 actions</p></div>
+    <div class="cell"><p class="v">7</p><p class="k">areas</p></div>
+    <div class="cell"><p class="v">1</p><p class="k">approval, one act</p></div>
+    <div class="cell"><p class="v">₹99</p><p class="k">an area, a month</p></div>
+    <p class="cap">Seven areas of your life on one SQLite file on your own machine. The documents live inside them.</p>
   </div>
+
+  </section>
 
   <section class="areas" id="gate">
     <p class="label">the yes</p>
@@ -516,14 +558,6 @@
     </div>
     <p class="hint">That is the whole of it: no card to fill in, no screen to learn. The same record is on your account page, in the list of what it did.</p>
   </section>
-
-  <div class="proof">
-    <div class="cell"><p class="v">60</p><p class="k">tools · 287 actions</p></div>
-    <div class="cell"><p class="v">7</p><p class="k">areas</p></div>
-    <div class="cell"><p class="v">1</p><p class="k">approval, one act</p></div>
-    <div class="cell"><p class="v">₹99</p><p class="k">an area, a month</p></div>
-    <p class="cap">Seven areas of your life on one SQLite file on your own machine. The documents live inside them.</p>
-  </div>
 
   <section class="areas" id="files">
     <p class="label">what it makes</p>
