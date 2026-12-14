@@ -210,13 +210,27 @@
 
   /* picker: seven areas as a 4x2 grid of cells, one column on a phone, with the
      eighth cell doing something real (all seven at once) rather than sitting empty */
-  .rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;
+  /* two columns on a phone and four on a desktop: the same shape, so the phone
+     reads four rows instead of eight */
+  .rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);
         border:1px solid var(--hair2);border-top:1px solid var(--hair2)}
-  .rows li{border-bottom:1px solid var(--hair)}
-  .rows li:last-child{border-bottom:0}
+  .rows li{border-bottom:1px solid var(--hair);border-right:1px solid var(--hair)}
+  .rows li:nth-child(2n){border-right:0}
+  .rows li:nth-child(n+7){border-bottom:0}
+  /* A cell is about 180px wide here. The type stays the size it is and the
+     document list goes, because a wrapped list of five documents is what made
+     the cell tall, not the name. */
+  @media (max-width:55.99rem){
+    /* one class more than the rule below, so it wins whatever the order */
+    .rows label .docs,.rows .allcell .hint2{display:none}
+    .rows label,.rows .allcell button{padding:.85rem .8rem .95rem}
+    .rows .name{padding-right:1.35rem}
+    .rows .count{margin-top:.4rem}
+  }
   @media (min-width:56rem){
     .rows{grid-template-columns:repeat(4,1fr)}
     .rows li{border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+    .rows li:nth-child(2n){border-right:1px solid var(--hair)}
     .rows li:nth-child(4n){border-right:0}
     .rows li:nth-child(n+5){border-bottom:0}
   }
