@@ -650,7 +650,13 @@ function keyForm(why) {
   document.getElementById('keyform').addEventListener('submit', (e) => {
     e.preventDefault();
     const v = document.getElementById('keyin').value.trim();
-    if (v) { try { localStorage.setItem('sangati_key', v); } catch (e) { /* private mode */ } location.href = '/account'; }
+    if (v) {
+      try { localStorage.setItem('sangati_key', v); } catch (e) { /* private mode */ }
+      // One load after this is a paste, and only that one: a removal the person
+      // made has to survive every ordinary page load after it.
+      try { sessionStorage.setItem('sangati_key_pasted', '1'); } catch (e) {}
+      location.href = '/account';
+    }
   });
 }
 
@@ -804,7 +810,9 @@ async function loadAccount() {
   usedBoundKey = !!bound;
   let payload = null;
   try {
-    const res = await fetch('/api/account', { headers: { ...headers, 'x-licence-key': key, ...(KEY ? { 'x-key-pasted': '1' } : {}) } });
+      let pastedNow = false;
+  try { pastedNow = sessionStorage.getItem('sangati_key_pasted') === '1'; if (pastedNow) sessionStorage.removeItem('sangati_key_pasted'); } catch (e) {}
+  const res = await fetch('/api/account', { headers: { ...headers, 'x-licence-key': key, ...(pastedNow ? { 'x-key-pasted': '1' } : {}) } });
     if (!res.ok) { notice('no-server'); return; }
     payload = await res.json();
   } catch (e) {
