@@ -1,4 +1,4 @@
-# The 61 tools, as declared
+# The 68 tools, as declared
 
 Generated from the registry (`sangati docs`), so it cannot drift from the code.
 
@@ -7,7 +7,7 @@ Generated from the registry (`sangati docs`), so it cannot drift from the code.
 **upstream** (proxies Google's own MCP server), **stub** (declared, refuses to run, says what blocks it).
 Every tool below is real or upstream today: no tool is declared and unbuilt.
 
-## Business and entrepreneurship · sangati-business · 7 tools
+## Business and entrepreneurship · sangati-business · 8 tools
 
 A shop's dues, stock and customers, on a real store.
 
@@ -20,10 +20,11 @@ A shop's dues, stock and customers, on a real store.
 | D·A | `forms` | ours | real | sangati.common.forms: biz_form_fills (SQLite, data/sangati.db) · through the business server | A form filled from answers, and a person registered onto an event or list. Actions: fill (D), register (A). Each action needs its own fields: fill needs form_name, fields, answers; register needs event, person_name, consent. |
 | A | `documents` | ours | real | sangati.documents: book_files (Postgres) · made from this area's own rows | Invoice, quotation, receipt, statement, deck, delivery challan and the purchase order already drafted, each a real file handed back behind the key. Actions: invoice (A), quote (A), receipt (A), statement (A), deck (A), challan (A), purchase_order (A). Each action needs its own fields: invoice needs invoice_id; quote needs invoice_id; receipt needs nothing but op; statement needs nothing but op; deck needs nothing but op; challan needs invoice_id; purchase_order needs nothing but op. |
 | R·A | `connect` | ours | real | Google Workspace APIs (gmail, sheets, drive, calendar, tasks, docs) · reached through the business server | Google, Zapier, a Notion or Airtable list, a page read off the web, and three public lookups that need no key: a PIN code, an IFSC branch, and an exchange rate. Actions: google_read (R), google_write (A), zapier (A), list_read (R), list_append (A), fetch_page (R), pincode (R), ifsc (R), currency (R). Each action needs its own fields: google_read needs sub_op; google_write needs sub_op; zapier needs action; list_read needs nothing but op; list_append needs record; fetch_page needs url; pincode needs pincode; ifsc needs ifsc; currency needs from, to. |
+| R | `find` | ours | real | sangati.search: every area this licence holds, read across its own tables | One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing. Actions: search (R). Each action needs its own fields: search needs query. |
 
-built: 7 real, 0 partial, 0 upstream, 0 stub.
+built: 8 real, 0 partial, 0 upstream, 0 stub.
 
-## Financial management · sangati-finance · 11 tools
+## Financial management · sangati-finance · 12 tools
 
 Position, bills and subscriptions on our own store, plus the leaves finance needs. None of them moves money.
 
@@ -40,10 +41,11 @@ Position, bills and subscriptions on our own store, plus the leaves finance need
 | R·A | `savings` | ours | real | sangati.finance.store: fin_goals + fin_goal_contributions (SQLite) | A goal, money into it, the progress, and the share of the month put aside for tax. Actions: add_goal (A), contribute (A), goals (R), set_aside_tax (A), tax_set_aside (R). Each action needs its own fields: add_goal needs name, target_paise; contribute needs goal, amount_paise; goals needs nothing but op; set_aside_tax needs rate_bps; tax_set_aside needs nothing but op. |
 | A | `documents` | ours | real | sangati.documents: book_files (Postgres) · made from this area's own rows | The statement of what is owed and the month's review deck, each a real file behind the key. Actions: statement (A), deck (A), payables_checklist (A), recurring_charge_review (A). |
 | R·A | `connect` | ours | real | zapier.com/mcp (their app actions, their credentials) · reached through the finance server | Zapier, a Notion or Airtable list, a page read off the web, and an exchange rate that needs no key. Actions: zapier (A), list_read (R), list_append (A), fetch_page (R), currency (R). Each action needs its own fields: zapier needs action; list_read needs nothing but op; list_append needs record; fetch_page needs url; currency needs from, to. |
+| R | `find` | ours | real | sangati.search: every area this licence holds, read across its own tables | One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing. Actions: search (R). Each action needs its own fields: search needs query. |
 
-built: 11 real, 0 partial, 0 upstream, 0 stub.
+built: 12 real, 0 partial, 0 upstream, 0 stub.
 
-## Time and productivity · sangati-time · 7 tools
+## Time and productivity · sangati-time · 8 tools
 
 Runs on our own calendar and task list; Google's Calendar and Tasks are optional leaves when the owner's token is set.
 
@@ -56,10 +58,11 @@ Runs on our own calendar and task list; Google's Calendar and Tasks are optional
 | D | `meeting_prep` | ours | real | sangati.people.store: ppl_threads + ppl_promises + ppl_memory, and tim_events | The last thread with the person, the promises open to them, what is remembered, and the meetings already booked. Actions: person (D). Each action needs its own fields: person needs person. |
 | A | `documents` | ours | real | sangati.documents: book_files (Postgres) · made from this area's own rows | The week plan and the week review, each a real file behind the key. Actions: plan_file (A), review_file (A), agenda_file (A), brief_file (A). Each action needs its own fields: plan_file needs nothing but op; review_file needs nothing but op; agenda_file needs agenda_title, agenda_topics; brief_file needs person. |
 | R·A | `connect` | ours | real | Google Workspace APIs (gmail, sheets, drive, calendar, tasks, docs) · reached through the time server | Google Calendar and Tasks, Zapier, a page read off the web, and the weather and the coordinates of a place, neither of which needs a key. Actions: google_read (R), google_write (A), zapier (A), fetch_page (R), weather (R), place (R). Each action needs its own fields: google_read needs sub_op; google_write needs sub_op; zapier needs action; fetch_page needs url; weather needs place; place needs query. |
+| R | `find` | ours | real | sangati.search: every area this licence holds, read across its own tables | One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing. Actions: search (R). Each action needs its own fields: search needs query. |
 
-built: 7 real, 0 partial, 0 upstream, 0 stub.
+built: 8 real, 0 partial, 0 upstream, 0 stub.
 
-## Health and wellbeing · sangati-health · 9 tools
+## Health and wellbeing · sangati-health · 10 tools
 
 Twenty-six tools on the owner's own record store: appointments, records, medicines, doses, symptoms, vaccines, claims and the visit brief. Nothing here touches a hospital system.
 
@@ -74,10 +77,11 @@ Twenty-six tools on the owner's own record store: appointments, records, medicin
 | R·A | `claims` | ours | real | sangati.health.store: hlt_claims (SQLite) | A claim logged, the ones still open, and a claim moved on. Actions: log (A), open (R), update (A). Each action needs its own fields: log needs insurer, claimed_paise; open needs nothing but op; update needs claim_id, status. |
 | A | `documents` | ours | real | sangati.documents: book_files (Postgres) · made from this area's own rows | The visit summary for the doctor, the medicine sheet, the claim pack and the vaccine card, each a real file behind the key. Actions: visit_summary (A), medicine_sheet (A), claim_pack (A), vaccine_card (A). |
 | R·A | `connect` | ours | real | zapier.com/mcp (their app actions, their credentials) · reached through the health server | Zapier, and a page read off the web. Actions: zapier (A), fetch_page (R). Each action needs its own fields: zapier needs action; fetch_page needs url. |
+| R | `find` | ours | real | sangati.search: every area this licence holds, read across its own tables | One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing. Actions: search (R). Each action needs its own fields: search needs query. |
 
-built: 9 real, 0 partial, 0 upstream, 0 stub.
+built: 10 real, 0 partial, 0 upstream, 0 stub.
 
-## People and relationships · sangati-people · 8 tools
+## People and relationships · sangati-people · 9 tools
 
 Contacts, dates, replies owed, promises and drafts on our own store, plus the leaves people needs. Sending always needs a yes.
 
@@ -91,10 +95,11 @@ Contacts, dates, replies owed, promises and drafts on our own store, plus the le
 | R·A | `intros` | ours | real | sangati.people.store: ppl_intros (SQLite) | Two people worth introducing, and one recorded as introduced. Actions: suggest (R), made (A). Each action needs its own fields: suggest needs nothing but op; made needs a, b. |
 | R·A | `groups` | ours | real | sangati.people.store: ppl_groups + ppl_group_members (SQLite) | A group with the people in it, and the groups read back. Actions: create (A), read (R). Each action needs its own fields: create needs name, members; read needs nothing but op. |
 | R·A | `connect` | ours | real | Google Workspace APIs (gmail, sheets, drive, calendar, tasks, docs) · reached through the people server | Google, Zapier, and a page read off the web. Actions: google_read (R), google_write (A), zapier (A), fetch_page (R). Each action needs its own fields: google_read needs sub_op; google_write needs sub_op; zapier needs action; fetch_page needs url. |
+| R | `find` | ours | real | sangati.search: every area this licence holds, read across its own tables | One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing. Actions: search (R). Each action needs its own fields: search needs query. |
 
-built: 8 real, 0 partial, 0 upstream, 0 stub.
+built: 9 real, 0 partial, 0 upstream, 0 stub.
 
-## Everyday operations · sangati-everyday · 15 tools
+## Everyday operations · sangati-everyday · 16 tools
 
 Documents, bills read from a file, vendors and repair requests on our own store, plus the leaves everyday needs.
 
@@ -115,10 +120,11 @@ Documents, bills read from a file, vendors and repair requests on our own store,
 | A | `letters` | ours | real | sangati.everyday.letters: the contact list and the drafts store | A letter merged against the contact list: one personalised draft per person, nothing sent, and no way to send the batch on one approval. Actions: merge (A). Each action needs its own fields: merge needs template. |
 | R | `links` | ours | real | Uber deep link format, developer.uber.com/docs/riders/ride-requests/tutorials/deep-links, opened and followed on 2026-12-11 | An Uber link with the trip filled in, a search on Swiggy, Blinkit, BigBasket or Flipkart, and which platforms are wired. Actions: ride (R), search (R), platforms (R). Each action needs its own fields: ride needs to; search needs query; platforms needs nothing but op. |
 | R·D·A | `connect` | ours | real | sangati.business.store: biz_drafts (SQLite, data/sangati.db) · through the everyday server | Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, a page read off the web, and three public lookups that need no key: the weather, a place, and a PIN code. Actions: draft_email (D), send_email (A), fill_form (D), google_read (R), google_write (A), zapier (A), payment_link (D), list_read (R), list_append (A), fetch_page (R), weather (R), place (R), pincode (R). Each action needs its own fields: draft_email needs to; send_email needs draft_id; fill_form needs form_name, fields, answers; google_read needs sub_op; google_write needs sub_op; zapier needs action; payment_link needs nothing but op; list_read needs nothing but op; list_append needs record; fetch_page needs url; weather needs place; place needs query; pincode needs pincode. |
+| R | `find` | ours | real | sangati.search: every area this licence holds, read across its own tables | One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing. Actions: search (R). Each action needs its own fields: search needs query. |
 
-built: 15 real, 0 partial, 0 upstream, 0 stub.
+built: 16 real, 0 partial, 0 upstream, 0 stub.
 
-## Education · sangati-education · 4 tools
+## Education · sangati-education · 5 tools
 
 The syllabus a subject is taught from, the past papers on file and the ones that match a topic, the exam dates with the work due before them written into the week plan, and the documents an exam season needs: a question paper, an answer key, a revision sheet and a marks sheet.
 
@@ -128,5 +134,6 @@ The syllabus a subject is taught from, the past papers on file and the ones that
 | R·A | `papers` | ours | real | sangati.education.store: edu_papers (SQLite, the papers on file) | A paper kept on file, the papers on file by subject, class, year or topic with the hits and the sentence around it, a mark recorded for a paper, and the marks per subject with the way they are going. Actions: add (A), find (R), mark (A), trend (R), make (A), key (A). Each action needs its own fields: add needs subject, title; find needs nothing but op; mark needs subject, scored, out_of; trend needs nothing but op; make needs subject; key needs paper_id. |
 | R·A | `reports` | ours | real | sangati.education.reports: edu_marks, edu_papers, edu_exams | How the term is going, from the marks on file, and a revision plan that spreads the syllabus topics over the days left. Actions: progress (A), plan_file (A), checklist (A), study_log (A), exam_checklist (A), marks_trend (A), deadlines (A), worked_solution (A), check_solution (R), chart_file (A). Each action needs its own fields: progress needs nothing but op; plan_file needs exam_id; checklist needs nothing but op; study_log needs nothing but op; exam_checklist needs exam_id; marks_trend needs nothing but op; deadlines needs nothing but op; worked_solution needs nothing but op; check_solution needs submitted_steps, marking_criteria; chart_file needs chart_title, chart_points. |
 | R·A | `exams` | ours | real | sangati.education.store: edu_exams + edu_exam_work (SQLite), with the exam in tim_events and its work in tim_tasks | An exam written into the calendar with the work due before it in the task list, one more piece of work, the exams ahead with the days left and what is left to do for each, a revision plan backwards from the exam date, one piece of work marked revised or put back, what slipped, and the revision sheet handed to the document maker as a payload. Actions: add (A), add_work (A), read (R), plan (A), revise (A), slipped (R), sheet (R), marksheet (A), move (A), clashes (R), countdown (R). Each action needs its own fields: add needs subject, on; add_work needs exam_id, what; read needs nothing but op; plan needs exam_id; revise needs work_id; slipped needs nothing but op; sheet needs exam_id; marksheet needs nothing but op; move needs exam_id, on; clashes needs nothing but op; countdown needs nothing but op. |
+| R | `find` | ours | real | sangati.search: every area this licence holds, read across its own tables | One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing. Actions: search (R). Each action needs its own fields: search needs query. |
 
-built: 4 real, 0 partial, 0 upstream, 0 stub.
+built: 5 real, 0 partial, 0 upstream, 0 stub.

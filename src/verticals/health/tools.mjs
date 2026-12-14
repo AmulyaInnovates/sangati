@@ -7,6 +7,7 @@
 // makes, and the visit summary is written from stored notes only.
 
 import { z } from 'zod';
+import { findTool } from '../../shared/search.mjs';
 import { mergedTools } from '../../shared/merge.mjs';
 import { leavesFor } from '../../shared/leaves.mjs';
 import { ToolError } from '../../shared/registry.mjs';
@@ -477,6 +478,7 @@ export const healthVertical = {
     ...healthTools,
     ...healthExtraTools,
     ...documentToolsFor('health'),
+    findTool('health'),
     ...leavesFor('health', ['zapier_action', 'fetch_page']),
   ]),
 };

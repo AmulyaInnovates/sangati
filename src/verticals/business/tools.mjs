@@ -4,6 +4,7 @@
 // than it is.
 
 import { z } from 'zod';
+import { findTool } from '../../shared/search.mjs';
 import { mergedTools } from '../../shared/merge.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import { inr } from '../../shared/format.mjs';
@@ -806,7 +807,7 @@ export const businessVertical = {
   name: 'Business and entrepreneurship',
   mcpName: 'sangati-business',
   summary: 'A shop\'s dues, stock and customers, on a real store.',
-  tools: mergedTools('business', [...businessTools, ...documentToolsFor('business')]),
+  tools: mergedTools('business', [...businessTools, ...documentToolsFor('business'), findTool('business')]),
   seed: seedBusiness,
   onSeed: seedBusiness,
 };

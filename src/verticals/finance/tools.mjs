@@ -5,6 +5,7 @@
 // of them goes is a UPI link for the exact amount, which a person taps.
 
 import { cardTools } from './cards.mjs';
+import { findTool } from '../../shared/search.mjs';
 import { creditScoreTools } from './credit-score.mjs';
 import { z } from 'zod';
 import { mergedTools } from '../../shared/merge.mjs';
@@ -380,5 +381,5 @@ export const financeVertical = {
   name: 'Financial management',
   mcpName: 'sangati-finance',
   summary: 'Position, bills and subscriptions on our own store, plus the leaves finance needs. None of them moves money.',
-  tools: mergedTools('finance', [...financeTools, ...quickFinanceTools, ...financeExtraTools, ...creditScoreTools, ...cardTools, ...documentToolsFor('finance'), ...leavesFor('finance', ['payment_link', 'list_store_read', 'list_store_append', 'zapier_action', 'fetch_page', 'currency'])]),
+  tools: mergedTools('finance', [...financeTools, ...quickFinanceTools, ...financeExtraTools, ...creditScoreTools, ...cardTools, ...documentToolsFor('finance'), ...leavesFor('finance', ['payment_link', 'list_store_read', 'list_store_append', 'zapier_action', 'fetch_page', 'currency']), findTool('finance')]),
 };

@@ -15,16 +15,18 @@ does not invent a figure, a paper, a customer or a topic.
 
 | Area | Tools | Actions |
 |---|---|---|
-| Business and entrepreneurship | 7 | 51 |
-| Financial management | 11 | 55 |
-| Time and productivity | 7 | 26 |
-| Health and wellbeing | 9 | 37 |
-| People and relationships | 8 | 31 |
-| Everyday operations | 15 | 70 |
-| Education | 4 | 32 |
-| **All seven** | **61** | **302** |
+| Business and entrepreneurship | 8 | 52 |
+| Financial management | 12 | 56 |
+| Time and productivity | 8 | 27 |
+| Health and wellbeing | 10 | 38 |
+| People and relationships | 9 | 32 |
+| Everyday operations | 16 | 71 |
+| Education | 5 | 33 |
+| **All seven** | **68** | **309** |
 
 ## What changed since the first draft of this file
+
+**One search across the whole book.** "Where is that bill", "what did I decide about the wiring", "who was the plumber": every area now carries a `find` tool, and it searches every area the key holds rather than only its own. Each hit comes back with the area, the row's id, the line around the match, and the tool and action that opens it properly, so a result is a way in rather than a dead end. It reads only the areas the licence holds, so a Business key cannot see a Health row; it never writes; and a search that finds nothing says so and names the areas it looked in instead of handing back an empty list.
 
 **Notes.** The toolkit kept every record it was told to keep and had nowhere to put a thought. Everyday now carries one tool, `notes`, with six actions: keep one line exactly as written, read them back by tag, date or pin, search the words in them, change one, archive one, or hand a range to the document maker as a sheet. Nothing is summarised, nothing is deleted (archive takes a note out of the way and the row stays), a search that finds nothing says so instead of returning an empty list, and the tool makes no network call at all. Writes stay inside the book, so they are made without a question and listed in what the agent made, which is what makes them undoable.
 

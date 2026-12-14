@@ -6,6 +6,7 @@
 // needs the owner's OAuth token; it is not wired here and the tool says so.
 
 import { z } from 'zod';
+import { findTool } from '../../shared/search.mjs';
 import { mergedTools } from '../../shared/merge.mjs';
 import { leavesFor } from '../../shared/leaves.mjs';
 import { commonFor } from '../../shared/common-tools.mjs';
@@ -374,6 +375,7 @@ export const peopleVertical = {
     ...peopleExtraTools,
     ...familyTools,
     ...commonFor('people', ['draft_email', 'send_email']),
+    findTool('people'),
     ...leavesFor('people', ['zapier_action', 'google_read', 'google_write', 'fetch_page']),
   ]),
 };

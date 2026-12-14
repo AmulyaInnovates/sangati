@@ -11,6 +11,7 @@
 // and files it.
 
 import { z } from 'zod';
+import { findTool } from '../../shared/search.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import { mergedTools } from '../../shared/merge.mjs';
 import { daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
@@ -890,5 +891,6 @@ export const educationVertical = {
     workedSolution,
     markingCheck,
     educationChart,
-  ]),
+      findTool('education'),
+]),
 };

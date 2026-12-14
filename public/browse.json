@@ -1,12 +1,12 @@
 {
- "total_tools": 61,
- "total_actions": 302,
+ "total_tools": 68,
+ "total_actions": 309,
  "areas": [
   {
    "id": "business",
    "name": "Business and entrepreneurship",
-   "tools": 7,
-   "actions": 51,
+   "tools": 8,
+   "actions": 52,
    "list": [
     {
      "name": "invoices",
@@ -114,14 +114,23 @@
      ],
      "about": "Google, Zapier, a Notion or Airtable list, a page read off the web, and three public lookups that need no key: a PIN code, an IFSC branch, and an exch…",
      "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
     }
    ]
   },
   {
    "id": "finance",
    "name": "Financial management",
-   "tools": 11,
-   "actions": 55,
+   "tools": 12,
+   "actions": 56,
    "list": [
     {
      "name": "books",
@@ -265,14 +274,23 @@
      ],
      "about": "Zapier, a Notion or Airtable list, a page read off the web, and an exchange rate that needs no key.",
      "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
     }
    ]
   },
   {
    "id": "time",
    "name": "Time and productivity",
-   "tools": 7,
-   "actions": 26,
+   "tools": 8,
+   "actions": 27,
    "list": [
     {
      "name": "calendar",
@@ -355,14 +373,23 @@
      ],
      "about": "Google Calendar and Tasks, Zapier, a page read off the web, and the weather and the coordinates of a place, neither of which needs a key.",
      "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
     }
    ]
   },
   {
    "id": "health",
    "name": "Health and wellbeing",
-   "tools": 9,
-   "actions": 37,
+   "tools": 10,
+   "actions": 38,
    "list": [
     {
      "name": "appointments",
@@ -472,14 +499,23 @@
      ],
      "about": "Zapier, and a page read off the web.",
      "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
     }
    ]
   },
   {
    "id": "people",
    "name": "People and relationships",
-   "tools": 8,
-   "actions": 31,
+   "tools": 9,
+   "actions": 32,
    "list": [
     {
      "name": "family",
@@ -575,14 +611,23 @@
      ],
      "about": "Google, Zapier, and a page read off the web.",
      "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
     }
    ]
   },
   {
    "id": "everyday",
    "name": "Everyday operations",
-   "tools": 15,
-   "actions": 70,
+   "tools": 16,
+   "actions": 71,
    "list": [
     {
      "name": "bills",
@@ -773,14 +818,23 @@
      ],
      "about": "Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, a page read off the web, and three public lookups that need no key: the weat…",
      "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
     }
    ]
   },
   {
    "id": "education",
    "name": "Education",
-   "tools": 4,
-   "actions": 32,
+   "tools": 5,
+   "actions": 33,
    "list": [
     {
      "name": "syllabus",
@@ -845,6 +899,15 @@
      ],
      "about": "An exam written into the calendar with the work due before it in the task list, one more piece of work, the exams ahead with the days left and what is…",
      "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
     }
    ]
   }

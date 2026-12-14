@@ -8,6 +8,7 @@
 // against a live token in this build.
 
 import { z } from 'zod';
+import { findTool } from '../../shared/search.mjs';
 import { mergedTools } from '../../shared/merge.mjs';
 import { leavesFor } from '../../shared/leaves.mjs';
 import { ToolError } from '../../shared/registry.mjs';
@@ -396,6 +397,7 @@ export const timeVertical = {
     ...timeTools,
     ...timeExtraTools,
     ...documentToolsFor('time'),
+    findTool('time'),
     ...leavesFor('time', ['zapier_action', 'google_read', 'google_write', 'fetch_page', 'weather', 'place']),
   ]),
 };
