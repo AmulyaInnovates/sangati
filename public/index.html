@@ -58,6 +58,22 @@
     --s-1:.35rem; --s-2:.55rem; --s-3:.85rem; --s-4:1.1rem; --s-5:1.6rem; --s-6:2.4rem;
   }
   *{box-sizing:border-box}
+  /* The gate, as evidence rather than a pretend card: four facts, in the mono the
+     rest of the page uses for what is read out of the system. */
+  .gatefig{margin:var(--s-3) 0 0;border:1px solid var(--ink);border-left:9px solid var(--acc);padding:.9rem 1rem 1rem}
+  .gatefig p{margin:0;padding:.5rem 0;border-bottom:1px solid var(--hair);display:grid;
+             grid-template-columns:6.2rem 1fr;gap:.6rem;align-items:baseline}
+  .gatefig p:last-child{border-bottom:0;padding-bottom:0}
+  .gatefig .gk{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+  .gatefig .gv{font-size:var(--t-small);line-height:1.4}
+  /* Two real files, side by side, as pages rather than as claims. */
+  .filestrip{display:grid;grid-template-columns:1fr;gap:1.1rem;margin:var(--s-3) 0 0}
+  @media (min-width:44rem){ .filestrip{grid-template-columns:1.05fr .95fr;align-items:start} }
+  .filestrip figure{margin:0}
+  .filestrip img{display:block;width:100%;height:auto;border:1px solid var(--hair2);background:#fff}
+  .filestrip figcaption{margin:.55rem 0 0;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+  .filestrip figcaption b{color:var(--ink);font-weight:700}
+  .filestrip figcaption span{margin-left:.4rem}
   html{-webkit-text-size-adjust:100%}
   body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
        font-size:17px;line-height:1.6;letter-spacing:-.004em;overflow-x:clip}
@@ -112,36 +128,9 @@
               color:var(--mut);white-space:nowrap;margin-left:.3rem}
   .lead{margin:var(--s-6) 0 var(--s-4);font-size:var(--t-body);line-height:1.5;max-width:22rem}
 
-  .card-rule{height:16px;background:var(--acc);margin:0 0 0 -.3rem;transform:scaleX(0);transform-origin:0 50%}
-  .card-rule.in{transform:scaleX(1);transition:transform .9s cubic-bezier(.2,.85,.2,1)}
-  .card{position:relative;margin:-1.7rem 0 0 -.3rem;background:var(--paper);
-        border:1px solid var(--ink);border-left:14px solid var(--acc);
-        padding:1.15rem 1.25rem 1.2rem;
-        animation:cardIn .7s .55s cubic-bezier(.2,.85,.2,1) both}
   @keyframes cardIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
-  .card-top{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;
-            font-family:var(--mono);font-size:var(--t-label);letter-spacing:.13em;text-transform:uppercase;
-            color:var(--mut);padding-bottom:.85rem;border-bottom:1px solid var(--hair)}
-  .words{margin:1rem 0 .9rem;font-size:var(--t-name);line-height:1.55}
-  .caret{display:inline-block;width:.5em;height:1.02em;background:var(--acc);vertical-align:-.14em;
-         margin-left:.06em;animation:blink .75s steps(1) infinite}
   @keyframes blink{50%{opacity:0}}
-  .card-to{margin:0;font-size:var(--t-fine);color:var(--mut)}
-  .nb{white-space:nowrap}
-  .card-bind{margin:var(--s-1) 0 var(--s-4);font-family:var(--mono);font-size:var(--t-label);letter-spacing:.09em;
-             text-transform:uppercase;color:var(--mut)}
-  .card-act{display:flex;gap:.55rem;align-items:center;border-top:1px solid var(--hair);padding-top:1rem}
-  .yes{background:var(--acc);color:var(--ink);font-weight:700;font-size:var(--t-body);padding:.72rem 1.1rem;
-       transition:transform .16s ease,background .16s ease,color .16s ease}
-  .yes.press{background:var(--ink);color:var(--paper);transform:scale(.955)}
   .no{padding:.72rem .95rem;border:1px solid var(--hair2);font-size:var(--t-body)}
-  .stamp{position:absolute;right:-.4rem;top:-2rem;font-family:var(--mono);font-size:var(--t-line);
-         letter-spacing:.15em;font-weight:700;background:var(--acc);color:var(--ink);
-         border:2.5px solid var(--ink);padding:.36rem .7rem;opacity:0;
-         transform:rotate(-16deg) scale(2.6);transform-origin:50% 50%;pointer-events:none}
-  .stamp.hit{animation:stamp .66s cubic-bezier(.2,1.5,.35,1) forwards}
-  /* On a phone the stamp used to hang past the right edge and get clipped. It
-     now sits inside the card, smaller and less rotated, so the word is whole. */
 
   /* ---- connect, set up, how it works, price slider ---- */
   .mcp-cta{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:1.1rem 0 0}
@@ -167,23 +156,7 @@
   .slider .ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:var(--t-micro);color:var(--mut);letter-spacing:.08em}
   .pricerow{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;margin:var(--s-3) 0 0}
 
-  @media (max-width:48rem){
-    /* The stamp is decoration (aria-hidden) and at phone widths its rotation
-       pushed it past the card and got clipped. It is simply not drawn there;
-       the approval card, its words and its buttons are unchanged. */
-    .stamp{display:none}
-  }
-  @keyframes stamp{
-    0%{opacity:0;transform:rotate(-17deg) scale(2.9)}
-    56%{opacity:1;transform:rotate(-7deg) scale(.9)}
-    76%{transform:rotate(-10.4deg) scale(1.06)}
-    100%{opacity:1;transform:rotate(-8.6deg) scale(1)}}
-  .after{margin:1rem 0 0;display:grid;gap:.35rem;opacity:0;transform:translateY(8px)}
-  .after.in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s ease}
-  .rec{display:flex;gap:.6rem;align-items:baseline;font-family:var(--mono);font-size:var(--t-label);
-       letter-spacing:.06em;line-height:1.5}
-  .rec b{font-weight:700;letter-spacing:.13em;border-bottom:2px solid var(--acc)}
-  .rec.off{color:var(--mut)}
+
   section{padding:2rem 0 0}
   @media (min-width:72rem){section{padding:1.45rem 0 0}}
   .label{margin:0 0 var(--s-2);font-family:var(--mono);font-size:var(--t-section);letter-spacing:.2em;
@@ -228,33 +201,10 @@
 
   /* the three document kinds as one stack of cards: the front one is the
      reading, the two behind peek out so it is obvious there are more */
-  .docstack{position:relative;margin:.4rem 0 0;padding-top:26px}
-  .doccard{position:absolute;left:0;right:0;top:26px;background:var(--paper);
-           border:1px solid var(--ink);padding:1.25rem 1.3rem 1.3rem;
-           box-shadow:0 10px 24px -18px rgba(20,18,16,.5);
-           transition:transform .38s cubic-bezier(.2,.7,.2,1), opacity .38s ease}
-  .doccard[data-pos="0"]{position:relative;z-index:3}
   /* The cards behind sit a little higher and a little smaller, so what shows is
      their top edge: a stack, not a paragraph of somebody else's text. */
-  .doccard[data-pos="1"]{z-index:2;transform:translateY(-11px) scale(.985);opacity:.95}
-  .doccard[data-pos="2"]{z-index:1;transform:translateY(-19px) scale(.97);opacity:.88}
-  .doccard[data-pos="3"]{z-index:0;transform:translateY(-24px) scale(.96);opacity:0}
-  .doccard .bl{margin:0 0 var(--s-2);font-family:var(--mono);font-size:var(--t-label);letter-spacing:.2em;
-               text-transform:uppercase;color:var(--mut)}
-  .doccard .line{margin:0;font-size:var(--t-line);line-height:1.3;font-weight:700;letter-spacing:-.022em}
-  .doccard:not([data-pos="0"]){cursor:pointer}
-  .docnav{display:flex;align-items:center;gap:.55rem;margin:var(--s-5) 0 0}
-  .docnav button{font-family:var(--mono);font-size:var(--t-section);letter-spacing:.1em;text-transform:uppercase;
-                 border:1px solid var(--ink);background:transparent;color:var(--ink);
-                 padding:.45rem .6rem;cursor:pointer;line-height:1}
-  .docnav button:hover{background:var(--acc);border-color:var(--acc)}
-  .docnav button:disabled{opacity:.35;cursor:default}
-  .docnav button:disabled:hover{background:transparent;border-color:var(--ink)}
-  .docnav .count{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.1em;color:var(--mut)}
-  .docstack:focus-visible{outline:2px solid var(--acc);outline-offset:6px}
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
-    .doccard{transition:none}
   }
 
   /* picker */
@@ -377,8 +327,6 @@
     .folks li{font-size:var(--t-small)}
   }
   @media (max-width:360px){
-    .stamp{top:-1.15rem;right:-.1rem;font-size:var(--t-body);letter-spacing:.1em;padding:.28rem .5rem;border-width:2px}
-    .card{padding-top:2.7rem}
     .lead{max-width:none}
   }
 
@@ -497,17 +445,15 @@
      line length that stays readable on a wide screen */
   a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
     outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
-  button,.tab,.chip,.cta,.browsebtn,.paybtn,.bp-close,.docprev,.docnext{min-height:44px}
-  .docprev,.docnext,.bp-close{min-width:44px}
+  button,.tab,.chip,.cta,.browsebtn,.paybtn,.bp-close{min-height:44px}
+  .bp-close{min-width:44px}
   .hint,.bp-sub,.askonce,.how-p{max-width:34rem}
   .pricerow{min-height:3rem}
   /* the last small targets: the document arrows, the step rail and the slider */
-  #docprev,#docnext{min-width:44px;min-height:44px}
   .how-item{min-height:44px;align-items:center}
   #areacount{height:44px;padding:.55rem 0}
   #signin,.browsebtn,.paybtn{min-height:44px}
   .cap{max-width:34rem}
-  .words{max-width:38rem}
   .pane p{max-width:34rem}
 </style>
 </head>
@@ -529,20 +475,18 @@
     <p>You just have to say yes.</p>
   </div>
 
-  <p class="lead">When it wants to do something, this is all it asks.</p>
-  <div class="card-rule" aria-hidden="true"></div>
-  <div class="card">
-    <div class="card-top"><span>waiting for your yes</span><span>apr_5bd40532</span></div>
-    <p class="words" data-text="नमस्ते Rakesh ji, जो design मैंने पिछले महीने किया था, उसका invoice INV-2411 का ₹4,850.00 अभी तक नहीं आया — 41 दिन हो गए हैं। सुविधा हो तो UPI से भेज दीजिए, या बता दीजिए कब तक हो जाएगा। धन्यवाद।"><span class="typed"></span><span class="caret" aria-hidden="true"></span></p>
-    <p class="card-to">send_whatsapp · <span class="nb">+91 90000 00011</span></p>
-    <p class="card-bind">bound to these words and this number · single use · expires 10:18</p>
-    <div class="card-act"><span class="yes">yes, send it</span><span class="no">no</span></div>
-    <span class="stamp" aria-hidden="true">APPROVED</span>
-  </div>
-  <div class="after">
-    <p class="rec"><b>EXECUTED</b><span>sent out_56551daa to +91 90000 00011</span></p>
-    <p class="rec off"><b>REFUSED</b><span>that approval was already used. One approval, one act.</span></p>
-  </div>
+  <section class="areas" id="gate">
+    <p class="label">the yes</p>
+    <p class="askonce">It stops. You say yes once. Then that yes is spent.</p>
+    <p class="hint">One approval covers one act. It is bound to the exact words and the exact number they go to, it is spent the first time it is used, and it expires if nobody uses it.</p>
+    <div class="gatefig" aria-label="The four things an approval carries">
+      <p><span class="gk">what</span><span class="gv">send_whatsapp · +91 90000 00011</span></p>
+      <p><span class="gk">bound to</span><span class="gv">those words, that number, that tool</span></p>
+      <p><span class="gk">uses</span><span class="gv">one. a second call with the same yes is refused</span></p>
+      <p><span class="gk">expires</span><span class="gv">ten minutes after it is asked</span></p>
+    </div>
+    <p class="hint">That is the whole of it: no card to fill in, no screen to learn. The same record is on your account page, in the list of what it did.</p>
+  </section>
 
   <div class="proof">
     <div class="cell"><p class="v">60</p><p class="k">tools · 287 actions</p></div>
@@ -552,33 +496,21 @@
     <p class="cap">Seven areas of your life on one SQLite file on your own machine. The documents live inside them.</p>
   </div>
 
-  <section class="areas" id="documents">
+  <section class="areas" id="files">
     <p class="label">what it makes</p>
-    <p class="askonce">Ask once. Get the file.</p>
-    <p class="hint" style="margin-bottom:1.2rem">Each one is a real file, built from the rows in your book, handed back behind your key and not as a public link.</p>
-    <div class="docstack" id="docstack" tabindex="0" role="group" aria-roledescription="card stack" aria-label="What it makes: three kinds of document">
-      <article class="doccard" data-pos="0" aria-hidden="false">
-        <p class="bl">receipt</p>
-        <p class="line">Payer, what it was for, the date, a serial, the amount in figures and in words, "Four thousand eight hundred and fifty rupees only".</p>
-      </article>
-      <article class="doccard" data-pos="1" aria-hidden="true">
-        <p class="bl">invoice &amp; quotation</p>
-        <p class="line">Line items, the total, and tax or terms when the row carries them. Your name and number lead the page, because it is your paper.</p>
-      </article>
-      <article class="doccard" data-pos="2" aria-hidden="true">
-        <p class="bl">statement &amp; deck</p>
-        <p class="line">The month's dues as a page for you, and the same numbers as a deck for the review.</p>
-      </article>
+    <p class="askonce">Files, not features.</p>
+    <p class="hint">Two files made by the live connector from one demo book, then downloaded and opened to check. Sample rows from a demo book: Sharma General Store, seven invoices, Rs 36,850.00 outstanding.</p>
+    <div class="filestrip">
+      <figure>
+        <img src="/proof-statement.png" width="745" height="470" alt="The top of the statement Sangati made, showing its header and table: Sharma General Store, Outstanding as of 2026-12-14, seven invoices with due dates and amounts, total due Rs 36,850.00." loading="lazy">
+        <figcaption><b>statement</b> <span>PDF · one page · 128 KB</span></figcaption>
+      </figure>
+      <figure>
+        <img src="/proof-deck.png" width="960" height="540" alt="Slide one of the review deck Sangati made: the Sangati mark, Sharma General Store, Month in review 2026-12-14." loading="lazy">
+        <figcaption><b>review deck</b> <span>PPTX · three slides · 672 KB</span></figcaption>
+      </figure>
     </div>
-    <div class="docnav" aria-label="More document kinds">
-      <button type="button" id="docprev" aria-label="Previous document kind">&larr;</button>
-      <button type="button" id="docnext" aria-label="Next document kind">&rarr;</button>
-      <span class="count" id="doccount" aria-live="polite">1 of 3</span>
-    </div>
-    <figure style="margin:1.6rem 0 0">
-      <img src="/receipt-crop.png" width="827" height="491" alt="A receipt made by Sangati from a shop's book: Sharma General Store, Receipt No. P-I3, Rs 4,000.00, Four thousand rupees only." style="display:block;width:100%;max-width:390px;height:auto;border:1px solid var(--hair)">
-      <figcaption class="hint" style="margin-top:.6rem">This one came back from the live API, through the key, and was opened to check.</figcaption>
-    </figure>
+    <p class="hint">Both come back behind your key, not as a public link. The deck's second slide carries the same seven invoices, and its third says what to do next.</p>
   </section>
 
   <section class="areas" id="four">
@@ -890,11 +822,6 @@ const PRICE_AREAS = [
   if (rail) rail.addEventListener('input', () => setCount(Number(rail.value)));
   paintPick();
 
-  const wordsEl = document.querySelector('.words');
-  const typed = document.querySelector('.typed');
-  const full = wordsEl.dataset.text;
-  wordsEl.style.minHeight = Math.ceil(wordsEl.getBoundingClientRect().height) + 'px';
-  typed.textContent = '';
 
   // The connect entry is issued after purchase, so the page does not hand one out.
   // The one action is the first step of buying: pick the areas.
@@ -904,110 +831,6 @@ const PRICE_AREAS = [
 
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
-  // The card performs once, by itself, the first time it is properly in view.
-  // It never restarts on scroll, and no tap is needed.
-  window.__performed = false;
-  function performOnce(){
-    if (window.__performed) return;
-    window.__d.card();
-  }
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting && e.intersectionRatio >= 0.5) { io.disconnect(); performOnce(); }
-      }
-    }, { threshold: [0.5] });
-    io.observe(document.querySelector('.card'));
-  }
-
-  window.__d = {
-    wait,
-    async scrollTo(sel, ms, offset){
-      const el = typeof sel === 'string' ? document.querySelector(sel) : sel;
-      if (!el) return;
-      const y = el.getBoundingClientRect().top + window.scrollY + (offset || 0);
-      const y0 = window.scrollY, t0 = performance.now();
-      return new Promise(res => {
-        function f(t){
-          const k = Math.min(1, (t - t0) / ms);
-          const e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2) / 2;
-          window.scrollTo(0, y0 + (y - y0) * e);
-          if (k < 1) requestAnimationFrame(f); else res();
-        }
-        requestAnimationFrame(f);
-      });
-    },
-    type(){
-      return new Promise(res => {
-        let i = 0;
-        (function step(){
-          i += 2;
-          typed.textContent = full.slice(0, i);
-          if (i < full.length) setTimeout(step, 17);
-          else { document.querySelector('.caret').remove(); res(); }
-        })();
-      });
-    },
-    async card(){
-      document.querySelector('.card-rule').classList.add('in');
-      await wait(300);
-      await this.type();
-      await wait(420);
-      const yes = document.querySelector('.yes');
-      yes.classList.add('press');
-      await wait(230);
-      yes.classList.remove('press');
-      await wait(110);
-      document.querySelector('.stamp').classList.add('hit');
-      await wait(700);
-      document.querySelector('.after').classList.add('in');
-      await wait(900);
-      window.__performed = true;
-    },
-    replay(){ window.__performed = false; document.querySelector('.card-rule').classList.remove('in');
-      document.querySelector('.stamp').classList.remove('hit');
-      document.querySelector('.after').classList.remove('in');
-      typed.textContent = ''; return this.card(); },
-    async tap(id){
-      const li = document.querySelector('.rows li[data-id="' + id + '"]');
-      const cb = li.querySelector('input');
-      cb.checked = false;
-      cb.dispatchEvent(new Event('change'));
-      await wait(560);
-    },
-    still(){
-      document.querySelector('.card-rule').classList.add('in');
-      typed.textContent = full;
-      const caret = document.querySelector('.caret');
-      if (caret) caret.remove();
-      document.querySelector('.stamp').classList.add('hit');
-      document.querySelector('.after').classList.add('in');
-      return new Promise(r => setTimeout(r, 900));
-    },
-    async run(){
-      await wait(1200);
-      await this.scrollTo('.lead', 1200, -60);
-      await wait(300);
-      await this.card();
-      await this.scrollTo('.proof', 1100, -70);
-      await wait(900);
-      await this.scrollTo('.blocks', 1200, -70);
-      await wait(1200);
-      await this.scrollTo('.areas', 1200, -70);
-      await wait(700);
-      await this.tap('finance');
-      await this.tap('everyday');
-      await wait(500);
-      await this.scrollTo('.band', 1300, -120);
-      await wait(1200);
-      await this.scrollTo('.price', 1100, -80);
-      await wait(900);
-      await this.scrollTo('.faq', 1100, -70);
-      await wait(1100);
-      await this.scrollTo('.close', 1200, -80);
-      await wait(1200);
-    }
-  };
 
 // ---- who is signed in -------------------------------------------------
 // The button opens Clerk's own sign-in. The page shows what Clerk reports for
@@ -1192,56 +1015,6 @@ window.__onAuth = () => {
 };
 if (hasSessionHint()) loadClerk();
 
-  // The three document kinds are one stack of cards. Tap or click a card that is
-  // behind, or use the arrows, or the arrow keys: nothing here needs a hover, so
-  // it works with a thumb. The stack keeps the height of its tallest card, so the
-  // section takes one card's worth of room instead of three.
-  (function () {
-    const stack = document.getElementById('docstack');
-    if (!stack) return;
-    const cards = [...stack.querySelectorAll('.doccard')];
-    const count = document.getElementById('doccount');
-    const prev = document.getElementById('docprev');
-    const next = document.getElementById('docnext');
-    let at = 0;
-
-    // The card in front sets the room the stack takes: the ones behind are cut to
-    // its height, so what peeks out is their edge, not a line of their text.
-    const layout = () => {
-      const front = cards[at];
-      const h = front ? front.scrollHeight : 0;
-      cards.forEach((card) => { card.style.maxHeight = (h + 4) + 'px'; card.style.overflow = 'hidden'; });
-      stack.style.height = (h + 34) + 'px';
-    };
-
-    const paint = () => {
-      layout();
-      cards.forEach((card, i) => {
-        const pos = (i - at + cards.length) % cards.length;
-        card.dataset.pos = String(pos);
-        card.setAttribute('aria-hidden', pos === 0 ? 'false' : 'true');
-      });
-      if (count) count.textContent = (at + 1) + ' of ' + cards.length;
-      if (prev) prev.disabled = false;
-      if (next) next.disabled = false;
-    };
-
-    const go = (delta) => { at = (at + delta + cards.length) % cards.length; paint(); };
-
-    cards.forEach((card, i) => {
-      card.addEventListener('click', () => { if (i !== at) { at = i; paint(); } });
-    });
-    if (next) next.addEventListener('click', () => go(1));
-    if (prev) prev.addEventListener('click', () => go(-1));
-    stack.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); go(1); }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); go(-1); }
-    });
-
-    paint();
-    window.addEventListener('resize', layout);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
-  })();
 
 // ---- the browse panel ----------------------------------------------------
 // Every tool in every area, from public/browse.json, which tools/gen-browse.mjs
