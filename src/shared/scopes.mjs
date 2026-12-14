@@ -1,6 +1,8 @@
 // Scope model.
 //
-// Every tool declares one or more of R (read), D (draft), A (act, needs a yes).
+// Every tool declares one or more of R (read), D (draft), A (act). An act asks for a
+// yes when it leaves the account; a write inside the owner's own book runs and is
+// undoable, so the label carries no promise of its own.
 // A connection carries a grant list, e.g. "business:R,business:D,business:A".
 // Enforcement happens in the registry before the handler runs, so a tool cannot
 // forget to check its own scope.
@@ -16,7 +18,7 @@ export const A = 'A';
 export const SCOPE_LABEL = {
   R: 'read',
   D: 'draft',
-  A: 'act (needs a yes)',
+  A: 'act',
 };
 
 export class ScopeSet {

@@ -810,14 +810,22 @@ async function loadAccount() {
   usedBoundKey = !!bound;
   let payload = null;
   try {
+      // The flag stays until the server says the key was filed under this account.
+      // It used to be cleared on the first load, and on that load the Clerk token
+      // is often not ready yet, so the paste was swallowed: the page showed the
+      // area and the connector did not. Now the flag survives that load and the
+      // next one files the key, with no second paste and no second page load.
       let pastedNow = false;
-  try { pastedNow = sessionStorage.getItem('sangati_key_pasted') === '1'; if (pastedNow) sessionStorage.removeItem('sangati_key_pasted'); } catch (e) {}
+  try { pastedNow = sessionStorage.getItem('sangati_key_pasted') === '1'; } catch (e) {}
   const res = await fetch('/api/account', { headers: { ...headers, 'x-licence-key': key, ...(pastedNow ? { 'x-key-pasted': '1' } : {}) } });
     if (!res.ok) { notice('no-server'); return; }
     payload = await res.json();
   } catch (e) {
     notice('no-server');
     return;
+  }
+  if (pastedNow && payload.binding && payload.binding.ok) {
+    try { sessionStorage.removeItem('sangati_key_pasted'); } catch (e) { /* private mode */ }
   }
   DATA = payload;
   paintWho(payload);

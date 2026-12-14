@@ -40,10 +40,31 @@ export function cleanMessage(message) {
     .trim();
 }
 
+// What an A tool does about asking, in one sentence, because it is not the same
+// for both halves of A: a tool that sends, spends or reaches another service
+// stops for one yes; a tool that writes inside the owner's own book runs, and is
+// listed and undoable instead. The per-tool descriptions used to claim a yes for
+// both, which was false for every file made and every row written.
+const ASK_TRUTH = ' It asks for one yes when it leaves your account; a write that stays inside your own book is made without asking, is listed, and can be undone.';
+
 export function describeForClient(tool) {
   const label = tool.scope.split(/[·+]/).map((s) => `${s} ${SCOPE_LABEL[s]}`).join(' + ');
   const built = tool.built === 'stub' ? ' NOT BUILT YET: this call returns a stub result, not data.' : '';
-  return `[${label}] ${tool.description}${built}`;
+  const description = tool.scope.includes(A) ? askedTruth(tool.description) : tool.description;
+  return `[${label}] ${description}${built}`;
+}
+
+// The old phrasing, rewritten in place so a sentence that said "it stops for one
+// yes because it writes a commitment" reads correctly instead of contradicting
+// the next sentence. Every variant collapses to one true clause.
+function askedTruth(text) {
+  const out = String(text || '')
+    .replace(/\bIt stops for one yes because\b/g, 'It writes inside your own book, which is not the same as sending, because')
+    .replace(/\bIt stops for one yes before it writes\./g, 'It writes inside your own book.')
+    .replace(/\bIt stops for one yes bound to/g, 'It stops for one yes bound to')
+    .replace(/\b(stops|stop) for one yes\b/g, 'asks for one yes when it leaves your account')
+    .replace(/\b(and )?stops for one yes\b/g, 'asks for one yes when it leaves your account');
+  return out + ASK_TRUTH;
 }
 
 const isAsyncHandler = (tool) => Boolean(tool.handler && tool.handler.constructor && tool.handler.constructor.name === 'AsyncFunction');
@@ -84,7 +105,7 @@ export function registerVerticalTools({ server, vertical, grants, caller = 'mcp-
     const inputSchema = {
       ...shape,
       ...(isAct ? {
-        approval_token: z.string().optional().describe('Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: the tool will stop and ask.'),
+        approval_token: z.string().optional().describe('Token from a previous APPROVAL_REQUIRED result, after the owner said yes. Omit it the first time: a tool that leaves the account stops and asks, one that writes inside your own book runs and can be undone.'),
       } : {}),
     };
 

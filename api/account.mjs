@@ -107,7 +107,13 @@ export default async function handler(req, res) {
     try {
       const pasted = String(req.headers['x-key-pasted'] || '') === '1';
       const bind = await withBook(() => bindKeyAreas({ sub: user.id, payload, pasted }), { account: user.id });
-      if (bind && bind.bound && bind.bound.length) payload.bound_areas = bind.bound;
+      if (bind) {
+        payload.bound_areas = bind.bound || [];
+        // Always reported, even when nothing new was filed: the page keeps the
+        // paste flag until this says the key was seen, so a first load without a
+        // session token cannot swallow the paste.
+        payload.binding = { ok: !!bind.ok, reason: bind.reason || null, already_held: bind.alreadyHeld || 0 };
+      }
     } catch (err) {
       process.stderr.write(`[sangati-account] key binding failed: ${err && (err.code || err.message)}\n`);
     }

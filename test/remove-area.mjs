@@ -42,6 +42,19 @@ ok('both accounts start holding their area', entitledAreas(me).join() === 'busin
   ok('the same key presented again does not undo the removal', entitledAreas(me).length === 0, entitledAreas(me).join());
 }
 {
+  // The exact sequence a person does: remove, paste the key again, call the
+  // connector. The paste has to be visible on the connector's next call, and it
+  // has to say so, because the page keeps the paste flag until this answer.
+  const out = bindKeyAreas({ sub: me, payload, pasted: true });
+  ok('pasting the key again files the area the person removed', out.ok && out.bound.includes('business'), JSON.stringify(out));
+  ok('the connector offers that area on its very next call, with no second load', entitledAreas(me).join() === 'business', entitledAreas(me).join());
+  ok('and the removal it clears is gone', removedAreas(me).length === 0, removedAreas(me).join());
+  const again = bindKeyAreas({ sub: me, payload, pasted: true });
+  ok('a second paste of the same key reports ok, so the page can stop asking', again.ok && again.bound.length === 0 && again.alreadyHeld === 1, JSON.stringify(again));
+  // Back to the state the next test expects: nothing held.
+  removeArea({ sub: me, area: 'business' });
+}
+{
   const out = removeArea({ sub: me, area: 'business' });
   ok('removing an area that is not held changes nothing and says so', out.ok && out.removed === 0, JSON.stringify(out));
 }
