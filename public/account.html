@@ -221,6 +221,8 @@
         pointer-events:none;opacity:1;transition:opacity .18s linear}
   #boot.out{opacity:0}
   #boot .bootmark{width:min(52vw,260px);height:auto;color:var(--ink);display:block}
+  /* laptop and up: the mark is the whole screen, so it can carry more size */
+  @media (min-width:56rem){#boot .bootmark{width:min(30vw,420px)}}
   #boot .bm-ring path,#boot .bm-word path,#boot .bm-word circle:not(.bm-dot){
     stroke-dasharray:1;stroke-dashoffset:1;animation:bm-draw .26s cubic-bezier(.35,0,.2,1) forwards}
   #boot .bm-dot{opacity:0;animation:bm-dot .16s linear .58s forwards}
@@ -1355,12 +1357,11 @@ if (hasSessionHint()) loadClerk();
     b.classList.add('out');
     setTimeout(function () { if (b && b.parentNode) b.remove(); }, 220);
   }
-  var t0 = Date.now();
-  setTimeout(lift, 800);            // hard cap: the sheet starts lifting at 800ms
-  window.addEventListener('load', function () {
-    // a fast load never cuts the mark short: the sheet still waits for the draw
-    setTimeout(lift, Math.max(0, 760 - (Date.now() - t0)));
-  });
+  // The draw itself finishes at about 780ms (last stroke delay .62s + .26s of drawing).
+  // The sheet then holds the finished mark for 1.1s and lifts. Both numbers are counted
+  // from the end of the draw, not from page load, so a slow load never cuts it short.
+  var DRAW_END = 780, HOLD = 1100;
+  setTimeout(lift, DRAW_END + HOLD);
 })();
 </script>
 </body>
