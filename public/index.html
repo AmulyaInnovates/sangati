@@ -1505,9 +1505,18 @@ function wireConnect() {
           if (box) { const r = document.createRange(); r.selectNodeContents(box); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); copied = document.execCommand('copy'); }
         } catch (err2) { copied = false; }
       }
-      if (state) state.textContent = copied ? 'address copied' : 'select the address below and copy it';
       const setup = document.getElementById('setup');
       if (setup) setup.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Whether or not the clipboard was allowed, the address is put in front of
+      // them and selected, so the next step is one keystroke either way.
+      const box = document.getElementById('url-chatgpt');
+      if (box) {
+        try {
+          const r = document.createRange(); r.selectNodeContents(box);
+          const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        } catch (err) {}
+      }
+      if (state) state.textContent = copied ? 'address copied' : 'the address is below, selected';
     });
   }
 }
