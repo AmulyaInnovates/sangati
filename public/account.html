@@ -529,8 +529,7 @@ function wireKeyControls() {
     if (!window.confirm('Make a new key? The key on this page stops working on the next call, and apps using it will be refused.')) return;
     rot.disabled = true; rev.disabled = true;
     say('Making a new key...');
-    const kid = await keyIdOfCurrent();
-    const out = await keysCall({ action: 'rotate', kid });
+    const out = await keysCall({ action: 'rotate', key: DATA.licence.key });
     rot.disabled = false; rev.disabled = false;
     if (out.status !== 200 || !out.body.credential) {
       say(out.body.message || 'That did not go through. The old key is still the one that works.');
@@ -554,8 +553,7 @@ function wireKeyControls() {
     if (!window.confirm('Revoke this key now? Every app using it is refused from the next call. A signed-in ChatGPT or Claude connection is ended in that app, not here.')) return;
     rot.disabled = true; rev.disabled = true;
     say('Revoking...');
-    const kid = await keyIdOfCurrent();
-    const out = await keysCall({ action: 'revoke', kid });
+    const out = await keysCall({ action: 'revoke', key: DATA.licence.key });
     rot.disabled = false; rev.disabled = false;
     say(out.status === 200
       ? 'Called back. Any app still using this key is refused on its next call.'

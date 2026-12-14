@@ -18,6 +18,8 @@ import { withBook } from '../src/shared/book-store.mjs';
 import { all } from '../src/shared/db.mjs';
 import { keyIdOf, revokeKey, revocationsInBook } from '../src/shared/revocations.mjs';
 import { issueCredentialFor, revokeCredentialEverywhere, listCredentials } from '../src/shared/api-credentials.mjs';
+import { verifyToken } from '../src/shared/licence-key.mjs';
+import { claimOwner } from '../src/shared/key-owner.mjs';
 
 const kidOfToken = (token) => {
   const parts = String(token || '').split('.');
@@ -66,22 +68,36 @@ export function makeKeysHandler({ verify = verifySession } = {}) {
         return;
       }
 
-      // Which keys are this account's, by the id of the key itself. A kid that is
-      // not in these rows is refused by name, so one account cannot call back
-      // another account's key.
-      const ownedKids = async () => withBook(
-        () => all('SELECT token FROM licence_rows WHERE account = ?', account).map((r) => kidOfToken(r.token)).filter(Boolean),
-        { account },
-      );
-
-      if (action === 'revoke') {
-        const kid = String(body.kid || '').trim();
-        if (!kid) { res.status(400).json({ error: 'BAD_REQUEST', message: 'Send the key id (kid) to revoke. Nothing changed.' }); return; }
-        if (!(await ownedKids()).includes(kid)) {
-          res.status(403).json({ error: 'NOT_YOUR_KEY', message: 'That key is not on this account, so nothing was revoked.' });
+      // The authority for a key action comes from the key the person is looking at,
+      // not from a guess about how their session maps to a licence account: those
+      // are different namespaces, and assuming they were the same is exactly what
+      // made both buttons refuse a key that was plainly on the page. The key proves
+      // its account by its signature, the session proves the person, and the pair is
+      // bound the first time. After that only that person can act on it.
+      let keyAccount = null;
+      let kid = null;
+      if (action === 'revoke' || action === 'rotate') {
+        const presented = String(body.key || '').trim();
+        if (!presented) {
+          res.status(400).json({ error: 'KEY_REQUIRED', message: 'Send the key shown on the page. Nothing changed.' });
           return;
         }
-        const rec = await revokeKey({ kid, account, reason: 'revoked from the dashboard' });
+        const verified = verifyToken(presented);
+        if (!verified.ok) {
+          res.status(403).json({ error: 'KEY_NOT_USABLE', message: `That key is not usable: ${verified.reason}. Nothing changed.` });
+          return;
+        }
+        keyAccount = verified.payload.account;
+        kid = verified.key_id;
+        const claim = await withBook(() => claimOwner({ account: keyAccount, sub: account }), { account: keyAccount });
+        if (!claim.ok) {
+          res.status(403).json({ error: 'OWNER_MISMATCH', message: 'This key belongs to an account that is already bound to a different signed-in person, so nothing changed.' });
+          return;
+        }
+      }
+
+      if (action === 'revoke') {
+        const rec = await revokeKey({ kid, account: keyAccount, reason: 'revoked from the dashboard' });
         res.status(200).json({
           ok: true, revoked: rec.kid, revoked_at: rec.revoked_at, registry: rec.registry || 'ok',
           note: 'Any app still using this key is refused on its next call. A ChatGPT or Claude connection that is already signed in is ended in that app, not here.',
@@ -92,22 +108,18 @@ export function makeKeysHandler({ verify = verifySession } = {}) {
       if (action === 'rotate') {
         // Rotate is revoke-then-issue, in that order: the old key stops first, so a
         // failure after the revoke leaves the account safer, not less safe.
-        const kid = String(body.kid || '').trim();
         let revoked = null;
-      let registry = 'ok';
-        if (kid) {
-          if (!(await ownedKids()).includes(kid)) {
-            res.status(403).json({ error: 'NOT_YOUR_KEY', message: 'That key is not on this account, so nothing was rotated.' });
-            return;
-          }
-          const rec = await revokeKey({ kid, account, reason: 'replaced from the dashboard' });
+        let registry = 'ok';
+        {
+          const rec = await revokeKey({ kid, account: keyAccount, reason: 'replaced from the dashboard' });
           revoked = rec.kid;
+          registry = rec.registry || 'ok';
         }
         const label = body.label ? String(body.label).slice(0, 60) : 'made on the dashboard';
-        const made = await issueCredentialFor({ account, label });
+        const made = await issueCredentialFor({ account: keyAccount, label });
         // The token is handed back once and never written down or logged.
         res.status(200).json({
-          ok: true, revoked,
+          ok: true, revoked, registry,
           credential: { id: made.id, token: made.token, label: made.label, created_at: made.created_at },
           note: 'This is shown once. Paste it where the app asks for a key. It carries only the areas this account already has, and it can be revoked here at any time.',
         });

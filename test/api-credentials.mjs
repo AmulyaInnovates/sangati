@@ -37,6 +37,8 @@ const A = 'qa-owner', B = 'qa-other';
 const aKey = await withBook(() => issue({ account: A, area: 'business', days: 30 }), { account: A });
 await withBook(() => issue({ account: B, area: 'finance', days: 30 }), { account: B });
 const kidA = keyIdOf(aKey.token.split('.')[1]);
+const aKey2 = await withBook(() => issue({ account: A, area: 'business', days: 30 }), { account: A });
+const kidA2 = keyIdOf(aKey2.token.split('.')[1]);
 
 // ---- the credential itself ------------------------------------------------
 const made = await issueCredentialFor({ account: A, label: 'laptop' });
@@ -87,19 +89,23 @@ const call = async (session, body) => {
   return { status: res.status, body: out };
 };
 
-ok('no session is refused, and nothing changes', (await call('nope', { action: 'revoke', kid: kidA })).status === 401);
+ok('no session is refused, and nothing changes', (await call('nope', { action: 'revoke', key: aKey.token })).status === 401);
+ok('a session with no key is refused by name', (await call('session-a', { action: 'revoke' })).status === 400);
+ok('a key that does not verify is refused', (await call('session-a', { action: 'revoke', key: 'sgl1.not-a-key.sig' })).status === 403);
 
 const status = await call('session-a', { action: 'status' });
-ok('the owner sees their own keys and credentials', status.status === 200 && status.body.keys.some((k) => k.kid === kidA) && Array.isArray(status.body.credentials), JSON.stringify(status.body).slice(0, 200));
+ok('the owner sees their own keys and credentials', status.status === 200 && status.body.keys.some((k) => k.kid === kidA2) && Array.isArray(status.body.credentials), JSON.stringify(status.body).slice(0, 200));
 ok('the status answer never contains a secret', !/sang_cred_/.test(JSON.stringify(status.body)));
 
-const stolen = await call('session-b', { action: 'revoke', kid: kidA });
-ok('one account cannot revoke another account\'s key', stolen.status === 403 && stolen.body.error === 'NOT_YOUR_KEY', JSON.stringify(stolen.body));
-ok('and that key still verifies afterwards', verifyToken(aKey.token).ok === true);
+const rotatedOnce = await call('session-a', { action: 'rotate', key: aKey.token });
+ok('the signed-in person can rotate the key on their own page', rotatedOnce.status === 200 && rotatedOnce.body.revoked === kidA, JSON.stringify(rotatedOnce.body).slice(0, 160));
+const stolen = await call('session-b', { action: 'revoke', key: aKey2.token });
+ok('a different signed-in person is refused on a key already bound to someone else', stolen.status === 403 && stolen.body.error === 'OWNER_MISMATCH', JSON.stringify(stolen.body));
+ok('and that key still verifies afterwards', verifyToken(aKey2.token).ok === true);
 
-const rotated = await call('session-a', { action: 'rotate', kid: kidA });
-ok('rotate calls the old key back', rotated.status === 200 && rotated.body.revoked === kidA, JSON.stringify(rotated.body).slice(0, 160));
-ok('the old key is refused on the next call', verifyToken(aKey.token).ok === false && verifyToken(aKey.token).revoked === true);
+const rotated = await call('session-a', { action: 'rotate', key: aKey2.token });
+ok('rotate calls the old key back', rotated.status === 200 && rotated.body.revoked === kidA2, JSON.stringify(rotated.body).slice(0, 160));
+ok('the old key is refused on the next call', verifyToken(aKey2.token).ok === false && verifyToken(aKey2.token).revoked === true);
 ok('and a replacement is handed back exactly once', /^sang_cred_/.test(rotated.body.credential.token || ''), JSON.stringify(rotated.body.credential).slice(0, 80));
 
 const replacement = verifyCredential(rotated.body.credential.token);
