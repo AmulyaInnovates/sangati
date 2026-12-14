@@ -149,6 +149,7 @@
         border:0;border-bottom:1px solid var(--hair2);color:var(--ink);cursor:pointer;padding:0 0 .12rem;min-height:0}
   .krev:hover{color:var(--acc-text);border-color:var(--acc-text)}
   .krow.revoked td{color:var(--mut)}
+  .krow.revoked td:first-child{color:var(--mut);text-decoration:none}
   .krow.revoked .kchip{text-decoration:line-through}
   .krow.fresh .kchip{border-color:var(--ink);background:var(--acc);color:var(--ink);text-decoration:none}
   .knew{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0 0;border-top:1px solid var(--hair);padding-top:1rem}
@@ -228,7 +229,7 @@
     <p class="a-num">API keys</p>
     <div class="kpanel">
       <table class="ktab">
-        <thead><tr><th scope="col">Name</th><th scope="col">Key</th><th scope="col">Created</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+        <thead><tr><th scope="col">Name</th><th scope="col">Key</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
         <tbody id="krows"></tbody>
       </table>
       <p class="a-fine" id="kempty">No keys yet. Make one below and it appears in this table at once.</p>
