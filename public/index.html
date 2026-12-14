@@ -121,9 +121,7 @@
   .mcp-state{font-family:var(--mono);font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);
              border:1px solid var(--hair2);padding:.35rem .5rem}
   /* Gated, not dead: it looks unavailable, and pressing it says why. */
-  .cta.gated{opacity:.5}
-  .cta.gated:hover{background:var(--ink);color:var(--paper)}
-  .tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:1.2rem 0 0;border-bottom:1px solid var(--hair2);padding-bottom:.6rem}
+    .tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:1.2rem 0 0;border-bottom:1px solid var(--hair2);padding-bottom:.6rem}
   .tab{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;background:transparent;
        border:1px solid var(--hair2);color:var(--ink);padding:.5rem .7rem;cursor:pointer}
   .tab[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
@@ -649,10 +647,10 @@
     <p class="askonce">Your work is scattered. One URL holds it.</p>
     <p class="hint" style="margin-bottom:0">A receipt in one app, a reminder in another, an invoice in a third. Sangati keeps one book, and puts it behind one address, so your agent can just ask. There is no key to copy.</p>
     <p class="mcp-cta">
-      <button class="cta gated" id="connectbtn" type="button" aria-disabled="true" aria-describedby="connectwhy">Connect Sangati MCP</button>
-      <span class="mcp-state">not open yet</span>
+      <button class="cta" id="connectbtn" type="button" aria-describedby="connectwhy">Connect Sangati MCP</button>
+      <span class="mcp-state" id="connectstate">copies the address</span>
     </p>
-    <p class="hint" id="connectwhy" style="margin-top:.7rem">The address answers and refuses politely, but sign-in is not finished: the redirect URLs the connector needs are not saved yet, so a connector added today stops at sign-in. This button switches on the day that flow is proven end to end, not before.</p>
+    <p class="hint" id="connectwhy" style="margin-top:.7rem">Press it to copy the address, then paste it into Claude or ChatGPT as a connector. The app registers itself, a Sangati page asks you once, and you press Allow. The tools that appear are the ones your areas hold.</p>
   </section>
 
   <section class="areas" id="setup">
@@ -665,17 +663,15 @@
     </div>
     <div class="pane" id="pane-chatgpt" role="tabpanel" aria-labelledby="tab-chatgpt">
       <div class="step"><span class="n">01</span><div><h3>Add a connector</h3><p>Settings, Connectors, Add custom connector. Paste the address. A workspace admin adds it once for everyone.</p></div></div>
-      <div class="step"><span class="n">02</span><div><h3>Approve with your account</h3><p>ChatGPT opens Sangati's sign-in by itself, from the address's own metadata.</p></div></div>
+      <div class="step"><span class="n">02</span><div><h3>Approve with your account</h3><p>A Sangati page opens, names the app, and asks once. Press Allow.</p></div></div>
       <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>Ask in the chat. The connector answers from your book.</p></div></div>
       <div class="urlbox"><code id="url-chatgpt">https://sangati.alpha-forge.dev/api/mcp-account</code><button type="button" data-copy="url-chatgpt">copy</button></div>
-      <p class="hint" style="margin-top:.6rem">Not usable yet: step 2 stops at sign-in until the connector's redirect URLs are saved.</p>
     </div>
     <div class="pane" id="pane-claude" role="tabpanel" aria-labelledby="tab-claude" hidden>
       <div class="step"><span class="n">01</span><div><h3>Add a connector</h3><p>Settings, Connectors, Add custom connector. Paste the address.</p></div></div>
-      <div class="step"><span class="n">02</span><div><h3>Approve with your account</h3><p>Claude reads the same metadata and opens Sangati's sign-in.</p></div></div>
+      <div class="step"><span class="n">02</span><div><h3>Approve with your account</h3><p>Claude does the same: one Sangati page, one Allow.</p></div></div>
       <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>Ask in the chat; approvals work the same way.</p></div></div>
       <div class="urlbox"><code id="url-claude">https://sangati.alpha-forge.dev/api/mcp-account</code><button type="button" data-copy="url-claude">copy</button></div>
-      <p class="hint" style="margin-top:.6rem">Not usable yet, for the same reason as above.</p>
     </div>
     <div class="pane" id="pane-key" role="tabpanel" aria-labelledby="tab-key" hidden>
       <div class="step"><span class="n">01</span><div><h3>Take your key</h3><p>Your dashboard shows one key for the areas you hold. Copy it there.</p></div></div>
@@ -1497,12 +1493,21 @@ function wireConnect() {
 
   const connect = document.getElementById('connectbtn');
   if (connect) {
-    // Deliberately inert until the flow is proven: a button that promises a
-    // connection it cannot make is worse than one that says it is not ready.
-    connect.addEventListener('click', (e) => {
+    // The first step a person actually takes: take the address with them.
+    connect.addEventListener('click', async (e) => {
       e.preventDefault();
-      const why = document.getElementById('connectwhy');
-      if (why) why.textContent = 'Still not open: the connector stops at sign-in until its redirect URLs are saved. Nothing was started.';
+      const state = document.getElementById('connectstate');
+      const address = 'https://sangati.alpha-forge.dev/api/mcp-account';
+      let copied = false;
+      try { await navigator.clipboard.writeText(address); copied = true; } catch (err) {
+        try {
+          const box = document.getElementById('url-chatgpt');
+          if (box) { const r = document.createRange(); r.selectNodeContents(box); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); copied = document.execCommand('copy'); }
+        } catch (err2) { copied = false; }
+      }
+      if (state) state.textContent = copied ? 'address copied' : 'select the address below and copy it';
+      const setup = document.getElementById('setup');
+      if (setup) setup.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
 }
