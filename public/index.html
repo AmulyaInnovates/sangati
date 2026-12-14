@@ -823,6 +823,7 @@
         <button type="button" class="cpb" role="tab" aria-selected="false">Codex CLI</button>
         <button type="button" class="cpb" role="tab" aria-selected="false">Gemini CLI</button>
         <button type="button" class="cpb" role="tab" aria-selected="false">VS Code</button>
+        <button type="button" class="cpb" role="tab" aria-selected="false">Cursor</button>
       </div>
       <div class="ccode"><code id="ccode"></code><button type="button" id="ccopy">copy</button></div>
       <ol class="csteps" id="csteps"></ol>
@@ -1492,6 +1493,11 @@ else boot();
       steps: ['<b>Add the file.</b> Put it in <code class="cmd">.mcp.json</code> at the workspace root.',
               '<b>Start it.</b> Start Sangati from the MCP servers list in Copilot chat.'],
       state: 'From VS Code\'s MCP reference. Not run here.' }
+    ,
+    { code: '{\n  "mcpServers": {\n    "sangati": { "url": "https://sangati.alpha-forge.dev/api/mcp-account" }\n  }\n}',
+      steps: ['<b>Add the file.</b> Put it in <code class="cmd">~/.cursor/mcp.json</code>, or in a project\'s <code class="cmd">.cursor/mcp.json</code>.',
+              '<b>Restart Cursor.</b> It shows up under Tools & Integrations, then MCP tools.'],
+      state: 'From GitHub\'s install guide for their MCP server, not Cursor\'s own docs. Not run here.' }
   ];
   const picks = [...document.querySelectorAll('.cpb')];
   const code = document.getElementById('ccode');
