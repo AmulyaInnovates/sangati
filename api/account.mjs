@@ -18,6 +18,7 @@ import protectedResource from '../src/shared/protected-resource.mjs';
 import './_env.mjs';
 import { all, get, run } from '../src/shared/db.mjs';
 import { makeOAuthRoutes, makeDefaultStore } from '../src/servers/oauth-routes.mjs';
+import { bindKeyAreas } from '../src/shared/key-binding.mjs';
 import { configuredResource } from '../src/shared/protected-resource.mjs';
 
 // The OAuth server is built but closed until SANGATI_OAUTH_SELF is set: the routes
@@ -72,6 +73,17 @@ export default async function handler(req, res) {
   // What the AI is working from, read from this account's own book and its own
   // files. A page that shows nothing here is an account with nothing stored yet,
   // which is the honest state of a new key.
+  // A signed-in person who presents a key gets that key's areas filed under their
+  // own account, so the connector offers them the tools the page just showed them.
+  // The write happens in their own book and touches nobody else's rows.
+  if (payload.signed_in && payload.licence && payload.licence.key && user && user.id) {
+    try {
+      const bind = await withBook(() => bindKeyAreas({ sub: user.id, payload }), { account: user.id });
+      if (bind && bind.bound && bind.bound.length) payload.bound_areas = bind.bound;
+    } catch (err) {
+      process.stderr.write(`[sangati-account] key binding failed: ${err && (err.code || err.message)}\n`);
+    }
+  }
   if (payload.signed_in && payload.account) {
     try {
       payload.stored = await withBook(() => storedFor(payload.account.id), { account: payload.account.id });
