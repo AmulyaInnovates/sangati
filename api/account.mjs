@@ -12,13 +12,13 @@ import { accountPayload } from '../src/shared/account-payload.mjs';
 import { withBook } from '../src/shared/book-store.mjs';
 import { storedFor } from '../src/shared/stored.mjs';
 import { verifySession } from './_clerk.mjs';
-import { limited } from './_remote.mjs';
+import { limited, cors, tooBig } from './_remote.mjs';
 import accountEndpoint from '../src/servers/account-endpoint.mjs';
 import protectedResource from '../src/shared/protected-resource.mjs';
 import './_env.mjs';
 import { all, get, run } from '../src/shared/db.mjs';
 import { makeOAuthRoutes, makeDefaultStore } from '../src/servers/oauth-routes.mjs';
-import { bindKeyAreas } from '../src/shared/key-binding.mjs';
+import { bindKeyAreas, removeArea, removedAreas } from '../src/shared/key-binding.mjs';
 import { configuredResource } from '../src/shared/protected-resource.mjs';
 
 // The OAuth server is built but closed until SANGATI_OAUTH_SELF is set: the routes
@@ -41,6 +41,28 @@ export default async function handler(req, res) {
     if (!oauthOn()) { res.status(404).json({ error: 'NOT_ENABLED' }); return; }
     const routes = makeOAuthRoutes({ resource: configuredResource, store: null, verifySession });
     return withOAuth((store) => makeOAuthRoutes({ resource: configuredResource, store, verifySession }).metadata(req, res));
+  }
+  if (route === 'areas-remove' || url0.pathname === '/api/areas/remove') {
+    // Taking an area off your own account. The account is the verified session
+    // subject and nothing else; a name in the body is never read.
+    cors(res);
+    if (req.method === 'OPTIONS') { res.status(204).end(); return; }
+    if (req.method !== 'POST') { res.setHeader('allow', 'POST, OPTIONS'); res.status(405).json({ error: 'METHOD_NOT_ALLOWED' }); return; }
+    if (tooBig(req, res)) return;
+    if (await limited(req, res, 'areas-remove')) return;
+    const header = req.headers.authorization || '';
+    const m = /^Bearer\s+(.+)$/i.exec(String(header));
+    const session = m ? await verifySession(m[1]) : { ok: false };
+    if (!session || !session.ok || !session.sub) { res.status(401).json({ error: 'AUTH_REQUIRED', message: 'Sign in to change your own account.' }); return; }
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const out = await withBook(() => removeArea({ sub: session.sub, area: body.area }), { account: session.sub });
+    res.setHeader('cache-control', 'no-store');
+    res.status(out.ok ? 200 : 400).json({
+      removed: out.removed || 0,
+      reason: out.reason || null,
+      removed_areas: removedAreas(session.sub),
+    });
+    return;
   }
   if (route.startsWith('oauth-')) {
     if (!oauthOn()) { res.status(404).json({ error: 'NOT_ENABLED' }); return; }
@@ -84,6 +106,7 @@ export default async function handler(req, res) {
       process.stderr.write(`[sangati-account] key binding failed: ${err && (err.code || err.message)}\n`);
     }
   }
+  if (user && user.id) payload.removed_areas = await withBook(() => removedAreas(user.id), { account: user.id });
   if (payload.signed_in && payload.account) {
     try {
       payload.stored = await withBook(() => storedFor(payload.account.id), { account: payload.account.id });

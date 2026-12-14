@@ -170,6 +170,7 @@
     .nums{grid-template-columns:repeat(2,1fr)}
     .strip{padding:1.3rem 1.2rem}
   }
+  .a-remove{margin-left:.5rem}
 </style>
 </head>
 <body>
@@ -341,18 +342,53 @@ function render() {
       '</div>'
     : '';
   wireKeyControls();
+  document.querySelectorAll('[data-remove]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      const area = b.getAttribute('data-remove');
+      const said = document.getElementById('areas-said') || (() => {
+        const el = document.createElement('p');
+        el.id = 'areas-said'; el.className = 'a-fine'; el.setAttribute('aria-live', 'polite');
+        document.getElementById('conn').parentElement.appendChild(el);
+        return el;
+      })();
+      b.disabled = true;
+      said.textContent = 'Taking ' + area + ' off your account…';
+      const token = await sessionToken();
+      if (!token) { said.textContent = 'Sign in again to change your own account.'; b.disabled = false; return; }
+      try {
+        const res = await fetch('/api/areas/remove', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+          body: JSON.stringify({ area }),
+        });
+        const out = await res.json();
+        if (res.ok && out.removed) { said.textContent = 'Removed. ' + area + ' is off, including in any connected app.'; setTimeout(() => location.reload(), 900); }
+        else if (res.ok) { said.textContent = 'That area was not on this account, so nothing changed.'; b.disabled = false; }
+        else { said.textContent = 'Nothing changed: ' + (out.reason || out.message || 'the request was refused') + '.'; b.disabled = false; }
+      } catch (e) {
+        said.textContent = 'Nothing changed: the request did not reach the server.';
+        b.disabled = false;
+      }
+    });
+  });
 
   const connsec = document.getElementById('connsec');
   if (connsec) connsec.style.display = own.length ? '' : 'none';
+  const removedList = DATA.removed_areas || [];
   document.getElementById('conn').innerHTML = own.length
     ? own.map((a) => {
         const lapsed = a.status !== 'active';
+        const takenOff = removedList.indexOf(a.id) > -1;
         const local = a.entry && a.entry.local;
         const unpub = !!(local && local.published === false);
         return '<div class="a-conn' + (lapsed ? ' lapsed' : '') + '">' +
           '<p class="hd"><b>' + esc(short(a)) + '</b><span class="tl">ready to paste</span></p>' +
           '<div class="vis">' + esc(a.entry.text).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
-          '<button class="a-copy" type="button" data-copy="' + esc(a.id) + '">copy the entry</button>' +
+          (takenOff
+            ? '<p class="a-fine" style="margin:.6rem 0 0"><b>Removed from this account.</b> It is off everywhere, ' +
+              'including any app that is already connected, and it stays off until you paste the key again.</p>'
+            : '<button class="a-copy" type="button" data-copy="' + esc(a.id) + '">copy the entry</button>' +
+              '<button class="a-copy a-remove" type="button" data-remove="' + esc(a.id) + '">remove this area</button>') +
           '<p class="a-fine" style="margin-top:.7rem">Paste it into the app that asked for a connection. ' +
           'The key is what lets this area run, and it is the only thing to keep private. ' +
           'Reads and writes both come from the book on the server, and a write is kept: it is saved to the ' +

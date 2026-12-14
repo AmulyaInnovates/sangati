@@ -13,11 +13,50 @@
 // never overwritten, so a longer or newer row already there wins; running it
 // twice writes nothing the second time. An expired or lapsed key binds nothing.
 
+import { createHash } from 'node:crypto';
 import { all, get, run } from './db.mjs';
 import { CATALOGUE } from './catalogue.mjs';
 import { nowIso } from './time.mjs';
 
 const AREA_IDS = new Set(CATALOGUE.map((a) => a.id));
+
+// A person can take an area off their own account. That has to survive the next
+// page load, which presents the same key again, so a removal is written down and
+// the binder honours it. A different key clears the record: a new purchase is a
+// new decision.
+export function removedAreas(sub) {
+  try {
+    const row = get('SELECT value FROM settings WHERE key = ?', `area_removed:${String(sub || '')}`);
+    return row ? JSON.parse(row.value) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+export function suppressArea(sub, area) {
+  const person = String(sub || '').trim();
+  const id = String(area || '').trim();
+  if (!person || !AREA_IDS.has(id)) return { ok: false, reason: 'unknown area' };
+  const list = [...new Set([...removedAreas(person), id])];
+  run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    `area_removed:${person}`, JSON.stringify(list));
+  return { ok: true, removed: list };
+}
+
+export function clearSuppressions(sub) {
+  run('DELETE FROM settings WHERE key = ?', `area_removed:${String(sub || '')}`);
+}
+
+// The key that last bound this person, so the same key presented again on a page
+// load does not undo a removal they made.
+function lastKeyId(sub) {
+  try {
+    const row = get('SELECT value FROM settings WHERE key = ?', `key_bound:${String(sub || '')}`);
+    return row ? (JSON.parse(row.value).key_id || null) : null;
+  } catch (e) {
+    return null;
+  }
+}
 
 export function bindKeyAreas({ sub, payload, now = null }) {
   const person = String(sub || '').trim();
@@ -30,8 +69,15 @@ export function bindKeyAreas({ sub, payload, now = null }) {
 
   const at = now || nowIso();
   const today = String(at).slice(0, 10);
+  const suppressed = new Set(removedAreas(person));
+  // A hash of the whole key, not a prefix of it: every key from this issuer starts
+  // with the same few characters, so a prefix would call two different keys the same.
+  const keyId = createHash('sha256').update(String((payload.licence && payload.licence.key) || '')).digest('hex').slice(0, 16);
+  const sameKey = lastKeyId(person) === keyId;
+  if (!sameKey) clearSuppressions(person);
   const bound = [];
   for (const area of areas) {
+    if (sameKey && suppressed.has(area.id)) continue;
     const status = String(area.status || '').toLowerCase();
     const renews = area.renews_at ? String(area.renews_at).slice(0, 10) : null;
     // A key that is not active, or that has already lapsed, unlocks nothing on the
@@ -55,7 +101,7 @@ export function bindKeyAreas({ sub, payload, now = null }) {
   if (bound.length) {
     try {
       run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
-        `key_bound:${person}`, JSON.stringify({ at, areas: bound }));
+        `key_bound:${person}`, JSON.stringify({ at, areas: bound, key_id: keyId }));
     } catch (e) { /* the record is a convenience, not the entitlement */ }
   }
   return { ok: true, bound, alreadyHeld: areas.length - bound.length };
@@ -68,4 +114,18 @@ export function boundFor(sub) {
   } catch (e) {
     return null;
   }
+}
+
+// Take one area off this person's own account. Only their own row: the account is
+// the verified subject, never a name from the request.
+export function removeArea({ sub, area, now = null }) {
+  const person = String(sub || '').trim();
+  const id = String(area || '').trim();
+  if (!person) return { ok: false, reason: 'no signed-in person', removed: 0 };
+  if (!AREA_IDS.has(id)) return { ok: false, reason: 'this build has no such area', removed: 0 };
+  const row = get('SELECT id FROM licence_rows WHERE account = ? AND area = ?', person, id);
+  if (!row) return { ok: true, removed: 0, reason: 'this account does not hold that area' };
+  run('DELETE FROM licence_rows WHERE account = ? AND area = ?', person, id);
+  suppressArea(person, id);
+  return { ok: true, removed: 1, at: now || nowIso() };
 }
