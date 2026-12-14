@@ -26,10 +26,30 @@ const DEFAULT_DB = resolve(ROOT, 'data/sangati.db');
 export const dbPath = resolve(process.env.SANGATI_DB || DEFAULT_DB);
 // The file every result's `source` line names: the one this process actually opened,
 // written from the repo root when it is inside it, and whole when it is not.
+// Where the book is really kept. The SQLite file is the working copy: on a host
+// with no writable disk it lives in /tmp and is put back from Postgres before every
+// request that reads. A source line that only named the file read like data loss,
+// so the label says which store the rows are actually saved to.
+export const durableStore = process.env.SANGATI_DB_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL || null;
 export const dbLabel = (() => {
   const rel = relative(ROOT, dbPath);
-  return !rel || rel.startsWith('..') || isAbsolute(rel) ? dbPath : rel;
+  const file = !rel || rel.startsWith('..') || isAbsolute(rel) ? dbPath : rel;
+  return durableStore
+    ? `${file} (working copy, saved to Postgres under this account after every write)`
+    : `${file} (local file, no durable store configured)`;
 })();
+
+// A deployment must never land silently in a throwaway file: if this is a
+// production runtime with no Postgres URL, stop at boot and say so, rather than
+// serving reads and writes that vanish with the next instance.
+if (!durableStore && process.env.VERCEL_ENV === 'production') {
+  process.stderr.write('[sangati] FATAL: this deployment is running with no durable store. ' +
+    'Set DATABASE_URL or POSTGRES_URL; without it every book lives in a file that is thrown away.\n');
+  throw new Error('No durable store configured in this production deployment: refusing to run on a throwaway file.');
+}
+if (!durableStore && process.env.NODE_ENV === 'production') {
+  process.stderr.write('[sangati] WARNING: production mode with no durable store; books are a local file only.\n');
+}
 
 mkdirSync(dirname(dbPath), { recursive: true });
 
