@@ -1,4 +1,4 @@
-# The 60 tools, as declared
+# The 61 tools, as declared
 
 Generated from the registry (`sangati docs`), so it cannot drift from the code.
 
@@ -94,7 +94,7 @@ Contacts, dates, replies owed, promises and drafts on our own store, plus the le
 
 built: 8 real, 0 partial, 0 upstream, 0 stub.
 
-## Everyday operations · sangati-everyday · 14 tools
+## Everyday operations · sangati-everyday · 15 tools
 
 Documents, bills read from a file, vendors and repair requests on our own store, plus the leaves everyday needs.
 
@@ -107,6 +107,7 @@ Documents, bills read from a file, vendors and repair requests on our own store,
 | R·A | `subscriptions` | ours | real | sangati.everyday.store: evd_subscriptions (SQLite) | One added, what they cost a month and a year, and one stopped with the day and the reason kept. Actions: add (A), read (R), stop (A). Each action needs its own fields: add needs service, amount_paise; read needs nothing but op; stop needs subscription. |
 | R·A | `notices` | ours | real | sangati.everyday.store: evd_notices (SQLite) | One filed with the date it asks something by, the ones still open, and one marked dealt with. Actions: file (A), read (R), done (A). Each action needs its own fields: file needs source, title; read needs nothing but op; done needs notice. |
 | R·A | `parcels` | ours | real | sangati.everyday.store: evd_deliveries (SQLite) | One tracked, the ones on their way with the return window, and one marked received. Actions: add (A), read (R), received (A), returns (R). Each action needs its own fields: add needs item; read needs nothing but op; received needs parcel; returns needs nothing but op. |
+| R·D·A | `notes` | ours | real | sangati.everyday.notes: evd_notes (SQLite, the owner's own notes) | One line in, kept as written, with its tags and whether it is pinned: read back by tag, by date or by the pinned ones, searched, changed, archived, or handed to the document maker as a sheet. Nothing is summarised and nothing is deleted. Actions: add (A), read (R), search (R), update (A), archive (A), sheet (D). Each action needs its own fields: add needs text; read needs nothing but op; search needs query; update needs id; archive needs id; sheet needs nothing but op. |
 | R·A | `household_list` | ours | real | sangati.everyday.store: evd_list (SQLite) | An item added, the list as it stands, and one marked bought. Actions: add (A), read (R), bought (A). Each action needs its own fields: add needs item; read needs nothing but op; bought needs item. |
 | A | `forms` | ours | real | sangati.everyday.forms: the settings and contacts in this book, and the document store | A form's fields filled from what this book already knows, set as a real PDF, with every field it could not fill named rather than guessed. Actions: fill (A). Each action needs its own fields: fill needs form_title, fields. |
 | R·A | `files` | ours | real | sangati.everyday.files: pdf-lib over the files named | Put PDFs together, take pages out, turn photos into one PDF, and make a QR code. Each one writes a real file and hands it back. Actions: merge (A), split (A), images_to_pdf (A), qr (A), count (A), tidy (A), convert (R), resize (A), to_format (A), compress (A). Each action needs its own fields: merge needs paths; split needs path, pages; images_to_pdf needs paths; qr needs text; count needs path; tidy needs text; convert needs value, from, to; resize needs path, width; to_format needs path; compress needs path. |
@@ -115,7 +116,7 @@ Documents, bills read from a file, vendors and repair requests on our own store,
 | R | `links` | ours | real | Uber deep link format, developer.uber.com/docs/riders/ride-requests/tutorials/deep-links, opened and followed on 2026-12-11 | An Uber link with the trip filled in, a search on Swiggy, Blinkit, BigBasket or Flipkart, and which platforms are wired. Actions: ride (R), search (R), platforms (R). Each action needs its own fields: ride needs to; search needs query; platforms needs nothing but op. |
 | R·D·A | `connect` | ours | real | sangati.business.store: biz_drafts (SQLite, data/sangati.db) · through the everyday server | Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, a page read off the web, and three public lookups that need no key: the weather, a place, and a PIN code. Actions: draft_email (D), send_email (A), fill_form (D), google_read (R), google_write (A), zapier (A), payment_link (D), list_read (R), list_append (A), fetch_page (R), weather (R), place (R), pincode (R). Each action needs its own fields: draft_email needs to; send_email needs draft_id; fill_form needs form_name, fields, answers; google_read needs sub_op; google_write needs sub_op; zapier needs action; payment_link needs nothing but op; list_read needs nothing but op; list_append needs record; fetch_page needs url; weather needs place; place needs query; pincode needs pincode. |
 
-built: 14 real, 0 partial, 0 upstream, 0 stub.
+built: 15 real, 0 partial, 0 upstream, 0 stub.
 
 ## Education · sangati-education · 4 tools
 

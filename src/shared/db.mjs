@@ -287,6 +287,13 @@ CREATE TABLE IF NOT EXISTS evd_documents (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, kind TEXT, file_path TEXT, sha256 TEXT,
   expires_on TEXT, tags TEXT, filed_at TEXT NOT NULL, notes TEXT);
 
+-- Notes: one line in, its tags, who or what it is about, and whether it is
+-- pinned. Nothing deletes a row: archive sets archived_at and the note stays.
+CREATE TABLE IF NOT EXISTS evd_notes (
+  id TEXT PRIMARY KEY, text TEXT NOT NULL, tags TEXT, about TEXT,
+  pinned INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT,
+  archived_at TEXT, archived_reason TEXT, source TEXT);
+
 CREATE TABLE IF NOT EXISTS evd_vendors (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, trade TEXT, phone TEXT, area TEXT,
   last_used_on TEXT, rate_note TEXT, notes TEXT);

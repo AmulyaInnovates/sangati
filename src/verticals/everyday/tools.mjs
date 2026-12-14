@@ -15,6 +15,7 @@ import { documentToolsFor } from '../../documents/area-tools.mjs';
 import { fileTools } from './file-tools.mjs';
 import { posterTools } from './poster-tools.mjs';
 import { everydayExtraTools } from './tools-extra.mjs';
+import { notesTools } from './notes.mjs';
 import { everydayAutomationTools } from './automation.mjs';
 import * as finStore from '../finance/store.mjs';
 import * as timeStore from '../time/store.mjs';
@@ -535,6 +536,7 @@ export const everydayVertical = {
   tools: mergedTools('everyday', [
     ...everydayTools,
     ...everydayExtraTools,
+    ...notesTools,
     ...everydayAutomationTools,
     ...documentToolsFor('everyday'),
     ...fileTools,

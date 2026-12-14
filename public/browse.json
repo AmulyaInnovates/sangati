@@ -1,6 +1,6 @@
 {
- "total_tools": 60,
- "total_actions": 296,
+ "total_tools": 61,
+ "total_actions": 302,
  "areas": [
   {
    "id": "business",
@@ -581,8 +581,8 @@
   {
    "id": "everyday",
    "name": "Everyday operations",
-   "tools": 14,
-   "actions": 64,
+   "tools": 15,
+   "actions": 70,
    "list": [
     {
      "name": "bills",
@@ -670,6 +670,20 @@
       "returns"
      ],
      "about": "One tracked, the ones on their way with the return window, and one marked received.",
+     "changes": true
+    },
+    {
+     "name": "notes",
+     "title": "The small things worth keeping",
+     "actions": [
+      "add",
+      "read",
+      "search",
+      "update",
+      "archive",
+      "sheet"
+     ],
+     "about": "One line in, kept as written, with its tags and whether it is pinned: read back by tag, by date or by the pinned ones, searched, changed, archived, or…",
      "changes": true
     },
     {

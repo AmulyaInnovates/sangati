@@ -20,11 +20,13 @@ does not invent a figure, a paper, a customer or a topic.
 | Time and productivity | 7 | 26 |
 | Health and wellbeing | 9 | 37 |
 | People and relationships | 8 | 31 |
-| Everyday operations | 14 | 64 |
+| Everyday operations | 15 | 70 |
 | Education | 4 | 32 |
-| **All seven** | **60** | **296** |
+| **All seven** | **61** | **302** |
 
 ## What changed since the first draft of this file
+
+**Notes.** The toolkit kept every record it was told to keep and had nowhere to put a thought. Everyday now carries one tool, `notes`, with six actions: keep one line exactly as written, read them back by tag, date or pin, search the words in them, change one, archive one, or hand a range to the document maker as a sheet. Nothing is summarised, nothing is deleted (archive takes a note out of the way and the row stays), a search that finds nothing says so instead of returning an empty list, and the tool makes no network call at all. Writes stay inside the book, so they are made without a question and listed in what the agent made, which is what makes them undoable.
 
 **Five public lookups, no key and no account.** The toolkit could read a page it was handed and nothing else that lives outside the book. Five leaves now answer from public services, each at one fixed address with the caller choosing a value rather than an address: the weather for a place (Open-Meteo), the coordinates and region behind a place name (the same), an exchange rate and a conversion (Frankfurter's copy of the ECB reference rates), what a six digit PIN code covers (India Post), and the bank branch behind an IFSC (Razorpay's public lookup). Business carries the PIN code, the branch and the rate; Finance the rate; Time the weather and a place; Everyday the weather, a place and a PIN code. Each refuses input it cannot use before calling anything, reports a service that is down as down, and names a code it cannot find as not found instead of inventing one. A rate carries its own date, because a rate is only true for a day. They are also capped: sixty lookups a minute per book, counted in the same place and the same way as the HTTP limit, and a refusal names the limit and the seconds until the count resets.
 

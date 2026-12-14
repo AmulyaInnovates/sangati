@@ -230,6 +230,9 @@ export const GROUPS = {
     { name: 'parcels', title: 'Parcels', description: 'One tracked, the ones on their way with the return window, and one marked received.', ops: [
       ['add', 'add_delivery'], ['read', 'read_deliveries'], ['received', 'receive_parcel'], ['returns', 'read_return_windows'],
     ] },
+    { name: 'notes', title: 'The small things worth keeping', description: 'One line in, kept as written, with its tags and whether it is pinned: read back by tag, by date or by the pinned ones, searched, changed, archived, or handed to the document maker as a sheet. Nothing is summarised and nothing is deleted.', ops: [
+      ['add', 'keep_note'], ['read', 'read_notes'], ['search', 'search_notes'], ['update', 'update_note'], ['archive', 'archive_note'], ['sheet', 'notes_sheet'],
+    ] },
     { name: 'household_list', title: 'The list that comes round', description: 'An item added, the list as it stands, and one marked bought.', ops: [
       ['add', 'add_list_item'], ['read', 'read_household_list'], ['bought', 'mark_list_item_bought'],
     ] },
