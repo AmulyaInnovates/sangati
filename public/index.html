@@ -442,6 +442,26 @@
     .how-item.is-on{border-bottom-color:var(--ink)}
     .how-code{font-size:.67rem;padding:.85rem .8rem}
   }
+  /* the area picker: chips the visitor picks, plus an area of their own */
+  .picks{display:flex;flex-wrap:wrap;gap:.5rem;margin:.4rem 0 0}
+  .chip{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.55rem .85rem;border:1px solid var(--hair2);
+    border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:.9rem;letter-spacing:-.01em;cursor:pointer}
+  .chip .t{font-family:var(--mono);font-size:.6rem;letter-spacing:.08em;color:var(--mut)}
+  .chip:hover{border-color:var(--ink)}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .chip[aria-pressed="true"] .t{color:#C9BFB1}
+  .chip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .chip[disabled]{opacity:.45;cursor:not-allowed}
+  .customrow{display:flex;gap:.5rem;margin:.7rem 0 0;flex-wrap:wrap}
+  .customrow input{flex:1 1 12rem;min-height:44px;padding:.5rem .7rem;border:1px solid var(--hair2);border-radius:.5rem;
+    background:transparent;font:inherit;font-size:.9rem;color:var(--ink)}
+  .customrow input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .customrow button{min-height:44px;padding:.5rem .9rem;border:1px solid var(--ink);border-radius:.5rem;background:transparent;
+    color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}
+  .customrow button:hover{background:var(--ink);color:var(--paper)}
+  .customrow button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .customnote{margin:.5rem 0 0;font-size:.82rem;line-height:1.45;color:var(--mut)}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 </style>
 </head>
 <body>
@@ -607,7 +627,7 @@
   <section class="areas" id="connect">
     <p class="label">connect</p>
     <p class="askonce">Your work is scattered. One URL holds it.</p>
-    <p class="hint" style="margin-bottom:0">A receipt in one app, a reminder in another, an invoice in a third. Sangati keeps one book, and puts it behind one address, so your agent can just ask.</p>
+    <p class="hint" style="margin-bottom:0">A receipt in one app, a reminder in another, an invoice in a third. Sangati keeps one book, and puts it behind one address, so your agent can just ask. There is no key to copy.</p>
     <p class="mcp-cta">
       <button class="cta gated" id="connectbtn" type="button" aria-disabled="true" aria-describedby="connectwhy">Connect Sangati MCP</button>
       <span class="mcp-state">not open yet</span>
@@ -625,15 +645,15 @@
     </div>
     <div class="pane" id="pane-chatgpt" role="tabpanel" aria-labelledby="tab-chatgpt">
       <div class="step"><span class="n">01</span><div><h3>Add a connector</h3><p>Settings, Connectors, Add custom connector. Paste the address. A workspace admin adds it once for everyone.</p></div></div>
-      <div class="step"><span class="n">02</span><div><h3>Approve with your account</h3><p>ChatGPT opens Sangati's sign-in by itself, from the address's own metadata. No key to copy, no settings block.</p></div></div>
-      <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>It sees the tools for the areas your account holds, and nothing else. Anything that sends or spends still stops for your yes.</p></div></div>
+      <div class="step"><span class="n">02</span><div><h3>Approve with your account</h3><p>ChatGPT opens Sangati's sign-in by itself, from the address's own metadata.</p></div></div>
+      <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>Ask in the chat. The connector answers from your book.</p></div></div>
       <div class="urlbox"><code id="url-chatgpt">https://sangati.alpha-forge.dev/api/mcp-account</code><button type="button" data-copy="url-chatgpt">copy</button></div>
       <p class="hint" style="margin-top:.6rem">Not usable yet: step 2 stops at sign-in until the connector's redirect URLs are saved.</p>
     </div>
     <div class="pane" id="pane-claude" role="tabpanel" aria-labelledby="tab-claude" hidden>
       <div class="step"><span class="n">01</span><div><h3>Add a connector</h3><p>Settings, Connectors, Add custom connector. Paste the address.</p></div></div>
-      <div class="step"><span class="n">02</span><div><h3>Approve with your account</h3><p>Claude reads the same metadata and opens Sangati's sign-in. No key to copy.</p></div></div>
-      <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>The tools that answer are the ones your account's areas cover. Approvals work the same way.</p></div></div>
+      <div class="step"><span class="n">02</span><div><h3>Approve with your account</h3><p>Claude reads the same metadata and opens Sangati's sign-in.</p></div></div>
+      <div class="step"><span class="n">03</span><div><h3>Ask</h3><p>Ask in the chat; approvals work the same way.</p></div></div>
       <div class="urlbox"><code id="url-claude">https://sangati.alpha-forge.dev/api/mcp-account</code><button type="button" data-copy="url-claude">copy</button></div>
       <p class="hint" style="margin-top:.6rem">Not usable yet, for the same reason as above.</p>
     </div>
@@ -660,12 +680,12 @@
         <article class="how-block" id="how-1">
           <p class="how-label">Step 01</p>
           <h3 class="how-h">Sign in.</h3>
-          <p class="how-p">One account, one book. Your areas are the ones you hold, read from your own rows on every call.</p>
+          <p class="how-p">Your areas are the ones you hold, read from your own rows on every call.</p>
         </article>
         <article class="how-block" id="how-2">
           <p class="how-label">Step 02</p>
           <h3 class="how-h">Add the URL.</h3>
-          <p class="how-p">Paste one address into ChatGPT or Claude and approve once. The app finds the sign-in itself, so there is no key to copy.</p>
+          <p class="how-p">Paste one address into ChatGPT or Claude and approve once.</p>
         </article>
         <article class="how-block" id="how-3">
           <p class="how-label">Step 03</p>
@@ -684,7 +704,7 @@ INV-2411  Ramesh Yadav    ₹4,850.00  43 days
         <article class="how-block" id="how-4">
           <p class="how-label">Step 04</p>
           <h3 class="how-h">Add areas as you grow.</h3>
-          <p class="how-p">One area is ₹99 a month and all seven are ₹559, each area you add costing less than the last. Payment is not open yet.</p>
+          <p class="how-p">Start with one. Each area you add costs less than the last, and you only pay for the areas you hold.</p>
         </article>
       </div>
     </div>
@@ -698,6 +718,13 @@ INV-2411  Ramesh Yadav    ₹4,850.00  43 days
       <div class="ticks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div>
     </div>
     <div class="pricerow"><span class="amt" id="priceamt">&#8377;99</span><span class="per" id="priceper">a month &middot; 1 area &middot; 7 tools</span></div>
+    <div class="picks" id="picks" role="group" aria-label="Choose your areas"></div>
+    <form class="customrow" id="customform">
+      <label class="sr" for="customarea">Add an area of your own</label>
+      <input id="customarea" type="text" placeholder="Add an area of your own" maxlength="40" autocomplete="off">
+      <button type="submit">Add</button>
+    </form>
+    <p class="customnote">An area of your own is set up with you at onboarding. It carries no tools until that conversation, so it is not counted in the tool figures.</p>
     <ul class="included" id="arealist"></ul>
     <p class="what" id="pricedesc"></p>
     <p class="hint" style="margin-top:.9rem">Payment is not open yet. Nothing is charged here, no card details are taken, and the prices above are the ones approved for launch.</p>
@@ -711,7 +738,7 @@ INV-2411  Ramesh Yadav    ₹4,850.00  43 days
     </details>
     <details>
       <summary>Does it need an account?</summary>
-      <p>Yes, for the licence. The book stays on your machine.</p>
+      <p>Yes, one account for the licence.</p>
     </details>
     <details>
       <summary>Does my data leave the machine?</summary>
@@ -1259,22 +1286,98 @@ if (hasSessionHint()) loadClerk();
 // The ladder is the one that was approved for launch. It lives here once, so the
 // slider, the price and the words below cannot disagree with each other.
 
+const PICKED = [];
+function pickKnown() { return PICKED.filter((c) => !c.custom); }
+function pickName(c) { return c.name; }
+function renderPicks() {
+  const box = document.getElementById('picks');
+  if (!box) return;
+  box.textContent = '';
+  PRICE_AREAS.forEach((a) => {
+    const on = PICKED.some((c) => c.name === a[0]);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (!on && PICKED.length >= 7) b.disabled = true;
+    b.dataset.area = a[0];
+    const name = document.createElement('span');
+    name.textContent = a[0];
+    const meta = document.createElement('span');
+    meta.className = 't';
+    meta.textContent = a[1] + ' tools';
+    b.append(name, meta);
+    b.addEventListener('click', () => {
+      const at = PICKED.findIndex((c) => c.name === a[0]);
+      if (at > -1) PICKED.splice(at, 1);
+      else if (PICKED.length < 7) PICKED.push({ name: a[0], tools: a[1], line: a[2], custom: false });
+      renderPicks(); renderPrice();
+    });
+    box.append(b);
+  });
+  PICKED.filter((c) => c.custom).forEach((c) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.setAttribute('aria-pressed', 'true');
+    b.dataset.custom = c.name;
+    const name = document.createElement('span');
+    name.textContent = c.name;
+    const meta = document.createElement('span');
+    meta.className = 't';
+    meta.textContent = 'onboarding';
+    b.append(name, meta);
+    b.title = 'Your own area: set up with you at onboarding. No tools until then.';
+    b.addEventListener('click', () => {
+      const at = PICKED.findIndex((x) => x.custom && x.name === c.name);
+      if (at > -1) PICKED.splice(at, 1);
+      renderPicks(); renderPrice();
+    });
+    box.append(b);
+  });
+}
 function renderPrice() {
-  const n = Number(document.getElementById('areacount').value);
+  const n = PICKED.length;
   const amount = document.getElementById('priceamt');
   const per = document.getElementById('priceper');
   const list = document.getElementById('arealist');
   const desc = document.getElementById('pricedesc');
-  if (!amount || !list || !desc) return;
-  const tools = PRICE_AREAS.slice(0, n).reduce((sum, a) => sum + a[1], 0);
-  amount.textContent = '\u20B9' + LADDER[n];
-  per.textContent = 'a month \u00b7 ' + n + (n === 1 ? ' area' : ' areas') + ' \u00b7 ' + tools + ' tools';
-  list.innerHTML = PRICE_AREAS.map((a, i) => '<li class="' + (i < n ? '' : 'off') + '"><span class="dot"></span><span><b>' + a[0] + '</b> \u2014 ' + a[1] + ' tools, ' + a[2] + '</span></li>').join('');
-  desc.textContent = n === 7
-    ? 'All seven areas: every one of the 60 tools Sangati has, and all 23 rules running.'
-    : 'The ' + n + (n === 1 ? ' area' : ' areas') + ' above, ' + tools + ' tools. The other ' + (7 - n) + ' stay closed until you add them, and adding one costs less than the last.';
   const slider = document.getElementById('areacount');
-  if (slider) slider.setAttribute('aria-valuetext', '\u20B9' + LADDER[n] + ' a month, ' + n + (n === 1 ? ' area' : ' areas') + ', ' + tools + ' tools');
+  if (!amount || !list || !desc) return;
+  const tools = pickKnown().reduce((sum, a) => sum + a.tools, 0);
+  const own = PICKED.filter((c) => c.custom).length;
+  amount.textContent = n === 0 ? '\u2014' : '\u20B9' + LADDER[n];
+  per.textContent = n === 0
+    ? 'a month \u00b7 pick an area to see the price'
+    : 'a month \u00b7 ' + n + (n === 1 ? ' area' : ' areas') + ' \u00b7 ' + tools + ' tools' + (own ? ' \u00b7 ' + own + ' of your own' : '');
+  list.textContent = '';
+  if (!n) {
+    const li = document.createElement('li');
+    li.className = 'off';
+    li.innerHTML = '<span class="dot"></span><span>No area picked yet. Tap one above, or add one of your own.</span>';
+    list.append(li);
+  } else {
+    PICKED.forEach((c) => {
+      const li = document.createElement('li');
+      const dot = document.createElement('span'); dot.className = 'dot';
+      const body = document.createElement('span');
+      const b = document.createElement('b'); b.textContent = c.name;
+      body.append(b, document.createTextNode(c.custom
+        ? ' \u2014 your own area, set up with you at onboarding; no tools until then'
+        : ' \u2014 ' + c.tools + ' tools, ' + c.line));
+      li.append(dot, body);
+      list.append(li);
+    });
+  }
+  if (n === 0) desc.textContent = 'Nothing picked yet: the price appears once an area is in.';
+  else if (n === 7 && !own) desc.textContent = 'All seven areas: every one of the 60 tools Sangati has, and all 23 rules running.';
+  else desc.textContent = 'You picked ' + PICKED.map(pickName).join(', ') + ' \u2014 ' + tools + ' tools'
+    + (own ? ', and ' + own + (own === 1 ? ' area' : ' areas') + ' of your own that we set up with you at onboarding' : '')
+    + '. Adding an area costs less than the last.';
+  if (slider) {
+    slider.value = String(Math.max(1, Math.min(7, n || 1)));
+    slider.setAttribute('aria-valuetext', n === 0 ? 'no area picked' : '\u20B9' + LADDER[n] + ' a month, ' + n + (n === 1 ? ' area' : ' areas') + ', ' + tools + ' tools');
+  }
 }
 
 function wireHow() {
@@ -1305,7 +1408,35 @@ function wireHow() {
 
 function wireConnect() {
   const slider = document.getElementById('areacount');
-  if (slider) { slider.addEventListener('input', renderPrice); renderPrice(); }
+  if (slider) {
+    // The slider is a quick way to move the count: it picks the first n areas in
+    // the build's own order. The chips are for choosing your own set, in your own
+    // order, and either one updates the other.
+    slider.addEventListener('input', () => {
+      const n = Number(slider.value);
+      PICKED.length = 0;
+      PRICE_AREAS.slice(0, n).forEach((a) => PICKED.push({ name: a[0], tools: a[1], line: a[2], custom: false }));
+      renderPicks(); renderPrice();
+    });
+    if (!PICKED.length) PICKED.push({ name: PRICE_AREAS[0][0], tools: PRICE_AREAS[0][1], line: PRICE_AREAS[0][2], custom: false });
+    renderPicks(); renderPrice();
+  }
+  const customForm = document.getElementById('customform');
+  if (customForm) {
+    customForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('customarea');
+      const name = (input.value || '').trim().slice(0, 40);
+      if (!name) return;
+      if (PICKED.length >= 7) { input.value = ''; return; }
+      if (PICKED.some((c) => c.name.toLowerCase() === name.toLowerCase())) { input.value = ''; return; }
+      PICKED.push({ name, tools: 0, line: '', custom: true });
+      input.value = '';
+      renderPicks(); renderPrice();
+      const chip = document.querySelector('[data-custom]');
+      if (chip) chip.focus();
+    });
+  }
 
   const tabs = Array.from(document.querySelectorAll('.tab'));
   tabs.forEach((tab) => {
