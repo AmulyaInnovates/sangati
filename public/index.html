@@ -1503,13 +1503,22 @@ else boot();
   const code = document.getElementById('ccode');
   const steps = document.getElementById('csteps');
   const state = document.getElementById('cstate');
+  const row = document.getElementById('cpick');
+  const centerPick = (el) => {
+    if (!row || row.scrollWidth <= row.clientWidth + 1) return;
+    const left = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
+    row.scrollTo({ left: Math.max(0, Math.min(left, row.scrollWidth - row.clientWidth)), behavior: 'smooth' });
+  };
   const show = (i) => {
     const c = CLIENTS[i];
     picks.forEach((p, k) => { p.classList.toggle('is-on', k === i); p.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
     code.textContent = c.code;
     steps.innerHTML = c.steps.map((t) => '<li>' + t + '</li>').join('');
     state.textContent = c.state;
-    if (picks[i].scrollIntoView) picks[i].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    // Scroll only the label row sideways to bring the pick into view. Never call
+    // scrollIntoView here: at load it also scrolls the window, which opened the page
+    // down at this section instead of the top.
+    centerPick(picks[i]);
   };
   picks.forEach((p, i) => p.addEventListener('click', () => show(i)));
   document.getElementById('ccopy').addEventListener('click', async (e) => {
