@@ -19,12 +19,14 @@ does not invent a figure, a paper, a customer or a topic.
 | Financial management | 12 | 56 |
 | Time and productivity | 8 | 27 |
 | Health and wellbeing | 10 | 38 |
-| People and relationships | 9 | 32 |
+| People and relationships | 9 | 34 |
 | Everyday operations | 16 | 71 |
 | Education | 5 | 33 |
-| **All seven** | **68** | **309** |
+| **All seven** | **68** | **311** |
 
 ## What changed since the first draft of this file
+
+**A contact list brought in.** The store had a CSV importer since the first build and no tool ever reached it, so a buyer with four hundred contacts in a spreadsheet could not get them into the book. People's `contacts` tool now carries two more actions: a preview that says exactly what an import would do and writes nothing, and the import itself. Both take a CSV (with a header row, aliases like mobile, dob and how known accepted) or the .vcf a phone exports, including folded lines. A row with no name, or with no phone and no email, is reported with its line and the reason rather than dropped; a row that matches someone already on the list by phone, then email, then name is skipped and says what it matched, so nothing is merged over; and running the same file twice adds nothing the second time.
 
 **One search across the whole book.** "Where is that bill", "what did I decide about the wiring", "who was the plumber": every area now carries a `find` tool, and it searches every area the key holds rather than only its own. Each hit comes back with the area, the row's id, the line around the match, and the tool and action that opens it properly, so a result is a way in rather than a dead end. It reads only the areas the licence holds, so a Business key cannot see a Health row; it never writes; and a search that finds nothing says so and names the areas it looked in instead of handing back an empty list.
 

@@ -1,6 +1,6 @@
 {
  "total_tools": 68,
- "total_actions": 309,
+ "total_actions": 311,
  "areas": [
   {
    "id": "business",
@@ -515,7 +515,7 @@
    "id": "people",
    "name": "People and relationships",
    "tools": 9,
-   "actions": 32,
+   "actions": 34,
    "list": [
     {
      "name": "family",
@@ -538,9 +538,11 @@
       "dates",
       "gaps",
       "remember",
-      "remembered"
+      "remembered",
+      "preview_import",
+      "import"
      ],
-     "about": "The list, the birthdays and anniversaries coming, and one thing remembered about a person.",
+     "about": "The list, the birthdays and anniversaries coming, one thing remembered about a person, and a whole list brought in from a CSV or a vCard.",
      "changes": true
     },
     {

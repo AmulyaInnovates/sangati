@@ -13,6 +13,7 @@ import { commonFor } from '../../shared/common-tools.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import * as store from './store.mjs';
 import { familyTools } from './family.mjs';
+import { contactImportTools } from './import-contacts.mjs';
 import { peopleExtraTools } from './tools-extra.mjs';
 import { birthdayMessage, followupMessage } from './messages.mjs';
 import { deliver } from '../../shared/transports.mjs';
@@ -375,6 +376,7 @@ export const peopleVertical = {
     ...peopleExtraTools,
     ...familyTools,
     ...commonFor('people', ['draft_email', 'send_email']),
+    ...contactImportTools,
     findTool('people'),
     ...leavesFor('people', ['zapier_action', 'google_read', 'google_write', 'fetch_page']),
   ]),
