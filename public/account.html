@@ -224,25 +224,25 @@
   /* laptop and up: the mark is the whole screen, so it can carry more size */
   @media (min-width:56rem){#boot .bootmark{width:min(30vw,420px)}}
   #boot .bm-ring path,#boot .bm-word path,#boot .bm-word circle:not(.bm-dot){
-    stroke-dasharray:1;stroke-dashoffset:1;animation:bm-draw .26s cubic-bezier(.35,0,.2,1) forwards}
-  #boot .bm-dot{opacity:0;animation:bm-dot .16s linear .58s forwards}
+    stroke-dasharray:1;stroke-dashoffset:1;animation:bm-draw .22s cubic-bezier(.35,0,.2,1) forwards}
+  #boot .bm-dot{opacity:0;animation:bm-dot .14s linear .43s forwards}
   #boot .bm-ring path:nth-child(1){animation-delay:0s}
-  #boot .bm-ring path:nth-child(2){animation-delay:.035s}
-  #boot .bm-ring path:nth-child(3){animation-delay:.07s}
-  #boot .bm-ring path:nth-child(4){animation-delay:.105s}
-  #boot .bm-ring path:nth-child(5){animation-delay:.14s}
-  #boot .bm-ring path:nth-child(6){animation-delay:.175s}
-  #boot .bm-word path:nth-child(1){animation-delay:.22s}
-  #boot .bm-word circle:nth-child(2){animation-delay:.26s}
-  #boot .bm-word path:nth-child(3){animation-delay:.30s}
-  #boot .bm-word path:nth-child(4){animation-delay:.34s}
-  #boot .bm-word circle:nth-child(5){animation-delay:.38s}
-  #boot .bm-word path:nth-child(6){animation-delay:.42s}
-  #boot .bm-word circle:nth-child(7){animation-delay:.46s}
-  #boot .bm-word path:nth-child(8){animation-delay:.50s}
-  #boot .bm-word path:nth-child(9){animation-delay:.54s}
-  #boot .bm-word path:nth-child(10){animation-delay:.58s}
-  #boot .bm-word path:nth-child(12){animation-delay:.62s}
+  #boot .bm-ring path:nth-child(2){animation-delay:.028s}
+  #boot .bm-ring path:nth-child(3){animation-delay:.056s}
+  #boot .bm-ring path:nth-child(4){animation-delay:.084s}
+  #boot .bm-ring path:nth-child(5){animation-delay:.112s}
+  #boot .bm-ring path:nth-child(6){animation-delay:.14s}
+  #boot .bm-word path:nth-child(1){animation-delay:.16s}
+  #boot .bm-word circle:nth-child(2){animation-delay:.19s}
+  #boot .bm-word path:nth-child(3){animation-delay:.22s}
+  #boot .bm-word path:nth-child(4){animation-delay:.25s}
+  #boot .bm-word circle:nth-child(5){animation-delay:.28s}
+  #boot .bm-word path:nth-child(6){animation-delay:.31s}
+  #boot .bm-word circle:nth-child(7){animation-delay:.34s}
+  #boot .bm-word path:nth-child(8){animation-delay:.37s}
+  #boot .bm-word path:nth-child(9){animation-delay:.40s}
+  #boot .bm-word path:nth-child(10){animation-delay:.43s}
+  #boot .bm-word path:nth-child(12){animation-delay:.46s}
   @keyframes bm-draw{to{stroke-dashoffset:0}}
   @keyframes bm-dot{to{opacity:1}}
   @media (prefers-reduced-motion:reduce){#boot{display:none}}
@@ -1360,7 +1360,7 @@ if (hasSessionHint()) loadClerk();
   // The draw itself finishes at about 780ms (last stroke delay .62s + .26s of drawing).
   // The sheet then holds the finished mark for 1.1s and lifts. Both numbers are counted
   // from the end of the draw, not from page load, so a slow load never cuts it short.
-  var DRAW_END = 780, HOLD = 1600;
+  var DRAW_END = 650, HOLD = 1200;
   setTimeout(lift, DRAW_END + HOLD);
 })();
 </script>
