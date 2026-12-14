@@ -29,6 +29,28 @@
     --hair:rgba(20,18,16,.14); --hair2:rgba(20,18,16,.42);
     --sans:Adventor,"Century Gothic","Futura","Avenir Next","Segoe UI",system-ui,sans-serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    /* One type scale, fourteen steps, each with a job. Before this the page had
+       43 font sizes and five of them (9.28, 9.6, 9.92, 10.24, 10.56px) were the
+       same small mono label at five widths; 14.4, 14.72, 15.04, 15.2 and 15.68px
+       were the same secondary line. A size is now a token or it is a bug. */
+    --t-micro:.56rem;   /* 9px    the smallest mono: tags, ticks, counts */
+    --t-label:.6rem;    /* 9.6px  mono labels, buttons, caps */
+    --t-section:.66rem; /* 10.6px a section label, the step rail */
+    --t-code:.72rem;    /* 11.5px mono body inside a figure or a command */
+    --t-fine:.86rem;    /* 13.8px fine print */
+    --t-small:.94rem;   /* 15px   secondary body */
+    --t-body:1rem;      /* 16px   the base step: a paragraph, a yes or a no */
+    --t-lead:1.06rem;   /* 17px   a lead line under a heading */
+    --t-name:1.12rem;   /* 18px   a name, a sentence meant to be read */
+    --t-line:1.24rem;   /* 20px   the one line a block is about */
+    --t-head:1.42rem;   /* 23px   a heading inside a block */
+    --t-figure:1.7rem;  /* 27px   a big figure */
+    --t-big:2.1rem;     /* 34px   the price, the pick, a closing heading */
+    --t-price:2.5rem;   /* 40px   the price on the price block */
+    /* One vertical rhythm: a label sits close to what it labels, a heading
+       closer to its body than the block above it, and blocks are spaced in
+       one step. These were 13 different distances doing four jobs. */
+    --s-1:.35rem; --s-2:.55rem; --s-3:.85rem; --s-4:1.1rem; --s-5:1.6rem; --s-6:2.4rem;
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -44,13 +66,13 @@
   .auth{display:flex;align-items:center;gap:.5rem;min-width:0;justify-content:flex-end;flex-wrap:wrap}
   /* The whole address is shown. On a narrow phone it drops to its own line under
      the button instead of being cut to "amulya2010gupta@gmail...". */
-  .authwho{font-family:var(--mono);font-size:.58rem;letter-spacing:.03em;color:var(--mut);
+  .authwho{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.03em;color:var(--mut);
            order:2;flex:1 0 100%;text-align:right;line-height:1.35;overflow-wrap:anywhere}
   @media (min-width:30rem){
     .auth{flex-wrap:nowrap}
     .authwho{order:0;flex:0 1 auto;white-space:nowrap}
   }
-  .authbtn{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;
+  .authbtn{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.14em;text-transform:uppercase;
            border:1px solid var(--ink);background:transparent;color:var(--ink);padding:.5rem .62rem;
            cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.1}
   .authbtn:hover{background:var(--acc)}
@@ -58,7 +80,7 @@
      and sits before Sign out rather than hiding behind the address. */
   .authbtn.pri{background:var(--ink);color:var(--paper)}
   .authbtn.pri:hover{background:var(--acc);color:var(--ink)}
-  .kicker{margin:2.4rem 0 0;font-family:var(--mono);font-size:.66rem;letter-spacing:.2em;
+  .kicker{margin:var(--s-6) 0 0;font-family:var(--mono);font-size:var(--t-section);letter-spacing:.2em;
           text-transform:uppercase;color:var(--mut)}
   .kbar{display:block;height:7px;width:0;background:var(--acc);margin:0 0 .9rem;
         animation:sweep .9s .15s cubic-bezier(.2,.85,.2,1) forwards}
@@ -69,21 +91,21 @@
   @keyframes rise{to{clip-path:inset(-12% 0 -12% 0)}}
   h1 .hl{display:block}
   h1 .acc{color:var(--acc)}
-  .deck{margin:1.15rem 0 0;font-size:1.06rem;line-height:1.55;max-width:23rem}
+  .deck{margin:1.15rem 0 0;font-size:var(--t-lead);line-height:1.55;max-width:23rem}
   .open{margin:1rem 0 0;max-width:23rem}
-  .open p{margin:0 0 .55rem;font-size:.97rem;line-height:1.42}
+  .open p{margin:0 0 .55rem;font-size:var(--t-body);line-height:1.42}
   .open p:last-child{margin-bottom:0}
-  .askonce{margin:0 0 .85rem;font-size:1.3rem;line-height:1.12;letter-spacing:-.028em;font-weight:700}
+  .askonce{margin:0 0 .85rem;font-size:var(--t-line);line-height:1.12;letter-spacing:-.028em;font-weight:700}
   .folks{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair2)}
-  .folks li{padding:.68rem 0;border-bottom:1px solid var(--hair);font-size:.96rem;line-height:1.42}
+  .folks li{padding:.68rem 0;border-bottom:1px solid var(--hair);font-size:var(--t-small);line-height:1.42}
   @media (min-width:44rem){
     .folks{display:grid;grid-template-columns:1fr 1fr;column-gap:1.6rem}
     .folks li:nth-child(3),.folks li:nth-child(4){border-bottom:0}
     .folks li:nth-child(3){border-top:0}
   }
-  .folks .tag{font-family:var(--mono);font-size:.56rem;letter-spacing:.13em;text-transform:uppercase;
+  .folks .tag{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.13em;text-transform:uppercase;
               color:var(--mut);white-space:nowrap;margin-left:.3rem}
-  .lead{margin:2.5rem 0 1.1rem;font-size:1rem;line-height:1.5;max-width:22rem}
+  .lead{margin:var(--s-6) 0 var(--s-4);font-size:var(--t-body);line-height:1.5;max-width:22rem}
 
   .card-rule{height:16px;background:var(--acc);margin:0 0 0 -.3rem;transform:scaleX(0);transform-origin:0 50%}
   .card-rule.in{transform:scaleX(1);transition:transform .9s cubic-bezier(.2,.85,.2,1)}
@@ -93,22 +115,22 @@
         animation:cardIn .7s .55s cubic-bezier(.2,.85,.2,1) both}
   @keyframes cardIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
   .card-top{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;
-            font-family:var(--mono);font-size:.6rem;letter-spacing:.13em;text-transform:uppercase;
+            font-family:var(--mono);font-size:var(--t-label);letter-spacing:.13em;text-transform:uppercase;
             color:var(--mut);padding-bottom:.85rem;border-bottom:1px solid var(--hair)}
-  .words{margin:1rem 0 .9rem;font-size:1.12rem;line-height:1.55}
+  .words{margin:1rem 0 .9rem;font-size:var(--t-name);line-height:1.55}
   .caret{display:inline-block;width:.5em;height:1.02em;background:var(--acc);vertical-align:-.14em;
          margin-left:.06em;animation:blink .75s steps(1) infinite}
   @keyframes blink{50%{opacity:0}}
-  .card-to{margin:0;font-size:.86rem;color:var(--mut)}
+  .card-to{margin:0;font-size:var(--t-fine);color:var(--mut)}
   .nb{white-space:nowrap}
-  .card-bind{margin:.35rem 0 1.15rem;font-family:var(--mono);font-size:.58rem;letter-spacing:.09em;
+  .card-bind{margin:var(--s-1) 0 var(--s-4);font-family:var(--mono);font-size:var(--t-label);letter-spacing:.09em;
              text-transform:uppercase;color:var(--mut)}
   .card-act{display:flex;gap:.55rem;align-items:center;border-top:1px solid var(--hair);padding-top:1rem}
-  .yes{background:var(--acc);color:var(--ink);font-weight:700;font-size:.98rem;padding:.72rem 1.1rem;
+  .yes{background:var(--acc);color:var(--ink);font-weight:700;font-size:var(--t-body);padding:.72rem 1.1rem;
        transition:transform .16s ease,background .16s ease,color .16s ease}
   .yes.press{background:var(--ink);color:var(--paper);transform:scale(.955)}
-  .no{padding:.72rem .95rem;border:1px solid var(--hair2);font-size:.98rem}
-  .stamp{position:absolute;right:-.4rem;top:-2rem;font-family:var(--mono);font-size:1.22rem;
+  .no{padding:.72rem .95rem;border:1px solid var(--hair2);font-size:var(--t-body)}
+  .stamp{position:absolute;right:-.4rem;top:-2rem;font-family:var(--mono);font-size:var(--t-line);
          letter-spacing:.15em;font-weight:700;background:var(--acc);color:var(--ink);
          border:2.5px solid var(--ink);padding:.36rem .7rem;opacity:0;
          transform:rotate(-16deg) scale(2.6);transform-origin:50% 50%;pointer-events:none}
@@ -118,35 +140,27 @@
 
   /* ---- connect, set up, how it works, price slider ---- */
   .mcp-cta{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:1.1rem 0 0}
-  .mcp-state{font-family:var(--mono);font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);
+  .mcp-state{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.16em;text-transform:uppercase;color:var(--mut);
              border:1px solid var(--hair2);padding:.35rem .5rem}
   /* Gated, not dead: it looks unavailable, and pressing it says why. */
     .tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:1.2rem 0 0;border-bottom:1px solid var(--hair2);padding-bottom:.6rem}
-  .tab{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;background:transparent;
+  .tab{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.14em;text-transform:uppercase;background:transparent;
        border:1px solid var(--hair2);color:var(--ink);padding:.5rem .7rem;cursor:pointer}
   .tab[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
   .pane[hidden]{display:none}
   .step{display:grid;grid-template-columns:2.2rem 1fr;gap:.2rem .9rem;padding:.9rem 0;border-bottom:1px solid var(--hair)}
-  .step .n{font-family:var(--mono);font-size:.62rem;color:var(--mut);letter-spacing:.1em}
-  .step h3{margin:0;font-size:1rem;font-weight:700;letter-spacing:-.01em}
-  .step p{margin:.25rem 0 0;font-size:.92rem;line-height:1.5;color:var(--mut)}
+  .step .n{font-family:var(--mono);font-size:var(--t-label);color:var(--mut);letter-spacing:.1em}
+  .step h3{margin:0;font-size:var(--t-body);font-weight:700;letter-spacing:-.01em}
+  .step p{margin:var(--s-1) 0 0;font-size:var(--t-small);line-height:1.5;color:var(--mut)}
   .urlbox{display:flex;align-items:center;gap:.5rem;margin:.9rem 0 0;border:1px solid var(--ink);padding:.55rem .6rem;flex-wrap:wrap}
-  .urlbox code{font-family:var(--mono);font-size:.68rem;overflow-wrap:anywhere;flex:1 1 12rem}
-  .urlbox button{font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--ink);
+  .urlbox code{font-family:var(--mono);font-size:var(--t-section);overflow-wrap:anywhere;flex:1 1 12rem}
+  .urlbox button{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--ink);
                  background:transparent;padding:.4rem .6rem;cursor:pointer;white-space:nowrap}
   .urlbox button:hover{background:var(--acc)}
-  .slider{margin:1.2rem 0 0}
+  .slider{margin:var(--s-4) 0 0}
   .slider input[type=range]{width:100%;accent-color:var(--acc);height:1.6rem}
-  .slider .ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.55rem;color:var(--mut);letter-spacing:.08em}
-  .pricerow{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;margin:.9rem 0 0}
-  .pricerow .amt{font-size:2.1rem;font-weight:800;letter-spacing:-.03em}
-  .pricerow .per{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
-  .included{list-style:none;margin:.8rem 0 0;padding:0;display:grid;gap:.35rem}
-  .included li{font-size:.92rem;line-height:1.45;display:flex;gap:.5rem;align-items:baseline}
-  .included li .dot{width:.5rem;height:.5rem;background:var(--acc);flex:0 0 auto;margin-top:.4rem}
-  .included li.off{color:var(--mut)}
-  .included li.off .dot{background:var(--hair2)}
-  .what{font-size:.95rem;line-height:1.5;margin:.9rem 0 0;max-width:30rem}
+  .slider .ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:var(--t-micro);color:var(--mut);letter-spacing:.08em}
+  .pricerow{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;margin:var(--s-3) 0 0}
 
   @media (max-width:48rem){
     /* The stamp is decoration (aria-hidden) and at phone widths its rotation
@@ -161,13 +175,13 @@
     100%{opacity:1;transform:rotate(-8.6deg) scale(1)}}
   .after{margin:1rem 0 0;display:grid;gap:.35rem;opacity:0;transform:translateY(8px)}
   .after.in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s ease}
-  .rec{display:flex;gap:.6rem;align-items:baseline;font-family:var(--mono);font-size:.58rem;
+  .rec{display:flex;gap:.6rem;align-items:baseline;font-family:var(--mono);font-size:var(--t-label);
        letter-spacing:.06em;line-height:1.5}
   .rec b{font-weight:700;letter-spacing:.13em;border-bottom:2px solid var(--acc)}
   .rec.off{color:var(--mut)}
   section{padding:2rem 0 0}
   @media (min-width:72rem){section{padding:1.45rem 0 0}}
-  .label{margin:0 0 1rem;font-family:var(--mono);font-size:.64rem;letter-spacing:.2em;
+  .label{margin:0 0 var(--s-2);font-family:var(--mono);font-size:var(--t-section);letter-spacing:.2em;
          text-transform:uppercase;color:var(--mut)}
 
   /* proof strip */
@@ -177,11 +191,11 @@
   .proof .cell:nth-child(odd){padding-right:1.1rem}
   .proof .cell:nth-child(even){padding-left:1.1rem;border-left:1px solid var(--hair)}
   .proof .cell:nth-child(n+3){border-top:1px solid var(--hair)}
-  .proof .v{font-size:1.7rem;line-height:1;font-weight:700;letter-spacing:-.035em}
-  .proof .k{margin:.45rem 0 0;font-family:var(--mono);font-size:.56rem;letter-spacing:.13em;
+  .proof .v{font-size:var(--t-figure);line-height:1;font-weight:700;letter-spacing:-.035em}
+  .proof .k{margin:var(--s-1) 0 0;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.13em;
             text-transform:uppercase;color:var(--mut);line-height:1.4}
   .proof .cap{grid-column:1/-1;padding:.8rem 0;border-top:1px solid var(--hair);
-              font-size:.86rem;line-height:1.5;color:var(--mut)}
+              font-size:var(--t-fine);line-height:1.5;color:var(--mut)}
   @media (min-width:44rem){
     .proof{grid-template-columns:repeat(4,1fr)}
     .proof .cell{padding:.8rem 0}
@@ -194,16 +208,16 @@
   .blocks{padding:0}
   .block{padding:1.6rem 0 0;margin:1.6rem 0 0;border-top:1px solid var(--hair2)}
   .block:first-child{border-top:0;margin-top:0;padding-top:1.6rem}
-  .block .bl{margin:0 0 .9rem;font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;
+  .block .bl{margin:0 0 var(--s-2);font-family:var(--mono);font-size:var(--t-label);letter-spacing:.2em;
              text-transform:uppercase;color:var(--mut)}
   .vis{border:1px solid var(--ink);padding:.85rem .95rem;font-family:var(--mono);
-       font-size:.7rem;line-height:1.58;letter-spacing:0;overflow:hidden}
+       font-size:var(--t-code);line-height:1.58;letter-spacing:0;overflow:hidden}
   .vis .dim{color:var(--mut)}
   .vis .kw{color:var(--acc)}
   .vis .pr{color:var(--acc)}
-  .block .line{margin:1rem 0 0;font-size:1.24rem;line-height:1.3;font-weight:700;letter-spacing:-.022em}
+  .block .line{margin:var(--s-4) 0 0;font-size:var(--t-line);line-height:1.3;font-weight:700;letter-spacing:-.022em}
   .chips{display:flex;gap:.4rem;flex-wrap:wrap}
-  .chip{border:1px solid var(--hair2);padding:.3rem .45rem;font-size:.6rem;letter-spacing:.08em;
+  .chip{border:1px solid var(--hair2);padding:.3rem .45rem;font-size:var(--t-label);letter-spacing:.08em;
         text-transform:uppercase}
   .chip.on{background:var(--acc);border-color:var(--ink);color:var(--ink);font-weight:700}
 
@@ -220,18 +234,18 @@
   .doccard[data-pos="1"]{z-index:2;transform:translateY(-11px) scale(.985);opacity:.95}
   .doccard[data-pos="2"]{z-index:1;transform:translateY(-19px) scale(.97);opacity:.88}
   .doccard[data-pos="3"]{z-index:0;transform:translateY(-24px) scale(.96);opacity:0}
-  .doccard .bl{margin:0 0 .7rem;font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;
+  .doccard .bl{margin:0 0 var(--s-2);font-family:var(--mono);font-size:var(--t-label);letter-spacing:.2em;
                text-transform:uppercase;color:var(--mut)}
-  .doccard .line{margin:0;font-size:1.24rem;line-height:1.3;font-weight:700;letter-spacing:-.022em}
+  .doccard .line{margin:0;font-size:var(--t-line);line-height:1.3;font-weight:700;letter-spacing:-.022em}
   .doccard:not([data-pos="0"]){cursor:pointer}
-  .docnav{display:flex;align-items:center;gap:.55rem;margin:1.6rem 0 0}
-  .docnav button{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;
+  .docnav{display:flex;align-items:center;gap:.55rem;margin:var(--s-5) 0 0}
+  .docnav button{font-family:var(--mono);font-size:var(--t-section);letter-spacing:.1em;text-transform:uppercase;
                  border:1px solid var(--ink);background:transparent;color:var(--ink);
                  padding:.45rem .6rem;cursor:pointer;line-height:1}
   .docnav button:hover{background:var(--acc);border-color:var(--acc)}
   .docnav button:disabled{opacity:.35;cursor:default}
   .docnav button:disabled:hover{background:transparent;border-color:var(--ink)}
-  .docnav .count{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;color:var(--mut)}
+  .docnav .count{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.1em;color:var(--mut)}
   .docstack:focus-visible{outline:2px solid var(--acc);outline-offset:6px}
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
@@ -241,42 +255,43 @@
   /* picker */
   .rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair2)}
   .rows li{border-bottom:1px solid var(--hair);transition:border-color .35s ease}
-  .rows li.off{border-bottom-color:transparent}
   /* name above its documents, the action count in the right margin: the count was
      wrapping to a second row under the tick, which read as a stray line. */
+  /* The count sits on the name's line and the documents take the full width under
+     both, so a narrow phone wraps the documents twice instead of three times and
+     nothing is cut off by the row's height. */
   .rows label{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;
-              align-items:center;column-gap:.9rem;row-gap:.1rem;
-              max-height:5.5rem;overflow:hidden;padding:.9rem 0;cursor:pointer;
+              align-items:center;column-gap:.9rem;row-gap:var(--s-1);
+              max-height:8rem;overflow:hidden;padding:.9rem 0;cursor:pointer;
               transition:max-height .45s cubic-bezier(.2,.85,.2,1),padding .45s ease,opacity .3s ease}
-  .rows .mk{grid-column:1;grid-row:1/span 2;align-self:center}
+  .rows .mk{grid-column:1;grid-row:1/span 2;align-self:start;margin-top:.5rem}
   .rows .name{grid-column:2;grid-row:1}
-  .rows .docs{grid-column:2;grid-row:2}
-  .rows .count{grid-column:3;grid-row:1/span 2;align-self:center;text-align:right}
-  .rows li.off label{max-height:0;padding:0;opacity:0}
+  .rows .docs{grid-column:2/span 2;grid-row:2}
+  .rows .count{grid-column:3;grid-row:1;text-align:right}
   .rows .mk{width:.62rem;height:.62rem;background:var(--acc);transform:scale(1);
             transition:transform .3s cubic-bezier(.2,1.4,.4,1),background .3s}
-  .rows li.off .mk{transform:scale(.2);background:transparent;border:1px solid var(--hair2)}
   .rows input:not(:checked) + .mk{background:transparent;border:1px solid var(--hair2);transform:scale(.72)}
-  .rows .name{font-size:1.12rem;font-weight:700;letter-spacing:-.012em}
-  .rows .count{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
-  .rows .docs{display:block;font-family:var(--mono);font-size:.52rem;letter-spacing:.07em;
-              text-transform:uppercase;color:var(--mut);margin-top:.22rem;line-height:1.5}
-  .rows input{position:absolute;opacity:0;width:0;height:0}
-  .hint{margin:1.1rem 0 0;font-size:.9rem;color:var(--mut)}
+  .rows .name{font-size:var(--t-name);font-weight:700;letter-spacing:-.012em}
+  .rows .count{font-family:var(--mono);font-size:var(--t-section);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+  .rows .docs{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.07em;
+              text-transform:uppercase;color:var(--mut);margin-top:var(--s-1);line-height:1.5}
+  .rows input{position:absolute;opacity:0;width:0;height:0;font-size:var(--t-body)}
+  #areacount{font-size:var(--t-body)}
+  .hint{margin:var(--s-4) 0 0;font-size:var(--t-small);color:var(--mut)}
   .paybox{margin:1.4rem 0 0;border:1px solid var(--ink);border-left:9px solid var(--acc);
           padding:1.1rem 1rem 1.2rem;background:var(--paper)}
-  .paylab{margin:0;font-family:var(--mono);font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
-  .payline{margin:.55rem 0 0;font-weight:700;font-size:1.05rem;line-height:1.3}
-  .payfine{margin:.55rem 0 0;font-size:.9rem;line-height:1.45;color:var(--mut)}
+  .paylab{margin:0;font-family:var(--mono);font-size:var(--t-label);letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+  .payline{margin:.55rem 0 0;font-weight:700;font-size:var(--t-lead);line-height:1.3}
+  .payfine{margin:.55rem 0 0;font-size:var(--t-small);line-height:1.45;color:var(--mut)}
   .payrow{margin:1.1rem 0 0}
   .paycancel{margin:.8rem 0 0;border:0;background:transparent;color:var(--mut);font-family:var(--mono);
-             font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;padding:0}
-  .paymsg{margin:.8rem 0 0;font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;
+             font-size:var(--t-label);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;padding:0}
+  .paymsg{margin:.8rem 0 0;font-family:var(--mono);font-size:var(--t-label);letter-spacing:.1em;
           text-transform:uppercase;color:var(--mut)}
-  .pick{margin:1.2rem 0 0;font-size:2.1rem;line-height:1.02;font-weight:700;letter-spacing:-.045em;
+  .pick{margin:1.2rem 0 0;font-size:var(--t-big);line-height:1.02;font-weight:700;letter-spacing:-.045em;
         transition:transform .25s ease}
   .pick.pop{transform:scale(1.035)}
-  .pick-meta{margin:.55rem 0 0;font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;
+  .pick-meta{margin:var(--s-2) 0 0;font-family:var(--mono);font-size:var(--t-label);letter-spacing:.1em;
              text-transform:uppercase;color:var(--mut);line-height:1.6}
 
   /* band */
@@ -285,41 +300,41 @@
   .band .halftone{position:absolute;inset:0;opacity:.16;
     background-image:radial-gradient(var(--ink) 1.1px,transparent 1.3px);background-size:7px 7px}
   .band .wrap{position:relative}
-  .band p{margin:0;font-size:1.7rem;line-height:1.16;letter-spacing:-.035em;font-weight:700;max-width:20rem}
-  .band .src{margin:1.1rem 0 0;font-size:.82rem;line-height:1.5;font-weight:400;letter-spacing:0;max-width:22rem}
+  .band p{margin:0;font-size:var(--t-figure);line-height:1.16;letter-spacing:-.035em;font-weight:700;max-width:20rem}
+  .band .src{margin:1.1rem 0 0;font-size:var(--t-fine);line-height:1.5;font-weight:400;letter-spacing:0;max-width:22rem}
 
   /* price */
   .price-block{border:1px solid var(--ink);border-left:9px solid var(--acc);padding:1.4rem 1.15rem 1.5rem}
-  .price-big{margin:0;font-size:2.5rem;line-height:1.0;letter-spacing:-.045em;font-weight:700}
+  .price-big{margin:0;font-size:var(--t-price);line-height:1.0;letter-spacing:-.045em;font-weight:700}
   .price-big span{display:block}
-  .price-big .price-one{font-size:2.5rem;letter-spacing:-.045em}
-  .price-big .price-unit{font-size:1.05rem;line-height:1.3;letter-spacing:-.01em;color:var(--acc);
+  .price-big .price-one{font-size:var(--t-price);letter-spacing:-.045em}
+  .price-big .price-unit{font-size:var(--t-lead);line-height:1.3;letter-spacing:-.01em;color:var(--acc);
                         margin-top:.6rem}
   .price-big .acc{color:var(--acc)}
-  .price-line{margin:1rem 0 0;font-size:1.02rem;line-height:1.5}
-  .price-mono{margin:.9rem 0 0;font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;
+  .price-line{margin:1rem 0 0;font-size:var(--t-body);line-height:1.5}
+  .price-mono{margin:.9rem 0 0;font-family:var(--mono);font-size:var(--t-label);letter-spacing:.1em;
               text-transform:uppercase;color:var(--mut);line-height:1.7}
 
   /* faq */
   .faq details{border-bottom:1px solid var(--hair)}
   .faq details:first-of-type{border-top:1px solid var(--hair2)}
   .faq summary{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;
-               padding:.7rem 0;cursor:pointer;font-size:1.02rem;font-weight:700;
+               padding:.7rem 0;cursor:pointer;font-size:var(--t-body);font-weight:700;
                letter-spacing:-.012em;list-style:none}
   .faq summary::-webkit-details-marker{display:none}
   .faq summary:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-  .faq summary::after{content:"+";font-family:var(--mono);font-weight:400;font-size:1rem;color:var(--acc)}
+  .faq summary::after{content:"+";font-family:var(--mono);font-weight:400;font-size:var(--t-body);color:var(--acc)}
   .faq details[open] summary::after{content:"\2212"}
-  .faq p{margin:0 0 1.1rem;font-size:.94rem;line-height:1.55;color:var(--mut);max-width:24rem}
+  .faq p{margin:0 0 var(--s-4);font-size:var(--t-small);line-height:1.55;color:var(--mut);max-width:24rem}
 
   /* close */
   .close{margin:2.2rem 0 0;background:var(--ink);color:var(--paper);padding:1.5rem 1.3rem 1.7rem}
-  .close .label2{margin:0;font-family:var(--mono);font-size:.64rem;letter-spacing:.2em;
+  .close .label2{margin:0;font-family:var(--mono);font-size:var(--t-section);letter-spacing:.2em;
                  text-transform:uppercase;opacity:.7}
-  .close h2{margin:.8rem 0 0;font-size:2.1rem;line-height:1.04;letter-spacing:-.04em;font-weight:700}
-  .close .cl-line{margin:.9rem 0 0;font-size:.98rem;line-height:1.5;max-width:22rem;opacity:.85}
+  .close h2{margin:var(--s-2) 0 0;font-size:var(--t-big);line-height:1.04;letter-spacing:-.04em;font-weight:700}
+  .close .cl-line{margin:.9rem 0 0;font-size:var(--t-body);line-height:1.5;max-width:22rem;opacity:.85}
   .cta{margin:1.4rem 0 0;display:inline-block;background:var(--acc);color:var(--ink);
-        border:0;font-family:var(--sans);font-size:.98rem;font-weight:700;letter-spacing:-.01em;
+        border:0;font-family:var(--sans);font-size:var(--t-body);font-weight:700;letter-spacing:-.01em;
         padding:.8rem 1.15rem;cursor:pointer;transition:background .18s ease,color .18s ease}
   .cta:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
   .colophon{margin:1.5rem 0 0}
@@ -348,23 +363,23 @@
     .blocks{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;align-items:start}
     .block{border-top:1px solid var(--hair2);margin:0;padding:1.1rem 0 0}
     .block:first-child{border-top:1px solid var(--hair2);margin:0;padding-top:1.1rem}
-    .block .line{font-size:1.06rem;margin:.8rem 0 0}
+    .block .line{font-size:var(--t-lead);margin:.8rem 0 0}
     .folks{display:grid;grid-template-columns:1fr 1fr;column-gap:2rem;border-top:1px solid var(--hair2)}
     .folks li{padding:.6rem 0}
   }
   @media (max-width:30rem){
-    .open p{font-size:.95rem;line-height:1.4}
-    .folks li{font-size:.93rem}
+    .open p{font-size:var(--t-small);line-height:1.4}
+    .folks li{font-size:var(--t-small)}
   }
   @media (max-width:360px){
-    .stamp{top:-1.15rem;right:-.1rem;font-size:1rem;letter-spacing:.1em;padding:.28rem .5rem;border-width:2px}
+    .stamp{top:-1.15rem;right:-.1rem;font-size:var(--t-body);letter-spacing:.1em;padding:.28rem .5rem;border-width:2px}
     .card{padding-top:2.7rem}
     .lead{max-width:none}
   }
 
   /* The browse panel: every tool in every area, read from public/browse.json,
      which is generated from the same registry the API serves. */
-  .browseopen{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;
+  .browseopen{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.14em;text-transform:uppercase;
               border:1px solid var(--ink);background:transparent;color:var(--ink);padding:.62rem .8rem;
               cursor:pointer;line-height:1.1}
   .browseopen:hover{background:var(--acc);color:var(--paper)}
@@ -375,11 +390,11 @@
   .bp-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;
           border-bottom:1px solid var(--ink);padding-bottom:.9rem}
   .bp-title{margin:0;font-size:clamp(26px,5.6vw,40px);line-height:1.02;letter-spacing:-1.2px;font-weight:800}
-  .bp-close{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;
+  .bp-close{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.14em;text-transform:uppercase;
             border:1px solid var(--ink);background:transparent;color:var(--ink);padding:.5rem .62rem;
             cursor:pointer;white-space:nowrap;line-height:1.1;flex:0 0 auto}
   .bp-close:hover{background:var(--acc);color:var(--paper)}
-  .bp-sub{margin:.8rem 0 1.3rem;font-size:.92rem;line-height:1.45;color:var(--mut);max-width:38rem}
+  .bp-sub{margin:.8rem 0 1.3rem;font-size:var(--t-small);line-height:1.45;color:var(--mut);max-width:38rem}
   /* The grid is a display:grid box, which outranks the browser's own [hidden]
      rule; without this a hidden grid keeps drawing under the area list. */
   .bpanel [hidden]{display:none}
@@ -389,10 +404,10 @@
            border-left:6px solid transparent}
   .bp-tile:nth-child(odd){border-right:1px solid var(--hair);padding-left:0}
   .bp-tile:hover{border-left-color:var(--acc)}
-  .bp-tile .tname{display:block;font-size:1.02rem;line-height:1.2;letter-spacing:-.02em;font-weight:700}
-  .bp-tile .tcount{display:block;margin-top:.35rem;font-family:var(--mono);font-size:.58rem;
+  .bp-tile .tname{display:block;font-size:var(--t-body);line-height:1.2;letter-spacing:-.02em;font-weight:700}
+  .bp-tile .tcount{display:block;margin-top:.35rem;font-family:var(--mono);font-size:var(--t-label);
                    letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
-  .bp-back{font-family:var(--mono);font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;
+  .bp-back{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.12em;text-transform:uppercase;
            background:transparent;border:0;color:var(--acc);cursor:pointer;padding:0 0 1rem}
   .bp-rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair)}
   .bp-rows li{border-bottom:1px solid var(--hair)}
@@ -400,36 +415,36 @@
            text-align:left;background:transparent;border:0;padding:.85rem 0;cursor:pointer;
            color:inherit;font:inherit}
   .bp-tool:hover .toolname{color:var(--acc)}
-  .bp-tool .toolname{font-size:.98rem;line-height:1.25;letter-spacing:-.01em}
-  .bp-tool .toolacts{font-family:var(--mono);font-size:.56rem;letter-spacing:.1em;
+  .bp-tool .toolname{font-size:var(--t-body);line-height:1.25;letter-spacing:-.01em}
+  .bp-tool .toolacts{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.1em;
                      text-transform:uppercase;color:var(--mut);white-space:nowrap}
-  .bp-one .onename{margin:0;font-size:1.5rem;line-height:1.1;letter-spacing:-.03em;font-weight:800}
-  .bp-one .codename{margin:.4rem 0 0;font-size:.78rem;line-height:1.3;color:var(--mut)}
-  .bp-one .codename b{font-family:var(--mono);font-size:.68rem;letter-spacing:.04em;color:var(--ink);font-weight:400}
-  .bp-one .about{margin:.9rem 0 1rem;font-size:.95rem;line-height:1.45;max-width:34rem}
-  .bp-one .actslab{font-family:var(--mono);font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 .45rem}
+  .bp-one .onename{margin:0;font-size:var(--t-head);line-height:1.1;letter-spacing:-.03em;font-weight:800}
+  .bp-one .codename{margin:.4rem 0 0;font-size:var(--t-fine);line-height:1.3;color:var(--mut)}
+  .bp-one .codename b{font-family:var(--mono);font-size:var(--t-section);letter-spacing:.04em;color:var(--ink);font-weight:400}
+  .bp-one .about{margin:.9rem 0 1rem;font-size:var(--t-small);line-height:1.45;max-width:34rem}
+  .bp-one .actslab{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 .45rem}
   .bp-chips{list-style:none;margin:0 0 1rem;padding:0;display:flex;flex-wrap:wrap;gap:.35rem}
-  .bp-chips li{font-family:var(--mono);font-size:.62rem;letter-spacing:.04em;border:1px solid var(--hair2);
+  .bp-chips li{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.04em;border:1px solid var(--hair2);
                padding:.22rem .45rem}
-  .bp-one .callnote{margin:0;font-size:.88rem;line-height:1.45;color:var(--mut);max-width:34rem;
+  .bp-one .callnote{margin:0;font-size:var(--t-fine);line-height:1.45;color:var(--mut);max-width:34rem;
                     border-top:1px solid var(--hair);padding-top:.9rem}
   body.bp-locked{overflow:hidden}
   /* how it works: sticky numbered rail + step blocks + a real call */
   .how{display:grid;grid-template-columns:minmax(8.5rem,12.5rem) minmax(0,1fr);gap:0 2.4rem;align-items:start}
   .how-rail{position:sticky;top:5.6rem;display:flex;flex-direction:column;gap:.1rem;border-right:1px solid var(--hair);padding-right:.4rem}
   .how-item{display:grid;grid-template-columns:1.9rem 1fr;gap:.55rem;align-items:baseline;padding:.5rem .5rem .5rem .65rem;
-    margin-left:-1px;border-left:2px solid transparent;color:var(--mut);text-decoration:none;font-size:.9rem;letter-spacing:-.01em}
-  .how-item .how-n{font-family:var(--mono);font-size:.58rem;letter-spacing:.1em}
+    margin-left:-1px;border-left:2px solid transparent;color:var(--mut);text-decoration:none;font-size:var(--t-small);letter-spacing:-.01em}
+  .how-item .how-n{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.1em}
   .how-item:hover{color:var(--ink)}
   .how-item.is-on{color:var(--ink);border-left-color:var(--ink);font-weight:700}
   .how-item:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
   .how-block{padding:1.05rem 0 1.35rem;border-top:1px dotted var(--hair2)}
   .how-block:first-child{border-top:0;padding-top:0}
-  .how-label{margin:0 0 .45rem;font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--acc)}
-  .how-h{margin:0;font-size:1.42rem;line-height:1.12;letter-spacing:-.03em;font-weight:700}
-  .how-p{margin:.5rem 0 0;font-size:.95rem;line-height:1.55;color:var(--mut);max-width:33rem}
+  .how-label{margin:0 0 var(--s-2);font-family:var(--mono);font-size:var(--t-label);letter-spacing:.2em;text-transform:uppercase;color:var(--acc)}
+  .how-h{margin:0;font-size:var(--t-head);line-height:1.12;letter-spacing:-.03em;font-weight:700}
+  .how-p{margin:var(--s-2) 0 0;font-size:var(--t-small);line-height:1.55;color:var(--mut);max-width:33rem}
   .how-code{margin:1rem 0 0;max-width:33rem;background:var(--ink);color:#EDE6DA;border-radius:.9rem;
-    padding:.95rem 1.05rem;font-family:var(--mono);font-size:.73rem;line-height:1.7;overflow-x:auto;white-space:pre}
+    padding:.95rem 1.05rem;font-family:var(--mono);font-size:var(--t-code);line-height:1.7;overflow-x:auto;white-space:pre}
   .how-code .c-cap{color:#C9BFB1}
   .how-code .c-cmd{color:var(--acc)}
   .how-code .c-dim{color:#9A9083}
@@ -439,39 +454,49 @@
     .how-rail{position:static;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--hair);
       gap:.2rem;padding:0 0 .35rem;margin-bottom:1rem}
     .how-item{grid-template-columns:auto auto;white-space:nowrap;border-left:0;border-bottom:2px solid transparent;
-      margin-left:0;padding:.4rem .55rem;font-size:.84rem}
+      margin-left:0;padding:.4rem .55rem;font-size:var(--t-fine)}
     .how-item.is-on{border-bottom-color:var(--ink)}
-    .how-code{font-size:.67rem;padding:.85rem .8rem}
+    .how-code{font-size:var(--t-code);padding:.85rem .8rem}
   }
-  /* the area picker: chips the visitor picks, plus an area of their own */
-  .picks{display:flex;flex-wrap:wrap;gap:.5rem;margin:.4rem 0 0}
   .chip{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.55rem .85rem;border:1px solid var(--hair2);
-    border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:.9rem;letter-spacing:-.01em;cursor:pointer}
-  .chip .t{font-family:var(--mono);font-size:.6rem;letter-spacing:.08em;color:var(--mut)}
+    border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:var(--t-small);letter-spacing:-.01em;cursor:pointer}
   .chip:hover{border-color:var(--ink)}
   .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
   .chip[aria-pressed="true"] .t{color:#C9BFB1}
   .chip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   .chip[disabled]{opacity:.45;cursor:not-allowed}
-  .customrow{display:flex;gap:.5rem;margin:.7rem 0 0;flex-wrap:wrap}
-  .customrow input{flex:1 1 12rem;min-height:44px;padding:.5rem .7rem;border:1px solid var(--hair2);border-radius:.5rem;
-    background:transparent;font:inherit;font-size:.9rem;color:var(--ink)}
-  .customrow input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-  .customrow button{min-height:44px;padding:.5rem .9rem;border:1px solid var(--ink);border-radius:.5rem;background:transparent;
-    color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}
-  .customrow button:hover{background:var(--ink);color:var(--paper)}
-  .customrow button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-  .customnote{margin:.5rem 0 0;font-size:.82rem;line-height:1.45;color:var(--mut)}
+  /* ---- one control: chips, rail, price ----
+     The chips and the rail are the same list. A chip carries the number it holds
+     in the order, the rail's track fills to that number, the ticks light up to it,
+     and the price is what the number costs. Change any one and the other two move. */
+  .onechoice{margin:var(--s-3) 0 0;border:1px solid var(--hair2);padding:var(--s-3) var(--s-3) var(--s-4)}
+  .onechoice-note{margin:0 0 var(--s-3);font-size:var(--t-fine);line-height:1.45;color:var(--mut);max-width:34rem}
+  .onechoice .slider{margin:var(--s-4) 0 0;border-top:1px solid var(--hair);padding-top:var(--s-2)}
+  .onechoice .pricerow{margin:var(--s-2) 0 0;border-top:1px solid var(--hair);padding-top:var(--s-3);gap:.7rem}
+  .onechoice .pricerow .pick{margin:0}
+  .onechoice .pricerow .pick-meta{margin:0}
+  .slider input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;padding:.55rem 0;
+                            background:transparent;--fill:14%}
+  .slider input[type=range]::-webkit-slider-runnable-track{height:.3rem;
+    background:linear-gradient(to right,var(--acc) 0 var(--fill),var(--hair2) var(--fill) 100%)}
+  .slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:1.15rem;height:1.15rem;
+    margin-top:-.42rem;background:var(--ink);border:2px solid var(--acc);border-radius:1px}
+  .slider input[type=range]::-moz-range-track{height:.3rem;background:var(--hair2)}
+  .slider input[type=range]::-moz-range-progress{height:.3rem;background:var(--acc)}
+  .slider input[type=range]::-moz-range-thumb{width:1.15rem;height:1.15rem;background:var(--ink);
+    border:2px solid var(--acc);border-radius:1px}
+  .slider .ticks span{transition:color .18s ease}
+  .slider .ticks span.on{color:var(--ink);font-weight:700}
+  .customnote{margin:var(--s-2) 0 0;font-size:var(--t-fine);line-height:1.45;color:var(--mut)}
   .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   /* interface pass: a visible focus ring everywhere, 44px touch targets, and a
      line length that stays readable on a wide screen */
   a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
     outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
-  button,.tab,.chip,.cta,.browsebtn,.paybtn,.bp-close,.docprev,.docnext,.customrow button,.customrow input{min-height:44px}
+  button,.tab,.chip,.cta,.browsebtn,.paybtn,.bp-close,.docprev,.docnext{min-height:44px}
   .docprev,.docnext,.bp-close{min-width:44px}
-  .customnote,.hint,.what,.bp-sub,.askonce,.how-p{max-width:34rem}
+  .customnote,.hint,.bp-sub,.askonce,.how-p{max-width:34rem}
   .pricerow{min-height:3rem}
-  @media (max-width:760px){ .picks{min-height:44px} }
   /* the last small targets: the document arrows, the step rail and the slider */
   #docprev,#docnext{min-width:44px;min-height:44px}
   .how-item{min-height:44px;align-items:center}
@@ -598,20 +623,32 @@
     </div>
   </section>
 
-  <section class="areas">
+  <section class="areas" id="price">
     <p class="label">the seven areas</p>
+    <p class="askonce">Pick how much of your life it holds.</p>
+    <!-- One control, not two. The list is the choice, the rail is the same choice
+         as a number, and the price is what that number costs. Tap a row and the
+         rail moves to the count; move the rail and the rows are picked top down. -->
+    <div class="onechoice" id="onechoice">
+      <p class="onechoice-note">One choice, two ways to set it: tap a row to leave it out, move the rail to set the count, and the price follows both.</p>
     <ul class="rows" id="ledger">
       <li data-id="business"><label><input type="checkbox" checked data-id="business"><span class="mk" aria-hidden="true"></span><span class="name">Business</span><span class="docs">invoice · quotation · receipt · statement · deck · challan · purchase order</span><span class="count">7 tools · 48 actions</span></label></li>
-      <li data-id="finance"><label><input type="checkbox" checked data-id="finance"><span class="mk" aria-hidden="true"></span><span class="name">Finance</span><span class="docs">statement · deck · GST sheet · ageing sheet</span><span class="count">11 tools · 54 actions</span></label></li>
-      <li data-id="time"><label><input type="checkbox" checked data-id="time"><span class="mk" aria-hidden="true"></span><span class="name">Time</span><span class="docs">week plan · week review</span><span class="count">7 tools · 24 actions</span></label></li>
-      <li data-id="health"><label><input type="checkbox" checked data-id="health"><span class="mk" aria-hidden="true"></span><span class="name">Health</span><span class="docs">visit summary · medicine sheet · claim pack</span><span class="count">9 tools · 37 actions</span></label></li>
-      <li data-id="people"><label><input type="checkbox" checked data-id="people"><span class="mk" aria-hidden="true"></span><span class="name">People</span><span class="docs">a printed list, when one earns it</span><span class="count">8 tools · 31 actions</span></label></li>
-      <li data-id="everyday"><label><input type="checkbox" checked data-id="everyday"><span class="mk" aria-hidden="true"></span><span class="name">Everyday</span><span class="docs">notices · warranties · renewals · any document</span><span class="count">14 tools · 61 actions</span></label></li>
-      <li data-id="education"><label><input type="checkbox" checked data-id="education"><span class="mk" aria-hidden="true"></span><span class="name">Education</span><span class="docs">syllabus · past papers · exam dates</span><span class="count">4 tools · 32 actions</span></label></li>
+      <li data-id="finance"><label><input type="checkbox" data-id="finance"><span class="mk" aria-hidden="true"></span><span class="name">Finance</span><span class="docs">statement · deck · GST sheet · ageing sheet</span><span class="count">11 tools · 54 actions</span></label></li>
+      <li data-id="time"><label><input type="checkbox" data-id="time"><span class="mk" aria-hidden="true"></span><span class="name">Time</span><span class="docs">week plan · week review</span><span class="count">7 tools · 24 actions</span></label></li>
+      <li data-id="health"><label><input type="checkbox" data-id="health"><span class="mk" aria-hidden="true"></span><span class="name">Health</span><span class="docs">visit summary · medicine sheet · claim pack</span><span class="count">9 tools · 37 actions</span></label></li>
+      <li data-id="people"><label><input type="checkbox" data-id="people"><span class="mk" aria-hidden="true"></span><span class="name">People</span><span class="docs">a printed list, when one earns it</span><span class="count">8 tools · 31 actions</span></label></li>
+      <li data-id="everyday"><label><input type="checkbox" data-id="everyday"><span class="mk" aria-hidden="true"></span><span class="name">Everyday</span><span class="docs">notices · warranties · renewals · any document</span><span class="count">14 tools · 61 actions</span></label></li>
+      <li data-id="education"><label><input type="checkbox" data-id="education"><span class="mk" aria-hidden="true"></span><span class="name">Education</span><span class="docs">syllabus · past papers · exam dates</span><span class="count">4 tools · 32 actions</span></label></li>
     </ul>
-    <p class="hint">Tap an area to leave it out. Each tool takes a few actions: <b>customers</b> with <b>history</b>, <b>add</b> or <b>enquiry</b>.</p>
-    <p class="pick" id="pick">₹559</p>
-    <p class="pick-meta" id="pickmeta">a month · 7 of seven areas · 287 actions</p>
+      <p class="hint">Tap an area to leave it out. Each tool takes a few actions: <b>customers</b> with <b>history</b>, <b>add</b> or <b>enquiry</b>.</p>
+      <div class="slider">
+        <input type="range" id="areacount" min="0" max="7" step="1" value="1" aria-label="How many areas" aria-describedby="pickmeta">
+        <div class="ticks" aria-hidden="true"><span data-n="0">0</span><span data-n="1">1</span><span data-n="2">2</span><span data-n="3">3</span><span data-n="4">4</span><span data-n="5">5</span><span data-n="6">6</span><span data-n="7">7</span></div>
+      </div>
+      <p class="pricerow" aria-live="polite" aria-atomic="true"><span class="pick" id="pick">₹99</span><span class="pick-meta" id="pickmeta">a month · one of seven areas · 48 actions</span></p>
+    </div>
+    <p class="sr" id="picksaid" aria-live="polite"></p>
+    <p class="customnote">An area of your own is set up with you at onboarding. It carries no tools until that conversation, so it is not counted here.</p>
     <p class="price-mono" id="ladder">₹99 a month for one area, and each area you add costs less than the last<br>Documents come with the area they belong to, at no extra charge</p>
     <p><button class="cta pay" id="paybtn" type="button">pay · preview</button></p>
     <div class="paybox" id="paybox" hidden>
@@ -623,6 +660,7 @@
       <p><button class="paycancel" id="payno" type="button">cancel</button></p>
       <p class="paymsg" id="paymsg"></p>
     </div>
+    <p class="hint">Payment is not open yet. Nothing is charged here, no card details are taken, and the price above is the one approved for launch.</p>
   </section>
 
 
@@ -726,26 +764,6 @@ INV-2411  Ramesh Yadav    ₹4,850.00  43 days
     </div>
   </section>
 
-  <section class="areas" id="price">
-    <p class="label">price</p>
-    <p class="askonce">Pick how much of your life it holds.</p>
-    <div class="slider">
-      <input type="range" id="areacount" min="1" max="7" step="1" value="1" aria-label="How many areas" aria-describedby="pricedesc">
-      <div class="ticks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div>
-    </div>
-    <div class="pricerow"><span class="amt" id="priceamt">&#8377;99</span><span class="per" id="priceper">a month &middot; 1 area &middot; 7 tools</span></div>
-    <div class="picks" id="picks" role="group" aria-label="Choose your areas"></div>
-    <form class="customrow" id="customform">
-      <label class="sr" for="customarea">Add an area of your own</label>
-      <input id="customarea" type="text" placeholder="Add an area of your own" maxlength="40" autocomplete="off">
-      <button type="submit">Add</button>
-    </form>
-    <p class="customnote">An area of your own is set up with you at onboarding. It carries no tools until that conversation, so it is not counted in the tool figures.</p>
-    <ul class="included" id="arealist"></ul>
-    <p class="what" id="pricedesc"></p>
-    <p class="hint" style="margin-top:.9rem">Payment is not open yet. Nothing is charged here, no card details are taken, and the prices above are the ones approved for launch.</p>
-  </section>
-
   <section class="faq">
     <p class="label">questions</p>
     <details>
@@ -820,16 +838,53 @@ const PRICE_AREAS = [
   const TOOLS = { business: 48, finance: 54, time: 24, health: 37, people: 31, everyday: 61, education: 32 };
   const pickEl = document.getElementById('pick');
   const pickMeta = document.getElementById('pickmeta');
+  // One state, three faces: the rows, the rail and the price. paintPick is the
+  // only place any of them is written, so the three cannot disagree.
   function paintPick(){
     const on = Array.prototype.filter.call(document.querySelectorAll('#ledger input'), i => i.checked);
     const n = on.length;
-    const tools = on.reduce((s, i) => s + (TOOLS[i.dataset.id] || 0), 0);
-    pickEl.textContent = '₹' + LADDER[n];
+    const actions = on.reduce((s, i) => s + (TOOLS[i.dataset.id] || 0), 0);
+    pickEl.textContent = n === 0 ? '\u2014' : '₹' + LADDER[n];
     pickMeta.textContent = n === 0
       ? 'a month · pick an area to see the price'
-      : 'a month · ' + (n === 1 ? 'one' : n) + ' of seven areas · ' + tools + ' actions';
+      : 'a month · ' + (n === 1 ? 'one' : n) + ' of seven areas · ' + actions + ' actions';
+    // The rail is the count itself: its position, the filled part of its track and
+    // the lit ticks are all n of 7, which is the number of red squares in the list.
+    const rail = document.getElementById('areacount');
+    if (rail) {
+      rail.value = String(n);
+      rail.style.setProperty('--fill', (n / 7 * 100) + '%');
+      rail.setAttribute('aria-valuetext', n === 0 ? 'no area picked'
+        : n + (n === 1 ? ' area' : ' areas') + ', ' + pickEl.textContent + ' a month, ' + actions + ' actions');
+      document.querySelectorAll('.slider .ticks span').forEach((t) => {
+        t.classList.toggle('on', Number(t.dataset.n) <= n);
+      });
+    }
+    const said = document.getElementById('picksaid');
+    if (said) {
+      said.textContent = n === 0 ? 'No area picked yet, so there is no price.'
+        : 'Picked ' + on.map((i) => i.closest('li').querySelector('.name').textContent).join(', ')
+          + ': ' + pickEl.textContent + ' a month, ' + actions + ' actions.';
+    }
+  }
+  // The rail adds the next area down the list and takes the last one off it, so
+  // moving it is the same act as tapping the rows in order.
+  function setCount(n){
+    const boxes = Array.prototype.slice.call(document.querySelectorAll('#ledger input'));
+    n = Math.max(0, Math.min(boxes.length, n));
+    let checked = boxes.filter((b) => b.checked);
+    while (checked.length > n) { checked[checked.length - 1].checked = false; checked = boxes.filter((b) => b.checked); }
+    while (checked.length < n) {
+      const next = boxes.find((b) => !b.checked);
+      if (!next) break;
+      next.checked = true;
+      checked = boxes.filter((b) => b.checked);
+    }
+    paintPick();
   }
   document.querySelectorAll('#ledger input').forEach(cb => cb.addEventListener('change', paintPick));
+  const rail = document.getElementById('areacount');
+  if (rail) rail.addEventListener('input', () => setCount(Number(rail.value)));
   paintPick();
 
   const wordsEl = document.querySelector('.words');
@@ -1299,102 +1354,9 @@ if (hasSessionHint()) loadClerk();
   });
 })();
 // ---- connect, set up, price -------------------------------------------------
-// The ladder is the one that was approved for launch. It lives here once, so the
-// slider, the price and the words below cannot disagree with each other.
-
-const PICKED = [];
-function pickKnown() { return PICKED.filter((c) => !c.custom); }
-function pickName(c) { return c.name; }
-function renderPicks() {
-  const box = document.getElementById('picks');
-  if (!box) return;
-  box.textContent = '';
-  PRICE_AREAS.forEach((a) => {
-    const on = PICKED.some((c) => c.name === a[0]);
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chip';
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    if (!on && PICKED.length >= 7) b.disabled = true;
-    b.dataset.area = a[0];
-    const name = document.createElement('span');
-    name.textContent = a[0];
-    const meta = document.createElement('span');
-    meta.className = 't';
-    meta.textContent = a[1] + ' tools';
-    b.append(name, meta);
-    b.addEventListener('click', () => {
-      const at = PICKED.findIndex((c) => c.name === a[0]);
-      if (at > -1) PICKED.splice(at, 1);
-      else if (PICKED.length < 7) PICKED.push({ name: a[0], tools: a[1], line: a[2], custom: false });
-      renderPicks(); renderPrice();
-    });
-    box.append(b);
-  });
-  PICKED.filter((c) => c.custom).forEach((c) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chip';
-    b.setAttribute('aria-pressed', 'true');
-    b.dataset.custom = c.name;
-    const name = document.createElement('span');
-    name.textContent = c.name;
-    const meta = document.createElement('span');
-    meta.className = 't';
-    meta.textContent = 'onboarding';
-    b.append(name, meta);
-    b.title = 'Your own area: set up with you at onboarding. No tools until then.';
-    b.addEventListener('click', () => {
-      const at = PICKED.findIndex((x) => x.custom && x.name === c.name);
-      if (at > -1) PICKED.splice(at, 1);
-      renderPicks(); renderPrice();
-    });
-    box.append(b);
-  });
-}
-function renderPrice() {
-  const n = PICKED.length;
-  const amount = document.getElementById('priceamt');
-  const per = document.getElementById('priceper');
-  const list = document.getElementById('arealist');
-  const desc = document.getElementById('pricedesc');
-  const slider = document.getElementById('areacount');
-  if (!amount || !list || !desc) return;
-  const tools = pickKnown().reduce((sum, a) => sum + a.tools, 0);
-  const own = PICKED.filter((c) => c.custom).length;
-  amount.textContent = n === 0 ? '\u2014' : '\u20B9' + LADDER[n];
-  per.textContent = n === 0
-    ? 'a month \u00b7 pick an area to see the price'
-    : 'a month \u00b7 ' + n + (n === 1 ? ' area' : ' areas') + ' \u00b7 ' + tools + ' tools' + (own ? ' \u00b7 ' + own + ' of your own' : '');
-  list.textContent = '';
-  if (!n) {
-    const li = document.createElement('li');
-    li.className = 'off';
-    li.innerHTML = '<span class="dot"></span><span>No area picked yet. Tap one above, or add one of your own.</span>';
-    list.append(li);
-  } else {
-    PICKED.forEach((c) => {
-      const li = document.createElement('li');
-      const dot = document.createElement('span'); dot.className = 'dot';
-      const body = document.createElement('span');
-      const b = document.createElement('b'); b.textContent = c.name;
-      body.append(b, document.createTextNode(c.custom
-        ? ' \u2014 your own area, set up with you at onboarding; no tools until then'
-        : ' \u2014 ' + c.tools + ' tools, ' + c.line));
-      li.append(dot, body);
-      list.append(li);
-    });
-  }
-  if (n === 0) desc.textContent = 'Nothing picked yet: the price appears once an area is in.';
-  else if (n === 7 && !own) desc.textContent = 'All seven areas: every one of the 60 tools Sangati has, and all 23 rules running.';
-  else desc.textContent = 'You picked ' + PICKED.map(pickName).join(', ') + ' \u2014 ' + tools + ' tools'
-    + (own ? ', and ' + own + (own === 1 ? ' area' : ' areas') + ' of your own that we set up with you at onboarding' : '')
-    + '. Adding an area costs less than the last.';
-  if (slider) {
-    slider.value = String(Math.max(1, Math.min(7, n || 1)));
-    slider.setAttribute('aria-valuetext', n === 0 ? 'no area picked' : '\u20B9' + LADDER[n] + ' a month, ' + n + (n === 1 ? ' area' : ' areas') + ', ' + tools + ' tools');
-  }
-}
+// The picker is the seven-areas list above: one state, painted in one place. The
+// chips that used to sit in a second price block are gone, because a page with
+// two pickers and two prices can show two answers to one question.
 
 function wireHow() {
   const items = [...document.querySelectorAll('.how-item')];
@@ -1423,37 +1385,6 @@ function wireHow() {
 }
 
 function wireConnect() {
-  const slider = document.getElementById('areacount');
-  if (slider) {
-    // The slider is a quick way to move the count: it picks the first n areas in
-    // the build's own order. The chips are for choosing your own set, in your own
-    // order, and either one updates the other.
-    slider.addEventListener('input', () => {
-      const n = Number(slider.value);
-      PICKED.length = 0;
-      PRICE_AREAS.slice(0, n).forEach((a) => PICKED.push({ name: a[0], tools: a[1], line: a[2], custom: false }));
-      renderPicks(); renderPrice();
-    });
-    if (!PICKED.length) PICKED.push({ name: PRICE_AREAS[0][0], tools: PRICE_AREAS[0][1], line: PRICE_AREAS[0][2], custom: false });
-    renderPicks(); renderPrice();
-  }
-  const customForm = document.getElementById('customform');
-  if (customForm) {
-    customForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const input = document.getElementById('customarea');
-      const name = (input.value || '').trim().slice(0, 40);
-      if (!name) return;
-      if (PICKED.length >= 7) { input.value = ''; return; }
-      if (PICKED.some((c) => c.name.toLowerCase() === name.toLowerCase())) { input.value = ''; return; }
-      PICKED.push({ name, tools: 0, line: '', custom: true });
-      input.value = '';
-      renderPicks(); renderPrice();
-      const chip = document.querySelector('[data-custom]');
-      if (chip) chip.focus();
-    });
-  }
-
   const tabs = Array.from(document.querySelectorAll('.tab'));
   tabs.forEach((tab) => {
     tab.addEventListener('click', () => {
