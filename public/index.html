@@ -413,6 +413,34 @@
   .bp-one .callnote{margin:0;font-size:.88rem;line-height:1.45;color:var(--mut);max-width:34rem;
                     border-top:1px solid var(--hair);padding-top:.9rem}
   body.bp-locked{overflow:hidden}
+  /* how it works: sticky numbered rail + step blocks + a real call */
+  .how{display:grid;grid-template-columns:minmax(8.5rem,12.5rem) minmax(0,1fr);gap:0 2.4rem;align-items:start}
+  .how-rail{position:sticky;top:5.6rem;display:flex;flex-direction:column;gap:.1rem;border-right:1px solid var(--hair);padding-right:.4rem}
+  .how-item{display:grid;grid-template-columns:1.9rem 1fr;gap:.55rem;align-items:baseline;padding:.5rem .5rem .5rem .65rem;
+    margin-left:-1px;border-left:2px solid transparent;color:var(--mut);text-decoration:none;font-size:.9rem;letter-spacing:-.01em}
+  .how-item .how-n{font-family:var(--mono);font-size:.58rem;letter-spacing:.1em}
+  .how-item:hover{color:var(--ink)}
+  .how-item.is-on{color:var(--ink);border-left-color:var(--ink);font-weight:700}
+  .how-item:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
+  .how-block{padding:1.05rem 0 1.35rem;border-top:1px dotted var(--hair2)}
+  .how-block:first-child{border-top:0;padding-top:0}
+  .how-label{margin:0 0 .45rem;font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--acc)}
+  .how-h{margin:0;font-size:1.42rem;line-height:1.12;letter-spacing:-.03em;font-weight:700}
+  .how-p{margin:.5rem 0 0;font-size:.95rem;line-height:1.55;color:var(--mut);max-width:33rem}
+  .how-code{margin:1rem 0 0;max-width:33rem;background:var(--ink);color:#EDE6DA;border-radius:.9rem;
+    padding:.95rem 1.05rem;font-family:var(--mono);font-size:.73rem;line-height:1.7;overflow-x:auto;white-space:pre}
+  .how-code .c-cmd{color:var(--acc)}
+  .how-code .c-dim{color:#9A9083}
+  .how-code .c-ok{color:#7FD6A0}
+  @media (max-width:760px){
+    .how{grid-template-columns:1fr}
+    .how-rail{position:static;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--hair);
+      gap:.2rem;padding:0 0 .35rem;margin-bottom:1rem}
+    .how-item{grid-template-columns:auto auto;white-space:nowrap;border-left:0;border-bottom:2px solid transparent;
+      margin-left:0;padding:.4rem .55rem;font-size:.84rem}
+    .how-item.is-on{border-bottom-color:var(--ink)}
+    .how-code{font-size:.67rem;padding:.85rem .8rem}
+  }
 </style>
 </head>
 <body>
@@ -619,10 +647,45 @@
 
   <section class="areas" id="how">
     <p class="label">how it works</p>
-    <p class="askonce">Three steps, in this order.</p>
-    <div class="step"><span class="n">01</span><div><h3>Sign in</h3><p>One account, one book. Your areas are the ones you hold, read from your own rows on every call.</p></div></div>
-    <div class="step"><span class="n">02</span><div><h3>Add the URL</h3><p>Paste one address into ChatGPT or Claude and approve once. The app finds the sign-in itself.</p></div></div>
-    <div class="step"><span class="n">03</span><div><h3>Ask, and approve</h3><p>The agent reads your book and drafts the work. Anything that leaves your account, or moves money, waits for your own tap.</p></div></div>
+    <p class="askonce">Four steps, in this order.</p>
+    <div class="how">
+      <nav class="how-rail" aria-label="How it works, step by step">
+        <a class="how-item is-on" href="#how-1" data-how="how-1"><span class="how-n">01</span><span>Sign in</span></a>
+        <a class="how-item" href="#how-2" data-how="how-2"><span class="how-n">02</span><span>Add the URL</span></a>
+        <a class="how-item" href="#how-3" data-how="how-3"><span class="how-n">03</span><span>Agent calls tools</span></a>
+        <a class="how-item" href="#how-4" data-how="how-4"><span class="how-n">04</span><span>Add areas as you grow</span></a>
+      </nav>
+      <div class="how-body">
+        <article class="how-block" id="how-1">
+          <p class="how-label">Step 01</p>
+          <h3 class="how-h">Sign in.</h3>
+          <p class="how-p">One account, one book. Your areas are the ones you hold, read from your own rows on every call.</p>
+        </article>
+        <article class="how-block" id="how-2">
+          <p class="how-label">Step 02</p>
+          <h3 class="how-h">Add the URL.</h3>
+          <p class="how-p">Paste one address into ChatGPT or Claude and approve once. The app finds the sign-in itself, so there is no key to copy.</p>
+        </article>
+        <article class="how-block" id="how-3">
+          <p class="how-label">Step 03</p>
+          <h3 class="how-h">Your agent calls tools.</h3>
+          <p class="how-p">It sees only the tools your areas include, and calls them when it needs them. Anything that leaves your account, or moves money, waits for your own tap.</p>
+          <pre class="how-code" aria-label="A real Sangati call and the result it returned"><span class="c-cmd">&gt; tools/call invoices</span>
+{ "op": "unpaid" }
+
+<span class="c-dim">&lt; result</span>
+<span class="c-ok"># 7 unpaid · ₹36,850.00 due</span>
+INV-2418  Anjali Traders  ₹8,200.00  57 days
+INV-2411  Ramesh Yadav    ₹4,850.00  43 days
+<span class="c-dim">… 5 more</span></pre>
+        </article>
+        <article class="how-block" id="how-4">
+          <p class="how-label">Step 04</p>
+          <h3 class="how-h">Add areas as you grow.</h3>
+          <p class="how-p">One area is ₹99 a month and all seven are ₹559, each area you add costing less than the last. Payment is not open yet.</p>
+        </article>
+      </div>
+    </div>
   </section>
 
   <section class="areas" id="price">
@@ -1212,6 +1275,20 @@ function renderPrice() {
   if (slider) slider.setAttribute('aria-valuetext', '\u20B9' + LADDER[n] + ' a month, ' + n + (n === 1 ? ' area' : ' areas') + ', ' + tools + ' tools');
 }
 
+function wireHow() {
+  const items = [...document.querySelectorAll('.how-item')];
+  const blocks = items.map(a => document.getElementById(a.dataset.how)).filter(Boolean);
+  if (!items.length) return;
+  const on = id => items.forEach(a => a.classList.toggle('is-on', a.dataset.how === id));
+  items.forEach(a => a.addEventListener('click', () => on(a.dataset.how)));
+  if (!('IntersectionObserver' in window) || !blocks.length) return;
+  const io = new IntersectionObserver(es => {
+    const vis = es.filter(e => e.isIntersecting).sort((x, y) => y.intersectionRatio - x.intersectionRatio)[0];
+    if (vis) on(vis.target.id);
+  }, { rootMargin: '-35% 0px -50% 0px', threshold: [0, .2, .5, 1] });
+  blocks.forEach(b => io.observe(b));
+}
+
 function wireConnect() {
   const slider = document.getElementById('areacount');
   if (slider) { slider.addEventListener('input', renderPrice); renderPrice(); }
@@ -1264,8 +1341,9 @@ function wireConnect() {
     });
   }
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireConnect);
-else wireConnect();
+function boot() { wireConnect(); wireHow(); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
 
 </script>
 </body>
