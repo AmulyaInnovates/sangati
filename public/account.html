@@ -475,11 +475,17 @@ function render() {
 
   const connsec = document.getElementById('connsec');
   if (connsec) connsec.style.display = own.length ? '' : 'none';
-  const removedList = DATA.removed_areas || [];
+  // Whether the server told us which areas are removed. It only does that when it
+  // could see the session, and a key alone cannot. Without the answer, an area
+  // shows no remove button at all: before this, a load that had the key but not
+  // yet the session drew a remove button for every area, including one already
+  // off, and that button turned into "Removed from this account" a moment later.
+  const knowRemoved = Array.isArray(DATA.removed_areas);
+  const removedList = knowRemoved ? DATA.removed_areas : [];
   document.getElementById('conn').innerHTML = own.length
     ? own.map((a) => {
         const lapsed = a.status !== 'active';
-        const takenOff = removedList.indexOf(a.id) > -1;
+        const takenOff = knowRemoved && removedList.indexOf(a.id) > -1;
         const local = a.entry && a.entry.local;
         const unpub = !!(local && local.published === false);
         return '<div class="a-conn' + (lapsed ? ' lapsed' : '') + '">' +
@@ -489,7 +495,7 @@ function render() {
             ? '<p class="a-fine" style="margin:.6rem 0 0"><b>Removed from this account.</b> It is off everywhere, ' +
               'including any app that is already connected, and it stays off until you paste the key again.</p>'
             : '<button class="a-copy" type="button" data-copy="' + esc(a.id) + '">copy the entry</button>' +
-              '<button class="a-copy a-remove" type="button" data-remove="' + esc(a.id) + '">remove this area</button>') +
+              (knowRemoved ? '<button class="a-copy a-remove" type="button" data-remove="' + esc(a.id) + '">remove this area</button>' : '')) +
           '<p class="a-fine" style="margin-top:.7rem">Paste it into the app that asked for a connection. ' +
           'The key is what lets this area run, and it is the only thing to keep private. ' +
           'Reads and writes both come from the book on the server, and a write is kept: it is saved to the ' +
