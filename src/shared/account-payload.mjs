@@ -175,6 +175,13 @@ export function storedAccountFor(user, payload) {
   return keyBookAccount(payload);
 }
 
+// The book a hosted request runs in, decided from the verified key alone. The
+// guard and the MCP endpoint both go through this, so a demo key cannot read or
+// write a person's book by any route.
+export function bookAccountForKeyCheck(check) {
+  return check && check.ok ? keyBookAccount(check.payload) : null;
+}
+
 // The book a visitor with no session may read. A demo key reads the demo book,
 // which holds nobody's records. Any other key reads the book it names only while
 // that book is nobody's: once a book is bound to a person, a key that names it

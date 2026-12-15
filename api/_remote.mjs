@@ -229,7 +229,11 @@ export function guard(handler, { accountForRequest = null } = {}) {
       // accounts never share a row.
       const key = keyFrom(req);
       const check = key ? verifyToken(key) : null;
-      const account = accountForRequest?.(req) || (check?.ok ? check.payload.account : null);
+      // The book, not the name the key was signed with: a published demo key is
+      // held by anyone, and the account it names is where one person's records
+      // live. keyBookAccount sends a demo key to the demo book, and everything
+      // else to the book its payload names.
+      const account = accountForRequest?.(req) || (check?.ok ? keyBookAccount(check.payload) : null);
       await withBook(() => handler(req, shim), { account });
       res.statusCode = out.statusCode;
       for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v);

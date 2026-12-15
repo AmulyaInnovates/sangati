@@ -237,5 +237,21 @@ await check('the signed-in MCP endpoint resolves the book from the session, thro
   assert(/withBook\(async \(\) => \{[\s\S]*?\}, \{ account \}\);/.test(src), 'the account MCP endpoint does not run inside the resolved book');
 });
 
+await check('the hosted guard runs a demo key in the demo book, not the book its payload names', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { bookAccountForKeyCheck } = await import('../src/shared/account-payload.mjs');
+  const { verifyToken } = await import('../src/shared/licence-key.mjs');
+  const file = JSON.parse(readFileSync(new URL('../public/demo-keys.json', import.meta.url), 'utf8'));
+  const key = (file.keys && file.keys.business) || null;
+  if (!key) { console.log('        (no demo key to try)'); return; }
+  const check = verifyToken(key);
+  assert(check.ok, 'the published demo key no longer verifies');
+  assert(check.payload.account !== DEMO_BOOK_ACCOUNT, 'the demo book is baked into the key, so this proves nothing');
+  assert(bookAccountForKeyCheck(check) === DEMO_BOOK_ACCOUNT, `the guard would run it in ${bookAccountForKeyCheck(check)}`);
+  const src = readFileSync(new URL('../api/_remote.mjs', import.meta.url), 'utf8');
+  assert(/keyBookAccount\(check\.payload\)/.test(src), 'the guard picks the book from the raw payload again');
+  assert(!/check\.payload\.account\s*:\s*null/.test(src), 'the guard still falls back to the payload account');
+});
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);
