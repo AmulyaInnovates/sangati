@@ -24,7 +24,7 @@ async function save(ctx, name, bytes) {
     if (!(err && err.code === 'NO_FILE_STORE')) throw err;
     const kept = keepScratch(name, bytes);
     return {
-      id: null, name, mime: 'application/pdf', byte_size: bytes.length, link: null, open_link: null,
+      id: null, name, mime: 'application/pdf', byte_size: bytes.length, link: null,
       stored: publicPath(kept),
       note: kept
         ? 'No file store is configured on this deployment, so there is no download link. The file was made and a scratch copy was kept on the machine that made it.'

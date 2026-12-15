@@ -2,7 +2,7 @@
 //
 // The gated link (/api/v1/files/<id>) needs the licence key, which the agent
 // holds and the person in a chat does not: pasted into WhatsApp or ChatGPT it is
-// a dead link. So every generated document also gets an open_link: the same file,
+// a dead link. So every generated document gets one `link`: the same file,
 // with a short-lived token that names the file, the account and the minute it
 // stops working, signed with a secret only this deployment holds.
 //

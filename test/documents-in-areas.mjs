@@ -48,6 +48,27 @@ const expected = {
   education: [],
 };
 
+console.log('one link field');
+await check('no file reply builds a second link field', async () => {
+  // `open_link` used to sit next to `link`, and the two disagreed: `link` 404'd
+  // with the owner's own key while `open_link` worked. One field now, built by
+  // fileLink. A stray `open_link` left behind is how a document builder answers
+  // INTERNAL: open_link is not defined, which is what happened once already.
+  const { readdirSync, readFileSync, statSync } = await import('node:fs');
+  const walk = (d) => readdirSync(d).flatMap((f) => {
+    const p = join(d, f);
+    return statSync(p).isDirectory() ? walk(p) : (f.endsWith('.mjs') ? [p] : []);
+  });
+  const offenders = [];
+  for (const file of walk('src')) {
+    const text = readFileSync(file, 'utf8');
+    text.split('\n').forEach((line, i) => {
+      if (/\bopen_link\b/.test(line) && !/^\s*(\/\/|\*)/.test(line)) offenders.push(`${file}:${i + 1}`);
+    });
+  }
+  assert(!offenders.length, `open_link is back in ${offenders.join(', ')}`);
+});
+
 console.log('the shape of it');
 await check('there is no documents area, and the seven areas hold every tool', async () => {
   assert(VERTICALS.length === 7, `${VERTICALS.length} area(s)`);

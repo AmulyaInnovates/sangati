@@ -80,15 +80,10 @@ async function save(ctx, name, mime, bytes) {
         : 'No file store is configured on this deployment and the file could not be kept here either. The document was made but there is nothing to hand back.',
     };
   }
-  // Two links on purpose. `link` is the gated one the page uses: it needs the
-  // licence key. `link` is the same file behind a token that lasts fifteen
-  // minutes, because the person in a chat has no key to send.
-  return {
-    ...saved,
-    ...fileLink({ id: saved.id, account: ctx.account }),
-    open_link,
-    ...(open_link ? {} : { open_link_note: 'No SANGATI_DOWNLOAD_SECRET is set on this deployment, so there is no keyless link. The gated link needs the licence key.' }),
-  };
+  // One link, and it is the one that works: the signed URL on the product's own
+  // host, with a note saying it needs no key, or the gated path when this
+  // deployment cannot sign.
+  return { ...saved, ...fileLink({ id: saved.id, account: ctx.account }) };
 }
 
 // A study document is filed in its own area first. The file store gives it a link
