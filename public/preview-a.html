@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sangati — direction A preview (paper ledger)</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}
+body{margin:0}
+.wrap{max-width:min(94vw,74rem);margin:0 auto;padding:0 1.25rem}
+.pv{padding:.5rem 1rem;text-align:center}
+.hero-grid{display:grid}
+.areas{list-style:none;margin:0;padding:0}
+.areas li{position:relative}
+.areas label,.areas .row{display:grid;align-items:baseline}
+.areas label{cursor:pointer}
+.areas input{position:absolute;opacity:0;width:1px;height:1px}
+.hint{margin:1rem 0 0}
+.rail{margin:1.2rem 0 0}
+.rail input{width:100%;display:block}
+.ticks{display:flex;justify-content:space-between}
+.price{display:flex;align-items:baseline;gap:.8rem;margin:.6rem 0 0;flex-wrap:wrap}
+.proof .cell{padding-right:1rem}
+.proof .cell:nth-child(even){padding-left:1rem}
+.foot{margin:3rem 0 2rem}
+@media (max-width:47.99rem){
+  .hero-grid{grid-template-columns:1fr}
+  .lead{display:none}
+  .areas label,.areas .row{grid-template-columns:1fr auto;grid-template-areas:"nm ct" "dc dc";row-gap:.2rem;column-gap:.8rem}
+  .areas .nm{grid-area:nm}.areas .ct{grid-area:ct;justify-self:end;text-align:right}
+  .areas .dc{grid-area:dc}
+}
+@media (min-width:48rem){
+  .areas label,.areas .row{grid-template-columns:auto 1fr auto}
+  .areas .lead{align-self:end}
+  .areas .nm{white-space:nowrap}
+  .areas .dc{grid-column:1/-1}
+}
+
+:root{--paper:#f2ecdf;--ink:#1a1815;--mut:#6d6355;--acc:#a3302a;--rule:#d5cbb8}
+body{background:var(--paper);color:var(--ink);font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;line-height:1.55}
+.pv{background:var(--acc);color:#fdf8ee;font:600 .7rem/1 ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase}
+.top{display:flex;justify-content:space-between;align-items:baseline;padding:1.5rem 0;border-bottom:1px solid var(--rule)}
+.mark{font-size:1.6rem;letter-spacing:-.01em}
+.sign{font-size:.95rem;color:var(--mut);text-decoration:none;border-bottom:1px solid var(--rule)}
+.hero{padding:4rem 0 2.6rem}
+.kick{margin:0 0 1.8rem;font-size:.78rem;letter-spacing:.26em;text-transform:uppercase;color:var(--acc);font-family:ui-monospace,monospace}
+h1{margin:0;font-weight:600;font-size:clamp(2.5rem,7vw,5.2rem);line-height:1.0;letter-spacing:-.025em}
+h1 .acc{font-style:italic;color:var(--acc)}
+.hero-grid{gap:3rem;align-items:end;grid-template-columns:1fr}
+.side{max-width:34rem}
+.side .open{font-size:1.12rem;margin:0 0 .8rem;color:#3a352c}
+.yes{font-size:1.3rem;font-style:italic;margin:1.4rem 0 0;padding-left:.9rem;border-left:3px solid var(--acc)}
+.acts{display:flex;gap:1.6rem;align-items:center;margin:1.8rem 0 0;flex-wrap:wrap}
+.cta{font-size:1rem;color:var(--paper);background:var(--ink);text-decoration:none;padding:.85rem 1.4rem;letter-spacing:.02em}
+.jump{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--acc);padding-bottom:.15rem;font-size:.98rem}
+.proof{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.proof .cell{padding:1.3rem 0;border-bottom:1px solid var(--rule)}
+.proof .v{margin:0;font-size:2.5rem;line-height:1;letter-spacing:-.02em}
+.proof .k{margin:.5rem 0 0;font-family:ui-monospace,monospace;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.cap{grid-column:1/-1;margin:0;padding:1rem 0;font-style:italic;color:#3a352c;border-top:1px solid var(--rule)}
+.pick,.gate{padding:3.4rem 0 0}
+.label{margin:0 0 1rem;font-family:ui-monospace,monospace;font-size:.72rem;letter-spacing:.24em;text-transform:uppercase;color:var(--mut)}
+.lno{color:var(--acc);margin-right:.9em;font-weight:700}
+.askonce{margin:0 0 1.6rem;font-size:clamp(1.4rem,2.6vw,2rem);line-height:1.15;letter-spacing:-.02em}
+.areas{margin:1.6rem 0 0;border-top:1px solid var(--ink)}
+.areas li{border-bottom:1px solid var(--rule)}
+.areas label{gap:.9rem;padding:.95rem 0}
+.areas .nm{font-size:1.2rem}
+.areas .lead{border-bottom:1px dotted #a89c86;transform:translateY(-.28rem)}
+.areas .ct{font-family:ui-monospace,monospace;font-size:.78rem;color:var(--mut);white-space:nowrap;letter-spacing:.02em}
+.areas .dc{font-style:italic;color:var(--mut);font-size:.95rem;margin-top:.1rem}
+.areas li.on .nm{color:var(--acc)}
+.areas .all{opacity:.85}
+.hint{max-width:44rem;color:#3a352c}
+.rail input{-webkit-appearance:none;appearance:none;height:2px;background:var(--ink)}
+.rail input::-webkit-slider-thumb{-webkit-appearance:none;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--acc);border:2px solid var(--paper)}
+.rail input::-moz-range-thumb{width:1.1rem;height:1.1rem;border-radius:50%;background:var(--acc);border:2px solid var(--paper)}
+.ticks{font-family:ui-monospace,monospace;font-size:.72rem;color:var(--mut);margin-top:.4rem}
+.price{margin-top:1.4rem}
+.amt{font-size:clamp(2.6rem,6vw,4rem);line-height:1;letter-spacing:-.03em}
+.meta{font-family:ui-monospace,monospace;font-size:.78rem;letter-spacing:.06em;color:var(--mut);text-transform:uppercase}
+.record{margin:1.6rem 0 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.record p{display:grid;grid-template-columns:9rem 1fr;gap:1rem;margin:0;padding:.8rem 0;border-bottom:1px solid var(--rule)}
+.record p:last-child{border-bottom:0}
+.record .rk{font-family:ui-monospace,monospace;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.record .rv{font-size:1.02rem}
+.record .rhead .rv{font-size:1.15rem}
+.foot{border-top:1px solid var(--rule);padding-top:1rem;font-family:ui-monospace,monospace;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+@media (min-width:48rem){
+  .hero-grid{grid-template-columns:1.3fr .7fr}
+  .proof{grid-template-columns:repeat(4,1fr)}
+  .proof .cell{border-bottom:0;border-left:1px solid var(--rule);padding:1.5rem 1.2rem}
+  .proof .cell:first-child{border-left:0;padding-left:0}
+}
+</style>
+</head>
+<body>
+
+<div class="pv">Preview A · paper ledger · the live site is unchanged</div>
+<div class="wrap">
+  <header class="top">
+    <span class="mark">sangati</span>
+    <a class="sign" href="#">Sign in</a>
+  </header>
+
+  <section class="hero">
+    <p class="kick">For one person's whole life</p>
+    <div class="hero-grid">
+      <h1>You are one person <span class="acc">running a whole life.</span></h1>
+      <div class="side">
+        <p class="open">Converts any AI agent into a powerful one, like Instinct.</p>
+        <p class="open">It keeps your records, does the routine work, and asks before it sends or spends anything.</p>
+        <p class="yes">You just have to say yes.</p>
+        <p class="acts"><a class="cta" href="#pick">Pick your areas</a><a class="jump" href="#gate">See how it works</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="proof">
+    <div class="cell"><p class="v">68</p><p class="k">tools · 311 actions</p></div>
+    <div class="cell"><p class="v">7</p><p class="k">areas</p></div>
+    <div class="cell"><p class="v">1</p><p class="k">approval, one act</p></div>
+    <div class="cell"><p class="v">₹99</p><p class="k">an area, a month</p></div>
+    <p class="cap">Seven areas of your life in one book, saved as you work. The documents live inside them.</p>
+  </section>
+
+  <section class="pick" id="pick">
+    <p class="label"><span class="lno">04</span>the seven areas</p>
+    <p class="askonce">Pick how much of your life it holds.</p>
+    <ul class="areas">
+      <li data-id="business"><label><input type="checkbox" checked><span class="nm">Business</span><span class="lead"></span><span class="dc">invoice, quotation, receipt, statement, deck, challan, purchase order</span><span class="ct">8 tools · 52 actions</span></label></li>
+      <li data-id="finance"><label><input type="checkbox"><span class="nm">Finance</span><span class="lead"></span><span class="dc">statement, deck, GST sheet, ageing sheet</span><span class="ct">12 tools · 56 actions</span></label></li>
+      <li data-id="time"><label><input type="checkbox"><span class="nm">Time</span><span class="lead"></span><span class="dc">week plan, week review</span><span class="ct">8 tools · 27 actions</span></label></li>
+      <li data-id="health"><label><input type="checkbox"><span class="nm">Health</span><span class="lead"></span><span class="dc">visit summary, medicine sheet, claim pack</span><span class="ct">10 tools · 38 actions</span></label></li>
+      <li data-id="people"><label><input type="checkbox"><span class="nm">People</span><span class="lead"></span><span class="dc">a printed list, when one earns it</span><span class="ct">9 tools · 34 actions</span></label></li>
+      <li data-id="everyday"><label><input type="checkbox"><span class="nm">Everyday</span><span class="lead"></span><span class="dc">notices, warranties, renewals, any document</span><span class="ct">16 tools · 71 actions</span></label></li>
+      <li data-id="education"><label><input type="checkbox"><span class="nm">Education</span><span class="lead"></span><span class="dc">syllabus, past papers, exam dates</span><span class="ct">5 tools · 33 actions</span></label></li>
+      <li class="all"><div class="row"><span class="nm">All seven</span><span class="lead"></span><span class="dc">every area at once, the top of the ladder</span><span class="ct">₹559 a month · 311 actions</span></div></li>
+    </ul>
+    <p class="hint">Tap the areas you need, or move the rail to set how many. The price follows how many you hold, not which ones.</p>
+    <div class="rail">
+      <input type="range" id="n" min="0" max="7" step="1" value="1" aria-label="How many areas">
+      <div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div>
+    </div>
+    <p class="price"><span class="amt" id="amt">₹99</span><span class="meta" id="meta">a month · one area · 52 actions</span></p>
+  </section>
+
+  <section class="gate" id="gate">
+    <p class="label"><span class="lno">01</span>the yes</p>
+    <p class="askonce">It stops. You say yes once. Then that yes is spent.</p>
+    <p class="hint">One approval covers one act. It is bound to the exact words and the exact number they go to, it is spent the first time it is used, and it expires if nobody uses it.</p>
+    <div class="record">
+      <p class="rhead"><span class="rk">record</span><span class="rv">one act, approved once</span></p>
+      <p><span class="rk">what</span><span class="rv">send_whatsapp · +91 90000 00011</span></p>
+      <p><span class="rk">bound to</span><span class="rv">those words, that number, that tool</span></p>
+      <p><span class="rk">uses</span><span class="rv">one. a second call with the same yes is refused</span></p>
+      <p><span class="rk">expires</span><span class="rv">ten minutes after it is asked</span></p>
+    </div>
+    <p class="hint">That is the whole of it: no card to fill in, no screen to learn. The same record is on your account page, in the list of what it did.</p>
+  </section>
+
+  <footer class="foot">Direction A — paper ledger. Preview only; the live site is unchanged.</footer>
+</div>
+<script>
+const LADDER=[0,99,189,269,349,419,489,559];
+const ACT={business:52,finance:56,time:27,health:38,people:34,everyday:71,education:33};
+const rows=[...document.querySelectorAll('.areas li[data-id]')];
+const rail=document.getElementById('n');
+function paint(){
+  const n=+rail.value;
+  rows.forEach((li,i)=>{li.querySelector('input').checked=i<n; li.classList.toggle('on',i<n);});
+  const acts=rows.slice(0,n).reduce((s,li)=>s+ACT[li.dataset.id],0);
+  document.getElementById('amt').textContent = n===0?'—':'₹'+LADDER[n];
+  document.getElementById('meta').textContent = n===0
+    ? 'a month · pick an area to see the price'
+    : 'a month · '+(n===1?'one area':n+' areas')+' · '+acts+' actions';
+}
+rows.forEach((li,i)=>li.querySelector('input').addEventListener('change',()=>{
+  rail.value = li.querySelector('input').checked ? i+1 : i; paint();
+}));
+rail.addEventListener('input',paint);
+paint();
+</script>
+
+</body>
+</html>
