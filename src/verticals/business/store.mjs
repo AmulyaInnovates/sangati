@@ -217,12 +217,18 @@ export function recordPayment({ invoiceId, amountPaise, mode = 'cash', paidOn = 
   if (amount > due) throw new Error(`That is more than what is due (${due} paise outstanding). Record the exact amount, or fix the invoice.`);
   const paid = inv.paid_paise + amount;
   const status = paid >= inv.amount_paise ? 'paid' : 'part_paid';
+  const paymentId = newId('p');
   tx(() => {
     run('INSERT INTO biz_payments (id, invoice_id, paid_on, amount_paise, mode) VALUES (?,?,?,?,?)',
-      newId('p'), inv.id, paidOn || ymd(), amount, mode);
+      paymentId, inv.id, paidOn || ymd(), amount, mode);
     run('UPDATE biz_invoices SET paid_paise = ?, status = ? WHERE id = ?', paid, status, inv.id);
   });
-  return { invoice: get('SELECT * FROM biz_invoices WHERE id = ?', inv.id), amount_paise: amount, status };
+  // The payment row is what a receipt is made from, so its id comes back with it.
+  return {
+    invoice: get('SELECT * FROM biz_invoices WHERE id = ?', inv.id),
+    payment: get('SELECT * FROM biz_payments WHERE id = ?', paymentId),
+    amount_paise: amount, status,
+  };
 }
 
 export function addStockLine({ sku, name, unit = 'piece', qty = 0, reorderPoint = 0, costPaise = 0, supplierId = null }) {

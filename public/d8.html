@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sangati 8</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F6F2E9;--ink:#17140E;--mut:#6E6757;--rule:#D5CDBA;--acc:#8C2B1E}
+*{box-sizing:border-box}html{overflow-x:hidden}html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:"Inter",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.serif{font-family:"Newsreader",Georgia,serif}
+.w{padding:0 60px}
+.mast{display:flex;align-items:baseline;justify-content:space-between;padding:26px 0 14px}
+.brand{font-family:"Newsreader",Georgia,serif;font-size:30px;letter-spacing:-.01em}
+.brand span{font-family:"Inter",sans-serif;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--mut);margin-left:14px;vertical-align:3px}
+.mast nav{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.mast nav a{color:inherit;text-decoration:none;margin-left:24px}
+.dbl{border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);height:4px}
+.kick{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--acc);padding:10px 0 0}
+.kick em{font-style:normal;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);column-gap:24px;padding-top:34px}
+h1{grid-column:1/8;margin:0;font-family:"Newsreader",Georgia,serif;font-weight:400;font-size:92px;line-height:.94;letter-spacing:-.022em}
+h1 i{font-style:italic}
+.deck{grid-column:1/6;margin:30px 0 0;font-size:16px;line-height:1.62;color:#2C271C}
+.deck p{margin:0}
+.deck p:first-child::first-letter{float:left;font-family:"Newsreader",Georgia,serif;font-size:64px;line-height:.78;padding:6px 10px 0 0}
+.side{grid-column:9/13;align-self:end;border-top:1px solid var(--rule);padding-top:12px}
+.side p{margin:0 0 10px;font-size:12px;line-height:1.55;color:var(--mut)}
+.side .cap{font-family:"Newsreader",Georgia,serif;font-style:italic;font-size:15px;color:#2C271C}
+.plate{margin:44px 0 0 60px;width:calc(100% + 10px);border-top:1px solid var(--ink)}
+.plate img{display:block;width:100%}
+.pcap{display:flex;justify-content:space-between;padding:10px 0 0;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--mut)}
+.band{display:grid;grid-template-columns:repeat(3,1fr);margin:46px 0 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.cell{padding:24px 24px 26px;border-left:1px solid var(--rule)}
+.cell:first-child{border-left:0;padding-left:0}
+.cell b{display:block;font-family:"Newsreader",Georgia,serif;font-weight:400;font-size:48px;line-height:1;letter-spacing:-.01em}
+.cell span{display:block;margin-top:8px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.cell i{display:block;margin-top:10px;font-style:normal;font-size:12.5px;line-height:1.5;color:#3A3427}
+.pull{margin:52px 0 0;padding:0 60px 0 0;font-family:"Newsreader",Georgia,serif;font-style:italic;font-size:34px;line-height:1.25;max-width:820px}
+.foot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);margin-top:44px;padding:14px 0 34px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.foot a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ink);padding-bottom:2px}
+@media(max-width:560px){
+ .w{padding:0 20px}
+ .mast{padding:16px 0 10px}
+ .brand{font-size:22px}
+ .brand span{display:none}
+ .mast nav a{margin-left:14px;font-size:10px}
+ .mast nav a:not(:last-child){display:none}
+ .plate picture img{display:block;width:100%}
+ .kick{font-size:9px;padding-top:8px}
+ .grid{display:block;padding-top:18px}
+ h1{font-size:44px;line-height:1.02}
+ .deck{margin:16px 0 0;font-size:14px}
+ .deck p:first-child::first-letter{font-size:42px;padding:4px 8px 0 0}
+ .side{margin-top:16px}
+ .plate{margin:20px 0 0 0;width:100%}
+ .pcap{font-size:8.5px;letter-spacing:.08em}
+ .band{grid-template-columns:1fr;margin-top:22px}
+ .cell{border-left:0;padding:14px 0;border-top:1px solid var(--rule)}
+ .cell:first-child{border-top:0;padding-top:0}
+ .cell b{font-size:34px}
+ .pull{font-size:20px;padding-right:0;margin-top:22px;line-height:1.3}
+ .foot{margin-top:22px;font-size:9px;letter-spacing:.1em}
+}
+</style></head><body>
+<div class="w">
+  <div class="mast">
+    <div class="brand">Sangati<span>The book</span></div>
+    <nav><a href="#">Areas</a><a href="#">How it works</a><a href="#">Pricing</a><a href="#">Sign in</a></nav>
+  </div>
+  <div class="dbl"></div>
+  <div class="kick"><span>Issue 07 &middot; December 2026</span><em>One book, seven areas</em></div>
+  <div class="grid">
+    <h1>You are one <i>person</i> running a whole life.</h1>
+    <div class="deck">
+      <p>Your records, your documents and the routine work live in one book. Anything that leaves it waits for your yes.</p>
+      <p style="margin-top:14px;font-size:13px;color:var(--mut)">Seven areas, from the books and the cash to people and everyday operations. Sixty-eight tools, three hundred and eleven actions, one place they live.</p>
+    </div>
+    <div class="side">
+      <p class="cap">The tool explorer, at actual size.</p>
+      <p>Every tool says what it does and how many actions it carries before you open it. Nothing in this book invents a number.</p>
+    </div>
+  </div>
+</div>
+<div class="plate"><picture><source media="(max-width:560px)" srcset="shots/explorer-phone.png"><img src="shots/explorer-clean.png" alt="Sangati tool explorer: seven areas with tool and action counts"></picture></div>
+<div class="w">
+  <div class="pcap"><span>The explorer</span><span>7 areas &middot; 68 tools &middot; 311 actions</span></div>
+  <div class="band">
+    <div class="cell"><b>7</b><span>Areas</span><i>Business, finance, time, health, people, everyday, education.</i></div>
+    <div class="cell"><b>68</b><span>Tools</span><i>Each one names the work it does before it is opened.</i></div>
+    <div class="cell"><b>311</b><span>Actions</span><i>One approval covers one act, and is spent the first time it is used.</i></div>
+  </div>
+  <div class="pull">&ldquo;Anything that leaves the book waits for your yes.&rdquo;</div>
+  <div class="foot"><span>All seven areas &middot; &#8377;559 a month</span><a href="#">See the areas</a></div>
+</div>
+</body></html>

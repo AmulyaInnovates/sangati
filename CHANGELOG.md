@@ -15,16 +15,18 @@ does not invent a figure, a paper, a customer or a topic.
 
 | Area | Tools | Actions |
 |---|---|---|
-| Business and entrepreneurship | 8 | 52 |
+| Business and entrepreneurship | 8 | 54 |
 | Financial management | 12 | 56 |
 | Time and productivity | 8 | 27 |
 | Health and wellbeing | 10 | 38 |
 | People and relationships | 9 | 34 |
 | Everyday operations | 16 | 71 |
 | Education | 5 | 33 |
-| **All seven** | **68** | **311** |
+| **All seven** | **68** | **313** |
 
 ## What changed since the first draft of this file
+
+**A cash sale can be recorded, so a receipt can be made.** The first thing a shop tries is the sale it just made, and it dead-ended: the receipt maker needs a payment in the book, and no action anywhere recorded one. Business `invoices` now carries two more actions. `sale` records a paid sale in one step: the customer or a walk-in, the lines with quantity and price, the total, the date and how it was paid, written as a real numbered invoice plus a real payment. `mark_paid` records money received against an invoice already in the book, for the whole outstanding amount or part of it. Both stop for one yes, both write only to the shop's own book, and the sale's reply names the payment id the receipt maker takes, so the whole job runs in one go.
 
 **A contact list brought in.** The store had a CSV importer since the first build and no tool ever reached it, so a buyer with four hundred contacts in a spreadsheet could not get them into the book. People's `contacts` tool now carries two more actions: a preview that says exactly what an import would do and writes nothing, and the import itself. Both take a CSV (with a header row, aliases like mobile, dob and how known accepted) or the .vcf a phone exports, including folded lines. A row with no name, or with no phone and no email, is reported with its line and the reason rather than dropped; a row that matches someone already on the list by phone, then email, then name is skipped and says what it matched, so nothing is merged over; and running the same file twice adds nothing the second time.
 

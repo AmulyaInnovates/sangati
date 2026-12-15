@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sangati — D</title><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FAF7F1;--ink:#171512;--mut:#6A6355;--accent:#FF4A17;--line:#E0D8C8}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Space Grotesk",ui-sans-serif,system-ui,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1320px;margin:0 auto;padding:0 40px}
+nav{display:flex;align-items:center;gap:30px;height:72px}
+.logo{font-size:18px;font-weight:600}
+nav .l{margin-left:auto;display:flex;gap:26px;font-size:13.5px;color:var(--mut)}
+nav a{color:inherit;text-decoration:none}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;padding:46px 0 60px}
+h1{margin:0;font-size:clamp(38px,4.4vw,60px);line-height:1.02;letter-spacing:-.035em;font-weight:600;max-width:15ch}
+.sub{margin:20px 0 0;max-width:42ch;font-size:17.5px;line-height:1.6;color:#3A342A}
+.acts{margin:28px 0 0;display:flex;gap:20px;align-items:center}
+.btn{background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:15px 24px}
+.btn2{font-size:14.5px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ink);padding-bottom:2px}
+.shot{border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(60,45,25,.5);overflow:hidden}
+.shot img{width:100%;display:block}
+.cap{margin:10px 0 0;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.band{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;padding:56px 0;border-top:1px solid var(--line)}
+.band h2{margin:0;font-size:clamp(26px,2.8vw,38px);line-height:1.08;letter-spacing:-.03em;font-weight:600;max-width:20ch}
+.band p{margin:14px 0 0;font-size:16px;line-height:1.6;color:#3A342A;max-width:44ch}
+.k{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
+.crop{border:1px solid var(--line);background:#fff}
+.crop img{width:100%;display:block}
+@media (max-width:820px){
+ .wrap{padding:0 20px}
+ nav{height:60px}nav .l a:not(:last-child){display:none}
+ .split{grid-template-columns:1fr;gap:28px;padding:24px 0 34px}
+ h1{font-size:clamp(30px,8.6vw,38px)}
+ .sub{font-size:16px}
+ .band{grid-template-columns:1fr;gap:24px;padding:32px 0}
+ .band .crop{order:2}
+}
+</style></head><body>
+<div class="wrap">
+<nav><span class="logo">Sangati</span><span class="l"><a href="#">Areas</a><a href="#">How it works</a><a href="#">Pricing</a><a href="#">Sign in</a></span></nav>
+<section class="split">
+  <div>
+    <h1>You are one person running a whole life.</h1>
+    <p class="sub">Your records, your documents and the routine work live in one book. Anything that leaves it waits for your yes.</p>
+    <p class="acts"><a class="btn" href="#">Pick your areas</a><a class="btn2" href="#">See how it works</a></p>
+  </div>
+  <div>
+    <div class="crop"><img src="shots/picker-el.png" alt="The seven areas with their real tool and action counts"></div>
+    <p class="cap">Seven areas · 68 tools · 311 actions</p>
+  </div>
+</section>
+<section class="band">
+  <div>
+    <div class="crop"><img src="shots/setup-el.png" alt="Set up in one URL: the real MCP address, one line to paste"></div>
+    <p class="cap">One URL · no key to copy</p>
+  </div>
+  <div>
+    <p class="k">Setup</p>
+    <h2>Pick your client. Copy the line. Paste it.</h2>
+    <p>The app registers itself, a Sangati page names the app and asks once, and you press Allow. There is no key to copy: the address takes a sign-in and it refuses a key.</p>
+  </div>
+</section>
+<section class="band">
+  <div>
+    <p class="k">The yes</p>
+    <h2>One approval covers one act. It is spent once.</h2>
+    <p>Bound to the exact words and the exact number they go to. A second call with the same yes is refused, and an unused one expires ten minutes after it is asked.</p>
+  </div>
+  <div>
+    <div class="crop"><img src="shots/approval-el.png" alt="The approval record: what, bound to, uses, expires"></div>
+    <p class="cap">The record on your account page</p>
+  </div>
+</section>
+</div></body></html>

@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sangati 5</title><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#111110;--line:#D6D6D2;--bg:#FFFFFF;--mut:#6E6E68}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Space Grotesk",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;--gh:calc(100vh - 150px)}
+.w{max-width:1240px;margin:0 auto;padding:0 32px}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--ink);padding:14px 0;
+ font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.top nav{display:flex;gap:22px}
+.top a{color:var(--mut);text-decoration:none}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);border-bottom:1px solid var(--line)}
+.col{grid-column:span 1;border-left:1px solid var(--line);min-height:calc(var(--gh) - 30px)}
+.col:first-child{border-left:0}
+.hero{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:auto 1fr auto;position:relative;margin-top:calc(-1 * var(--gh));min-height:calc(var(--gh) - 30px)}
+.huge{grid-row:1;grid-column:1/6;font-size:clamp(120px,19vw,250px);line-height:.78;letter-spacing:-.06em;font-weight:500;padding-top:24px}
+.head{grid-row:1;grid-column:6/11;padding:36px 28px 0}
+.head h1{margin:0;font-size:26px;line-height:1.18;letter-spacing:-.02em;font-weight:500;max-width:15ch}
+.head p{margin:14px 0 0;font-size:13.5px;line-height:1.6;color:var(--mut);max-width:34ch}
+.head a{display:inline-block;margin-top:18px;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.12em;
+ text-transform:uppercase;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ink);padding-bottom:3px}
+.shot{grid-row:2;grid-column:7/13;align-self:end;padding:24px 0 0 0}
+.shot img{width:100%;display:block;border:1px solid var(--line)}
+.cap{grid-row:3;grid-column:7/13;padding-bottom:0;font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);padding-top:10px}
+.note{grid-row:2;grid-column:1/5;align-self:end;border-top:1px solid var(--ink);padding-top:12px;
+ font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--mut);line-height:1.7}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--ink);margin-top:26px}
+.facts .f b{font-size:22px}
+.f{padding:16px 0;border-left:1px solid var(--line);padding-left:16px}
+.f:first-child{border-left:0;padding-left:0}
+.f b{display:block;font-size:20px;font-weight:500}
+.f span{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+</style></head><body>
+<div class="w">
+<div class="top"><span>Sangati</span><nav><a href="#">Areas</a><a href="#">How it works</a><a href="#">Pricing</a><a href="#">Sign in</a></nav></div>
+<div class="grid"><div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div></div>
+<div class="hero">
+  <div class="huge">68</div>
+  <div class="head">
+    <h1>You are one person running a whole life.</h1>
+    <p>Your records, your documents and the routine work live in one book. Anything that leaves it waits for your yes.</p>
+    <a href="#">Pick your areas</a>
+  </div>
+  <div class="note">One approval covers one act.<br>It is spent the first time it is used.</div>
+  <div class="shot"><img src="shots/explorer-clean.png" alt="Sangati tool explorer"></div>
+  <div class="cap">Tool explorer · actual capture</div>
+</div>
+<div class="facts">
+  <div class="f"><b>7</b><span>areas</span></div>
+  <div class="f"><b>68</b><span>tools</span></div>
+  <div class="f"><b>311</b><span>actions</span></div>
+  <div class="f"><b>&#8377;559</b><span>all seven, a month</span></div>
+</div>
+</div></body></html>

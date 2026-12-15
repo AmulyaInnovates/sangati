@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sangati — C</title><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0B0D;--ink:#EDEAE3;--mut:#8B8880;--accent:#FF4A17;--line:#22252A}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Space Grotesk",ui-sans-serif,system-ui,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.wrap{max-width:1240px;margin:0 auto;padding:0 40px}
+nav{display:flex;align-items:center;gap:30px;height:68px;border-bottom:1px solid var(--line)}
+.logo{font-size:17px;font-weight:600;letter-spacing:-.01em}
+nav .l{margin-left:auto;display:flex;gap:26px}
+nav a{color:var(--mut);text-decoration:none;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-family:"JetBrains Mono",ui-monospace,monospace}
+nav a:hover{color:var(--ink)}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:56px;padding:70px 0 0;align-items:start}
+.eyebrow{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+h1{margin:18px 0 0;font-size:clamp(38px,4.2vw,58px);line-height:1.02;letter-spacing:-.035em;font-weight:500}
+.sub{margin:20px 0 0;max-width:40ch;font-size:16px;line-height:1.65;color:#B6B2A9}
+.acts{margin:28px 0 0;display:flex;gap:18px;align-items:center}
+.btn{background:var(--accent);color:#0A0B0D;text-decoration:none;font-weight:600;font-size:14px;padding:14px 22px;font-family:"JetBrains Mono",ui-monospace,monospace;letter-spacing:.02em}
+.btn2{color:var(--ink);font-size:12px;text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:3px;font-family:"JetBrains Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
+.rows{margin:34px 0 0;border-top:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;gap:20px;padding:11px 0;border-bottom:1px solid var(--line);
+     font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11.5px;letter-spacing:.06em;color:var(--mut)}
+.row b{color:var(--ink);font-weight:500}
+.shotbox{border:1px solid var(--line);background:#111317;padding:0}
+.shotbox img{width:100%;display:block}
+.cap{margin:12px 0 0;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);display:flex;justify-content:space-between}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:44px}
+.cell{padding:18px 22px;border-right:1px solid var(--line)}
+.cell:last-child{border:0}
+.cell b{display:block;font-size:24px;font-weight:500;letter-spacing:-.02em}
+.cell span{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+</style></head><body>
+<div class="wrap">
+<nav><span class="logo">Sangati</span><span class="l"><a href="#">Areas</a><a href="#">How it works</a><a href="#">Pricing</a><a href="#">Sign in</a></span></nav>
+<section class="hero">
+  <div>
+    <p class="eyebrow">One book · one yes</p>
+    <h1>You are one person running a whole life.</h1>
+    <p class="sub">Your records, your documents and the routine work live in one book. Anything that leaves it waits for your yes.</p>
+    <p class="acts"><a class="btn" href="#">Pick your areas</a><a class="btn2" href="#">See how it works</a></p>
+    <div class="rows">
+      <div class="row"><span>reads inside the book</span><b>no question</b></div>
+      <div class="row"><span>a message to someone else</span><b>stops · one yes</b></div>
+      <div class="row"><span>a call with your key</span><b>stops · one yes</b></div>
+      <div class="row"><span>money</span><b>stops · one yes</b></div>
+    </div>
+  </div>
+  <div>
+    <div class="shotbox"><img src="shots/explorer.png" alt="Sangati tool explorer, live"></div>
+    <p class="cap"><span>Tool explorer · live</span><span>7 / 68 / 311</span></p>
+  </div>
+</section>
+<div class="strip">
+  <div class="cell"><b>7</b><span>areas</span></div>
+  <div class="cell"><b>68</b><span>tools</span></div>
+  <div class="cell"><b>311</b><span>actions</span></div>
+  <div class="cell"><b>1</b><span>approval · one act</span></div>
+</div>
+</div></body></html>

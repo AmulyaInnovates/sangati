@@ -40,6 +40,7 @@ const CHAT = [
   ['business', 'invoices', 'create', 'it writes a row in the shop\'s own book'],
   ['business', 'invoices', 'draft_reminder', 'it writes a draft and sends nothing'],
   ['business', 'invoices', 'mark_paid', 'it records money already received'],
+  ['business', 'invoices', 'sale', 'it records a sale and the money for it in the shop\'s own book'],
   // Money the owner records, not money that moves.
   ['finance', 'bills', 'add', 'it records a bill owed, and pays nothing'],
   ['finance', 'bills', 'add_bill', 'it records a bill owed, and pays nothing'],

@@ -8,7 +8,7 @@ import { findTool } from '../../shared/search.mjs';
 import { mergedTools } from '../../shared/merge.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import { inr } from '../../shared/format.mjs';
-import { nowIso, ymd } from '../../shared/time.mjs';
+import { nowIso, ymd, isRealDate } from '../../shared/time.mjs';
 import * as store from './store.mjs';
 import { documentToolsFor } from '../../documents/area-tools.mjs';
 import { shop, seedBusiness } from './seed.mjs';
@@ -366,6 +366,106 @@ export const businessTools = [
       };
     },
     summary: (a, env) => `invoice ${env?.data?.invoice_number || ''} for ${env?.data?.customer || ''}`,
+  },
+
+  {
+    name: 'record_cash_sale',
+    title: 'Record a sale and the money for it',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Records a sale that has already been paid: the customer or a walk-in, the lines with quantity and price, the total, the date and how they paid. It writes a real numbered invoice and a real payment in the shop\'s own book, so a receipt can be made from it in the same run instead of failing on a payment that was never recorded.',
+    source: store.SOURCE.invoices,
+    input: {
+      lines: z.array(z.object({
+        description: z.string(),
+        qty: z.number(),
+        unit_price_paise: z.number().int(),
+      })).min(1).describe('What was sold. Prices in paise.'),
+      customer_name: z.string().optional().describe('Who bought it. Leave it out for a walk-in sale.'),
+      customer_phone: z.string().optional(),
+      walk_in: z.boolean().default(false).describe('True for a counter sale with no customer on file.'),
+      paid_with: z.enum(['cash', 'upi', 'card', 'bank_transfer']).default('cash'),
+      paid_on: z.string().optional().describe('YYYY-MM-DD. Defaults to today.'),
+      note: z.string().optional(),
+    },
+    approvalSpec: (args) => {
+      const plan = salePlan(args);
+      return {
+        action: 'record_sale',
+        recipient: plan.customer.name,
+        channel: 'shop-book',
+        words: `Sale to ${plan.customer.name}: ${plan.lines.map((l) => `${l.description} x${l.qty} at ${inr(l.unit_price_paise)}`).join('; ')}. Total ${inr(plan.total)}, paid in ${plan.mode.replace('_', ' ')} on ${plan.paidOn}`,
+        payload: { customer_id: plan.customer.id, total_paise: plan.total, lines: plan.lines, mode: plan.mode, paid_on: plan.paidOn },
+      };
+    },
+    handler: (args) => {
+      const plan = salePlan(args);
+      const inv = store.createInvoice({
+        customerId: plan.customer.id, lines: plan.lines, note: plan.note || null,
+        issuedOn: plan.paidOn, dueOn: plan.paidOn, createdBy: 'agent',
+      });
+      const paid = store.recordPayment({
+        invoiceId: inv.invoice.id, amountPaise: inv.invoice.amount_paise, mode: plan.mode, paidOn: plan.paidOn,
+      });
+      return {
+        data: {
+          sale: {
+            invoice_id: inv.invoice.id, invoice_number: inv.invoice.number,
+            customer: inv.customer.name, customer_id: inv.customer.id,
+            walk_in: plan.walkIn,
+            lines: inv.lines, total_paise: inv.invoice.amount_paise, total_display: inr(inv.invoice.amount_paise),
+            paid_with: plan.mode, paid_on: plan.paidOn, status: paid.status,
+            payment_id: paid.payment.id,
+          },
+          where: 'The shop\'s own billing store: the same tables the billing pages read.',
+          next: `The payment is recorded. Make the receipt now with business documents (op receipt) and payment_id ${paid.payment.id}. Nothing has to exist first.`,
+        },
+      };
+    },
+    summary: (a, env) => `sale ${env?.data?.sale?.invoice_number || ''} for ${env?.data?.sale?.total_display || ''}`,
+  },
+  {
+    name: 'record_payment',
+    title: 'Record money received against an invoice',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Records money the shop has already received against an invoice that is already in the book: how much, on which day, and how it came. It moves no money; it puts the payment in the book, so the invoice stops showing as due and a receipt can be made from it.',
+    source: store.SOURCE.invoices,
+    input: {
+      invoice_id: z.string().describe('Invoice id or number, like INV-2401.'),
+      amount_paise: z.number().int().optional().describe('How much was received. Omit to record the whole amount still due.'),
+      paid_with: z.enum(['cash', 'upi', 'card', 'bank_transfer']).default('cash'),
+      paid_on: z.string().optional().describe('YYYY-MM-DD. Defaults to today.'),
+    },
+    approvalSpec: (args) => {
+      const plan = paymentPlan(args);
+      return {
+        action: 'record_payment',
+        recipient: plan.invoice.number,
+        channel: 'shop-book',
+        words: `Record ${inr(plan.amount)} received against ${plan.invoice.number}, in ${plan.mode.replace('_', ' ')} on ${plan.paidOn}`,
+        payload: { invoice_id: plan.invoice.id, amount_paise: plan.amount, mode: plan.mode, paid_on: plan.paidOn },
+      };
+    },
+    handler: (args) => {
+      const plan = paymentPlan(args);
+      const paid = store.recordPayment({
+        invoiceId: plan.invoice.id, amountPaise: plan.amount, mode: plan.mode, paidOn: plan.paidOn,
+      });
+      return {
+        data: {
+          invoice_id: paid.invoice.id, invoice_number: paid.invoice.number,
+          amount_paise: paid.amount_paise, amount_display: inr(paid.amount_paise),
+          paid_with: plan.mode, paid_on: plan.paidOn, status: paid.status,
+          outstanding_paise: paid.invoice.amount_paise - paid.invoice.paid_paise,
+          payment_id: paid.payment.id,
+          next: `The payment is recorded. Make the receipt with business documents (op receipt) and payment_id ${paid.payment.id}.`,
+        },
+      };
+    },
+    summary: (a, env) => `payment against ${env?.data?.invoice_number || a.invoice_id}`,
   },
 
   {
@@ -773,6 +873,41 @@ export const businessTools = [
 
 // Works out what invoice create_invoice_in_billing is about to write, from either a
 // stored draft or explicit lines, so the approval can be bound to the exact amount.
+// A counter sale and a payment both need the same three facts worked out before
+// anything is written: who, how much, and when. Both are checked here so the
+// approval the person sees names the same numbers the write will use.
+function salePlan(args) {
+  const paidOn = args.paid_on || ymd();
+  if (!isRealDate(paidOn)) throw new ToolError('BAD_DATE', `"${paidOn}" is not a real date. Use YYYY-MM-DD.`);
+  const lines = store.cleanLines(args.lines || []);
+  const total = lines.reduce((s, l) => s + l.line_total_paise, 0);
+  const walkIn = Boolean(args.walk_in) || (!args.customer_name && !args.customer_phone);
+  let customer = null;
+  if (args.customer_name || args.customer_phone) {
+    const named = String(args.customer_name || args.customer_phone).trim();
+    customer = store.customerById(named) || store.addCustomer({
+      name: String(args.customer_name || 'Customer').trim(),
+      phone: args.customer_phone || null,
+      kind: 'regular',
+    });
+  } else {
+    customer = store.customerById('Walk-in customer') || store.addCustomer({ name: 'Walk-in customer', kind: 'walk_in' });
+  }
+  return { customer, lines, total, mode: args.paid_with || 'cash', paidOn, walkIn, note: args.note || null };
+}
+
+function paymentPlan(args) {
+  const paidOn = args.paid_on || ymd();
+  if (!isRealDate(paidOn)) throw new ToolError('BAD_DATE', `"${paidOn}" is not a real date. Use YYYY-MM-DD.`);
+  const invoice = store.invoiceById(args.invoice_id);
+  if (!invoice) throw new ToolError('INVOICE_NOT_FOUND', `No invoice ${args.invoice_id} in this book. Read business invoices (op unpaid) to see what is there.`);
+  const due = invoice.amount_paise - invoice.paid_paise;
+  const amount = args.amount_paise === undefined || args.amount_paise === null ? due : Math.round(Number(args.amount_paise));
+  if (!(amount > 0)) throw new ToolError('NOTHING_DUE', `${invoice.number} has nothing left to pay.`);
+  if (amount > due) throw new ToolError('AMOUNT_TOO_HIGH', `${invoice.number} has ${inr(due)} outstanding; ${inr(amount)} is more than that.`);
+  return { invoice, amount, mode: args.paid_with || 'cash', paidOn };
+}
+
 function invoicePlan(args) {
   if (args.draft_id) {
     const d = store.draftById(args.draft_id);

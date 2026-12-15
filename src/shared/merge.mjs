@@ -27,9 +27,10 @@ export const MERGED_AWAY = {
 
 export const GROUPS = {
   business: [
-    { name: 'invoices', title: 'Invoices and what is owed', description: 'The shop\'s invoices: what is unpaid, a draft, the invoice itself, a reminder, and a payment link for one.', ops: [
+    { name: 'invoices', title: 'Invoices and what is owed', description: 'The shop\'s invoices: what is unpaid, a draft, the invoice itself, a reminder and a payment link for one, a sale recorded with the money that paid for it, and money received against an invoice already in the book.', ops: [
       ['unpaid', 'read_unpaid_invoices'], ['draft', 'draft_invoice'], ['create', 'create_invoice_in_billing'],
       ['draft_from_text', 'draft_invoice_from_text'],
+      ['sale', 'record_cash_sale'], ['mark_paid', 'record_payment'],
       ['remind', 'draft_followup_message'], ['payment_link', 'payment_link'],
       ['record_gst_registration', 'record_gst_registration'], ['gst_registration', 'read_gst_registration'], ['record_gst_deadline', 'record_gst_deadline'],
     ] },

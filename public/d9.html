@@ -1,0 +1,123 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sangati 9</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFFFFF;--ink:#0E1116;--mut:#6B7280;--line:#E4E7EC;--panel:#F7F8FA;--acc:#1F5EFF}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Inter",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1,"cv05" 1}
+.mono{font-family:"JetBrains Mono",monospace}
+.top{display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 22px;border-bottom:1px solid var(--line)}
+.top .l{display:flex;align-items:center;gap:12px}
+.brand{font-weight:600;font-size:14px;letter-spacing:-.01em}
+.tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);border:1px solid var(--line);padding:3px 6px}
+.top nav{font-size:11.5px;color:var(--mut)}
+.top nav a{color:inherit;text-decoration:none;margin-left:20px}
+.top nav a.solid{background:var(--ink);color:#fff;padding:6px 12px;margin-left:22px}
+.sub{display:flex;justify-content:space-between;padding:9px 22px;border-bottom:1px solid var(--line);background:var(--panel);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.sub b{font-weight:500;color:var(--ink)}
+.wrap{display:grid;grid-template-columns:296px minmax(0,1fr) 232px;gap:0;align-items:start}
+.left{border-right:1px solid var(--line);padding:14px 18px 18px 22px}
+h1{margin:0 0 10px;font-size:19px;line-height:1.22;letter-spacing:-.015em;font-weight:600}
+.lede{margin:0 0 16px;font-size:12px;line-height:1.55;color:#3D4450}
+.tbl{width:100%;border-collapse:collapse;font-size:11px}
+.tbl th{text-align:left;font-weight:500;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding:0 0 5px;border-bottom:1px solid var(--line)}
+.tbl th+th,.tbl td+td{text-align:right;width:52px}
+.tbl td{padding:5px 0;border-bottom:1px solid #F0F2F5}
+.tbl td:first-child{color:#1B2130}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tfoot td{border-top:1px solid var(--line);font-weight:600;padding-top:6px}
+.mid{position:relative;padding:18px 22px 0}
+.shot{position:relative;border:1px solid var(--line)}
+.shot img{display:block;width:100%}
+.shot picture img{display:block;width:100%}
+.rail{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.rl{position:relative;padding:11px 14px 12px 0;border-right:1px solid var(--line)}
+.rl:last-child{border-right:0}
+.rl::before{content:"";position:absolute;top:-1px;left:0;width:26px;height:2px;background:#AEB5C2}
+.rl b{display:block;font-size:17px;line-height:1;font-weight:600;letter-spacing:-.01em}
+.rl span{display:block;margin-top:4px;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.rl em{display:block;margin-top:5px;font-style:normal;font-size:10.5px;line-height:1.4;color:#3D4450}
+.steps{margin-top:18px;border-top:1px solid var(--line)}
+.st{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #F0F2F5;font-size:11px;line-height:1.45}
+.st b{font-weight:500;color:var(--mut);width:16px;flex:0 0 16px;font-size:10px;padding-top:1px}
+.st i{font-style:normal;color:#3D4450}
+.mcap{display:flex;justify-content:space-between;padding:7px 0 0;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.right{border-left:1px solid var(--line);padding:14px 18px 18px}
+.stat{padding:0 0 11px;margin:0 0 11px;border-bottom:1px solid var(--line)}
+.stat b{display:block;font-size:26px;line-height:1;letter-spacing:-.02em;font-weight:600}
+.stat span{display:block;margin-top:4px;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.stat i{display:block;margin-top:6px;font-style:normal;font-size:11px;line-height:1.45;color:#3D4450}
+.strip{border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr)}
+.s{padding:12px 22px 16px;border-left:1px solid var(--line)}
+.s:first-child{border-left:0}
+.s b{display:block;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.s span{display:block;margin-top:3px;font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.foot{display:flex;justify-content:space-between;padding:10px 22px 18px;border-top:1px solid var(--line);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+@media(max-width:900px){
+ .top{padding:0 16px}
+ .top nav a:not(.solid){display:none}
+ .sub{padding:8px 16px;font-size:9px}
+ .wrap{display:block}
+ .left{border-right:0;border-bottom:1px solid var(--line);padding:14px 16px}
+ .mid{padding:14px 16px 0}
+ .right{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:0 14px;padding:12px 16px 4px}
+ .rail{grid-template-columns:1fr 1fr}
+ .rl{padding:10px 12px 10px 0}
+ .strip{grid-template-columns:1fr 1fr}
+ .s{padding:10px 16px;border-left:0;border-top:1px solid var(--line)}
+ .s:first-child{border-top:0}
+ .foot{padding:10px 16px 16px;font-size:9px}
+}
+</style></head><body>
+<div class="top">
+  <div class="l"><span class="brand">Sangati</span><span class="tag">MCP account</span></div>
+  <nav><a href="#">Areas</a><a href="#">How it works</a><a href="#">Pricing</a><a class="solid" href="#">Sign in</a></nav>
+</div>
+<div class="sub"><span>7 areas &middot; 68 tools &middot; <b>311 actions</b></span><span class="mono">api / mcp-account</span></div>
+<div class="wrap">
+  <div class="left">
+    <h1>You are one person running a whole life.</h1>
+    <p class="lede">Your records, your documents and the routine work live in one book. Anything that leaves it waits for your yes.</p>
+    <table class="tbl">
+      <thead><tr><th>Area</th><th>Tools</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr><td>Business and entrepreneurship</td><td>8</td><td>52</td></tr>
+        <tr><td>Financial management</td><td>12</td><td>56</td></tr>
+        <tr><td>Time and productivity</td><td>8</td><td>27</td></tr>
+        <tr><td>Health and wellbeing</td><td>10</td><td>38</td></tr>
+        <tr><td>People and relationships</td><td>9</td><td>34</td></tr>
+        <tr><td>Everyday operations</td><td>16</td><td>71</td></tr>
+        <tr><td>Education</td><td>5</td><td>33</td></tr>
+      </tbody>
+      <tfoot><tr><td>All seven</td><td>68</td><td>311</td></tr></tfoot>
+    </table>
+    <div class="steps">
+      <div class="st"><b>01</b><span>Connect the account<span class="mono" style="color:#6B7280"> &middot; api/mcp-account</span></span></div>
+      <div class="st"><b>02</b><span>Pick an area, then a tool. Each one names the work it does.</span></div>
+      <div class="st"><b>03</b><span>Say yes once per act. The yes is spent the first time it is used.</span></div>
+    </div>
+  </div>
+  <div class="mid">
+    <div class="shot"><picture><source media="(max-width:900px)" srcset="shots/explorer-phone.png"><img src="shots/explorer-clean.png" alt="Sangati tool explorer"></picture></div>
+    <div class="rail">
+      <div class="rl"><b>7</b><span>Areas</span><em>Each one opens on its own, or all seven together.</em></div>
+      <div class="rl"><b>68</b><span>Tools</span><em>Named work, not a chat box.</em></div>
+      <div class="rl"><b>311</b><span>Actions</span><em>One approval covers one act.</em></div>
+    </div>
+    <div class="mcap"><span>The tool explorer &middot; actual capture</span><span>every count read from the catalogue</span></div>
+  </div>
+  <div class="right">
+    <div class="stat"><b>71</b><span>Actions in the largest area</span><i>Everyday operations, with 16 tools.</i></div>
+    <div class="stat"><b>33</b><span>Actions in the smallest</span><i>Education, with 5 tools.</i></div>
+    <div class="stat"><b>&#8377;559</b><span>All seven &middot; per month</span><i>One area on its own is &#8377;99, with 52 actions.</i></div>
+    <div class="stat" style="border-bottom:0;margin-bottom:0;padding-bottom:0"><b>10 min</b><span>Before the yes expires</span><i>One approval covers one act, and is spent the first time it is used.</i></div>
+  </div>
+</div>
+<div class="strip">
+  <div class="s"><b>Statement PDF</b><span>One page &middot; 128 KB</span></div>
+  <div class="s"><b>Review deck PPTX</b><span>Three slides &middot; 672 KB</span></div>
+  <div class="s"><b>send_whatsapp</b><span>+91 90000 00011</span></div>
+  <div class="s"><b>One act, one yes</b><span>Spent the first time it is used</span></div>
+</div>
+<div class="foot"><span>Sangati &middot; the book</span><span>api / mcp-account</span></div>
+</body></html>

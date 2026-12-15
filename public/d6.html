@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sangati 6</title><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#08090A;--ink:#D8DED9;--mut:#6E7873;--acc:#6BFF9E;--line:#1D2320}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;line-height:1.6}
+.w{max-width:1180px;margin:0 auto;padding:0 32px;min-height:100vh;display:flex;flex-direction:column}
+.areas{border-top:1px solid var(--line);margin:34px 0 0;padding:16px 0 0}
+.areas .cmd{color:var(--acc);margin-bottom:8px}
+.r{display:grid;grid-template-columns:1fr 84px 96px;max-width:560px;padding:4px 0;color:var(--mut)}
+.r b{font-weight:400;color:#F2F6F3;text-align:right}
+.foot{margin-top:auto;display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0;color:var(--mut);font-size:11px}
+.bar{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;color:var(--mut);font-size:11.5px}
+.bar b{color:var(--acc);font-weight:500}
+.hero{display:grid;grid-template-columns:1fr 1.25fr;gap:44px;padding:44px 0 0}
+.prompt{color:var(--acc)}
+h1{margin:14px 0 0;font-size:34px;line-height:1.18;font-weight:500;letter-spacing:-.01em;color:#F2F6F3;max-width:22ch}
+.sub{margin:14px 0 0;color:var(--mut);max-width:38ch}
+.kv{margin:26px 0 0;border-top:1px solid var(--line)}
+.kv div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}
+.kv span{color:var(--mut)}
+.kv b{color:#F2F6F3;font-weight:500}
+.btn{display:inline-block;margin-top:22px;border:1px solid var(--acc);color:var(--acc);text-decoration:none;padding:11px 16px;font-size:12px}
+.btn:hover{background:var(--acc);color:#08090A}
+.out{border:1px solid var(--line);padding:0;background:#0B0D0C;align-self:start}
+.out .hdr{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--mut);font-size:11px}
+.out img{width:100%;display:block;filter:contrast(1.02)}
+.out .ft{padding:8px 12px;border-top:1px solid var(--line);color:var(--mut);font-size:11px}
+.cursor{display:inline-block;width:8px;height:14px;background:var(--acc);vertical-align:-2px;margin-left:4px}
+</style></head><body>
+<div class="w">
+<div class="bar"><span>sangati — <b>live</b> — mcp</span><span>7 areas · 68 tools · 311 actions</span></div>
+<section class="hero" style="flex:1">
+  <div>
+    <p class="prompt">$ sangati connect</p>
+    <h1>You are one person running a whole life.</h1>
+    <p class="sub">Your records, your documents and the routine work live in one book. Anything that leaves it waits for your yes.</p>
+    <div class="kv">
+      <div><span>reads inside the book</span><b>no question</b></div>
+      <div><span>a message to someone else</span><b>stops · one yes</b></div>
+      <div><span>a call with your key</span><b>stops · one yes</b></div>
+      <div><span>money</span><b>stops · one yes</b></div>
+    </div>
+    <a class="btn" href="#">pick your areas</a>
+  </div>
+  <div class="out">
+    <div class="hdr"><span>./tool-explorer</span><span>stdout</span></div>
+    <img src="shots/explorer-clean.png" alt="Sangati tool explorer output">
+    <div class="ft">7 areas · 68 tools · 311 actions · exit 0<span class="cursor"></span></div>
+  </div>
+</section>
+<div class="areas">
+  <div class="cmd">$ sangati areas</div>
+  <div class="r"><span>business and entrepreneurship</span><b>8 tools</b><b>52 actions</b></div>
+  <div class="r"><span>financial management</span><b>12 tools</b><b>56 actions</b></div>
+  <div class="r"><span>time and productivity</span><b>8 tools</b><b>27 actions</b></div>
+  <div class="r"><span>health and wellbeing</span><b>10 tools</b><b>38 actions</b></div>
+  <div class="r"><span>people and relationships</span><b>9 tools</b><b>34 actions</b></div>
+  <div class="r"><span>everyday operations</span><b>16 tools</b><b>71 actions</b></div>
+  <div class="r"><span>education</span><b>5 tools</b><b>33 actions</b></div>
+</div>
+<div class="foot"><span>sangati · api/mcp-account</span><span>nothing leaves the book without a yes</span></div>
+</div></body></html>
