@@ -1,0 +1,17 @@
+# Known gaps, with what would close each one
+
+One line each. A gap here is something nobody has proven yet, not something
+known to be broken. Written 16 Dec 2026, after a night of walking every area.
+
+| gap | why it is open | what would close it | what would prove it |
+|---|---|---|---|
+| Tier-2 approval tap never performed | The page tap needs a signed-in account with an area in force. The shared preview key is refused by design, his own account is not ours to tap, and a fresh account cannot get an area: payments are not open, so no licence row can be bought | An account with one area in force, signed in | `business invoices (op create)` returns APPROVAL_REQUIRED, the approval is approved **on the account page**, the re-call writes the invoice, and `finance receivables (op ageing_file)` then makes a real PDF |
+| A rule's live body never run through the connected path | Same blocker: a live run stops for one yes, and the yes cannot be given without a signed-in account with an area | Same account as above | `rules (op run, live true)` returns an outcome other than `dry_run`, and `rule_runs` has a row for it |
+| The gate's refusal path is proven, its success path is not | PAGE_REQUIRED returns the approval id and the account URL correctly; nothing has ever come back from the page saying yes | Same account as above | one approval row with `via: page` and the tool running afterwards |
+| `finance receivables (op ageing_file)` and `finance documents (op statement)` unproven | Both refuse NOTHING_TO_MAKE because no invoice is outstanding in the book they ran in, and creating one is the tier-2 act above | an unpaid invoice in the book | each returns a document with a link that opens |
+| `finance documents (op recurring_charge_review)` unproven | Refuses NO_RECURRING_CHARGES: no bank statement has been imported, and importing one needs a CSV path on the server | an imported statement with repeated debits | it returns a review document |
+| `books (op forecast)` and `books (op import)` unproven | Forecast refuses NO_STATEMENT, import needs `statement_path` to a CSV the caller has | a statement imported | a forecast figure that matches the imported months |
+| A book cannot be opened from outside its deployment | Books are encrypted at rest and opening one needs `SANGATI_MASTER_KEY`, which lives only on the deployment. An operator cannot repair or inspect an account's book from a workstation, and a restore would need the same key | a documented, deliberate key-handling route for repairs | a book opened with the key on a machine that is not the deployment, and the same data read back |
+| `business customers (op history)` hint sent callers in a circle | It offered `history` as the way to find the id `history` needs | fixed in fa3cdbf: the failing op is dropped and id-needing reads are not offered | `customers (op history)` with no id now points at `top` |
+| Seven education file actions were refused by the shared preview | The preview refused by routing instead of by effect | fixed in c3c6bda: the refusal follows the effect, and says which effect | `education reports (op progress)` returns a PDF on the shared key |
+| `open_link` beside `link`, one of them dead | The gated `link` 404'd with the owner's own key while `open_link` worked | fixed in 5a53069 and c3c6bda: one `link`, built by `fileLink`, on the product host | a file result's `link` opens with no key |
