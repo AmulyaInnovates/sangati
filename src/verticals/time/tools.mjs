@@ -186,20 +186,20 @@ export const timeTools = [
       const cal = args.calendar_id || 'primary';
       if (ctx.approval?.spec?.channel === 'google-calendar' || ctx.approval?.approval?.channel === 'google-calendar') {
         if (args.event_id) {
-          const up = await callUpstream('calendar', 'update_event', { calendarId: cal, eventId: args.event_id, event: { summary: args.summary, start: { dateTime: args.start }, end: { dateTime: args.end } } });
+          const up = await callUpstream('calendar', 'update_event', { calendarId: cal, eventId: args.event_id, event: { summary: String(args.summary || args.title || '').trim(), start: { dateTime: args.start }, end: { dateTime: args.end } } });
           return { source: up.source, data: { backend: 'google', moved: true, event_id: args.event_id } };
         }
         const up = await callUpstream('calendar', 'create_event', {
           calendarId: cal,
-          event: { summary: args.summary, start: { dateTime: args.start }, end: { dateTime: args.end }, attendees: args.attendees?.map((email) => ({ email })) },
+          event: { summary: String(args.summary || args.title || '').trim(), start: { dateTime: args.start }, end: { dateTime: args.end }, attendees: args.attendees?.map((email) => ({ email })) },
         });
         return { source: up.source, data: { backend: 'google', created: true } };
       }
       if (args.event_id) {
-        const ev = store.moveEvent({ id: args.event_id, startAt: args.start, endAt: args.end, summary: args.summary });
+        const ev = store.moveEvent({ id: args.event_id, startAt: args.start, endAt: args.end, summary: String(args.summary || args.title || '').trim() });
         return { source: store.SOURCE.events, data: { backend: 'local', moved: true, event: ev } };
       }
-      const ev = store.addEvent({ summary: args.summary, startAt: args.start, endAt: args.end, location: args.location || null, attendees: args.attendees || null, source: 'agent' });
+      const ev = store.addEvent({ summary: String(args.summary || args.title || '').trim(), startAt: args.start, endAt: args.end, location: args.location || null, attendees: args.attendees || null, source: 'agent' });
       return { source: store.SOURCE.events, data: { backend: 'local', created: true, event: ev } };
     },
     summary: (a) => `${a.event_id ? 'moved' : 'created'} "${a.summary}"`,
