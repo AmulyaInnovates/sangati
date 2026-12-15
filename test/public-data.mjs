@@ -58,6 +58,13 @@ async function call(area, op, args = {}) {
   return dispatch({ vertical, tool, args: { op, ...args }, grants, caller: 'test' });
 }
 
+async function callTool(area, name, args = {}) {
+  const vertical = VERTICALS_BY_ID[area];
+  const tool = vertical.tools.find((t) => t.name === name);
+  assert(tool, `${area} has no ${name} tool`);
+  return dispatch({ vertical, tool, args, grants, caller: 'test' });
+}
+
 const reset = () => { calls.length = 0; };
 
 console.log('\nthe public lookups');
@@ -212,6 +219,45 @@ await check('the weather looks the place up first, then asks for that place\'s f
   strict.equal(env.data.days[1].sky, 'light rain');
   strict.equal(env.data.days[1].rain_chance_pct, 60);
   strict.equal(calls.length, 2);
+});
+
+await check('the day brief carries the sky and the rain chance, and the hour of the first entry that names a place', async () => {
+  reset();
+  const { ymd } = await import('../src/shared/time.mjs');
+  const store = await import('../src/verticals/time/store.mjs');
+  const today = ymd(new Date());
+  store.addEvent({ summary: 'Site visit', startAt: `${today}T09:00`, endAt: `${today}T10:00`, location: 'Sector 21 market' });
+  answer = async (u) => {
+    if (u.hostname === 'geocoding-api.open-meteo.com') {
+      return Response.json({ results: [{ name: 'Faridabad', latitude: 28.4, longitude: 77.3, timezone: 'Asia/Kolkata', admin1: 'Haryana', country: 'India' }] });
+    }
+    strict.equal(u.hostname, 'api.open-meteo.com');
+    strict.equal(u.searchParams.get('forecast_days'), '1');
+    return Response.json({
+      current: { time: `${today}T01:45`, temperature_2m: 11.5, precipitation: 0, weather_code: 0 },
+      daily: { time: [today], weather_code: [61], temperature_2m_max: [20.2], temperature_2m_min: [8.0], precipitation_probability_max: [60] },
+      hourly: { time: [`${today}T08:00`, `${today}T09:00`, `${today}T10:00`], precipitation_probability: [10, 40, 55] },
+    });
+  };
+  const env = await callTool('time', 'week', { op: 'today', place: 'Faridabad' });
+  strict.equal(env.status, 'ok', JSON.stringify(env).slice(0, 300));
+  strict.equal(env.data.weather.place.name, 'Faridabad');
+  strict.equal(env.data.weather.sky, 'light rain');
+  strict.equal(env.data.weather.rain_chance_pct, 60);
+  strict.equal(env.data.weather.first_block_with_a_place.summary, 'Site visit');
+  strict.equal(env.data.weather.first_block_with_a_place.rain_chance_pct, 40);
+  strict.match(env.data.weather.note, /Faridabad/);
+  strict.equal(calls.length, 2);
+});
+
+await check('a day with no town to ask about says so, and asks nothing', async () => {
+  reset();
+  answer = async () => { throw new Error('nothing should be called'); };
+  const env = await callTool('time', 'week', { op: 'today', date: '2031-01-01' });
+  strict.equal(env.status, 'ok', JSON.stringify(env).slice(0, 300));
+  strict.equal(env.data.weather.place, null);
+  strict.match(env.data.weather.note, /Pass place/);
+  strict.equal(calls.length, 0);
 });
 
 await check('a place that is not found is named, and no forecast is asked for', async () => {

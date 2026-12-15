@@ -138,7 +138,7 @@ export const GROUPS = {
     { name: 'tasks', title: 'The task list', description: 'The list, a task added, and what slipped.', ops: [
       ['read', 'read_task_list'], ['add', 'create_task'], ['slipped', 'read_what_slipped'], ['overdue', 'read_overdue_tasks'],
     ] },
-    { name: 'week', title: 'The week', description: 'The week planned with the travel between places, what got done against what was planned, the review, and today.', ops: [
+    { name: 'week', title: 'The week', description: 'The week planned with the travel between places, what got done against what was planned, the review, and today: the calendar, what is due and late, the money due, who is waiting on a reply, the first free slot, and the weather for the first place the day names.', ops: [
       ['plan', 'plan_week'], ['planned_vs_done', 'read_planned_vs_done'], ['review', 'weekly_review'], ['today', 'build_daily_brief'], ['load', 'read_week_load'],
     ] },
     { name: 'blocks', title: 'Blocks that repeat and blocks to protect', description: 'A recurring block written to the calendar, and a block protected by moving what clashes.', ops: [

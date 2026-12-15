@@ -10,7 +10,7 @@
 import { z } from 'zod';
 import { findTool } from '../../shared/search.mjs';
 import { mergedTools } from '../../shared/merge.mjs';
-import { leavesFor } from '../../shared/leaves.mjs';
+import { leavesFor, LEAVES } from '../../shared/leaves.mjs';
 import { ToolError } from '../../shared/registry.mjs';
 import { callUpstream, upstreamStatus } from '../../shared/upstream.mjs';
 import { daysBetween, nowIso, ymd, isRealDate } from '../../shared/time.mjs';
@@ -19,6 +19,7 @@ import { documentToolsFor } from '../../documents/area-tools.mjs';
 import { timeExtraTools } from './tools-extra.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
 import { rulesTool } from '../../shared/rules-tool.mjs';
+import { PUBLIC_PREVIEW_ACCOUNT } from '../../shared/public-preview.mjs';
 
 const CAL_SOURCE = 'Google Calendar MCP server (https://calendarmcp.googleapis.com/mcp/v1)';
 const TASK_SOURCE = 'Google Tasks MCP server (https://tasksmcp.googleapis.com/mcp/v1)';
@@ -348,15 +349,17 @@ export const timeTools = [
     scope: 'R',
     status: 'ours',
     built: 'real',
-    description: "One page for the day: the calendar, tasks due today, tasks already late, money due, who is waiting on a reply, and the first free slot long enough to work in. Composed from our own stores, so it needs no Google token.",
+    description: "One page for the day: the calendar, tasks due today, tasks already late, money due, who is waiting on a reply, the first free slot long enough to work in, and the weather: the sky, the high and the low, the chance of rain for the day, and the chance of rain at the hour of the first entry on the calendar that names a place. Everything but the weather is composed from our own stores, so it needs no Google token; the weather is the public forecast for the town named in the line (pass place, or it uses the first entry that names one), and a day with no town to ask about says so instead of guessing.",
     source: store.SOURCE.tasks,
     input: {
       date: z.string().optional().describe('YYYY-MM-DD, default today.'),
       slot_minutes: z.number().int().min(15).max(240).default(45).describe('How long the free slot should be.'),
+      place: z.string().optional().describe('The town to get the weather for, in words, e.g. "Faridabad". Left out, the town is taken from the first entry on the calendar that names a place; if nothing names one there is no weather line and the brief says so.'),
     },
-    handler: async ({ date, slot_minutes = 45 }) => {
+    handler: async ({ date, slot_minutes = 45, place = null }, ctx = null) => {
       const page = await dailyBrief({ date: date || null });
       const slots = store.freeSlots({ date: page.date, durationMinutes: slot_minutes });
+      const weather = await weatherLineFor({ place, events: page.calendar, onPreview: ctx?.account === PUBLIC_PREVIEW_ACCOUNT });
       return {
         data: {
           ...page,
@@ -365,13 +368,83 @@ export const timeTools = [
             : nothingYet('a day to brief', 'time calendar (op move) writes an entry and time tasks (op add) writes a task'),
           first_free_slot: slots.free_slots[0] || null,
           slot_minutes,
-          caveat: 'Only what is on this calendar and this task list, and the money and threads in our own stores. Anything written on a hand or in another app is not here.',
+          weather,
+          caveat: 'Only what is on this calendar and this task list, and the money and threads in our own stores. Anything written on a hand or in another app is not here. The weather is a forecast for the town named in it, not a reading from where the phone is.',
         },
       };
     },
     summary: (a, env) => `${env?.data?.calendar?.length ?? 0} event(s), ${env?.data?.tasks_overdue?.length ?? 0} late`,
   },
 ];
+
+// The weather line on the brief: the sky and the chance of rain for the day,
+// and the chance of rain at the hour of the first entry on the calendar that
+// names a place. It asks the same public weather leaf the caller could ask
+// themselves, so nothing here is a second, private weather. A day with no town
+// to ask about says so; a town that cannot be looked up says which name failed
+// and why, and the rest of the brief still arrives. The weather never stops the
+// brief: a forecast service that is down is reported as down, in one line.
+async function weatherLineFor({ place = null, events = [], onPreview = false }) {
+  const named = String(place || '').trim();
+  const firstWithPlace = (events || []).find((e) => String(e.location || '').trim().length > 1);
+  const asked = named || (firstWithPlace ? String(firstWithPlace.location).trim() : '');
+  if (!asked) {
+    return {
+      place: null,
+      sky: null,
+      rain_chance_pct: null,
+      first_block_with_a_place: null,
+      note: 'No town was given and nothing on this day\'s calendar names one, so there is no weather line. Pass place, e.g. "Faridabad", to get the sky and the rain chance.',
+    };
+  }
+  if (onPreview) {
+    return {
+      place: asked,
+      sky: null,
+      rain_chance_pct: null,
+      first_block_with_a_place: null,
+      note: `The shared preview only makes changes inside its own book, and the weather for ${asked} would reach a service outside it, so there is no weather line here. The rest of the brief is unaffected.`,
+    };
+  }
+  const leaf = LEAVES.find((t) => t.name === 'weather');
+  if (!leaf) return { place: asked, sky: null, rain_chance_pct: null, first_block_with_a_place: null, note: 'The weather leaf is not in this build, so there is no weather line.' };
+  let out;
+  try {
+    out = await leaf.handler({ place: asked, days: 1 });
+  } catch (err) {
+    return {
+      place: asked,
+      sky: null,
+      rain_chance_pct: null,
+      first_block_with_a_place: null,
+      note: `The weather for ${asked} could not be read (${err.code || 'ERROR'}: ${err.message}). The rest of the brief is unaffected, and no weather is guessed.`,
+    };
+  }
+  const d = out?.data || {};
+  const today = Array.isArray(d.days) ? d.days[0] : null;
+  const hours = Array.isArray(d.rain_by_hour) ? d.rain_by_hour : [];
+  const block = firstWithPlace ? {
+    summary: firstWithPlace.summary,
+    start: firstWithPlace.start,
+    place_named: String(firstWithPlace.location).trim(),
+    rain_chance_pct: (() => {
+      const hourKey = String(firstWithPlace.start || '').slice(0, 13);
+      const hit = hourKey ? hours.find((h) => String(h.at || '').startsWith(hourKey)) : null;
+      return hit ? hit.rain_chance_pct : null;
+    })(),
+  } : null;
+  return {
+    place: d.place ? { name: d.place.name, region: d.place.region } : asked,
+    sky: today?.sky ?? null,
+    high_c: today?.high_c ?? null,
+    low_c: today?.low_c ?? null,
+    rain_chance_pct: today?.rain_chance_pct ?? null,
+    first_block_with_a_place: block,
+    note: block
+      ? `The sky and the rain chance are for ${asked} on this day. The hour on the first entry that names a place is read against that town\'s clock, so it is that entry only when the entry is in the same town.`
+      : `The sky and the rain chance are for ${asked} on this day. Nothing on this day\'s calendar names a place, so there is no hour to match them to.`,
+  };
+}
 
 // The daily brief, used by the 7am rule and by `sangati brief`. It reads four
 // stores and composes one page; it does not write anything.

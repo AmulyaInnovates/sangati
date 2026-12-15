@@ -37,6 +37,19 @@ await withAccount(PUBLIC_PREVIEW_ACCOUNT, async () => {
     assert.equal(out.error?.code, 'PREVIEW_LOCAL_ONLY', `${a}/${n}: ${JSON.stringify(out)}`);
   }
   assert.equal(network, 0);
+  // The day brief carries a weather line for a real book, but the weather leaves
+  // the book, so on the shared preview the line says it was not fetched and the
+  // preview still reaches nothing.
+  const timeStore = await import('../src/verticals/time/store.mjs');
+  const { ymd } = await import('../src/shared/time.mjs');
+  const today = ymd(new Date());
+  timeStore.addEvent({ summary: 'Site visit', startAt: `${today}T09:00`, endAt: `${today}T10:00`, location: 'Sector 21 market' });
+  const brief = await call('time', 'week', { op: 'today' });
+  assert.equal(brief.status, 'ok', JSON.stringify(brief).slice(0, 300));
+  assert.equal(brief.data.weather.place, 'Sector 21 market');
+  assert.equal(brief.data.weather.sky, null);
+  assert.match(brief.data.weather.note, /shared preview/);
+  assert.equal(network, 0);
   assert.equal(previewCanRun({ vertical: 'business', tool: 'messages', action: 'send_whatsapp_message', channel: 'shop-book' }), false);
   // The refusal follows the effect, not the channel: a write inside the book
   // runs, a message to a person does not, and an action that would do both is

@@ -494,7 +494,7 @@ export const LEAVES = [
     scope: 'R',
     status: 'ours',
     built: 'real',
-    description: 'Today and the next few days for a place named in words: what it is now, the high and the low, and the chance of rain, from Open-Meteo. It needs no key and no account. The place is looked up first; when a name fits more than one town the result says which town it used and which others it could have been. Nothing is written and nothing is guessed: a place it cannot find is named as not found.',
+    description: 'Today and the next few days for a place named in words: what it is now, the high and the low, the chance of rain for each day, and the chance of rain for each hour, from Open-Meteo. It needs no key and no account. The place is looked up first; when a name fits more than one town the result says which town it used and which others it could have been. The hours are that town\'s own clock, so an entry at 09:00 on the calendar is read against the hour labelled 09:00. Nothing is written and nothing is guessed: a place it cannot find is named as not found.',
     source: SOURCE.weather,
     input: {
       place: z.string().describe('The place in words, e.g. "Faridabad" or "Connaught Place, Delhi".'),
@@ -513,6 +513,7 @@ export const LEAVES = [
       url.searchParams.set('longitude', String(at.longitude));
       url.searchParams.set('current', 'temperature_2m,precipitation,weather_code');
       url.searchParams.set('daily', 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max');
+      url.searchParams.set('hourly', 'precipitation_probability');
       url.searchParams.set('timezone', 'auto');
       url.searchParams.set('forecast_days', String(days));
       const body = await publicJson(url, 'The weather service');
@@ -523,6 +524,11 @@ export const LEAVES = [
         high_c: daily.temperature_2m_max?.[i] ?? null,
         low_c: daily.temperature_2m_min?.[i] ?? null,
         rain_chance_pct: daily.precipitation_probability_max?.[i] ?? null,
+      })) : [];
+      const hourly = body?.hourly || {};
+      const rainByHour = Array.isArray(hourly.time) ? hourly.time.map((at, i) => ({
+        at,
+        rain_chance_pct: hourly.precipitation_probability?.[i] ?? null,
       })) : [];
       const current = body?.current || {};
       return {
@@ -536,7 +542,8 @@ export const LEAVES = [
             sky: current.weather_code == null ? null : sky(current.weather_code),
           },
           days: rows,
-          note: 'From Open-Meteo for the place named first. It is a forecast, not a record of what happened, and it is the town named above even when another shares the name.',
+          rain_by_hour: rainByHour,
+          note: 'From Open-Meteo for the place named first. It is a forecast, not a record of what happened, and it is the town named above even when another shares the name. The hours are that town\'s own clock.',
         },
       };
     },
