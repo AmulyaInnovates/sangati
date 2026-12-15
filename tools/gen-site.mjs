@@ -29,9 +29,7 @@ const logo = read('assets/sangati-lockup.svg')
 
 // The routes that exist. A link only appears once its page is real, so the site
 // never ships a dead link; each later stage adds its own entry here.
-const NAV = [
-  { href: '/tools', label: 'Tools' },
-];
+import { NAV } from './site-copy.mjs';
 
 // The seven areas, in the prompt's words. Kept here, next to the counts, so the
 // area page and the explorer describe an area the same way.
