@@ -144,3 +144,16 @@ export function accountPayload(key, { now = new Date(), user = null } = {}) {
     },
   };
 }
+
+// Which book a dashboard reads. The verified session decides it, never a key: a
+// key presented in a browser may have been left there by somebody else, and
+// reading its book is how one account came to see another account's records and
+// files. Signed in, it is that person's own book. Not signed in, it is the key's
+// own book, because a key is the only thing a visitor has. Neither, and there is
+// no book: the caller must show an empty state rather than a shared default one.
+export function storedAccountFor(user, payload) {
+  const me = user && user.id ? String(user.id) : null;
+  if (me) return me;
+  const keyAccount = payload && payload.account && payload.account.id ? String(payload.account.id) : null;
+  return keyAccount || null;
+}
