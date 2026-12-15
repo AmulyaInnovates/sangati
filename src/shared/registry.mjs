@@ -539,7 +539,7 @@ export function registerGateTools({ server, vertical, grants, caller = 'owner-co
         status: 'error',
         error: { code: allowed.code, message: allowed.message },
         approval: row ? { id: row.id, tool: row.tool, action: row.action, channel: row.channel, words: row.words, expires_at: row.expires_at } : null,
-        where: 'https://sangati-mcp.vercel.app/account',
+        where: 'https://sangati.alpha-forge.dev/account',
         note: 'Nothing was decided and nothing ran. The same approval id is still waiting; the page can decide it.',
       };
       return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], isError: false };

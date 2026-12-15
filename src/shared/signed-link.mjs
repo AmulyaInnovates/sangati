@@ -25,7 +25,7 @@ export function signedLinksAvailable() {
 }
 
 export function publicBase() {
-  return String(process.env.SANGATI_PUBLIC_URL || 'https://sangati-mcp.vercel.app').trim().replace(/\/+$/, '');
+  return String(process.env.SANGATI_PUBLIC_URL || 'https://sangati.alpha-forge.dev').trim().replace(/\/+$/, '');
 }
 
 function b64url(buf) {
@@ -44,6 +44,25 @@ export function signFileToken({ id, account, ttlSeconds = DEFAULT_TTL_SECONDS, n
   if (!secret()) return null;
   const payload = b64url(JSON.stringify({ id, account, exp: Math.floor(now / 1000) + ttlSeconds }));
   return `${payload}.${mac(payload)}`;
+}
+
+// One link field, and it is the one that works. A caller that follows `link`
+// must land on the file: a signed URL on the product's own host when this
+// deployment can sign, and the key-gated path with a sentence saying so when it
+// cannot. Two fields where one 404s is how a model ends up handing a person a
+// dead link.
+export function fileLink({ id, account }) {
+  const signed = openLink({ id, account });
+  if (signed) {
+    return {
+      link: signed,
+      link_note: 'Follow this link as it is: it carries its own signature, needs no key, and stops working when it expires.',
+    };
+  }
+  return {
+    link: `/api/v1/files/${id}`,
+    link_note: 'This deployment cannot sign links, so opening this one needs the licence key as a Bearer token.',
+  };
 }
 
 export function openLink({ id, account, ttlSeconds = DEFAULT_TTL_SECONDS, now = Date.now() }) {

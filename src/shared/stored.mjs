@@ -3,6 +3,7 @@
 // working from", and it is read from the account's own book only.
 import { all, get } from './db.mjs';
 import { listFiles } from './file-store.mjs';
+import { fileLink } from './signed-link.mjs';
 
 const COUNTED = [
   ['customers', 'customers', 'biz_customers'],
@@ -30,7 +31,7 @@ export async function storedFor(account) {
   try {
     files = (await listFiles(account, 20)).map((f) => ({
       id: f.id, name: f.name, mime: f.mime, byte_size: f.byte_size, created_at: f.created_at,
-      link: `/api/v1/files/${f.id}`,
+      ...fileLink({ id: f.id, account }),
       health: f.name.endsWith('.sealed') || Boolean(get('SELECT 1 FROM hlt_records WHERE file_id = ? LIMIT 1', f.id)),
     }));
   } catch { files = []; }

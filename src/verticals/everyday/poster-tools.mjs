@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { ToolError } from '../../shared/tool-error.mjs';
 import { putFile } from '../../shared/file-store.mjs';
 import { keepScratch, publicPath } from '../../shared/doc-dir.mjs';
-import { openLink } from '../../shared/signed-link.mjs';
+import { fileLink } from '../../shared/signed-link.mjs';
 import { ymd } from '../../shared/time.mjs';
 
 // Our palette. The paper and the ink are the page's, the accent is the page's.
@@ -154,12 +154,12 @@ async function pdfOf(plan) {
 const save = async (ctx, name, mime, bytes) => {
   try {
     const saved = await putFile({ account: ctx.account, name, mime, bytes });
-    return { ...saved, link: `/api/v1/files/${saved.id}`, open_link: openLink({ id: saved.id, account: ctx.account }) };
+    return { ...saved, ...fileLink({ id: saved.id, account: ctx.account }) };
   } catch (err) {
     if (!(err && err.code === 'NO_FILE_STORE')) throw err;
     const kept = keepScratch(name, bytes);
     return {
-      id: null, name, mime, byte_size: bytes.length, link: null, open_link: null,
+      id: null, name, mime, byte_size: bytes.length, link: null,
       stored: publicPath(kept),
       note: 'No file store is configured here, so there is no download link. The file was made and a scratch copy was kept on the machine that made it.',
     };

@@ -17,7 +17,15 @@ export function previewCanRun(row) {
   if (isPreviewSend(row)) return true;
   if (row.vertical === 'time' && row.tool === 'calendar' && ['focus_block', 'create_event', 'move_event'].includes(row.action)) return row.channel === 'own-store';
   if (row.vertical === 'time' && row.tool === 'tasks' && row.action === 'create_task') return row.channel === 'own-store';
-  return ['own-store', 'shop-book', 'file'].includes(row.channel) && decideWhere(row).where === 'chat';
+  // The rule is the one the refusal states: it refuses what leaves the book.
+  // A send or a publication leaves it whatever channel the row carries.
+  if (/^(send_|publish_)/.test(String(row.action || ''))) return false;
+  // A file made into the preview's own book stays in the book, so it runs. It
+  // used to be refused whenever the approval's routing sent it to the account
+  // page, which made one document action in an area run and its neighbour
+  // refuse. Routing is where a yes is asked, not whether the act leaves.
+  if (row.channel === 'file') return true;
+  return ['own-store', 'shop-book'].includes(row.channel) && decideWhere(row).where === 'chat';
 }
 
 export function previewBlocksConnector(tool, op) {

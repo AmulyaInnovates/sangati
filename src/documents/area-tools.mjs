@@ -14,7 +14,7 @@ import { nowIso, ymd, addDays } from '../shared/time.mjs';
 import { inr } from '../shared/format.mjs';
 import { putFile } from '../shared/file-store.mjs';
 import { canKeepDocuments, keepScratch, publicPath } from '../shared/doc-dir.mjs';
-import { openLink } from '../shared/signed-link.mjs';
+import { fileLink } from '../shared/signed-link.mjs';
 import { all } from '../shared/db.mjs';
 // Loaded on use: a document library that fails to load must break these tools
 // only, never the whole API.
@@ -73,7 +73,7 @@ async function save(ctx, name, mime, bytes) {
     if (!(err && err.code === 'NO_FILE_STORE')) throw err;
     const kept = keepScratch(name, bytes);
     return {
-      id: null, name, mime, byte_size: bytes.length, link: null, open_link: null,
+      id: null, name, mime, byte_size: bytes.length, link: null,
       stored: publicPath(kept),
       note: kept
         ? 'No file store is configured on this deployment, so there is no download link. The file was made and a scratch copy was kept on the machine that made it.'
@@ -81,12 +81,11 @@ async function save(ctx, name, mime, bytes) {
     };
   }
   // Two links on purpose. `link` is the gated one the page uses: it needs the
-  // licence key. `open_link` is the same file behind a token that lasts fifteen
+  // licence key. `link` is the same file behind a token that lasts fifteen
   // minutes, because the person in a chat has no key to send.
-  const open_link = openLink({ id: saved.id, account: ctx.account });
   return {
     ...saved,
-    link: `/api/v1/files/${saved.id}`,
+    ...fileLink({ id: saved.id, account: ctx.account }),
     open_link,
     ...(open_link ? {} : { open_link_note: 'No SANGATI_DOWNLOAD_SECRET is set on this deployment, so there is no keyless link. The gated link needs the licence key.' }),
   };

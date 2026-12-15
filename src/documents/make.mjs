@@ -10,7 +10,7 @@
 
 import { keepScratch, publicPath } from '../shared/doc-dir.mjs';
 import { putFile } from '../shared/file-store.mjs';
-import { openLink } from '../shared/signed-link.mjs';
+import { fileLink } from '../shared/signed-link.mjs';
 import { ymd } from '../shared/time.mjs';
 import { documentPdf } from './generate.mjs';
 
@@ -31,13 +31,8 @@ async function save(ctx, name, bytes) {
         : 'No file store is configured on this deployment and the file could not be kept here either. The document was made but there is nothing to hand back.',
     };
   }
-  const open_link = openLink({ id: saved.id, account: ctx.account });
-  return {
-    ...saved,
-    link: `/api/v1/files/${saved.id}`,
-    open_link,
-    ...(open_link ? {} : { open_link_note: 'No SANGATI_DOWNLOAD_SECRET is set on this deployment, so there is no keyless link. The gated link needs the licence key.' }),
-  };
+  const { link, link_note } = fileLink({ id: saved.id, account: ctx.account });
+  return { ...saved, link, link_note };
 }
 
 // Set the blocks, file the file, say where it went.

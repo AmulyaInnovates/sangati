@@ -108,7 +108,7 @@ export function chatDecidable(row) {
     return {
       ok: false,
       code: 'PAGE_REQUIRED',
-      message: `${row.tool} (${row.action}) needs the owner's own tap on the signed-in account page, not a yes in a chat, because ${where.why}. Approval ${row.id} is still waiting at https://sangati-mcp.vercel.app/account, and nothing ran.`,
+      message: `${row.tool} (${row.action}) needs the owner's own tap on the signed-in account page, not a yes in a chat, because ${where.why}. Approval ${row.id} is still waiting at https://sangati.alpha-forge.dev/account, and nothing ran.`,
     };
   }
   return { ok: true, why: where.why };

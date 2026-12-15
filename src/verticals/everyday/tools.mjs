@@ -25,7 +25,7 @@ import { daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
 import { upiLink, upiExplain } from '../../shared/paylink.mjs';
 import { deliver } from '../../shared/transports.mjs';
 import { shop } from '../business/seed.mjs';
-import { openLink } from '../../shared/signed-link.mjs';
+import { fileLink } from '../../shared/signed-link.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
 import { rulesTool } from '../../shared/rules-tool.mjs';
 
@@ -179,8 +179,7 @@ export const everydayTools = [
           file: fileId
             ? {
               id: fileId,
-              link: `/api/v1/files/${fileId}`,
-              open_link: openLink({ id: fileId, account: ctx.account }),
+              ...fileLink({ id: fileId, account: ctx.account }),
             }
             : null,
           stored: 'The bill is in the book with its figures and its picture. Paying it is not done here.',

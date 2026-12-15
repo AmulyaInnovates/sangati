@@ -20,7 +20,7 @@ import { areasOf, verifyToken } from './licence-key.mjs';
 // The entry a buyer pastes. The primary one is the hosted MCP endpoint: a URL
 // and the key, no install and no package to publish. The local npx form stays
 // beside it for anyone who would rather run the server themselves.
-export const HOSTED_BASE = process.env.SANGATI_PUBLIC_URL || 'https://sangati-mcp.vercel.app';
+export const HOSTED_BASE = process.env.SANGATI_PUBLIC_URL || 'https://sangati.alpha-forge.dev';
 
 export function entryFor(area, token) {
   const remoteUrl = `${HOSTED_BASE}/api/mcp/${area}`;
