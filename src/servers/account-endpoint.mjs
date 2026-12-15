@@ -15,7 +15,8 @@
 import '../../api/_env.mjs';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { cors, limited, ready, tooBig } from '../../api/_remote.mjs';
-import { withBook } from '../shared/book-store.mjs';
+import { withBook, withDurable, durableUrl } from '../shared/book-store.mjs';
+import { bookAccountFor } from '../shared/book-binding.mjs';
 import { verifySession } from '../../api/_clerk.mjs';
 import { entitledAreas, entitlementSummary } from '../shared/entitlements.mjs';
 import { buildAccountServer } from './account.mjs';
@@ -76,7 +77,16 @@ export function makeAccountHandler({ verify = verifySession, limit = limited, re
       // The same limiter the per-area endpoint uses, keyed by the person, so one
       // account cannot hammer the endpoint through a shared connection.
       if (await limit(req, res, check.sub)) return;
-      const account = String(check.sub);
+      // The verified subject picks the book. A binding, if this person has one,
+      // says their records live in another book; without one it is their own.
+      let account = String(check.sub);
+      if (durableUrl()) {
+        try {
+          account = (await withDurable((client) => bookAccountFor(account, { client }))) || account;
+        } catch (err) {
+          process.stderr.write(`[sangati-account-http] binding lookup failed: ${err && (err.code || err.message)}\n`);
+        }
+      }
       // The book is chosen from the verified subject, and everything below runs
       // inside it: this account's rows, never another's.
       await withBook(async () => {

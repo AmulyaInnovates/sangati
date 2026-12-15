@@ -154,6 +154,22 @@ async function withDurableBook(fn, who, db, url) {
   }
 }
 
+// A Postgres client for callers that need the durable store itself rather than a
+// book in it, such as the binding table. No durable store configured means the
+// callback is given nothing and decides what that means for it.
+export async function withDurable(fn) {
+  const url = durableUrl();
+  if (!url) return fn(null);
+  const client = await poolFor(url).connect();
+  try {
+    await client.query('SET statement_timeout = 9000');
+    await ensureTable(client);
+    return await fn(client);
+  } finally {
+    client.release();
+  }
+}
+
 // For a health endpoint or a test: what the durable store currently holds.
 export async function bookState() {
   const url = durableUrl();

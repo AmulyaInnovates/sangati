@@ -13,6 +13,7 @@
 // the function. A dynamic import here was found missing at run time.
 import './_env.mjs';
 import { verifyToken, areasOf } from '../src/shared/licence-key.mjs';
+import { keyBookAccount } from '../src/shared/account-payload.mjs';
 import { verifyCredential } from '../src/shared/api-credentials.mjs';
 import { refreshRevocations } from '../src/shared/revocations.mjs';
 import { VERTICALS_BY_ID } from '../src/shared/verticals.mjs';
@@ -139,7 +140,10 @@ export async function authorise(req, area) {
   // action. It never opens a send or a payment: that is checked per approval, and
   // gate:owner (the signed-in page) is what those need.
   const grants = new ScopeSet([`${area}:R`, `${area}:D`, `${area}:A`, 'gate:read', 'gate:chat']);
-  return { ok: true, key, payload: check.payload, grants, account: check.payload.account };
+  // The book this connection runs in. A published demo key always runs in the
+  // demo book, never in the account its payload was signed with: that account is
+  // where one person's records live, and the demo key is held by anyone.
+  return { ok: true, key, payload: check.payload, grants, account: keyBookAccount(check.payload) };
 }
 
 // Seed once per instance, and never twice at the same time. Two cold-start
