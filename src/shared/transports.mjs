@@ -4,6 +4,7 @@
 // written but has not been run against a live account in this build.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { outbound } from './net.mjs';
 import { resolve } from 'node:path';
 import { run, newId, ROOT } from './db.mjs';
 import { nowIso } from './time.mjs';
@@ -50,7 +51,7 @@ export async function deliver({ draftId, channel = 'whatsapp', to, body, approva
     if (!token || !phoneId) {
       return { ok: false, code: 'TRANSPORT_NOT_CONFIGURED', message: 'SANGATI_TRANSPORT=whatsapp_cloud but WHATSAPP_TOKEN or WHATSAPP_PHONE_NUMBER_ID is missing. Nothing was sent.' };
     }
-    const res = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
+    const res = await outbound(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -91,7 +92,7 @@ export async function deliverEmail({ draftId, to, subject, body, approvalId = nu
   const payload = { from, to: [to], subject, text: body };
 
   if (transport === 'resend') {
-    const res = await fetch('https://api.resend.com/emails', {
+    const res = await outbound('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

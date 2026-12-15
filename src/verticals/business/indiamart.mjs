@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { outbound, routeBudget } from '../../shared/net.mjs';
 import { all, get, run, tx } from '../../shared/db.mjs';
 import { ToolError } from '../../shared/tool-error.mjs';
 import { isRealDate } from '../../shared/time.mjs';
@@ -100,7 +101,8 @@ export const indiamartTools = [
       url.search = new URLSearchParams({ glusr_crm_key: process.env.SANGATI_INDIAMART_PULL_KEY.trim(), start_time: dateForIndiaMart(since), end_time: dateForIndiaMart(until) }).toString();
       let res, payload;
       try {
-        res = await fetch(url, { signal: AbortSignal.timeout(12_000), redirect: 'error', headers: { accept: 'application/json' } });
+        const budget = routeBudget(12_000);
+        res = await outbound(url, { signal: AbortSignal.timeout(budget), timeoutMs: budget, redirect: 'error', headers: { accept: 'application/json' } });
         payload = res.status === 204 ? null : await res.json().catch(() => null);
       } catch {
         throw new ToolError('INDIAMART_UNAVAILABLE', 'IndiaMART did not answer. No leads were imported. Wait five minutes before trying again.');

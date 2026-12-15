@@ -15,6 +15,7 @@
 // written only).
 
 import { z } from 'zod';
+import { outbound, routeBudget } from './net.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -101,11 +102,13 @@ async function withinPublicBudget(what) {
 // fault here, it is an answer, so it is named as one.
 async function publicJson(url, what, { notFound } = {}) {
   let res;
+  const budget = routeBudget(9000);
   try {
-    res = await fetch(url, {
+    res = await outbound(url, {
       redirect: 'error',
       headers: { accept: 'application/json', 'user-agent': 'sangati-mcp/0.1 (one public lookup)' },
-      signal: AbortSignal.timeout(9000),
+      signal: AbortSignal.timeout(budget),
+      timeoutMs: budget,
     });
   } catch (err) {
     throw new ToolError('UPSTREAM_UNREACHABLE', `${what} could not be reached from this machine (${err.name === 'TimeoutError' ? 'it did not answer within 9 seconds' : err.message}). Nothing was returned, and nothing is guessed.`);
@@ -178,7 +181,7 @@ export const LEAVES = [
     },
     handler: async (args) => {
       need(process.env, ['ZAPIER_MCP_URL'], 'Zapier MCP');
-      const res = await fetch(process.env.ZAPIER_MCP_URL, {
+      const res = await outbound(process.env.ZAPIER_MCP_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -224,26 +227,26 @@ export const LEAVES = [
       let data;
       if (args.op === 'gmail_search') {
         const q = encodeURIComponent(args.query || '');
-        const body = await jsonOrThrow(await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${q}&maxResults=${max}`, { headers: auth }), 'Gmail');
+        const body = await jsonOrThrow(await outbound(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${q}&maxResults=${max}`, { headers: auth }), 'Gmail');
         data = { messages: body.messages || [], count: (body.messages || []).length, result_size_estimate: body.resultSizeEstimate ?? null };
       } else if (args.op === 'sheets_read') {
         if (!args.spreadsheet_id || !args.range) throw new ToolError('BAD_REQUEST', 'sheets_read needs spreadsheet_id and range.');
-        const body = await jsonOrThrow(await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(args.spreadsheet_id)}/values/${encodeURIComponent(args.range)}`, { headers: auth }), 'Sheets');
+        const body = await jsonOrThrow(await outbound(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(args.spreadsheet_id)}/values/${encodeURIComponent(args.range)}`, { headers: auth }), 'Sheets');
         data = { range: body.range, rows: body.values || [] };
       } else if (args.op === 'drive_search') {
         const q = encodeURIComponent(args.query ? `name contains '${args.query.replace(/'/g, '')}'` : 'trashed = false');
-        const body = await jsonOrThrow(await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=${max}&fields=files(id,name,mimeType,modifiedTime)`, { headers: auth }), 'Drive');
+        const body = await jsonOrThrow(await outbound(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=${max}&fields=files(id,name,mimeType,modifiedTime)`, { headers: auth }), 'Drive');
         data = { files: body.files || [] };
       } else if (args.op === 'calendar_list') {
         const cal = encodeURIComponent(args.calendar_id || 'primary');
-        const body = await jsonOrThrow(await fetch(`https://www.googleapis.com/calendar/v3/calendars/${cal}/events?maxResults=${max}&singleEvents=true&orderBy=startTime&timeMin=${encodeURIComponent(new Date().toISOString())}`, { headers: auth }), 'Calendar');
+        const body = await jsonOrThrow(await outbound(`https://www.googleapis.com/calendar/v3/calendars/${cal}/events?maxResults=${max}&singleEvents=true&orderBy=startTime&timeMin=${encodeURIComponent(new Date().toISOString())}`, { headers: auth }), 'Calendar');
         data = { events: (body.items || []).map((e) => ({ id: e.id, summary: e.summary, start: e.start, end: e.end, location: e.location })) };
       } else if (args.op === 'tasks_list') {
-        const body = await jsonOrThrow(await fetch(`https://tasks.googleapis.com/tasks/v1/lists/@default/tasks?maxResults=${max}`, { headers: auth }), 'Tasks');
+        const body = await jsonOrThrow(await outbound(`https://tasks.googleapis.com/tasks/v1/lists/@default/tasks?maxResults=${max}`, { headers: auth }), 'Tasks');
         data = { tasks: (body.items || []).map((t) => ({ id: t.id, title: t.title, due: t.due, status: t.status })) };
       } else {
         if (!args.document_id) throw new ToolError('BAD_REQUEST', 'docs_read needs document_id.');
-        const body = await jsonOrThrow(await fetch(`https://docs.googleapis.com/v1/documents/${encodeURIComponent(args.document_id)}`, { headers: auth }), 'Docs');
+        const body = await jsonOrThrow(await outbound(`https://docs.googleapis.com/v1/documents/${encodeURIComponent(args.document_id)}`, { headers: auth }), 'Docs');
         const text = (body.body?.content || []).flatMap((el) => (el.paragraph?.elements || []).map((x) => x.textRun?.content || '')).join('');
         data = { title: body.title, text: text.slice(0, 20000) };
       }
@@ -290,18 +293,18 @@ export const LEAVES = [
       if (args.op === 'gmail_send') {
         if (!args.to || !args.subject || !args.body) throw new ToolError('BAD_REQUEST', 'gmail_send needs to, subject and body.');
         const raw = Buffer.from(`To: ${args.to}\r\nSubject: ${args.subject}\r\nContent-Type: text/plain; charset="UTF-8"\r\n\r\n${args.body}`).toString('base64url');
-        data = await jsonOrThrow(await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: auth, body: JSON.stringify({ raw }) }), 'Gmail send');
+        data = await jsonOrThrow(await outbound('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: auth, body: JSON.stringify({ raw }) }), 'Gmail send');
       } else if (args.op === 'sheets_append') {
         if (!args.spreadsheet_id || !args.range || !args.values) throw new ToolError('BAD_REQUEST', 'sheets_append needs spreadsheet_id, range and values.');
-        data = await jsonOrThrow(await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(args.spreadsheet_id)}/values/${encodeURIComponent(args.range)}:append?valueInputOption=USER_ENTERED`, { method: 'POST', headers: auth, body: JSON.stringify({ values: [args.values] }) }), 'Sheets append');
+        data = await jsonOrThrow(await outbound(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(args.spreadsheet_id)}/values/${encodeURIComponent(args.range)}:append?valueInputOption=USER_ENTERED`, { method: 'POST', headers: auth, body: JSON.stringify({ values: [args.values] }) }), 'Sheets append');
       } else if (args.op === 'calendar_create') {
         if (!args.summary || !args.start || !args.end) throw new ToolError('BAD_REQUEST', 'calendar_create needs summary, start and end.');
-        data = await jsonOrThrow(await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+        data = await jsonOrThrow(await outbound('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
           method: 'POST', headers: auth, body: JSON.stringify({ summary: args.summary, start: { dateTime: args.start }, end: { dateTime: args.end } }),
         }), 'Calendar create');
       } else {
         if (!args.summary) throw new ToolError('BAD_REQUEST', 'task_create needs a summary.');
-        data = await jsonOrThrow(await fetch('https://tasks.googleapis.com/tasks/v1/lists/@default/tasks', {
+        data = await jsonOrThrow(await outbound('https://tasks.googleapis.com/tasks/v1/lists/@default/tasks', {
           method: 'POST', headers: auth, body: JSON.stringify({ title: args.summary, due: args.due || undefined }),
         }), 'Tasks create');
       }
@@ -347,7 +350,7 @@ export const LEAVES = [
       }
       if (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
         const auth = Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString('base64');
-        const res = await fetch('https://api.razorpay.com/v1/payment_links', {
+        const res = await outbound('https://api.razorpay.com/v1/payment_links', {
           method: 'POST',
           headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ amount: due, currency: 'INR', accept_partial: false, description: args.note || label, reference_id: reference }),
@@ -375,7 +378,7 @@ export const LEAVES = [
     handler: async (args) => {
       const max = args.max || 20;
       if (process.env.NOTION_TOKEN && process.env.NOTION_DATABASE_ID) {
-        const body = await jsonOrThrow(await fetch(`https://api.notion.com/v1/databases/${process.env.NOTION_DATABASE_ID}/query`, {
+        const body = await jsonOrThrow(await outbound(`https://api.notion.com/v1/databases/${process.env.NOTION_DATABASE_ID}/query`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${process.env.NOTION_TOKEN}`, 'Notion-Version': '2022-06-28', 'Content-Type': 'application/json' },
           body: JSON.stringify({ page_size: max }),
@@ -383,7 +386,7 @@ export const LEAVES = [
         return { data: { provider: 'notion', rows: (body.results || []).map((r) => ({ id: r.id, properties: r.properties })) } };
       }
       if (process.env.AIRTABLE_TOKEN && process.env.AIRTABLE_BASE_ID && process.env.AIRTABLE_TABLE) {
-        const body = await jsonOrThrow(await fetch(`https://api.airtable.com/v0/${process.env.AIRTABLE_BASE_ID}/${encodeURIComponent(process.env.AIRTABLE_TABLE)}?maxRecords=${max}`, {
+        const body = await jsonOrThrow(await outbound(`https://api.airtable.com/v0/${process.env.AIRTABLE_BASE_ID}/${encodeURIComponent(process.env.AIRTABLE_TABLE)}?maxRecords=${max}`, {
           headers: { Authorization: `Bearer ${process.env.AIRTABLE_TOKEN}` },
         }), 'Airtable');
         return { data: { provider: 'airtable', rows: (body.records || []).map((r) => ({ id: r.id, fields: r.fields })) } };
@@ -417,7 +420,7 @@ export const LEAVES = [
       if (process.env.NOTION_TOKEN && process.env.NOTION_DATABASE_ID) {
         const properties = {};
         for (const [k, v] of Object.entries(args.record)) properties[k] = { rich_text: [{ text: { content: String(v) } }] };
-        const body = await jsonOrThrow(await fetch('https://api.notion.com/v1/pages', {
+        const body = await jsonOrThrow(await outbound('https://api.notion.com/v1/pages', {
           method: 'POST',
           headers: { Authorization: `Bearer ${process.env.NOTION_TOKEN}`, 'Notion-Version': '2022-06-28', 'Content-Type': 'application/json' },
           body: JSON.stringify({ parent: { database_id: process.env.NOTION_DATABASE_ID }, properties }),
@@ -425,7 +428,7 @@ export const LEAVES = [
         return { data: { provider: 'notion', page_id: body.id, url: body.url } };
       }
       if (process.env.AIRTABLE_TOKEN && process.env.AIRTABLE_BASE_ID && process.env.AIRTABLE_TABLE) {
-        const body = await jsonOrThrow(await fetch(`https://api.airtable.com/v0/${process.env.AIRTABLE_BASE_ID}/${encodeURIComponent(process.env.AIRTABLE_TABLE)}`, {
+        const body = await jsonOrThrow(await outbound(`https://api.airtable.com/v0/${process.env.AIRTABLE_BASE_ID}/${encodeURIComponent(process.env.AIRTABLE_TABLE)}`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${process.env.AIRTABLE_TOKEN}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ fields: args.record }),
@@ -461,7 +464,7 @@ export const LEAVES = [
       if (process.env.VERCEL) {
         throw new ToolError('ARBITRARY_FETCH_DISABLED', 'Reading an address the caller names is switched off on this hosted build: nothing here can hold the connection to the address it inspected, so the safe answer is no. Nothing was read, and no environment setting switches it on. A self-hosted run reads pages as before.');
       }
-      const res = await fetch(args.url, { headers: { 'User-Agent': 'sangati-mcp/0.1 (reading one page)' } });
+      const res = await outbound(args.url, { headers: { 'User-Agent': 'sangati-mcp/0.1 (reading one page)' }, timeoutMs: routeBudget(12000) });
       const type = res.headers.get('content-type') || '';
       const max = args.max_chars || 8000;
       if (!res.ok) throw new ToolError('UPSTREAM_ERROR', `${args.url} answered ${res.status}. Nothing was read.`);

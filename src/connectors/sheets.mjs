@@ -3,6 +3,7 @@
 // Why Sheets: Vyapar and Khatabook can both push a daily summary into a sheet,
 // and a shop that already does that needs no export at all. This reads the sheet
 // and hands the rows to the importer, so a sheet import and a CSV import produce
+import { outbound, routeBudget } from '../shared/net.mjs';
 // the same diff, the same audit row and the same idempotency.
 //
 // It is read-only. Nothing here writes to the sheet. The credential is a Google
@@ -26,7 +27,8 @@ export async function fetchSheetRows({ spreadsheetId, range = 'A1:Z2000', token 
     };
   }
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}?majorDimension=ROWS`;
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  const budget = routeBudget(15000);
+  const res = await outbound(url, { headers: { Authorization: `Bearer ${token}` }, timeoutMs: budget });
   const text = await res.text();
   if (!res.ok) {
     return { ok: false, code: 'SHEETS_ERROR', message: `Sheets answered ${res.status}: ${text.slice(0, 300)}`, http_status: res.status };
