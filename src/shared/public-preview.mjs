@@ -41,7 +41,12 @@ export function previewCanRun(row) {
 }
 
 export function previewBlocksConnector(tool, op) {
-  if (tool === 'connect' || ['payment_link', 'google_read', 'google_write'].includes(op)) return true;
+  // The connect group is blocked because most of it reaches another service.
+  // Filling a form is the exception: it writes the filled form into the owner's
+  // own book and sends nothing, so the same rule that lets a file be made lets
+  // this run. It was blocked only because of the group it sits in.
+  if (tool === 'connect' && op !== 'fill_form') return true;
+  if (['payment_link', 'google_read', 'google_write'].includes(op)) return true;
   return ((tool === 'calendar' && ['read', 'free_slots'].includes(op)) || (tool === 'tasks' && op === 'read'))
     && upstreamStatus('calendar').configured && upstreamStatus('tasks').configured;
 }
