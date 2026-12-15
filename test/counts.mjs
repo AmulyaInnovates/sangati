@@ -37,7 +37,7 @@ await check('the proof strip counts the areas it actually has', () => {
 });
 
 await check('every area row carries that area\'s real counts', () => {
-  const rows = [...page.matchAll(/<span class="name">([^<]+)<\/span><span class="docs">[^<]*<\/span><span class="count">(\d+) tools · (\d+) actions<\/span>/g)]
+  const rows = [...page.matchAll(/<span class="name">([^<]+)<\/span><span class="docs">[^<]*<\/span><span class="count"><span class="c1">(\d+) tools<\/span><span class="c2">(\d+) actions<\/span><\/span>/g)]
     .map((m) => ({ name: m[1].toLowerCase(), tools: Number(m[2]), actions: Number(m[3]) }));
   assert(rows.length === CATALOGUE.length, `page lists ${rows.length} areas, catalogue has ${CATALOGUE.length}`);
   for (const area of CATALOGUE) {

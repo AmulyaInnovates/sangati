@@ -291,7 +291,15 @@
      alone on a line. Balanced, it breaks at the middot instead: "8 tools ·" over
      "52 actions". Browsers without balance wrap as they did before. */
   .rows .count{display:block;font-family:var(--mono);font-size:var(--t-section);letter-spacing:.04em;
-               text-transform:uppercase;color:var(--mut);margin-top:.55rem;text-align:left;text-wrap:balance}
+               text-transform:uppercase;color:var(--mut);margin-top:.55rem;text-align:left}
+  /* The count is two parts. On a laptop they sit on one line with a middot
+     between them; in a half-width phone cell they stack, because a middot at the
+     end of a line with nothing after it reads as a typo. */
+  .rows .count .c2{display:block}
+  @media (min-width:48rem){
+    .rows .count .c2{display:inline}
+    .rows .count .c2::before{content:" \00b7 "}
+  }
   .rows .docs{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.03em;
               text-transform:uppercase;color:var(--mut);margin-top:.35rem;line-height:1.5}
   .rows input{position:absolute;opacity:0;width:0;height:0;font-size:var(--t-body)}
@@ -823,16 +831,16 @@
          rail moves to the count; move the rail and the rows are picked top down. -->
     <div class="onechoice" id="onechoice">
     <ul class="rows" id="ledger">
-      <li data-id="business"><label><input type="checkbox" checked data-id="business"><span class="mk" aria-hidden="true"></span><span class="name">Business</span><span class="docs">invoice · quotation · receipt · statement · deck · challan · purchase order</span><span class="count">8 tools · 52 actions</span></label></li>
-      <li data-id="finance"><label><input type="checkbox" data-id="finance"><span class="mk" aria-hidden="true"></span><span class="name">Finance</span><span class="docs">statement · deck · GST sheet · ageing sheet</span><span class="count">12 tools · 56 actions</span></label></li>
-      <li data-id="time"><label><input type="checkbox" data-id="time"><span class="mk" aria-hidden="true"></span><span class="name">Time</span><span class="docs">week plan · week review</span><span class="count">8 tools · 27 actions</span></label></li>
-      <li data-id="health"><label><input type="checkbox" data-id="health"><span class="mk" aria-hidden="true"></span><span class="name">Health</span><span class="docs">visit summary · medicine sheet · claim pack</span><span class="count">10 tools · 38 actions</span></label></li>
-      <li data-id="people"><label><input type="checkbox" data-id="people"><span class="mk" aria-hidden="true"></span><span class="name">People</span><span class="docs">a printed list, when one earns it</span><span class="count">9 tools · 34 actions</span></label></li>
-      <li data-id="everyday"><label><input type="checkbox" data-id="everyday"><span class="mk" aria-hidden="true"></span><span class="name">Everyday</span><span class="docs">notices · warranties · renewals · any document</span><span class="count">16 tools · 71 actions</span></label></li>
-      <li data-id="education"><label><input type="checkbox" data-id="education"><span class="mk" aria-hidden="true"></span><span class="name">Education</span><span class="docs">syllabus · past papers · exam dates</span><span class="count">5 tools · 33 actions</span></label></li>
-      <li class="allcell" aria-hidden="false"><div class="allinfo"><span class="name">All seven</span><span class="hint2">every area at once, the top of the ladder</span><span class="count">₹559 a month · 311 actions</span></div></li>
+      <li data-id="business"><label><input type="checkbox" checked data-id="business"><span class="mk" aria-hidden="true"></span><span class="name">Business</span><span class="docs">invoice, quotation, receipt, statement, deck, challan, purchase order</span><span class="count"><span class="c1">8 tools</span><span class="c2">52 actions</span></span></label></li>
+      <li data-id="finance"><label><input type="checkbox" data-id="finance"><span class="mk" aria-hidden="true"></span><span class="name">Finance</span><span class="docs">statement, deck, GST sheet, ageing sheet</span><span class="count"><span class="c1">12 tools</span><span class="c2">56 actions</span></span></label></li>
+      <li data-id="time"><label><input type="checkbox" data-id="time"><span class="mk" aria-hidden="true"></span><span class="name">Time</span><span class="docs">week plan, week review</span><span class="count"><span class="c1">8 tools</span><span class="c2">27 actions</span></span></label></li>
+      <li data-id="health"><label><input type="checkbox" data-id="health"><span class="mk" aria-hidden="true"></span><span class="name">Health</span><span class="docs">visit summary, medicine sheet, claim pack</span><span class="count"><span class="c1">10 tools</span><span class="c2">38 actions</span></span></label></li>
+      <li data-id="people"><label><input type="checkbox" data-id="people"><span class="mk" aria-hidden="true"></span><span class="name">People</span><span class="docs">a printed list, when one earns it</span><span class="count"><span class="c1">9 tools</span><span class="c2">34 actions</span></span></label></li>
+      <li data-id="everyday"><label><input type="checkbox" data-id="everyday"><span class="mk" aria-hidden="true"></span><span class="name">Everyday</span><span class="docs">notices, warranties, renewals, any document</span><span class="count"><span class="c1">16 tools</span><span class="c2">71 actions</span></span></label></li>
+      <li data-id="education"><label><input type="checkbox" data-id="education"><span class="mk" aria-hidden="true"></span><span class="name">Education</span><span class="docs">syllabus, past papers, exam dates</span><span class="count"><span class="c1">5 tools</span><span class="c2">33 actions</span></span></label></li>
+      <li class="allcell" aria-hidden="false"><div class="allinfo"><span class="name">All seven</span><span class="hint2">every area at once, the top of the ladder</span><span class="count"><span class="c1">₹559 a month</span><span class="c2">311 actions</span></span></div></li>
     </ul>
-      <p class="hint">Tap a box to choose the areas you need, or move the rail to set how many; the rail follows the boxes and the boxes follow the rail. The price depends on how many areas you hold, not which ones: Business plus Health at two costs the two-area price. Each tool takes a few actions: <b>customers</b> with <b>history</b>, <b>add</b> or <b>enquiry</b>.</p>
+      <p class="hint">Tap the areas you need, or move the rail to set how many. The price follows how many you hold, not which ones.</p>
       <div class="slider">
         <input type="range" id="areacount" min="0" max="7" step="1" value="1" aria-label="How many areas" aria-describedby="pickmeta">
         <div class="ticks" aria-hidden="true"><span data-n="0">0</span><span data-n="1">1</span><span data-n="2">2</span><span data-n="3">3</span><span data-n="4">4</span><span data-n="5">5</span><span data-n="6">6</span><span data-n="7">7</span></div>
