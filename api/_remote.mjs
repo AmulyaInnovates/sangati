@@ -121,6 +121,11 @@ export async function authorise(req, area) {
     // account and exactly the areas that account's rows say, so it is checked
     // the same way and widens nothing.
     const cred = verifyCredential(key);
+    if (!cred.ok && cred.revoked && String(key).startsWith('sang_cred_')) {
+      // A revoked credential is not a missing area: telling somebody to pick an
+      // area would send them round a loop that cannot fix a revoked key.
+      return refusal(403, 'CREDENTIAL_REVOKED', `That credential is no longer usable: ${cred.reason}. Nothing ran. Make a new one on the account page if you still need a client.`);
+    }
     if (!cred.ok && String(key).startsWith('sang_cred_')) {
       // A credential the dashboard made, on an account that has bought nothing
       // yet, is valid and covers no area. Calling it "not a licence key" sends a
