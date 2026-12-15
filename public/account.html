@@ -525,7 +525,7 @@ function render() {
   const seg = (list) => list.map((t) => '<span class="s">' + t + '</span>').join('');
   const sum = document.getElementById('sum');
   if (!own.length) {
-    sum.innerHTML = seg(["You don't own any areas yet."]);
+    sum.innerHTML = seg(['Areas are a separate purchase, and they are not open yet. Your book works without one.']);
   } else {
     const parts = [own.length + (own.length === 1 ? ' area' : ' areas'), tools + ' tools'];
     const dates = (s.renews_at || []).map(dayLabel).filter(Boolean);
@@ -1211,6 +1211,7 @@ async function loadAccount() {
   // Signed in, this is your book: no key needed to look at it. The key still
   // names areas and still works for a client that cannot sign in.
   if (!payload.signed_in && payload.book && payload.book.from === 'session') {
+    arrangeForSession();
     render();
     if (payload.demo) demoLine();
     return;
@@ -1224,6 +1225,7 @@ async function loadAccount() {
     if (!(payload.licence && payload.licence.key)) keyForm(null);
     return;
   }
+  if (payload.user) arrangeForSession();
   render();
   if (usedBoundKey && payload.user) heldLine(payload);
   if (payload.demo) demoLine();
@@ -1238,6 +1240,40 @@ document.addEventListener('DOMContentLoaded', () => {
 // An A tool stops and asks. Nothing the agent holds can answer, so the answer is
 // here, on the signed-in page, with the licence key naming the book and the Clerk
 // session naming the person.
+// A signed-in person is here for their book, not for a key. Put the book first, the
+// connection second, and the key last as a collapsed aside for the clients that
+// cannot sign in. The markup is written for a signed-out visitor, where the key is
+// the only way in, so this moves the same sections rather than keeping two copies.
+function arrangeForSession() {
+  const store = document.getElementById('storesec');
+  const keysec = document.getElementById('keysec');
+  const clients = document.getElementById('clientssec');
+  const keys = document.getElementById('keyssec');
+  const acct = document.querySelector('.acctline');
+  if (!store || !store.parentNode) return;
+  const parent = store.parentNode;
+  let aside = document.getElementById('keyaside');
+  if (keysec && !aside) {
+    aside = document.createElement('details');
+    aside.id = 'keyaside';
+    aside.className = 'a-sec';
+    const sum = document.createElement('summary');
+    sum.className = 'decided-h';
+    sum.style.cursor = 'pointer';
+    sum.textContent = 'Using a client that cannot sign in? Use a key.';
+    parent.insertBefore(aside, keysec);
+    aside.appendChild(sum);
+    aside.appendChild(keysec);
+    const h1 = keysec.querySelector('h1');
+    if (h1) h1.style.display = 'none';
+    const lab = keysec.querySelector('.lab');
+    if (lab) lab.style.display = 'none';
+    const pasteline = keysec.querySelector('.pasteline');
+    if (pasteline) pasteline.style.display = 'none';
+  }
+  for (const el of [store, clients, acct, keys, aside]) if (el) parent.appendChild(el);
+}
+
 // The check button: ask our own server whether this account's connector has ever
 // reached us. A person should learn they are connected from here, not by asking
 // their AI and being told no.
