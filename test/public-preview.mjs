@@ -9,7 +9,7 @@ const { dispatch } = await import('../src/shared/registry.mjs');
 const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
 const { ScopeSet } = await import('../src/shared/scopes.mjs');
 const { decide, chatDecidable, getApproval } = await import('../src/shared/approval.mjs');
-const { previewCanRun, PUBLIC_PREVIEW_ACCOUNT } = await import('../src/shared/public-preview.mjs');
+const { previewCanRun, previewEffect, PUBLIC_PREVIEW_ACCOUNT } = await import('../src/shared/public-preview.mjs');
 const { saveDraft } = await import('../src/verticals/business/store.mjs');
 const call = (area, name, args) => {
   const vertical = VERTICALS_BY_ID[area];
@@ -38,6 +38,15 @@ await withAccount(PUBLIC_PREVIEW_ACCOUNT, async () => {
   }
   assert.equal(network, 0);
   assert.equal(previewCanRun({ vertical: 'business', tool: 'messages', action: 'send_whatsapp_message', channel: 'shop-book' }), false);
+  // The refusal follows the effect, not the channel: a write inside the book
+  // runs, a message to a person does not, and an action that would do both is
+  // refused as a whole.
+  assert.equal(previewCanRun({ vertical: 'finance', tool: 'bills', action: 'mark_paid', channel: 'own-store' }), true);
+  assert.equal(previewCanRun({ vertical: 'finance', tool: 'loans', action: 'pay_emi', channel: 'own-store' }), true);
+  assert.equal(previewCanRun({ vertical: 'education', tool: 'papers', action: 'make_question_paper', channel: 'file' }), true);
+  assert.equal(previewCanRun({ vertical: 'finance', tool: 'bills', action: 'request_payment', channel: 'own-store' }), false);
+  assert.equal(previewCanRun({ vertical: 'business', tool: 'messages', action: 'send_email', channel: 'email' }), false);
+  assert.equal(previewEffect({ vertical: 'finance', tool: 'bills', action: 'request_payment', channel: 'own-store' }), 'messages a person');
   console.log('  ok    payment links and upstream writes are refused before any network call, even with credentials set');
   const send = { op: 'send_whatsapp', draft_id: draft.id };
   const demo = await call('business', 'messages', send);

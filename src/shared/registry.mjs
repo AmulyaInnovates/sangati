@@ -27,7 +27,7 @@ import { syncNote } from '../connectors/importer.mjs';
 import { fireTriggered } from './rules.mjs';
 import { badArguments } from './arg-error.mjs';
 import * as licence from './licence.mjs';
-import { PUBLIC_PREVIEW_ACCOUNT, isPreviewSend, previewCanRun, previewBlocksConnector, PREVIEW_ONLY } from './public-preview.mjs';
+import { PUBLIC_PREVIEW_ACCOUNT, isPreviewSend, previewCanRun, previewEffect, previewBlocksConnector, PREVIEW_ONLY } from './public-preview.mjs';
 
 export { ToolError } from './tool-error.mjs';
 
@@ -269,9 +269,12 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
   }
 
   const publicPreview = account === PUBLIC_PREVIEW_ACCOUNT;
-  const refusePreview = () => {
-    record({ decision: audit.DECISION.DENIED, code: PREVIEW_ONLY.error, summary: PREVIEW_ONLY.message });
-    return denied({ ...base, code: PREVIEW_ONLY.error, message: PREVIEW_ONLY.message });
+  const refusePreview = (effect = null) => {
+    const message = effect
+      ? `The shared preview only makes changes inside its own book, and this action ${effect}. Nothing ran.`
+      : PREVIEW_ONLY.message;
+    record({ decision: audit.DECISION.DENIED, code: PREVIEW_ONLY.error, summary: message });
+    return denied({ ...base, code: PREVIEW_ONLY.error, message });
   };
   if (publicPreview && previewBlocksConnector(tool.name, cleanArgs.__op || cleanArgs.op)) return refusePreview();
 
@@ -307,7 +310,11 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
         payload: { draft_id: cleanArgs.draft_id, demo: true },
       };
     }
-    if (publicPreview && !previewCanRun({ ...spec, vertical: vertical.id, tool: tool.name })) return refusePreview();
+    if (publicPreview) {
+      const row = { ...spec, vertical: vertical.id, tool: tool.name };
+      const effect = previewEffect(row);
+      if (effect) return refusePreview(effect);
+    }
     const payload = spec.context ? { ...spec.payload, approval_context: spec.context } : spec.payload;
     const binding = approvals.bindingOf({ vertical: vertical.id, tool: tool.name, action: spec.action, recipient: spec.recipient, channel: spec.channel, words: spec.words, payload });
 

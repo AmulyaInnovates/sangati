@@ -1,5 +1,4 @@
 // The shared preview licence never authorizes an effect outside its book.
-import { decideWhere } from './chat-tier.mjs';
 import { upstreamStatus } from './upstream.mjs';
 import { DEMO_BOOK_ACCOUNT } from './account-payload.mjs';
 
@@ -13,19 +12,32 @@ export function isPreviewSend(row) {
   return row.vertical === 'business' && row.tool === 'messages' && row.action === 'preview_send' && row.channel === 'preview-only';
 }
 
+// What an action would do outside the book, in the words the refusal uses. The
+// refusal follows the effect, not the channel and not a list of tool names: an
+// action that only writes inside the book runs, and one that sends, messages,
+// publishes, connects or spends is refused and says which of those it would do.
+// An action that both writes and messages is refused as a whole, because a
+// half-done version is worse than a clean no.
+const MESSAGE_CHANNELS = ['whatsapp', 'sms', 'email', 'google-calendar', 'google-tasks'];
+export function previewEffect(row) {
+  const action = String(row.action || '');
+  if (/^(send_|request_payment|broadcast)/.test(action)) return 'messages a person';
+  if (/^(publish_|post_)/.test(action)) return 'publishes something out';
+  if (row.tool === 'connect' || ['google_read', 'google_write', 'zapier_action', 'fetch_page', 'list_store_read', 'list_store_append'].includes(action)) {
+    return 'reaches another service';
+  }
+  if (row.tool === 'calendar' && upstreamStatus('calendar').configured) return 'writes to a calendar outside the book';
+  if (row.tool === 'tasks' && upstreamStatus('tasks').configured) return 'writes to a task list outside the book';
+  if (action === 'payment_link') return 'creates a payment link somebody could pay';
+  if (MESSAGE_CHANNELS.includes(row.channel) && row.channel !== 'preview-only') return 'messages a person';
+  return null;
+}
+
 export function previewCanRun(row) {
+  // The one send the preview is allowed: a card that shows the words and sends
+  // nothing, so a buyer can see what the gate looks like.
   if (isPreviewSend(row)) return true;
-  if (row.vertical === 'time' && row.tool === 'calendar' && ['focus_block', 'create_event', 'move_event'].includes(row.action)) return row.channel === 'own-store';
-  if (row.vertical === 'time' && row.tool === 'tasks' && row.action === 'create_task') return row.channel === 'own-store';
-  // The rule is the one the refusal states: it refuses what leaves the book.
-  // A send or a publication leaves it whatever channel the row carries.
-  if (/^(send_|publish_)/.test(String(row.action || ''))) return false;
-  // A file made into the preview's own book stays in the book, so it runs. It
-  // used to be refused whenever the approval's routing sent it to the account
-  // page, which made one document action in an area run and its neighbour
-  // refuse. Routing is where a yes is asked, not whether the act leaves.
-  if (row.channel === 'file') return true;
-  return ['own-store', 'shop-book'].includes(row.channel) && decideWhere(row).where === 'chat';
+  return previewEffect(row) === null;
 }
 
 export function previewBlocksConnector(tool, op) {
