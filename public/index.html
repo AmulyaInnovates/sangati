@@ -1073,7 +1073,9 @@ const PRICE_AREAS = [
   // The connect entry is issued after purchase, so the page does not hand one out.
   // The one action is the first step of buying: pick the areas.
   document.getElementById('cta').addEventListener('click', () => {
-    document.querySelector('.areas').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // the picker itself, the same place the hero's button goes: '.areas' is the
+    // first numbered band, which is not the picker.
+    document.getElementById('onechoice').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
