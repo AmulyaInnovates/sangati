@@ -1,6 +1,6 @@
 // GET /api/v1/files/<id> — the document itself. Two ways in, on purpose.
 //
-// ?t=<token> is the open_link a tool hands back: it names the file, the account
+// ?t=<token> is the link a tool hands back: it names the file, the account
 // and the minute it stops working, and it is signed with a secret only this
 // deployment holds. That is the link a person can tap in a chat, because it needs
 // nothing from them.

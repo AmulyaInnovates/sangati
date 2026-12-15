@@ -60,7 +60,7 @@ await check('no file reply builds a second link field', async () => {
     return statSync(p).isDirectory() ? walk(p) : (f.endsWith('.mjs') ? [p] : []);
   });
   const offenders = [];
-  for (const file of walk('src')) {
+  for (const file of [...walk('src'), ...walk('api')]) {
     const text = readFileSync(file, 'utf8');
     text.split('\n').forEach((line, i) => {
       if (/\bopen_link\b/.test(line) && !/^\s*(\/\/|\*)/.test(line)) offenders.push(`${file}:${i + 1}`);

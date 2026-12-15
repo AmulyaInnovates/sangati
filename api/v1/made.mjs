@@ -14,7 +14,7 @@ import { refreshRevocations } from '../../src/shared/revocations.mjs';
 import { listFor } from '../../src/shared/licence.mjs';
 import { OWNER_REQUIRED, ownerForLicence } from '../_owner.mjs';
 import { listMade, madeById, undoMade } from '../../src/shared/made.mjs';
-import { openLink } from '../../src/shared/signed-link.mjs';
+import { fileLink } from '../../src/shared/signed-link.mjs';
 
 const areaName = (id) => String(id || '').replace(/^./, (c) => c.toUpperCase());
 
@@ -73,7 +73,7 @@ export default guard(async (req, res) => {
         id: r.id, area: r.vertical, area_name: areaName(r.vertical), tool: r.tool, action: r.action,
         name: r.name, title: r.title, detail: r.detail || null, made_at: r.made_at, undone_at: r.undone_at,
         file_id: r.file_id || null, mime: r.mime || null, byte_size: r.byte_size || null,
-        link: r.file_id && !r.undone_at ? openLink({ id: r.file_id, account }) : null,
+        link: r.file_id && !r.undone_at ? fileLink({ id: r.file_id, account }).link : null,
         said: said(r),
       }));
     res.status(200).json({ account, areas, count: rows.length, made: rows });

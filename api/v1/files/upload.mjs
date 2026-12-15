@@ -21,7 +21,7 @@ import '../../_env.mjs';
 import { cors, guard, keyFrom, ready, limited } from '../../_remote.mjs';
 import { verifyToken } from '../../../src/shared/licence-key.mjs';
 import { putFile, filesAvailable } from '../../../src/shared/file-store.mjs';
-import { openLink } from '../../../src/shared/signed-link.mjs';
+import { fileLink } from '../../../src/shared/signed-link.mjs';
 
 // A body bigger than this is a file that should be split, not an arguments
 // object. The argument routes keep their much smaller limit.
@@ -53,7 +53,12 @@ export default guard(async (req, res) => {
     BAD(res, 403, 'LICENCE_INVALID', `That licence key is not usable: ${check.reason}. Nothing was kept.`);
     return;
   }
-  const account = check.payload.account;
+  // The book this upload belongs to has to be the one the area tools will look
+  // in, or an upload can never be used: the tools resolved the demo key to the
+  // demo book while this file was filed under the licence's own account, and
+  // every tool then answered "no uploaded file is in this account".
+  const { keyBookAccount } = await import('../../shared/account-payload.mjs');
+  const account = keyBookAccount(check.payload);
   if (!filesAvailable()) {
     BAD(res, 503, 'NO_FILE_STORE', 'This deployment has no file store configured, so there is nowhere to keep an uploaded file. Nothing was kept.');
     return;
@@ -92,8 +97,7 @@ export default guard(async (req, res) => {
   res.status(200).json({
     ...kept,
     account,
-    link: `/api/v1/files/${kept.id}`,
-    open_link: openLink({ id: kept.id, account }),
+    ...fileLink({ id: kept.id, account }),
     how_to_use: 'Pass this id wherever a tool takes a path: {"paths": ["' + kept.id + '"]} or {"path": "' + kept.id + '"}.',
   });
 });
