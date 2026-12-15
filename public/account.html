@@ -350,7 +350,7 @@
 <div class="wrap">
   <div class="top">
     <a class="logo" href="/" aria-label="Sangati, home"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-230.00 -238.00 1223.00 476.00"><g  fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(227.9 -52.0) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg></a>
-    <div class="auth" id="auth"><a class="authbtn" href="/connect" style="margin-right:.5rem">Connect your AI</a><a class="authbtn" href="/account">Sign in</a></div>
+    <div class="auth" id="auth"><a class="authbtn" href="/account">Sign in</a></div>
   </div>
 
   <div id="app"></div>
@@ -387,6 +387,7 @@
   <section class="a-sec" id="clientssec">
     <h2 class="decided-h">Connect your MCP client</h2>
     <p class="a-fine">Pick your client. Copy the line. Paste it. This address takes a sign-in, not a key: a key is refused on it and belongs on the per-area endpoint. Three of these were run here; the rest carry the format their vendor documents, and each one says which.</p>
+    <p class="a-fine">When the client asks how to authenticate, choose sign in (OAuth), not an API key. A browser opens, you sign in to Sangati, and the connector is done.</p>
     <div class="clients cpanel">
       <div class="cpick" id="acpick" role="tablist" aria-label="Which client">
         <button type="button" class="cpb is-on" role="tab" aria-selected="true">Claude or ChatGPT app</button>
@@ -398,6 +399,11 @@
         <button type="button" class="cpb" role="tab" aria-selected="false">Cursor</button>
       </div>
       <p class="chead">Copy the line, paste it, approve with your account</p>
+      <div id="conncheck" style="margin-top:1rem;border-top:1px solid var(--hair);padding-top:.9rem">
+        <button type="button" class="a-copy" id="conncheckbtn">Check my connection</button>
+        <p class="a-fine" id="connsay" style="margin:.6rem 0 0">Nothing checked yet.</p>
+        <p class="a-fine" style="margin:.4rem 0 0">If your client shows an old list of tools, it is holding a cached copy. Remove the connector and add it again with the same address; that is the fix, and it takes a minute.</p>
+      </div>
       <p class="csub">Three of these were run here. The rest carry their vendor's documented format, and each says so.</p>
       <div class="ccode"><code id="acccode"></code><button type="button" id="accopy">copy</button></div>
       <ol class="csteps" id="acsteps"></ol>
@@ -1223,10 +1229,43 @@ async function loadAccount() {
   if (payload.demo) demoLine();
 }
 
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('conncheckbtn');
+  if (btn) btn.addEventListener('click', checkConnection);
+});
+
 // ---- the owner's half of the gate ----------------------------------------
 // An A tool stops and asks. Nothing the agent holds can answer, so the answer is
 // here, on the signed-in page, with the licence key naming the book and the Clerk
 // session naming the person.
+// The check button: ask our own server whether this account's connector has ever
+// reached us. A person should learn they are connected from here, not by asking
+// their AI and being told no.
+async function checkConnection() {
+  const btn = document.getElementById('conncheckbtn');
+  const say = document.getElementById('connsay');
+  if (!btn || !say) return;
+  btn.disabled = true;
+  say.textContent = 'Checking\u2026';
+  try {
+    const token = await sessionToken();
+    if (!token) { say.innerHTML = 'Sign in first, then check again.'; btn.disabled = false; return; }
+    const res = await fetch('/api/account?__route=connection', { headers: { authorization: 'Bearer ' + token } });
+    if (!res.ok) { say.innerHTML = 'Sign in again, then check.'; btn.disabled = false; return; }
+    const body = await res.json();
+    if (body.connected) {
+      const when = new Date(body.last_call);
+      const label = when.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      say.innerHTML = '<b>Connected.</b> Your connector reached Sangati on ' + esc(label) + (body.areas && body.areas.length ? ' (' + esc(body.areas.join(', ')) + ')' : '') + '.';
+    } else {
+      say.innerHTML = '<b>Not yet.</b> Nothing has reached us from a connector on this account. Finish the steps above, then check again.';
+    }
+  } catch (e) {
+    say.textContent = 'Could not reach the server just now. Try again in a moment.';
+  }
+  btn.disabled = false;
+}
+
 async function sessionToken() {
   try { if (clerk && clerk.session) return await clerk.session.getToken(); } catch (e) {}
   return null;
