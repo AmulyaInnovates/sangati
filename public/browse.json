@@ -1,12 +1,12 @@
 {
- "total_tools": 68,
- "total_actions": 313,
+ "total_tools": 69,
+ "total_actions": 315,
  "areas": [
   {
    "id": "business",
    "name": "Business and entrepreneurship",
-   "tools": 8,
-   "actions": 54,
+   "tools": 9,
+   "actions": 56,
    "list": [
     {
      "name": "invoices",
@@ -25,6 +25,16 @@
       "record_gst_deadline"
      ],
      "about": "The shop's invoices: what is unpaid, a draft, the invoice itself, a reminder and a payment link for one, a sale recorded with the money that paid for…",
+     "changes": true
+    },
+    {
+     "name": "shop",
+     "title": "The shop's own details",
+     "actions": [
+      "read",
+      "set"
+     ],
+     "about": "The name, address, phone, UPI id, GSTIN and website every document prints, and setting them.",
      "changes": true
     },
     {

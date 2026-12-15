@@ -27,9 +27,24 @@ function setting(key) {
   return (row && row.value) || null;
 }
 
-function shopName() { return setting('shop_name') || 'The shop'; }
+// A document is the shop speaking on paper, so it may only carry a name the
+// account actually chose. There is no fallback and no seed value here: a file
+// with somebody else's shop name on it is worse than no file, and "The shop" is
+// a placeholder that would go out to a customer. If the book has not been named,
+// every maker refuses and says which action names it.
+function shopName() { return setting('shop_name'); }
+
+function assertNamed() {
+  const name = shopName();
+  if (!name || !String(name).trim()) {
+    throw new ToolError('SHOP_NOT_NAMED',
+      'This book has no shop name yet, so nothing was made: a document would have to print a name the account never chose. Set it with business shop (op set) and make the file again.');
+  }
+  return String(name).trim();
+}
 
 function shopMeta() {
+  assertNamed();
   return {
     name: shopName(),
     address: setting('shop_address'),
@@ -270,7 +285,7 @@ const business = [
       const rows = outstanding();
       if (!rows.length) throw new ToolError('NOTHING_TO_MAKE', 'Nothing is outstanding, so there is no statement to make.');
       const { statementPdf } = await gen();
-      const bytes = await statementPdf({ shop: shopName(), asOf: ymd(), rows });
+      const bytes = await statementPdf({ shop: assertNamed(), asOf: ymd(), rows });
       const doc = await save(ctx, `${slug(args.title || 'outstanding')}-${ymd()}.pdf`, 'application/pdf', bytes);
       return { document: doc, made_from: { invoices: rows.length, total_paise: rows.reduce((n, r) => n + r.due_paise, 0) } };
     },
@@ -285,7 +300,7 @@ const business = [
       const rows = outstanding(12);
       const { reviewPptx } = await gen();
       const bytes = await reviewPptx({
-        shop: shopName(), asOf: ymd(), rows,
+        shop: assertNamed(), asOf: ymd(), rows,
         next: rows.length
           ? ['Send the two oldest reminders first', 'Call the largest balance before Friday', 'Nothing here was sent without a yes']
           : ['Nothing outstanding.'],
@@ -439,7 +454,7 @@ const finance = [
       const rows = outstanding();
       if (!rows.length) throw new ToolError('NOTHING_TO_MAKE', 'Nothing is outstanding, so there is no statement to make.');
       const { statementPdf } = await gen();
-      const bytes = await statementPdf({ shop: shopName(), asOf: ymd(), rows });
+      const bytes = await statementPdf({ shop: assertNamed(), asOf: ymd(), rows });
       const doc = await save(ctx, `${slug(args.title || 'outstanding')}-${ymd()}.pdf`, 'application/pdf', bytes);
       return { document: doc, made_from: { invoices: rows.length, total_paise: rows.reduce((n, r) => n + r.due_paise, 0) } };
     },
@@ -454,7 +469,7 @@ const finance = [
       const rows = outstanding(12);
       const { reviewPptx } = await gen();
       const bytes = await reviewPptx({
-        shop: shopName(), asOf: ymd(), rows,
+        shop: assertNamed(), asOf: ymd(), rows,
         next: rows.length
           ? ['Send the two oldest reminders first', 'Call the largest balance before Friday', 'Nothing here was sent without a yes']
           : ['Nothing outstanding.'],

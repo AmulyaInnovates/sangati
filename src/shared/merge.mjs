@@ -34,6 +34,9 @@ export const GROUPS = {
       ['remind', 'draft_followup_message'], ['payment_link', 'payment_link'],
       ['record_gst_registration', 'record_gst_registration'], ['gst_registration', 'read_gst_registration'], ['record_gst_deadline', 'record_gst_deadline'],
     ] },
+    { name: 'shop', title: 'The shop\'s own details', description: 'The name, address, phone, UPI id, GSTIN and website every document prints, and setting them.', ops: [
+      ['read', 'read_shop_details'], ['set', 'set_shop_details'],
+    ] },
     { name: 'customers', title: 'Customers and enquiries', description: 'One customer\'s history, a new customer, and a new enquiry logged.', ops: [
       ['history', 'read_customer_history'], ['add', 'add_customer'], ['enquiry', 'log_new_enquiry'], ['top', 'read_customer_ranking'],
       ['pull_indiamart', 'indiamart_pull'], ['indiamart_leads', 'indiamart_leads'],

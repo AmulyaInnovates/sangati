@@ -21,6 +21,7 @@ import { threadTools, getReplyThread } from './threads.mjs';
 import { websiteTools, shopWebsite } from './site.mjs';
 import { indiamartTools } from './indiamart.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
+import { setting, setSetting } from '../../shared/db.mjs';
 
 const CHANNELS = z.enum(['whatsapp', 'sms']).describe('Delivery channel. whatsapp is the only one wired.');
 
@@ -368,6 +369,81 @@ export const businessTools = [
     summary: (a, env) => `invoice ${env?.data?.invoice_number || ''} for ${env?.data?.customer || ''}`,
   },
 
+  {
+    name: 'read_shop_details',
+    title: 'What the shop calls itself on its own paperwork',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'The name, address, phone, UPI id, GSTIN, state and website every invoice, receipt, statement, deck and challan prints. Read it before setting it, and read it back after, because a document with the wrong name on it is worse than no document.',
+    source: store.SOURCE.invoices,
+    input: {},
+    handler: () => ({
+      data: {
+        shop: {
+          name: setting('shop_name') || null,
+          address: setting('shop_address') || null,
+          phone: setting('shop_phone') || null,
+          upi: setting('shop_upi') || null,
+          gstin: setting('shop_gstin') || null,
+          state: setting('shop_state') || null,
+          website: setting('shop_website') || null,
+        },
+        used_by: 'Every file this area makes: invoice, quotation, receipt, statement, deck, delivery challan, purchase order.',
+        nothing_yet: setting('shop_name') ? undefined : 'This book has no shop name yet, so its documents print a placeholder. Set it with business shop (op set).',
+      },
+    }),
+    summary: (a, env) => `shop details for ${env?.data?.shop?.name || 'an unnamed shop'}`,
+  },
+  {
+    name: 'set_shop_details',
+    title: 'Put the shop\'s own details on its paperwork',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Sets the shop\'s name, address, phone, UPI id, GSTIN, state and website in the shop\'s own settings, which is where every document already reads them from. It writes only the fields you give it and leaves the rest alone.',
+    source: store.SOURCE.invoices,
+    input: {
+      name: z.string().optional().describe('The name printed at the top of every document, e.g. AMULYA STORE.'),
+      address: z.string().optional(),
+      phone: z.string().optional(),
+      upi: z.string().optional().describe('The UPI id customers pay to.'),
+      gstin: z.string().optional(),
+      state: z.string().optional(),
+      website: z.string().optional(),
+    },
+    approvalSpec: (args) => {
+      const fields = Object.entries(args).filter(([, v]) => typeof v === 'string' && v.trim());
+      if (!fields.length) throw new ToolError('NOTHING_TO_SET', 'Name at least one shop detail to set.');
+      return {
+        action: 'set_shop_details',
+        recipient: args.name || setting('shop_name') || 'the shop',
+        channel: 'own-store',
+        words: `Set the shop's ${fields.map(([k]) => k).join(', ')} to ${fields.map(([, v]) => v).join(', ')}`,
+        payload: Object.fromEntries(fields),
+      };
+    },
+    handler: (args) => {
+      const fields = Object.entries(args).filter(([, v]) => typeof v === 'string' && v.trim());
+      if (!fields.length) throw new ToolError('NOTHING_TO_SET', 'Name at least one shop detail to set.');
+      for (const [k, v] of fields) setSetting(`shop_${k === 'address' ? 'address' : k === 'website' ? 'website' : k}`, String(v).trim());
+      return {
+        data: {
+          shop: {
+            name: setting('shop_name') || null,
+            address: setting('shop_address') || null,
+            phone: setting('shop_phone') || null,
+            upi: setting('shop_upi') || null,
+            gstin: setting('shop_gstin') || null,
+            state: setting('shop_state') || null,
+            website: setting('shop_website') || null,
+          },
+          next: 'Every document made from now on prints these. Make the receipt or invoice again to see it.',
+        },
+      };
+    },
+    summary: (a, env) => `shop details set for ${env?.data?.shop?.name || 'the shop'}`,
+  },
   {
     name: 'record_cash_sale',
     title: 'Record a sale and the money for it',
