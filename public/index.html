@@ -287,8 +287,11 @@
             text-transform:uppercase;margin-top:.35rem;line-height:1.5}
   .rows input:not(:checked) + .mk{background:transparent;border:1px solid var(--hair2);transform:scale(.72)}
   .rows .name{font-size:var(--t-name);font-weight:700;letter-spacing:-.012em}
+  /* In a half-width phone cell the count breaks after "52" and leaves "actions"
+     alone on a line. Balanced, it breaks at the middot instead: "8 tools ·" over
+     "52 actions". Browsers without balance wrap as they did before. */
   .rows .count{display:block;font-family:var(--mono);font-size:var(--t-section);letter-spacing:.04em;
-               text-transform:uppercase;color:var(--mut);margin-top:.55rem;text-align:left}
+               text-transform:uppercase;color:var(--mut);margin-top:.55rem;text-align:left;text-wrap:balance}
   .rows .docs{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.03em;
               text-transform:uppercase;color:var(--mut);margin-top:.35rem;line-height:1.5}
   .rows input{position:absolute;opacity:0;width:0;height:0;font-size:var(--t-body)}
