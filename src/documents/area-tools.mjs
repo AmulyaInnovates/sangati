@@ -765,11 +765,17 @@ const time = [
     description: 'Makes a printable agenda from supplied topics, with optional minutes and space to note decisions. Does not read meetings, book time, or invite anyone.',
     input: {
       agenda_title: z.string().trim().min(1).max(90),
-      agenda_topics: z.array(z.object({topic:z.string().trim().min(1).max(150),minutes:z.number().int().min(1).max(240).optional()})).min(1).max(12),
+      agenda_topics: z.array(z.union([
+        z.string().trim().min(1).max(150),
+        z.object({ topic: z.string().trim().min(1).max(150), minutes: z.number().int().min(1).max(240).optional() }),
+      ])).min(1).max(12).describe('The topics, in order. A plain line is enough: ["stock levels", "the short delivery"]. Give {topic, minutes} when the time each one takes is known.'),
     },
     words: () => 'Make a printable meeting agenda from the supplied topics.',
     build: async ({ agenda_title, agenda_topics }, ctx) => {
       const { makeAndFile } = await import('./make.mjs');
+      // A plain line is a topic with no minutes: it is not a mistake, and refusing
+      // over the shape is how a model gives up.
+      agenda_topics = agenda_topics.map((t) => (typeof t === 'string' ? { topic: t } : t));
       const timed = agenda_topics.every(t=>t.minutes !== undefined);
       const total = timed ? agenda_topics.reduce((n,t)=>n+t.minutes,0) : null;
       const blocks=[{type:'table',columns:[{header:'Item',width:42},{header:'Topic',width:350},{header:'Minutes',width:95,align:'right'}],rows:agenda_topics.map((t,i)=>[i+1,t.topic,t.minutes??''])}];

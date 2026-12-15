@@ -155,7 +155,8 @@ export const timeTools = [
     description: 'Creates an event or moves an existing one, on the calendar in use. It stops for one yes bound to this exact change: this title, this time, this calendar.',
     source: store.SOURCE.events,
     input: {
-      summary: z.string().describe('Event title.'),
+      summary: z.string().describe('Event title.').optional(),
+      title: z.string().optional().describe('The same thing as summary. A model that says "title" for an event means this, and being refused over the word is not a help to anyone.'),
       start: z.string().describe('ISO start, e.g. 2026-12-12T16:00:00+05:30'),
       end: z.string().describe('ISO end.'),
       calendar_id: z.string().default('primary'),
@@ -164,6 +165,9 @@ export const timeTools = [
       location: z.string().optional(),
     },
     approvalSpec: (args) => {
+      const named = String(args.summary || args.title || '').trim();
+      if (!named) throw new ToolError('NO_TITLE', 'An event needs its title: send summary, or title, and the same thing happens. Nothing was written.');
+      args.summary = named;
       if (args.event_id && !useGoogle() && !store.eventById(args.event_id)) {
         throw new ToolError('NO_EVENT', `No event ${args.event_id} to move. Nothing was moved.`);
       }
