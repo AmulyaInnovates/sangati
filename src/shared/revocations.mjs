@@ -30,6 +30,12 @@ export const REVOKED = [
   // then called back before it was ever published, so anyone can prove the list
   // works. The key is in public/revoked-demo-key.json with this id beside it.
   { kid: 'kid_ds7G-xmkzKb8xyaM', not_after: '2026-12-11T00:00:00Z', reason: 'published as a test of the revocation list' },
+  // A one-day time key, minted on the night of 15-16 Dec 2026 to prove that the
+  // day brief's weather line really fetches a forecast on a licensed book, since
+  // the shared preview refuses anything that leaves the book. It was never shown
+  // to anyone, and it was called back in the same run rather than left to expire:
+  // a credential nobody needs should not exist.
+  { kid: 'kid_q64ycG4Bzk3zO9e1', reason: 'a one-day key minted to prove one public fetch, called back in the same run' },
 ];
 
 // The key's id: a hash of the exact signed payload, so two keys for the same
