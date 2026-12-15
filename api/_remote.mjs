@@ -121,6 +121,13 @@ export async function authorise(req, area) {
     // account and exactly the areas that account's rows say, so it is checked
     // the same way and widens nothing.
     const cred = verifyCredential(key);
+    if (!cred.ok && String(key).startsWith('sang_cred_')) {
+      // A credential the dashboard made, on an account that has bought nothing
+      // yet, is valid and covers no area. Calling it "not a licence key" sends a
+      // person looking for the wrong problem: the key is fine, the account has
+      // no area in force.
+      return refusal(403, 'CREDENTIAL_NO_AREA', `That credential is real, but it is not usable yet: ${cred.reason}. Pick an area on the account page first, then the same key works.`);
+    }
     if (cred.ok) {
       const grantsFor = (areas) => new ScopeSet([`${area}:R`, `${area}:D`, `${area}:A`, 'gate:read', 'gate:chat']);
       if (PRICED_AREAS.includes(area) && !cred.areas.includes(area)) {
