@@ -56,13 +56,15 @@ export default async function handler(req, res) {
     const out = await withBook(() => {
       const row = get('SELECT value FROM settings WHERE key = ?', 'mcp_last_call');
       const list = all('SELECT value FROM settings WHERE key = ?', 'mcp_areas');
+      const mail = get('SELECT value FROM settings WHERE key = ?', 'owner_email');
       return {
         last_call: row ? row.value : null,
         areas: list.length ? JSON.parse(list[0].value) : [],
+        email: mail ? mail.value : null,
       };
     }, { account: book || session0.sub });
     res.setHeader('cache-control', 'no-store');
-    res.status(200).json({ connected: !!out.last_call, last_call: out.last_call, areas: out.areas, book: book || session0.sub });
+    res.status(200).json({ connected: !!out.last_call, last_call: out.last_call, areas: out.areas, book: book || session0.sub, email: out.email || null });
     return;
   }
   if (route === 'areas-remove' || url0.pathname === '/api/areas/remove') {
@@ -178,6 +180,17 @@ export default async function handler(req, res) {
   // key still names areas and still works for a client that cannot sign in.
   const sessionBook = !!(user && user.id && readAccount);
   if (sessionBook) payload.book = { account: readAccount, from: 'session' };
+  // What the signed-in browser says the account's email is. It is a label, not a
+  // proof: the session token proves the subject, and this only names it, so a tool
+  // result can tell a person which book they are talking to.
+  const saidEmail = String(req.headers['x-owner-email'] || '').trim();
+  if (sessionBook && /^[^@\s]+@[^@\s]+$/.test(saidEmail)) {
+    try {
+      await withBook(() => run("INSERT INTO settings (key, value) VALUES ('owner_email', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", saidEmail), { account: readAccount });
+    } catch (err) {
+      process.stderr.write(`[sangati-account] could not record the owner label: ${err && (err.code || err.message)}\n`);
+    }
+  }
   if ((payload.signed_in || sessionBook) && readAccount) {
     try {
       payload.stored = await withBook(() => storedFor(readAccount), { account: readAccount });

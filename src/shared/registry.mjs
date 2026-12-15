@@ -20,6 +20,7 @@ import * as approvals from './approval.mjs';
 import { recordMade, listMade, undoMade } from './made.mjs';
 import { approvalRequired, denied, failure, ok, STATUS, stub } from './envelope.mjs';
 import { nowIso } from './time.mjs';
+import { get } from './db.mjs';
 import { inr } from './format.mjs';
 import { dbLabel, tx } from './db.mjs';
 import { syncNote } from '../connectors/importer.mjs';
@@ -144,13 +145,35 @@ function readHintFor(vertical, tool) {
   return `A real id comes from a read first: ${list}. That read is where the ids on file are listed.`;
 }
 
+// Which book a call ran in, in words a person and a model can both read. The
+// account id is the server's own truth; the email is whatever the signed-in
+// browser told us when it loaded the account page, stored in that book. A person
+// spent an hour tonight talking to one account while looking at another, and the
+// output said nothing about it.
+export function describeBook(account) {
+  const who = account ? String(account) : null;
+  if (!who) return null;
+  let email = null;
+  try { email = get('SELECT value FROM settings WHERE key = ?', 'owner_email')?.value || null; } catch { email = null; }
+  const label = email || who;
+  return {
+    account: who,
+    email,
+    says: `This call ran in the book of ${label}. If the account you are signed in to on the dashboard is not ${label}, you are talking to a different book.`,
+  };
+}
+
 export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mcp-client', log = () => {}, account = 'demo' }) {
   const ts = nowIso();
   // One tool can carry several actions with different scopes: reading the
   // invoices is R, creating one is A. The scope that is checked, recorded and
   // reported is the scope of the action this call asked for, never the union.
   const callScope = typeof tool.scopeFor === 'function' ? tool.scopeFor(args) : tool.scope;
-  const base = { tool: tool.name, vertical: vertical.id, scope: callScope, source: tool.source, timestamp: ts };
+  // Which book this call runs in, in the result itself. A person could not tell
+  // tonight whether their connector was talking to the account on their screen or
+  // to another one, and the answer has to be in the output, not inferred.
+  const book = describeBook(account);
+  const base = { tool: tool.name, vertical: vertical.id, scope: callScope, source: tool.source, timestamp: ts, book };
   const record = (extra) => audit.record({ vertical: vertical.id, tool: tool.name, scope: callScope, caller, ts, source: tool.source, ...extra });
 
   // Switch (rule 05): the owner can turn any tool off. Off means off.

@@ -1196,7 +1196,11 @@ async function loadAccount() {
   try { pastedNow = sessionStorage.getItem('sangati_key_pasted') === '1'; } catch (e) { pastedNow = false; }
   let payload = null;
   try {
-  const res = await fetch('/api/account', { headers: { ...headers, 'x-licence-key': key, ...(pastedNow ? { 'x-key-pasted': '1' } : {}) } });
+  // The email is a label for this browser's session, so a tool result can say
+  // whose book it wrote to. The session token is what proves the account.
+  let ownerEmail = '';
+  try { if (clerk && clerk.user && clerk.user.primaryEmailAddress) ownerEmail = clerk.user.primaryEmailAddress.emailAddress || ''; } catch (e) { ownerEmail = ''; }
+  const res = await fetch('/api/account', { headers: { ...headers, 'x-licence-key': key, ...(ownerEmail ? { 'x-owner-email': ownerEmail } : {}), ...(pastedNow ? { 'x-key-pasted': '1' } : {}) } });
     if (!res.ok) { notice('no-server'); return; }
     payload = await res.json();
   } catch (e) {
@@ -1270,6 +1274,17 @@ function arrangeForSession() {
     if (lab) lab.style.display = 'none';
     const pasteline = keysec.querySelector('.pasteline');
     if (pasteline) pasteline.style.display = 'none';
+    // The strip has its own display rules, so a closed <details> alone does not
+    // hide it: drive the visibility from the open state.
+    keysec.style.display = 'none';
+    aside.addEventListener('toggle', () => { keysec.style.display = aside.open ? '' : 'none'; });
+  }
+  // The paste form is written into #app, which sits above every section: the first
+  // load of the page has no session token yet, so it renders for a person who turns
+  // out to be signed in. It belongs in the aside with the rest of the key.
+  const appBox = document.getElementById('app');
+  if (appBox && appBox.children.length) {
+    for (const child of [...appBox.children]) aside.appendChild(child);
   }
   for (const el of [store, clients, acct, keys, aside]) if (el) parent.appendChild(el);
 }
@@ -1292,7 +1307,7 @@ async function checkConnection() {
     if (body.connected) {
       const when = new Date(body.last_call);
       const label = when.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-      say.innerHTML = '<b>Connected.</b> Your connector reached Sangati on ' + esc(label) + (body.areas && body.areas.length ? ' (' + esc(body.areas.join(', ')) + ')' : '') + '.';
+      say.innerHTML = '<b>Connected.</b> Your connector reached Sangati on ' + esc(label) + (body.areas && body.areas.length ? ' (' + esc(body.areas.join(', ')) + ')' : '') + '. It talks to the book of <b>' + esc(body.email || body.book || 'this account') + '</b>.';
     } else {
       say.innerHTML = '<b>Not yet.</b> Nothing has reached us from a connector on this account. Finish the steps above, then check again.';
     }
