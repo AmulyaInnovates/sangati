@@ -25,7 +25,14 @@ ok('it expires in fifteen minutes', Math.abs(good.exp - Math.floor(Date.now() / 
 
 const link = openLink({ id: 'f_abc', account: 'buyer-test' });
 ok('the open link is absolute', link.startsWith('https://example.test/api/v1/files/f_abc?t='), link);
-ok('the open link carries the token', link.split('?t=')[1] === token);
+// The link is signed at the moment it is made, so its token is a second token for
+// the same file and the same account, not the same string: the expiry is stamped
+// to the millisecond and the clock moves between the two calls. What matters is
+// that the token in the link verifies for this file and this account.
+const carried = link.split('?t=')[1];
+ok('the open link carries a token for this file and this account',
+  verifyFileToken(carried, 'f_abc').ok === true && verifyFileToken(carried, 'f_abc').account === 'buyer-test',
+  carried);
 
 const later = Date.now() + 16 * 60 * 1000;
 ok('an expired token says so', verifyFileToken(token, 'f_abc', later).reason === 'EXPIRED');
