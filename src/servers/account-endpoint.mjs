@@ -91,6 +91,15 @@ export function makeAccountHandler({ verify = verifySession, limit = limited, re
       // inside it: this account's rows, never another's.
       await withBook(async () => {
         await ready();
+        // Leave the same mark the per-area endpoint leaves, so the account page can
+        // tell a person their connector has reached us.
+        try {
+          run("INSERT INTO settings (key, value) VALUES ('mcp_last_call', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", new Date().toISOString());
+          const held = get("SELECT value FROM settings WHERE key = 'mcp_areas'");
+          const seen = new Set(held ? JSON.parse(held.value) : []);
+          seen.add('account');
+          run("INSERT INTO settings (key, value) VALUES ('mcp_areas', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify([...seen]));
+        } catch { /* a mark is a convenience, never a reason to refuse a call */ }
         const areas = entitledAreas(account);
         if (!areas.length) {
           res.status(403).json({ error: 'NO_ENTITLEMENT', message: entitlementSummary(account).note });
