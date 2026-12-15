@@ -30,6 +30,19 @@ function i_am_not_a_prediction() {
 import { quickFinanceTools } from './quick.mjs';
 import { rulesTool } from '../../shared/rules-tool.mjs';
 
+// What a bill is worth in rupees. A bill in another currency carries the rate that
+// was taken and the day it was taken, so the rupees are that day's and not
+// today's. Used by the approval words and by the write, so the two cannot
+// disagree about the number.
+function billRupees(args) {
+  const foreign = args.currency && String(args.currency).toUpperCase() !== 'INR';
+  if (!foreign) return Number(args.amount_paise);
+  const fx = Number(args.amount_foreign);
+  const rate = Number(args.rate);
+  if (!Number.isFinite(fx) || fx <= 0 || !Number.isFinite(rate) || rate <= 0) return NaN;
+  return Math.round(fx * 100 * rate);
+}
+
 export const financeTools = [
   {
     name: 'track_expenses_and_subscriptions',
@@ -99,7 +112,7 @@ export const financeTools = [
     summary: (a, env) => `finance ${a.op || 'summary'}${env?.data?.imported ? `, ${env.data.imported} rows` : ''}`,
   },
 
-  {
+{
     name: 'manage_bills_and_payments',
     title: 'Manage bills and payments',
     scope: 'D·A',
@@ -189,7 +202,7 @@ export const financeTools = [
       }
       if (op === 'add') {
         const bill = store.addBill({
-          vendor: args.vendor, description: args.description || null, amountPaise: args.amount_paise,
+          vendor: args.vendor, description: args.description || null, amountPaise: billRupees(args),
           dueOn: args.due_on, source: 'typed',
           note: args.currency && String(args.currency).toUpperCase() !== 'INR'
             ? `${args.amount_foreign} ${String(args.currency).toUpperCase()} at ${args.rate} rupees each, rate taken on ${args.rate_on}`
