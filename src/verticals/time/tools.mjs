@@ -18,6 +18,7 @@ import * as store from './store.mjs';
 import { documentToolsFor } from '../../documents/area-tools.mjs';
 import { timeExtraTools } from './tools-extra.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
+import { rulesTool } from '../../shared/rules-tool.mjs';
 
 const CAL_SOURCE = 'Google Calendar MCP server (https://calendarmcp.googleapis.com/mcp/v1)';
 const TASK_SOURCE = 'Google Tasks MCP server (https://tasksmcp.googleapis.com/mcp/v1)';
@@ -397,6 +398,7 @@ export const timeVertical = {
     ...timeTools,
     ...timeExtraTools,
     ...documentToolsFor('time'),
+    rulesTool('time', 'your time'),
     findTool('time'),
     ...leavesFor('time', ['zapier_action', 'google_read', 'google_write', 'fetch_page', 'weather', 'place']),
   ]),

@@ -224,14 +224,14 @@ await check('the GST gaps read names the invoices with no tax row, and says it i
 
 console.log('\nthe guardrails');
 await check('every new finance tool is real, and every A tool stops for a yes', async () => {
-  const names = ['record_gst_entry', 'prepare_gst_return', 'read_receivables_ageing', 'suggest_bank_matches', 'match_bank_row', 'add_loan', 'read_loans', 'pay_emi', 'add_savings_goal', 'save_towards_goal', 'read_savings_goals', 'set_aside_tax', 'read_tax_set_aside', 'read_payables', 'add_credit_note', 'read_credit_notes', 'monthly_close', 'compare_months', 'read_gst_gaps'];
+  const names = ['record_gst_entry', 'prepare_gst_return', 'read_receivables_ageing', 'suggest_bank_matches', 'match_bank_row', 'add_loan', 'read_loans', 'pay_emi', 'add_savings_goal', 'save_towards_goal', 'read_savings_goals', 'set_aside_tax', 'read_tax_set_aside', 'read_payables', 'add_credit_note', 'read_credit_notes', 'monthly_close', 'compare_months', 'read_gst_gaps', 'rules'];
   for (const n of names) {
     const t = tool(n);
     assert(t, `${n} is not on the finance server`);
     assert(t.built === 'real', `${n} is ${t.built}`);
     if (String(t.scope).includes('A')) assert(typeof t.approvalSpec === 'function', `${n} can act with no approval step`);
   }
-  assert(V.tools.length === 12, `${V.tools.length} tools on the area`);
+  assert(V.tools.length === 13, `${V.tools.length} tools on the area`);
 });
 
 await check('no tool here moves money', async () => {

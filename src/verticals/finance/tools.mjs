@@ -28,6 +28,7 @@ function i_am_not_a_prediction() {
 
 
 import { quickFinanceTools } from './quick.mjs';
+import { rulesTool } from '../../shared/rules-tool.mjs';
 
 export const financeTools = [
   {
@@ -381,5 +382,5 @@ export const financeVertical = {
   name: 'Financial management',
   mcpName: 'sangati-finance',
   summary: 'Position, bills and subscriptions on our own store, plus the leaves finance needs. None of them moves money.',
-  tools: mergedTools('finance', [...financeTools, ...quickFinanceTools, ...financeExtraTools, ...creditScoreTools, ...cardTools, ...documentToolsFor('finance'), ...leavesFor('finance', ['payment_link', 'list_store_read', 'list_store_append', 'zapier_action', 'fetch_page', 'currency']), findTool('finance')]),
+  tools: mergedTools('finance', [...financeTools, ...quickFinanceTools, ...financeExtraTools, ...creditScoreTools, ...cardTools, ...documentToolsFor('finance'), ...leavesFor('finance', ['payment_link', 'list_store_read', 'list_store_append', 'zapier_action', 'fetch_page', 'currency']), rulesTool('finance', 'your money'), findTool('finance')]),
 };

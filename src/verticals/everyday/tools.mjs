@@ -27,6 +27,7 @@ import { deliver } from '../../shared/transports.mjs';
 import { shop } from '../business/seed.mjs';
 import { openLink } from '../../shared/signed-link.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
+import { rulesTool } from '../../shared/rules-tool.mjs';
 
 export const everydayTools = [
   ...posterTools,
@@ -542,6 +543,7 @@ export const everydayVertical = {
     ...documentToolsFor('everyday'),
     ...fileTools,
     ...commonFor('everyday', ['draft_email', 'send_email', 'fill_form']),
+    rulesTool('everyday', 'everyday operations'),
     findTool('everyday'),
     ...leavesFor('everyday', ['zapier_action', 'google_read', 'google_write', 'payment_link', 'list_store_read', 'list_store_append', 'fetch_page', 'weather', 'place', 'pincode']),
   ]),

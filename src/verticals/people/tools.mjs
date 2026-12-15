@@ -20,6 +20,7 @@ import { deliver } from '../../shared/transports.mjs';
 import { shop } from '../business/seed.mjs';
 import { daysBetween, ymd, isRealDate } from '../../shared/time.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
+import { rulesTool } from '../../shared/rules-tool.mjs';
 
 export const peopleTools = [
   {
@@ -377,6 +378,7 @@ export const peopleVertical = {
     ...familyTools,
     ...commonFor('people', ['draft_email', 'send_email']),
     ...contactImportTools,
+    rulesTool('people', 'your people'),
     findTool('people'),
     ...leavesFor('people', ['zapier_action', 'google_read', 'google_write', 'fetch_page']),
   ]),

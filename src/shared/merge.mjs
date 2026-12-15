@@ -66,6 +66,9 @@ export const GROUPS = {
       ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
       ['pincode', 'pincode'], ['ifsc', 'ifsc'], ['currency', 'currency'],
     ] },
+    { name: 'rules', title: 'What watches this area on its own', description: 'The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns one off without deleting it, and a run now, which is a dry run unless you ask for a real one.', ops: [
+      ['read', 'rules', 'read'], ['switch', 'rules', 'switch'], ['run', 'rules', 'run'],
+    ] },
     { name: 'find', title: 'Find one thing across the book', description: 'One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing.', ops: [
       ['search', 'find'],
     ] },
@@ -120,6 +123,9 @@ export const GROUPS = {
       ['zapier', 'zapier_action'], ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
       ['currency', 'currency'],
     ] },
+    { name: 'rules', title: 'What watches this area on its own', description: 'The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns one off without deleting it, and a run now, which is a dry run unless you ask for a real one.', ops: [
+      ['read', 'rules', 'read'], ['switch', 'rules', 'switch'], ['run', 'rules', 'run'],
+    ] },
     { name: 'find', title: 'Find one thing across the book', description: 'One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing.', ops: [
       ['search', 'find'],
     ] },
@@ -148,6 +154,9 @@ export const GROUPS = {
     { name: 'connect', title: 'Another service', description: 'Google Calendar and Tasks, Zapier, a page read off the web, and the weather and the coordinates of a place, neither of which needs a key.', ops: [
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'], ['fetch_page', 'fetch_page'],
       ['weather', 'weather'], ['place', 'place'],
+    ] },
+    { name: 'rules', title: 'What watches this area on its own', description: 'The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns one off without deleting it, and a run now, which is a dry run unless you ask for a real one.', ops: [
+      ['read', 'rules', 'read'], ['switch', 'rules', 'switch'], ['run', 'rules', 'run'],
     ] },
     { name: 'find', title: 'Find one thing across the book', description: 'One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing.', ops: [
       ['search', 'find'],
@@ -188,6 +197,9 @@ export const GROUPS = {
     { name: 'connect', title: 'Another service', description: 'Zapier, and a page read off the web.', ops: [
       ['zapier', 'zapier_action'], ['fetch_page', 'fetch_page'],
     ] },
+    { name: 'rules', title: 'What watches this area on its own', description: 'The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns one off without deleting it, and a run now, which is a dry run unless you ask for a real one.', ops: [
+      ['read', 'rules', 'read'], ['switch', 'rules', 'switch'], ['run', 'rules', 'run'],
+    ] },
     { name: 'find', title: 'Find one thing across the book', description: 'One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing.', ops: [
       ['search', 'find'],
     ] },
@@ -220,6 +232,9 @@ export const GROUPS = {
     ] },
     { name: 'connect', title: 'Another service', description: 'Google, Zapier, and a page read off the web.', ops: [
       ['google_read', 'google_read'], ['google_write', 'google_write'], ['zapier', 'zapier_action'], ['fetch_page', 'fetch_page'],
+    ] },
+    { name: 'rules', title: 'What watches this area on its own', description: 'The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns one off without deleting it, and a run now, which is a dry run unless you ask for a real one.', ops: [
+      ['read', 'rules', 'read'], ['switch', 'rules', 'switch'], ['run', 'rules', 'run'],
     ] },
     { name: 'find', title: 'Find one thing across the book', description: 'One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing.', ops: [
       ['search', 'find'],
@@ -280,6 +295,9 @@ export const GROUPS = {
       ['payment_link', 'payment_link'], ['list_read', 'list_store_read'], ['list_append', 'list_store_append'], ['fetch_page', 'fetch_page'],
       ['weather', 'weather'], ['place', 'place'], ['pincode', 'pincode'],
     ] },
+    { name: 'rules', title: 'What watches this area on its own', description: 'The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns one off without deleting it, and a run now, which is a dry run unless you ask for a real one.', ops: [
+      ['read', 'rules', 'read'], ['switch', 'rules', 'switch'], ['run', 'rules', 'run'],
+    ] },
     { name: 'find', title: 'Find one thing across the book', description: 'One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing.', ops: [
       ['search', 'find'],
     ] },
@@ -305,6 +323,9 @@ export const GROUPS = {
       ['plan', 'plan_revision'], ['revise', 'mark_revised'], ['slipped', 'read_what_slipped'],
       ['sheet', 'revision_sheet_for_document_maker'], ['marksheet', 'make_marksheet'],
       ['move', 'move_exam'], ['clashes', 'exam_clashes'], ['countdown', 'read_exam_countdown'],
+    ] },
+    { name: 'rules', title: 'What watches this area on its own', description: 'The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns one off without deleting it, and a run now, which is a dry run unless you ask for a real one.', ops: [
+      ['read', 'rules', 'read'], ['switch', 'rules', 'switch'], ['run', 'rules', 'run'],
     ] },
     { name: 'find', title: 'Find one thing across the book', description: 'One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it. It reads only the areas the key holds and writes nothing.', ops: [
       ['search', 'find'],

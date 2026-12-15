@@ -1,12 +1,12 @@
 {
- "total_tools": 69,
- "total_actions": 318,
+ "total_tools": 76,
+ "total_actions": 339,
  "areas": [
   {
    "id": "business",
    "name": "Business and entrepreneurship",
-   "tools": 9,
-   "actions": 59,
+   "tools": 10,
+   "actions": 62,
    "list": [
     {
      "name": "invoices",
@@ -131,6 +131,17 @@
      "changes": true
     },
     {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
+     "changes": true
+    },
+    {
      "name": "find",
      "title": "Find one thing across the book",
      "actions": [
@@ -144,8 +155,8 @@
   {
    "id": "finance",
    "name": "Financial management",
-   "tools": 12,
-   "actions": 56,
+   "tools": 13,
+   "actions": 59,
    "list": [
     {
      "name": "books",
@@ -291,6 +302,17 @@
      "changes": true
     },
     {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
+     "changes": true
+    },
+    {
      "name": "find",
      "title": "Find one thing across the book",
      "actions": [
@@ -304,8 +326,8 @@
   {
    "id": "time",
    "name": "Time and productivity",
-   "tools": 8,
-   "actions": 27,
+   "tools": 9,
+   "actions": 30,
    "list": [
     {
      "name": "calendar",
@@ -390,6 +412,17 @@
      "changes": true
     },
     {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
+     "changes": true
+    },
+    {
      "name": "find",
      "title": "Find one thing across the book",
      "actions": [
@@ -403,8 +436,8 @@
   {
    "id": "health",
    "name": "Health and wellbeing",
-   "tools": 10,
-   "actions": 38,
+   "tools": 11,
+   "actions": 41,
    "list": [
     {
      "name": "appointments",
@@ -516,6 +549,17 @@
      "changes": true
     },
     {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
+     "changes": true
+    },
+    {
      "name": "find",
      "title": "Find one thing across the book",
      "actions": [
@@ -529,8 +573,8 @@
   {
    "id": "people",
    "name": "People and relationships",
-   "tools": 9,
-   "actions": 34,
+   "tools": 10,
+   "actions": 37,
    "list": [
     {
      "name": "family",
@@ -630,6 +674,17 @@
      "changes": true
     },
     {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
+     "changes": true
+    },
+    {
      "name": "find",
      "title": "Find one thing across the book",
      "actions": [
@@ -643,8 +698,8 @@
   {
    "id": "everyday",
    "name": "Everyday operations",
-   "tools": 16,
-   "actions": 71,
+   "tools": 17,
+   "actions": 74,
    "list": [
     {
      "name": "bills",
@@ -837,6 +892,17 @@
      "changes": true
     },
     {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
+     "changes": true
+    },
+    {
      "name": "find",
      "title": "Find one thing across the book",
      "actions": [
@@ -850,8 +916,8 @@
   {
    "id": "education",
    "name": "Education",
-   "tools": 5,
-   "actions": 33,
+   "tools": 6,
+   "actions": 36,
    "list": [
     {
      "name": "syllabus",
@@ -915,6 +981,17 @@
       "countdown"
      ],
      "about": "An exam written into the calendar with the work due before it in the task list, one more piece of work, the exams ahead with the days left and what is…",
+     "changes": true
+    },
+    {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
      "changes": true
     },
     {

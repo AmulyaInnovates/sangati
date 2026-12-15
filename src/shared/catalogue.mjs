@@ -6,44 +6,44 @@ export const CATALOGUE = [
   {
     "id": "business",
     "name": "Business and entrepreneurship",
-    "tools": 9,
-    "actions": 59
+    "tools": 10,
+    "actions": 62
   },
   {
     "id": "finance",
     "name": "Financial management",
-    "tools": 12,
-    "actions": 56
+    "tools": 13,
+    "actions": 59
   },
   {
     "id": "time",
     "name": "Time and productivity",
-    "tools": 8,
-    "actions": 27
+    "tools": 9,
+    "actions": 30
   },
   {
     "id": "health",
     "name": "Health and wellbeing",
-    "tools": 10,
-    "actions": 38
+    "tools": 11,
+    "actions": 41
   },
   {
     "id": "people",
     "name": "People and relationships",
-    "tools": 9,
-    "actions": 34
+    "tools": 10,
+    "actions": 37
   },
   {
     "id": "everyday",
     "name": "Everyday operations",
-    "tools": 16,
-    "actions": 71
+    "tools": 17,
+    "actions": 74
   },
   {
     "id": "education",
     "name": "Education",
-    "tools": 5,
-    "actions": 33
+    "tools": 6,
+    "actions": 36
   }
 ];
 

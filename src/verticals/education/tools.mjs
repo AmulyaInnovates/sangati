@@ -23,6 +23,7 @@ import { educationReportTools, educationSheetTools } from './reports.mjs';
 import * as everyday from '../everyday/store.mjs';
 import { canKeepDocuments } from '../../shared/doc-dir.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
+import { rulesTool } from '../../shared/rules-tool.mjs';
 
 // A file can be named by a path on this machine or by the id the upload endpoint
 // handed back; refPath settles which before anything is read.
@@ -891,6 +892,7 @@ export const educationVertical = {
     workedSolution,
     markingCheck,
     educationChart,
-      findTool('education'),
+      rulesTool('education', 'studies'),
+    findTool('education'),
 ]),
 };

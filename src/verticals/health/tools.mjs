@@ -20,6 +20,7 @@ import { inr } from '../../shared/format.mjs';
 import { daysBetween, ymd } from '../../shared/time.mjs';
 import { encryptionState } from '../../shared/sealed.mjs';
 import * as timeStore from '../time/store.mjs';
+import { rulesTool } from '../../shared/rules-tool.mjs';
 
 const CLINIC_SOURCE = 'the owner\'s own record of the clinic and the call';
 
@@ -478,6 +479,7 @@ export const healthVertical = {
     ...healthTools,
     ...healthExtraTools,
     ...documentToolsFor('health'),
+    rulesTool('health', 'your health'),
     findTool('health'),
     ...leavesFor('health', ['zapier_action', 'fetch_page']),
   ]),

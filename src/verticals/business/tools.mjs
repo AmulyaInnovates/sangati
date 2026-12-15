@@ -22,6 +22,7 @@ import { websiteTools, shopWebsite } from './site.mjs';
 import { indiamartTools } from './indiamart.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
 import { setting, setSetting } from '../../shared/db.mjs';
+import { rulesTool } from '../../shared/rules-tool.mjs';
 
 const CHANNELS = z.enum(['whatsapp', 'sms']).describe('Delivery channel. whatsapp is the only one wired.');
 
@@ -1103,7 +1104,7 @@ export const businessVertical = {
   name: 'Business and entrepreneurship',
   mcpName: 'sangati-business',
   summary: 'A shop\'s dues, stock and customers, on a real store.',
-  tools: mergedTools('business', [...businessTools, ...documentToolsFor('business'), findTool('business')]),
+  tools: mergedTools('business', [...businessTools, ...documentToolsFor('business'), rulesTool('business', 'the shop'), findTool('business')]),
   seed: seedBusiness,
   onSeed: seedBusiness,
 };

@@ -200,14 +200,14 @@ await check('a task whose day has passed is late, and one with no day is not', a
 
 console.log('\nthe guardrails');
 await check('every new time tool is real, and every A tool stops for a yes', async () => {
-  const names = ['plan_week', 'add_recurring_block', 'protect_block', 'meeting_prep', 'read_planned_vs_done', 'weekly_review', 'read_week_load', 'read_overdue_tasks'];
+  const names = ['plan_week', 'add_recurring_block', 'protect_block', 'meeting_prep', 'read_planned_vs_done', 'weekly_review', 'read_week_load', 'read_overdue_tasks', 'rules'];
   for (const n of names) {
     const t = tool(n);
     assert(t, `${n} is not on the time server`);
     assert(t.built === 'real', `${n} is ${t.built}`);
     if (String(t.scope).includes('A')) assert(typeof t.approvalSpec === 'function', `${n} can act with no approval step`);
   }
-  assert(V.tools.length === 8, `${V.tools.length} tools on the area`);
+  assert(V.tools.length === 9, `${V.tools.length} tools on the area`);
 });
 
 console.log(`\n${pass} passed, ${fail} failed\n`);
