@@ -38,11 +38,14 @@
        43 font sizes and five of them (9.28, 9.6, 9.92, 10.24, 10.56px) were the
        same small mono label at five widths; 14.4, 14.72, 15.04, 15.2 and 15.68px
        were the same secondary line. A size is now a token or it is a bug. */
-    --t-micro:.52rem;   /* 9px    the smallest mono: tags, ticks, counts */
-    --t-label:.56rem;    /* 9.6px  mono labels, buttons, caps */
-    --t-section:.6rem; /* 10.6px a section label, the step rail */
-    --t-code:.68rem;    /* 11.5px mono body inside a figure or a command */
-    --t-fine:.8rem;    /* 13.8px fine print */
+    /* The small mono steps used to be written for a 16px root and rendered at
+       8.32, 8.96 and 9.6px, which is under anything a person reads at arm's
+       length. They now start at 11.2px on the phone and go up from there. */
+    --t-micro:.7rem;     /* 11.2px the smallest mono: tags, ticks, counts */
+    --t-label:.72rem;    /* 11.5px mono labels, buttons, caps */
+    --t-section:.76rem;  /* 12.2px a section label, the step rail */
+    --t-code:.72rem;     /* 11.5px mono body inside a figure or a command */
+    --t-fine:.8rem;      /* 12.8px fine print */
     --t-small:.94rem;   /* 15px   secondary body */
     --t-body:.95rem;      /* 16px   the base step: a paragraph, a yes or a no */
     --t-lead:1rem;   /* 17px   a lead line under a heading */
@@ -211,7 +214,9 @@
   .proof .cell:nth-child(even){padding-left:1.1rem;border-left:1px solid var(--hair)}
   .proof .cell:nth-child(n+3){border-top:1px solid var(--hair)}
   .proof .v{font-size:var(--t-figure);line-height:1;font-weight:700;letter-spacing:-.035em}
-  .proof .k{margin:var(--s-1) 0 0;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.13em;
+  /* the label is bigger now, so its tracking is tighter: "tools · 311 actions"
+     has to stay on one line in a half-width cell on a 360 phone. */
+  .proof .k{margin:var(--s-1) 0 0;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.02em;
             text-transform:uppercase;color:var(--mut);line-height:1.4}
   .proof .cap{grid-column:1/-1;padding:.8rem 0;border-top:1px solid var(--hair);
               font-size:var(--t-fine);line-height:1.5;color:var(--mut)}
@@ -278,13 +283,13 @@
      sits at about 2.6:1 on it */
   .rows .allcell button[aria-pressed="true"] .hint2,
   .rows .allcell button[aria-pressed="true"] .count{color:var(--ink)}
-  .rows .allcell .hint2{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.07em;
+  .rows .allcell .hint2{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.03em;
             text-transform:uppercase;margin-top:.35rem;line-height:1.5}
   .rows input:not(:checked) + .mk{background:transparent;border:1px solid var(--hair2);transform:scale(.72)}
   .rows .name{font-size:var(--t-name);font-weight:700;letter-spacing:-.012em}
-  .rows .count{display:block;font-family:var(--mono);font-size:var(--t-section);letter-spacing:.1em;
+  .rows .count{display:block;font-family:var(--mono);font-size:var(--t-section);letter-spacing:.04em;
                text-transform:uppercase;color:var(--mut);margin-top:.55rem;text-align:left}
-  .rows .docs{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.07em;
+  .rows .docs{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.03em;
               text-transform:uppercase;color:var(--mut);margin-top:.35rem;line-height:1.5}
   .rows input{position:absolute;opacity:0;width:0;height:0;font-size:var(--t-body)}
   #areacount{font-size:var(--t-body)}
@@ -302,7 +307,7 @@
   .pick{margin:1.2rem 0 0;font-size:var(--t-big);line-height:1.02;font-weight:700;letter-spacing:-.045em;
         transition:transform .25s ease}
   .pick.pop{transform:scale(1.035)}
-  .pick-meta{margin:var(--s-2) 0 0;font-family:var(--mono);font-size:var(--t-label);letter-spacing:.1em;
+  .pick-meta{margin:var(--s-2) 0 0;font-family:var(--mono);font-size:var(--t-label);letter-spacing:.04em;
              text-transform:uppercase;color:var(--mut);line-height:1.6}
 
   /* band */
@@ -620,7 +625,7 @@
   .csteps{margin:.85rem 0 0;padding-left:1.05rem;font-size:var(--t-small);line-height:1.45}
   .csteps li{margin:.3rem 0}
   .csteps code.cmd{font-family:var(--mono);font-size:var(--t-section);border-bottom:1px solid var(--hair2)}
-  .cstate{margin:.7rem 0 0;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.1em;
+  .cstate{margin:.7rem 0 0;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.04em;
           text-transform:uppercase;color:var(--mut);line-height:1.55}
   /* the box keeps one height whatever is in it, so nothing below it moves when
      the pick changes */
@@ -673,10 +678,10 @@
      exactly the widths and sizes it already has. */
   @media (min-width:64rem){
     :root{
-      --t-micro:.68rem;    /* 10.9px */
-      --t-label:.7rem;     /* 11.2px */
-      --t-section:.75rem;  /* 12px   */
-      --t-code:.8rem;      /* 12.8px */
+      --t-micro:.78rem;    /* 12.5px */
+      --t-label:.8rem;     /* 12.8px */
+      --t-section:.85rem;  /* 13.6px */
+      --t-code:.9rem;      /* 14.4px */
       --t-fine:.94rem;     /* 15px   */
       --t-small:1.01rem;   /* 16.2px */
       --t-body:1.06rem;    /* 17px   */
@@ -697,6 +702,11 @@
     .proof .cap{max-width:52rem}
     .bp-sub{max-width:52rem}
     .cstate,.ccode code{letter-spacing:.04em}
+    /* the section index is navigation, so it sits on the body step, not the micro
+       step: the numbers were already raised, and the name beside them was not. */
+    .seqbar{font-size:var(--t-body)}
+    .seqbar .sname{letter-spacing:.1em}
+    .slider .ticks{font-size:var(--t-section)}
   }
 </style>
 </head>
