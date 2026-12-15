@@ -845,7 +845,7 @@
         <input type="range" id="areacount" min="0" max="7" step="1" value="1" aria-label="How many areas" aria-describedby="pickmeta">
         <div class="ticks" aria-hidden="true"><span data-n="0">0</span><span data-n="1">1</span><span data-n="2">2</span><span data-n="3">3</span><span data-n="4">4</span><span data-n="5">5</span><span data-n="6">6</span><span data-n="7">7</span></div>
       </div>
-      <p class="pricerow" aria-live="polite" aria-atomic="true"><span class="pick" id="pick">₹99</span><span class="pick-meta" id="pickmeta">a month · one of seven areas · 48 actions</span></p>
+      <p class="pricerow" aria-live="polite" aria-atomic="true"><span class="pick" id="pick">₹99</span><span class="pick-meta" id="pickmeta">a month · one area · 48 actions</span></p>
     </div>
     <p class="sr" id="picksaid" aria-live="polite"></p>
     <p><button class="cta pay" id="paybtn" type="button">pay · preview</button></p>
@@ -1024,9 +1024,9 @@ const PRICE_AREAS = [
     pickEl.textContent = n === 0 ? '\u2014' : '₹' + LADDER[n];
     pickMeta.textContent = n === 0
       ? 'a month · pick an area to see the price'
-      // the number and its noun are one unit: on a narrow phone the line may
-      // break anywhere else, but never between "52" and "actions".
-      : 'a month · ' + (n === 1 ? 'one' : n) + '\u00a0of seven areas · ' + actions + '\u00a0actions';
+      // short enough to stay on one line on a 360 phone: the rail already shows
+      // that the ladder runs to seven, so the line does not have to say it.
+      : 'a month · ' + (n === 1 ? 'one area' : n + ' areas') + ' · ' + actions + ' actions';
     // The rail is the count itself: its position, the filled part of its track and
     // the lit ticks are all n of 7, which is the number of red squares in the list.
     const rail = document.getElementById('areacount');
