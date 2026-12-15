@@ -926,6 +926,66 @@
     .mobnav .sheet a{color:var(--ink);text-decoration:none;font-size:.92rem;padding:.55rem .7rem;border-radius:8px}
     .mobnav .sheet a:hover{background:var(--lav)}
   }
+
+  /* ---- the picker and the connector, in the new component language ---- */
+  #onechoice{margin-top:1.6rem}
+  .rows{display:grid;grid-template-columns:1fr;gap:.7rem;border:0;background:transparent}
+  .rows li{border:1px solid var(--line)!important;border-radius:14px;background:var(--white);box-shadow:var(--shadow-sm);
+           overflow:hidden}
+  .rows label,.rows .allinfo{padding:1rem 1.1rem}
+  .rows .name{font-family:var(--display);font-size:1.02rem;font-weight:700;letter-spacing:-.01em}
+  .rows .count{font-family:var(--mono);font-size:.74rem;letter-spacing:.02em;color:var(--acc);text-transform:none;margin-top:.35rem}
+  .rows .docs{font-family:var(--sans);font-size:.9rem;letter-spacing:0;text-transform:none;color:var(--mut);margin-top:.3rem;line-height:1.45}
+  .rows .mk{width:1.15rem;height:1.15rem;border-radius:50%;border:1.5px solid var(--line);background:transparent;transform:none;
+            top:1.15rem;right:1.1rem}
+  .rows input:checked + .mk{background:var(--acc);border-color:var(--acc);transform:none}
+  .rows input:checked + .mk::after{content:"";position:absolute;inset:.28rem;border-radius:50%;background:#fff}
+  .rows li:has(input:checked){border-color:#c3c8f2!important;background:#FBFCFF}
+  .rows .allcell .hint2{font-family:var(--sans);font-size:.9rem;letter-spacing:0;text-transform:none;color:var(--mut)}
+  .slider input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:999px;
+    background:linear-gradient(90deg,var(--acc) 0 var(--fill,14%),#E7E7EC var(--fill,14%) 100%)}
+  .slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1.4rem;height:1.4rem;border-radius:50%;
+    background:var(--white);border:3px solid var(--acc);box-shadow:var(--shadow-sm);cursor:pointer}
+  .slider input[type=range]::-moz-range-thumb{width:1.4rem;height:1.4rem;border-radius:50%;background:var(--white);
+    border:3px solid var(--acc);cursor:pointer}
+  .slider .ticks{font-family:var(--mono);font-size:.72rem;color:var(--mut)}
+  .pricerow{margin-top:1.1rem;display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap}
+  .pick{font-size:clamp(2.6rem,5vw,3.4rem);line-height:1;letter-spacing:-.04em;color:var(--ink)}
+  .pick-meta{font-family:var(--sans);font-size:.9rem;letter-spacing:0;text-transform:none;color:var(--mut)}
+  .cpick{display:flex;gap:.45rem;overflow-x:auto;padding-bottom:.4rem;scrollbar-width:thin}
+  .urlbox code{color:var(--ink)}
+  .ccode{display:flex;gap:.6rem;align-items:center;padding:.7rem .8rem;background:var(--ink);color:#E8EDFF;border-radius:12px}
+  .ccode code{font-family:var(--mono);font-size:.8rem;white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
+  .ccode button{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:.45rem .8rem;font:600 .8rem var(--sans);cursor:pointer}
+  .csteps li{color:var(--mut);font-size:.92rem;margin:.35rem 0}
+  .csteps b{color:var(--ink)}
+  .cstate{font-family:var(--mono);font-size:.72rem;letter-spacing:.02em;text-transform:none;color:var(--mut)}
+  .bpanel{background:rgba(32,37,54,.45)}
+  .bpanel-in{background:var(--white);box-shadow:var(--shadow)}
+  .bp-title{font-family:var(--display);font-weight:800}
+  @media (min-width:56rem){ .rows{grid-template-columns:1fr 1fr} }
+  @media (min-width:72rem){ .rows{grid-template-columns:repeat(4,1fr)} }
+
+  /* ---- fixes: anchors clear the sticky header, the phone is shorter ---- */
+  html{scroll-padding-top:5.6rem}
+  section[id]{scroll-margin-top:5.6rem}
+  .rows .allcell .name{white-space:nowrap}
+  @media (max-width:47.99rem){
+    section.band2{padding:2.6rem 0}
+    #about .three{display:none}
+    #outputs .doctypes{display:none}
+    #outputs .gal figure:nth-child(2){display:none}
+    #inventory .bars{display:none}
+    #inventory .proof2{grid-template-columns:1fr 1fr}
+    #examples .ex .card:nth-child(4){display:none}
+    .appr .card:last-child{display:none}
+  }
+  .cpgroup{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);
+           align-self:center;padding:0 .3rem;white-space:nowrap}
+
+  .onechoice{border:0!important;padding:0!important;background:transparent!important;box-shadow:none!important}
+  .rows .count .c2::before{content:" \00b7 "!important}
+  @media (max-width:47.99rem){ .rows{grid-template-columns:1fr 1fr} .rows li:last-child{grid-column:1/-1} }
 </style>
 </head>
 <body>
@@ -1239,6 +1299,7 @@
         <button type="button" class="cpb is-on" role="tab" aria-selected="true">Claude or ChatGPT app</button>
         <button type="button" class="cpb" role="tab" aria-selected="false">Claude Code</button>
         <button type="button" class="cpb" role="tab" aria-selected="false">REST, with a key</button>
+        <span class="cpgroup" aria-hidden="true">documented, not tested</span>
         <button type="button" class="cpb" role="tab" aria-selected="false">Codex CLI</button>
         <button type="button" class="cpb" role="tab" aria-selected="false">Gemini CLI</button>
         <button type="button" class="cpb" role="tab" aria-selected="false">VS Code</button>
