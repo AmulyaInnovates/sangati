@@ -43,6 +43,28 @@ export default async function handler(req, res) {
     const routes = makeOAuthRoutes({ resource: configuredResource, store: null, verifySession });
     return withOAuth((store) => makeOAuthRoutes({ resource: configuredResource, store, verifySession }).metadata(req, res));
   }
+  if (route === 'connection' || url0.pathname === '/api/connection') {
+    // Has this person's connector ever called us? The page asks so a person learns
+    // they are connected from us, rather than by asking their AI and being told no.
+    cors(res);
+    if (req.method === 'OPTIONS') { res.status(204).end(); return; }
+    const header0 = req.headers.authorization || '';
+    const m0 = /^Bearer\s+(.+)$/i.exec(String(header0));
+    const session0 = m0 ? await verifySession(m0[1]) : { ok: false };
+    if (!session0 || !session0.ok || !session0.sub) { res.status(401).json({ error: 'AUTH_REQUIRED', message: 'Sign in to check your connection.' }); return; }
+    const book = durableUrl() ? await withDurable((client) => bookAccountFor(session0.sub, { client })).catch(() => session0.sub) : session0.sub;
+    const out = await withBook(() => {
+      const row = get('SELECT value FROM settings WHERE key = ?', 'mcp_last_call');
+      const list = all('SELECT value FROM settings WHERE key = ?', 'mcp_areas');
+      return {
+        last_call: row ? row.value : null,
+        areas: list.length ? JSON.parse(list[0].value) : [],
+      };
+    }, { account: book || session0.sub });
+    res.setHeader('cache-control', 'no-store');
+    res.status(200).json({ connected: !!out.last_call, last_call: out.last_call, areas: out.areas, book: book || session0.sub });
+    return;
+  }
   if (route === 'areas-remove' || url0.pathname === '/api/areas/remove') {
     // Taking an area off your own account. The account is the verified session
     // subject and nothing else; a name in the body is never read.
@@ -150,7 +172,13 @@ export default async function handler(req, res) {
       readAccount = user.id;
     }
   }
-  if (payload.signed_in && payload.account && readAccount) {
+  // A verified session is enough to see its own book. The key used to be the
+  // price of admission, which meant a person had to find a licence key to look at
+  // records the session already names. It is not: signed in, the book is read; the
+  // key still names areas and still works for a client that cannot sign in.
+  const sessionBook = !!(user && user.id && readAccount);
+  if (sessionBook) payload.book = { account: readAccount, from: 'session' };
+  if ((payload.signed_in || sessionBook) && readAccount) {
     try {
       payload.stored = await withBook(() => storedFor(readAccount), { account: readAccount });
     } catch (err) {

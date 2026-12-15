@@ -11,6 +11,7 @@ import '../_env.mjs';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { authorise, cors, guard, ready, limited, tooBig, keyFrom } from '../_remote.mjs';
 import { buildServer } from '../../src/servers/factory.mjs';
+import { get, run } from '../../src/shared/db.mjs';
 
 export const config = { api: { bodyParser: false } };
 
@@ -35,6 +36,15 @@ export default guard(async (req, res) => {
   }
 
   await ready();
+  // Leave a mark that this book's connector has actually reached us, so the page
+  // can tell a person they are connected instead of them having to ask their AI.
+  try {
+    run("INSERT INTO settings (key, value) VALUES ('mcp_last_call', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", new Date().toISOString());
+    const held = get("SELECT value FROM settings WHERE key = 'mcp_areas'");
+    const areas = new Set(held ? JSON.parse(held.value) : []);
+    areas.add(area);
+    run("INSERT INTO settings (key, value) VALUES ('mcp_areas', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify([...areas]));
+  } catch { /* the mark is a convenience, never a reason to refuse a call */ }
   const { server } = buildServer(area, {
     grants: auth.grants,
     account: auth.account,

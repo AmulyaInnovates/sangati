@@ -412,7 +412,9 @@ export const businessTools = [
       payload: { name: args.name, phone: args.phone || null },
     }),
     handler: (args) => {
-      const row = store.addSupplier({ name: args.name, phone: args.phone || null, notes: args.notes || null });
+      const name = String(args.name || '').trim();
+      if (!name) throw new ToolError('BAD_SUPPLIER', 'A supplier needs a name.');
+      const row = store.addSupplier({ name, phone: args.phone || null, notes: args.notes || null });
       return { data: { supplier: row, next: 'Record what they charge with business stock (op set_rate), then compare_rates works on real numbers.' } };
     },
     summary: (a, env) => `supplier ${env?.data?.supplier?.name || a.name}`,
@@ -439,8 +441,13 @@ export const businessTools = [
       payload: { supplier: args.supplier, sku: args.sku, rate_paise: args.rate_paise },
     }),
     handler: (args) => {
+      const sup = store.suppliers().find((x) => x.id === args.supplier || x.name === args.supplier);
+      if (!sup) throw new ToolError('SUPPLIER_NOT_FOUND', `No supplier "${args.supplier}" on this book. Read business stock (op suppliers) to see them, or add one with op add_supplier.`);
+      const sku = String(args.sku || '').trim().toUpperCase();
+      if (!store.stockRows().some((r) => String(r.sku).toUpperCase() === sku)) throw new ToolError('STOCK_NOT_FOUND', `No stock item ${sku}. Read business stock (op check) to see the SKUs on the book.`);
+      if (!(Math.round(Number(args.rate_paise)) > 0)) throw new ToolError('BAD_RATE', 'A rate has to be more than zero.');
       const row = store.setSupplierRate({
-        supplierId: args.supplier, sku: args.sku,
+        supplierId: sup.id, sku,
         ratePaise: args.rate_paise, quotedOn: args.quoted_on || null,
       });
       return { data: { rate: row, next: 'Compare what every supplier charges with business stock (op compare_rates).' } };
