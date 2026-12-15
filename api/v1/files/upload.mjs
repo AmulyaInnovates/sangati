@@ -57,7 +57,7 @@ export default guard(async (req, res) => {
   // in, or an upload can never be used: the tools resolved the demo key to the
   // demo book while this file was filed under the licence's own account, and
   // every tool then answered "no uploaded file is in this account".
-  const { keyBookAccount } = await import('../../shared/account-payload.mjs');
+  const { keyBookAccount } = await import('../../../src/shared/account-payload.mjs');
   const account = keyBookAccount(check.payload);
   if (!filesAvailable()) {
     BAD(res, 503, 'NO_FILE_STORE', 'This deployment has no file store configured, so there is nowhere to keep an uploaded file. Nothing was kept.');
