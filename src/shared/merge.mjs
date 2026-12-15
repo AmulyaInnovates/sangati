@@ -424,7 +424,13 @@ export function mergedTools(area, all) {
     }
     // A tool that carries one action does not need to be told which one.
     const onlyOp = ops.length === 1 ? ops[0][0] : null;
-    const inputShape = { op: onlyOp ? z.enum([onlyOp]).optional() : z.enum(ops.map(([op]) => op)) };
+    // What each action needs, in the schema itself. It used to live in a side key
+    // and in prose, and a client that reads only the JSON schema saw one flat list
+    // of every field and no way to know which action wanted which: a model then
+    // sent a call the action could not run and got a raw validation error. The
+    // answer belongs where the caller looks.
+    const opHelp = ops.map(([op]) => (opRequires[op].length ? `${op} needs ${opRequires[op].join(', ')}` : `${op} needs nothing but op`)).join('; ');
+    const inputShape = { op: (onlyOp ? z.enum([onlyOp]).optional() : z.enum(ops.map(([op]) => op))).describe(`Which action. What each one needs: ${opHelp}.`) };
     // A tool whose actions each have their own op needs a second name for it.
     const needsSubOp = ops.some(([, inner]) => Array.isArray(opValues(inner.input?.op)));
     // Which sub-ops each action takes, as data. Published in the schema so a
