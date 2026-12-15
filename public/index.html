@@ -665,6 +665,39 @@
   @keyframes bm-draw{to{stroke-dashoffset:0}}
   @keyframes bm-dot{to{opacity:1}}
   @media (prefers-reduced-motion:reduce){#boot{display:none}}
+
+  /* ---- laptop and up -------------------------------------------------------
+     The page was built narrow and then left narrow: at 1424 it sat in a 544px
+     column with wide empty margins, and the type read like footnotes at arm's
+     length. Everything below is inside this one query, so the phone layout keeps
+     exactly the widths and sizes it already has. */
+  @media (min-width:64rem){
+    :root{
+      --t-micro:.68rem;    /* 10.9px */
+      --t-label:.7rem;     /* 11.2px */
+      --t-section:.75rem;  /* 12px   */
+      --t-code:.8rem;      /* 12.8px */
+      --t-fine:.94rem;     /* 15px   */
+      --t-small:1.01rem;   /* 16.2px */
+      --t-body:1.06rem;    /* 17px   */
+      --t-lead:1.16rem;    /* 18.6px */
+      --t-name:1.22rem;    /* 19.5px */
+      --t-line:1.34rem;    /* 21.4px */
+    }
+    .wrap{max-width:min(92vw,74rem);padding:0 2rem}
+    /* text blocks were capped for a 544px column; on a laptop they can breathe */
+    .deck,.open{max-width:34rem}
+    .hero .open{max-width:40rem}
+    .lead{max-width:34rem}
+    .band p{max-width:34rem}
+    .band .src{max-width:40rem}
+    .faq p{max-width:40rem}
+    .close .cl-line{max-width:34rem}
+    .hint{max-width:52rem}
+    .proof .cap{max-width:52rem}
+    .bp-sub{max-width:52rem}
+    .cstate,.ccode code{letter-spacing:.04em}
+  }
 </style>
 </head>
 <body>
