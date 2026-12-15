@@ -21,6 +21,7 @@ function base(fields) {
     ok: fields.status === STATUS.OK,
     source: fields.source,
     timestamp: fields.timestamp || nowIso(),
+    ...(fields.book !== undefined && fields.book !== null ? { book: fields.book } : {}),
     ...(fields.data !== undefined ? { data: fields.data } : {}),
     ...(fields.error !== undefined ? { error: fields.error } : {}),
     ...(fields.approval !== undefined ? { approval: fields.approval } : {}),
@@ -28,20 +29,21 @@ function base(fields) {
   };
 }
 
-export function ok({ tool, vertical, scope, source, data, extra }) {
-  return base({ tool, vertical, scope, source, status: STATUS.OK, data, extra });
+export function ok({ tool, vertical, scope, source, data, extra, book }) {
+  return base({ tool, vertical, scope, source, status: STATUS.OK, data, extra, book });
 }
 
-export function approvalRequired({ tool, vertical, scope, source, approval, note }) {
+export function approvalRequired({ tool, vertical, scope, source, approval, note, book }) {
   return base({
     tool, vertical, scope, source, status: STATUS.APPROVAL_REQUIRED,
     error: { code: 'APPROVAL_REQUIRED', message: note || 'This tool acts. It stops here until the owner says yes.' },
     approval,
+    book,
   });
 }
 
-export function denied({ tool, vertical, scope, source, code, message, extra }) {
-  return base({ tool, vertical, scope, source, status: STATUS.DENIED, error: { code, message }, extra });
+export function denied({ tool, vertical, scope, source, code, message, extra, book }) {
+  return base({ tool, vertical, scope, source, status: STATUS.DENIED, error: { code, message }, extra, book });
 }
 
 export function stub({ tool, vertical, scope, code = 'NOT_IMPLEMENTED', message, blockedOn, plannedSource, extra }) {
@@ -54,6 +56,6 @@ export function stub({ tool, vertical, scope, code = 'NOT_IMPLEMENTED', message,
   });
 }
 
-export function failure({ tool, vertical, scope, source, code, message, hint, extra }) {
-  return base({ tool, vertical, scope, source: source || 'none: the tool failed before it reached a source', status: STATUS.ERROR, error: { code, message, ...(hint ? { hint } : {}) }, extra });
+export function failure({ tool, vertical, scope, source, code, message, hint, extra, book }) {
+  return base({ tool, vertical, scope, source: source || 'none: the tool failed before it reached a source', status: STATUS.ERROR, error: { code, message, ...(hint ? { hint } : {}) }, extra, book });
 }
