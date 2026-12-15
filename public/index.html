@@ -264,7 +264,7 @@
      nothing is cut off by the row's height. */
   /* The rail is the control. A row says what that area gives you and shows whether it
      is inside the count; tapping it does nothing, so there is one way to set the number. */
-  .rows label{display:block;position:relative;height:100%;padding:1rem 1rem 1.05rem;cursor:default;pointer-events:none}
+  .rows label,.rows .allinfo{display:block;position:relative;height:100%;padding:1rem 1rem 1.05rem;cursor:default;pointer-events:none}
   .rows input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
   .rows .mk{position:absolute;top:1.05rem;right:1rem}
   .rows .name{display:block;padding-right:1.5rem}
@@ -783,7 +783,7 @@
       <li data-id="people"><label><input type="checkbox" disabled data-id="people"><span class="mk" aria-hidden="true"></span><span class="name">People</span><span class="docs">a printed list, when one earns it</span><span class="count">9 tools · 34 actions</span></label></li>
       <li data-id="everyday"><label><input type="checkbox" disabled data-id="everyday"><span class="mk" aria-hidden="true"></span><span class="name">Everyday</span><span class="docs">notices · warranties · renewals · any document</span><span class="count">16 tools · 71 actions</span></label></li>
       <li data-id="education"><label><input type="checkbox" disabled data-id="education"><span class="mk" aria-hidden="true"></span><span class="name">Education</span><span class="docs">syllabus · past papers · exam dates</span><span class="count">5 tools · 33 actions</span></label></li>
-      <li class="allcell"><button type="button" id="pickall" aria-pressed="false"><span class="name">All seven</span><span class="hint2">every area at once, the top of the ladder</span><span class="count">₹559 a month · 311 actions</span></button></li>
+      <li class="allcell" aria-hidden="false"><div class="allinfo"><span class="name">All seven</span><span class="hint2">every area at once, the top of the ladder</span><span class="count">₹559 a month · 311 actions</span></div></li>
     </ul>
       <p class="hint">Move the rail to set how many areas it holds; the rows show which ones that is. Each tool takes a few actions: <b>customers</b> with <b>history</b>, <b>add</b> or <b>enquiry</b>.</p>
       <div class="slider">
@@ -982,8 +982,6 @@ const PRICE_AREAS = [
         t.classList.toggle('on', Number(t.dataset.n) <= n);
       });
     }
-    const all = document.getElementById('pickall');
-    if (all) all.setAttribute('aria-pressed', n === 7 ? 'true' : 'false');
     const said = document.getElementById('picksaid');
     if (said) {
       said.textContent = n === 0 ? 'No area picked yet, so there is no price.'
@@ -1009,8 +1007,6 @@ const PRICE_AREAS = [
   document.querySelectorAll('#ledger input').forEach(cb => cb.addEventListener('change', paintPick));
   const rail = document.getElementById('areacount');
   if (rail) rail.addEventListener('input', () => setCount(Number(rail.value)));
-  const pickall = document.getElementById('pickall');
-  if (pickall) pickall.addEventListener('click', () => setCount(7));
   paintPick();
 
 
