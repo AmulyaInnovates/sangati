@@ -1024,7 +1024,9 @@ const PRICE_AREAS = [
     pickEl.textContent = n === 0 ? '\u2014' : '₹' + LADDER[n];
     pickMeta.textContent = n === 0
       ? 'a month · pick an area to see the price'
-      : 'a month · ' + (n === 1 ? 'one' : n) + ' of seven areas · ' + actions + ' actions';
+      // the number and its noun are one unit: on a narrow phone the line may
+      // break anywhere else, but never between "52" and "actions".
+      : 'a month · ' + (n === 1 ? 'one' : n) + '\u00a0of seven areas · ' + actions + '\u00a0actions';
     // The rail is the count itself: its position, the filled part of its track and
     // the lit ticks are all n of 7, which is the number of red squares in the list.
     const rail = document.getElementById('areacount');
