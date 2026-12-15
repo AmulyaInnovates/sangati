@@ -7,7 +7,7 @@ export const CATALOGUE = [
     "id": "business",
     "name": "Business and entrepreneurship",
     "tools": 9,
-    "actions": 56
+    "actions": 59
   },
   {
     "id": "finance",

@@ -15,16 +15,18 @@ does not invent a figure, a paper, a customer or a topic.
 
 | Area | Tools | Actions |
 |---|---|---|
-| Business and entrepreneurship | 9 | 56 |
+| Business and entrepreneurship | 9 | 59 |
 | Financial management | 12 | 56 |
 | Time and productivity | 8 | 27 |
 | Health and wellbeing | 10 | 38 |
 | People and relationships | 9 | 34 |
 | Everyday operations | 16 | 71 |
 | Education | 5 | 33 |
-| **All seven** | **69** | **315** |
+| **All seven** | **69** | **318** |
 
 ## What changed since the first draft of this file
+
+**Suppliers and their rates, and a shop that names itself.** Two gaps of the same kind: a job the shop's own screens could do and the toolkit could not. The screens could add a supplier and record the rate they quoted; nothing in the toolkit could, so `compare_rates` had no numbers to compare and a purchase order had no supplier to go to. Business `stock` now carries `suppliers` (read), `add_supplier` and `set_rate`, all three calling the same store functions the screens call. And every document prints the shop's own name, address, phone, UPI and GSTIN from settings nothing could write; business `shop` now reads and sets them. A maker with no shop name refuses with SHOP_NOT_NAMED and names the action that fixes it, rather than printing a seed value or a placeholder on paper that goes to a customer.
 
 **A cash sale can be recorded, so a receipt can be made.** The first thing a shop tries is the sale it just made, and it dead-ended: the receipt maker needs a payment in the book, and no action anywhere recorded one. Business `invoices` now carries two more actions. `sale` records a paid sale in one step: the customer or a walk-in, the lines with quantity and price, the total, the date and how it was paid, written as a real numbered invoice plus a real payment. `mark_paid` records money received against an invoice already in the book, for the whole outstanding amount or part of it. Both stop for one yes, both write only to the shop's own book, and the sale's reply names the payment id the receipt maker takes, so the whole job runs in one go.
 

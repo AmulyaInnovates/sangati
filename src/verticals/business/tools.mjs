@@ -370,6 +370,84 @@ export const businessTools = [
   },
 
   {
+    name: 'read_suppliers',
+    title: 'The suppliers and the rates they quote',
+    scope: 'R',
+    status: 'ours',
+    built: 'real',
+    description: 'Every supplier on the book and, for each stock item, what that supplier last quoted and when. Read this before comparing rates or drafting a purchase order, because both work from these rows.',
+    source: store.SOURCE.rates,
+    input: {},
+    handler: () => {
+      const rows = store.suppliers();
+      return {
+        data: {
+          count: rows.length,
+          suppliers: rows,
+          rates: store.supplierRates(),
+          nothing_yet: rows.length ? undefined : 'No suppliers on this book yet. Add one with business stock (op add_supplier).',
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.count ?? 0} suppliers`,
+  },
+  {
+    name: 'add_supplier',
+    title: 'Add a supplier',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Adds a supplier to the shop\'s own book: who they are and how to reach them. A supplier has to be on the book before a rate can be recorded against them or a purchase order drafted for them.',
+    source: store.SOURCE.rates,
+    input: {
+      name: z.string().describe('The supplier\'s name, as the shop would say it.'),
+      phone: z.string().optional(),
+      notes: z.string().optional().describe('What they supply, delivery days, anything the shop wants next to the name.'),
+    },
+    approvalSpec: (args) => ({
+      action: 'add_supplier',
+      recipient: String(args.name || 'a new supplier'),
+      channel: 'own-store',
+      words: `Add supplier ${args.name}${args.phone ? `, phone ${args.phone}` : ''} to the shop's book`,
+      payload: { name: args.name, phone: args.phone || null },
+    }),
+    handler: (args) => {
+      const row = store.addSupplier({ name: args.name, phone: args.phone || null, notes: args.notes || null });
+      return { data: { supplier: row, next: 'Record what they charge with business stock (op set_rate), then compare_rates works on real numbers.' } };
+    },
+    summary: (a, env) => `supplier ${env?.data?.supplier?.name || a.name}`,
+  },
+  {
+    name: 'set_supplier_rate',
+    title: 'Record what a supplier charges for a stock item',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Records the rate one supplier quoted for one stock item, and the day they quoted it. A newer quote for the same supplier and item replaces the older one, so comparing rates always reads the latest price each supplier gave.',
+    source: store.SOURCE.rates,
+    input: {
+      supplier: z.string().describe('Supplier id or name.'),
+      sku: z.string().describe('The stock item\'s SKU, as it is on the stock list.'),
+      rate_paise: z.number().int().describe('What they quoted, in paise.'),
+      quoted_on: z.string().optional().describe('YYYY-MM-DD. Defaults to today.'),
+    },
+    approvalSpec: (args) => ({
+      action: 'set_rate',
+      recipient: String(args.supplier || 'a supplier'),
+      channel: 'own-store',
+      words: `Record ${args.supplier}'s rate for ${args.sku} at ${inr(Math.round(Number(args.rate_paise) || 0))}${args.quoted_on ? ` quoted ${args.quoted_on}` : ''}`,
+      payload: { supplier: args.supplier, sku: args.sku, rate_paise: args.rate_paise },
+    }),
+    handler: (args) => {
+      const row = store.setSupplierRate({
+        supplierId: args.supplier, sku: args.sku,
+        ratePaise: args.rate_paise, quotedOn: args.quoted_on || null,
+      });
+      return { data: { rate: row, next: 'Compare what every supplier charges with business stock (op compare_rates).' } };
+    },
+    summary: (a, env) => `rate for ${env?.data?.rate?.sku || a.sku}`,
+  },
+  {
     name: 'read_shop_details',
     title: 'What the shop calls itself on its own paperwork',
     scope: 'R',
@@ -416,7 +494,7 @@ export const businessTools = [
       const fields = Object.entries(args).filter(([, v]) => typeof v === 'string' && v.trim());
       if (!fields.length) throw new ToolError('NOTHING_TO_SET', 'Name at least one shop detail to set.');
       return {
-        action: 'set_shop_details',
+        action: 'set',
         recipient: args.name || setting('shop_name') || 'the shop',
         channel: 'own-store',
         words: `Set the shop's ${fields.map(([k]) => k).join(', ')} to ${fields.map(([, v]) => v).join(', ')}`,

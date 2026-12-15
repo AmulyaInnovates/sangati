@@ -1,12 +1,12 @@
 {
  "total_tools": 69,
- "total_actions": 315,
+ "total_actions": 318,
  "areas": [
   {
    "id": "business",
    "name": "Business and entrepreneurship",
    "tools": 9,
-   "actions": 56,
+   "actions": 59,
    "list": [
     {
      "name": "invoices",
@@ -63,10 +63,13 @@
       "add_line",
       "set_qty",
       "shortfall",
+      "suppliers",
+      "add_supplier",
+      "set_rate",
       "compare_rates",
       "purchase_order"
      ],
-     "about": "What is on hand, what to reorder, what the suppliers charge, and a purchase order drafted.",
+     "about": "What is on hand, what to reorder, which suppliers are on the book and what each of them charges, what the rates compare to, and a purchase order draft…",
      "changes": true
     },
     {

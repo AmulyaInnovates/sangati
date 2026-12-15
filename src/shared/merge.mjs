@@ -43,8 +43,9 @@ export const GROUPS = {
       ['draft_indiamart_reply', 'indiamart_draft_reply'], ['handoff_indiamart_reply', 'indiamart_handoff_reply'],
       ['website', 'read_shop_website'], ['set_website', 'set_shop_website'],
     ] },
-    { name: 'stock', title: 'Stock and suppliers', description: 'What is on hand, what to reorder, what the suppliers charge, and a purchase order drafted.', ops: [
+    { name: 'stock', title: 'Stock and suppliers', description: 'What is on hand, what to reorder, which suppliers are on the book and what each of them charges, what the rates compare to, and a purchase order drafted.', ops: [
       ['check', 'check_stock_level'], ['add_line', 'add_stock_line'], ['set_qty', 'set_stock_qty'], ['shortfall', 'read_stock_shortfall'],
+      ['suppliers', 'read_suppliers'], ['add_supplier', 'add_supplier'], ['set_rate', 'set_supplier_rate'],
       ['compare_rates', 'compare_supplier_rates'], ['purchase_order', 'draft_purchase_order'],
     ] },
     { name: 'messages', title: 'Messages to customers and suppliers', description: 'Draft and send messages, or keep a customer or supplier reply with the original message.', ops: [
