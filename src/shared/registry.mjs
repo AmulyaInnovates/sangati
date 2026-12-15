@@ -136,13 +136,22 @@ function parseArgs(tool, args) {
 
 // The read on this tool that hands out the ids its other actions take. Used by a
 // not-found refusal so the caller knows where a real id comes from.
-function readHintFor(vertical, tool) {
-  const reads = (tool.read_ops && tool.read_ops.length)
+// Which read to send a caller to when an id is missing. The read that needs the
+// id must not be offered as the way to find it: business customers (op history)
+// used to answer "get the id from customers (op history)", which sends a model
+// round the same loop twice and then it gives up. So the op that just failed is
+// dropped, and a read that needs an id of its own is dropped with it.
+function readHintFor(vertical, tool, action = null) {
+  const reads = ((tool.read_ops && tool.read_ops.length)
     ? tool.read_ops
-    : (Array.isArray(tool.ops) ? tool.ops.filter((op) => /^(read|list|find|search|show)_/.test(op)) : []);
-  if (!reads.length) return null;
-  const list = reads.map((op) => `${vertical.id} ${tool.name} (op ${op})`).join(' or ');
-  return `A real id comes from a read first: ${list}. That read is where the ids on file are listed.`;
+    : (Array.isArray(tool.ops) ? tool.ops.filter((op) => /^(read|list|find|search|show)_/.test(op)) : []))
+    .filter((op) => op !== action);
+  const needsAnId = (op) => /_(id|ref)$/.test(op) || /^(read|list|find|show)_(a_|an_)?(single|one)_/.test(op);
+  const free = reads.filter((op) => !needsAnId(op));
+  const usable = free.length ? free : reads;
+  if (!usable.length) return null;
+  const list = usable.map((op) => `${vertical.id} ${tool.name} (op ${op})`).join(' or ');
+  return `A real id comes from a read that lists them: ${list}. That read is where the ids on file are listed.`;
 }
 
 // Which book a call ran in, in words a person and a model can both read. The
@@ -242,13 +251,13 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     if (emptyGroups.length) {
       const sentence = `${tool.name} (op ${action}) needs ${emptyGroups.map((g) => g.join(' or ')).join(', and ')}. Nothing ran.`;
       record({ decision: audit.DECISION.ERROR, code: 'BAD_ARGUMENTS', summary: sentence.slice(0, 200) });
-      return failure({ ...base, code: 'BAD_ARGUMENTS', message: sentence, hint: readHintFor(vertical, tool) });
+      return failure({ ...base, code: 'BAD_ARGUMENTS', message: sentence, hint: readHintFor(vertical, tool, action) });
     }
     const missing = needs.filter((f) => f !== 'sub_op' && (cleanArgs[f] === undefined || cleanArgs[f] === null || cleanArgs[f] === ''));
     if (missing.length) {
       const sentence = `${tool.name} (op ${action}) needs ${missing.join(', ')}. Nothing ran.`;
       record({ decision: audit.DECISION.ERROR, code: 'BAD_ARGUMENTS', summary: sentence.slice(0, 200) });
-      return failure({ ...base, code: 'BAD_ARGUMENTS', message: sentence, hint: readHintFor(vertical, tool) });
+      return failure({ ...base, code: 'BAD_ARGUMENTS', message: sentence, hint: readHintFor(vertical, tool, action) });
     }
   } catch (err) {
     // One sentence naming the field and the type, then the machine detail.
