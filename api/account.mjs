@@ -8,7 +8,7 @@
 // The licence key is checked with the public half only, so this function cannot
 // mint or extend a licence. No database, no session store, no secret key.
 
-import { accountPayload } from '../src/shared/account-payload.mjs';
+import { accountPayload, storedAccountFor } from '../src/shared/account-payload.mjs';
 import { withBook } from '../src/shared/book-store.mjs';
 import { storedFor } from '../src/shared/stored.mjs';
 import { verifySession } from './_clerk.mjs';
@@ -119,9 +119,16 @@ export default async function handler(req, res) {
     }
   }
   if (user && user.id) payload.removed_areas = await withBook(() => removedAreas(user.id), { account: user.id });
-  if (payload.signed_in && payload.account) {
+  // Which book the dashboard reads. The verified session decides it, never the
+  // key: a key that is not tied to this session may belong to somebody else, and
+  // reading its book is how one account came to see another's records and files.
+  // Signed in: this person's own book. Not signed in: the key's own book, which
+  // is the only thing a visitor holding a key can be. No session and no key: no
+  // book at all, rather than a shared default one.
+  const readAccount = storedAccountFor(user, payload);
+  if (payload.signed_in && payload.account && readAccount) {
     try {
-      payload.stored = await withBook(() => storedFor(payload.account.id), { account: payload.account.id });
+      payload.stored = await withBook(() => storedFor(readAccount), { account: readAccount });
     } catch (err) {
       process.stderr.write(`[sangati-account] stored read failed: ${err && (err.code || err.message)}\n`);
       payload.stored = { counts: [], files: [], note: 'The book could not be read just now.' };
