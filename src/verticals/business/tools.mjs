@@ -392,7 +392,7 @@ export const businessTools = [
     approvalSpec: (args) => {
       const plan = salePlan(args);
       return {
-        action: 'record_sale',
+        action: 'sale',
         recipient: plan.customer.name,
         channel: 'shop-book',
         words: `Sale to ${plan.customer.name}: ${plan.lines.map((l) => `${l.description} x${l.qty} at ${inr(l.unit_price_paise)}`).join('; ')}. Total ${inr(plan.total)}, paid in ${plan.mode.replace('_', ' ')} on ${plan.paidOn}`,
@@ -442,7 +442,7 @@ export const businessTools = [
     approvalSpec: (args) => {
       const plan = paymentPlan(args);
       return {
-        action: 'record_payment',
+        action: 'mark_paid',
         recipient: plan.invoice.number,
         channel: 'shop-book',
         words: `Record ${inr(plan.amount)} received against ${plan.invoice.number}, in ${plan.mode.replace('_', ' ')} on ${plan.paidOn}`,
