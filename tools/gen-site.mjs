@@ -219,7 +219,7 @@ ${chips}
     </div>
     <div class="explorer">
       <aside class="rail">
-        <p class="rlabel">Seven areas · tools · actions</p>
+        <p class="rlabel">Seven areas</p>
 ${rail}
       </aside>
       <div class="listing" id="listing">
