@@ -25,7 +25,21 @@ ok('it expires in fifteen minutes', Math.abs(good.exp - Math.floor(Date.now() / 
 
 const link = openLink({ id: 'f_abc', account: 'buyer-test' });
 ok('the open link is absolute', link.startsWith('https://example.test/api/v1/files/f_abc?t='), link);
-ok('the open link carries the token', link.split('?t=')[1] === token);
+// The link is signed at the moment it is made, so its token is a second token for
+// the same file and the same account, not the same string: the expiry is stamped
+// to the millisecond and the clock moves between the two calls. What matters is
+// that the token in the link verifies for this file and this account.
+//
+// Three of the four checks below are positive, and the last one is the control
+// that stops them passing vacuously: a verifier that answered yes to everything
+// would satisfy the first three, so the last one proves it can still say no.
+const carried = link.split('?t=')[1];
+ok('the link carries its token in a query parameter, not a bare address', typeof carried === 'string' && carried.length > 20, String(carried));
+ok('the open link carries a token for this file and this account',
+  verifyFileToken(carried, 'f_abc').ok === true && verifyFileToken(carried, 'f_abc').account === 'buyer-test',
+  carried);
+ok('the token in the link names this file and no other', verifyFileToken(carried, 'f_other').ok === false);
+ok('and that check refuses a token this build did not sign', verifyFileToken('not.a.token', 'f_abc').ok === false);
 
 const later = Date.now() + 16 * 60 * 1000;
 ok('an expired token says so', verifyFileToken(token, 'f_abc', later).reason === 'EXPIRED');

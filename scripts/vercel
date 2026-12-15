@@ -13,4 +13,20 @@ if [ "$AGE" -gt 900 ]; then
   echo "refused: the suite token is ${AGE}s old. Run npm run deploy so the suite runs first." >&2
   exit 1
 fi
-exec /tmp/vc/node_modules/.bin/vercel "$@"
+# The CLI lives outside the repo so it never becomes a dependency of the product.
+# A sandbox that restarts between the suite and the build takes /tmp with it, so
+# this installs the CLI itself rather than trusting what it finds there: a deploy
+# that dies on a missing binary looks exactly like a deploy that failed.
+CLI=/tmp/vc/node_modules/.bin/vercel
+if [ ! -x "$CLI" ]; then
+  echo "the Vercel CLI is not there; installing it into /tmp/vc" >&2
+  mkdir -p /tmp/vc
+  ( cd /tmp/vc
+    [ -f package.json ] || npm init -y >/dev/null 2>&1
+    npm install vercel@latest --no-audit --no-fund ) >/tmp/vc-install.log 2>&1 || {
+    echo "could not install the Vercel CLI. See /tmp/vc-install.log" >&2
+    exit 1
+  }
+  [ -x "$CLI" ] || { echo "the Vercel CLI still is not there after installing it. See /tmp/vc-install.log" >&2; exit 1; }
+fi
+exec "$CLI" "$@"
