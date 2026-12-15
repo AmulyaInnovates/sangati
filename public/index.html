@@ -985,7 +985,12 @@
 
   .onechoice{border:0!important;padding:0!important;background:transparent!important;box-shadow:none!important}
   .rows .count .c2::before{content:" \00b7 "!important}
-  @media (max-width:47.99rem){ .rows{grid-template-columns:1fr 1fr} .rows li:last-child{grid-column:1/-1} }
+  @media (max-width:47.99rem){
+    .rows{grid-template-columns:1fr 1fr}
+    .rows li:last-child{grid-column:1/-1}
+    .rows .count .c2{display:block}
+    .rows .count .c2::before{content:""!important}
+  }
 </style>
 </head>
 <body>
