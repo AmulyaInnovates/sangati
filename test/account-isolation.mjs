@@ -136,5 +136,106 @@ await check('the MCP handler runs inside the authorised account\'s book', async 
   assert(/withBook\(\s*\(\)\s*=>\s*handler\(req, shim\),\s*\{\s*account\s*\}\s*\)/.test(src), 'the MCP handler is not wrapped in withBook with the authorised account');
 });
 
+console.log('\nthe demo book, and the one binding');
+
+const { keyBookAccount, signedOutBook, DEMO_BOOK_ACCOUNT } = await import('../src/shared/account-payload.mjs');
+const { resolvedBook, bindBook, isBoundAccount } = await import('../src/shared/book-binding.mjs');
+
+// A tiny stand-in for the Postgres client, enough to hold the two statements the
+// binding makes: one row per subject, and a lookup by book.
+function fakeBindings(initial = []) {
+  const rows = new Map(initial);
+  return {
+    rows,
+    async query(sql, params = []) {
+      if (/CREATE TABLE/i.test(sql)) return { rows: [], rowCount: 0 };
+      if (/INSERT INTO book_bindings/i.test(sql)) {
+        if (rows.has(params[0])) return { rows: [], rowCount: 0 };
+        rows.set(params[0], params[1]);
+        return { rows: [], rowCount: 1 };
+      }
+      if (/SELECT book_account FROM book_bindings WHERE sub/i.test(sql)) {
+        const book = rows.get(params[0]);
+        return { rows: book ? [{ book_account: book }] : [], rowCount: book ? 1 : 0 };
+      }
+      if (/SELECT 1 FROM book_bindings WHERE book_account/i.test(sql)) {
+        const hit = [...rows.values()].includes(params[0]);
+        return { rows: hit ? [{ ok: 1 }] : [], rowCount: hit ? 1 : 0 };
+      }
+      if (/SELECT sub, book_account, bound_at FROM book_bindings/i.test(sql)) {
+        const book = rows.get(params[0]);
+        return { rows: book ? [{ sub: params[0], book_account: book, bound_at: 'now' }] : [], rowCount: book ? 1 : 0 };
+      }
+      throw new Error(`unexpected SQL: ${String(sql).slice(0, 70)}`);
+    },
+  };
+}
+
+await check('a demo key reads the demo book, never the book its payload was signed with', async () => {
+  const { readFileSync } = await import('node:fs');
+  const file = JSON.parse(readFileSync(new URL('../public/demo-keys.json', import.meta.url), 'utf8'));
+  const key = (file.keys && file.keys.business) || null;
+  if (!key) { console.log('        (no demo key to try)'); return; }
+  const payload = accountPayload(key);
+  const { verifyToken } = await import('../src/shared/licence-key.mjs');
+  const raw = verifyToken(key).payload;
+  assert(payload.demo === true, 'the published key is not marked as a demo key');
+  assert(raw.account !== DEMO_BOOK_ACCOUNT,
+    'the demo book was baked into the published key, so this test proves nothing');
+  assert(payload.account && payload.account.id === DEMO_BOOK_ACCOUNT, 'the payload did not report the demo book');
+  assert(keyBookAccount(payload) === DEMO_BOOK_ACCOUNT, `a demo key resolved to ${keyBookAccount(payload)}`);
+  assert(storedAccountFor(null, payload) === DEMO_BOOK_ACCOUNT, 'a signed-out demo key read a different book');
+  assert(storedAccountFor({ id: B }, payload) === B, 'a signed-in person with a demo key lost their own book');
+  const r = await authorise({ headers: { authorization: `Bearer ${key}` } }, 'business');
+  assert(r.ok === true, 'the published demo key stopped working');
+  assert(r.account === DEMO_BOOK_ACCOUNT, `the MCP path ran the demo key in ${r.account}`);
+});
+
+await check('a licence key naming a person\'s book gets nothing', async () => {
+  const naming = { demo: false, account: { id: 'preview' } };
+  assert(signedOutBook(naming, { bound: false }) === 'preview', 'an unbound book was refused to its own key');
+  assert(signedOutBook(naming, { bound: true }) === null, 'a key still read a book bound to a person');
+  assert(signedOutBook({ demo: true, account: { id: 'preview' } }, { bound: true }) === DEMO_BOOK_ACCOUNT,
+    'a demo key was stopped from reading the demo book');
+  assert(signedOutBook({ account: null }) === null, 'a payload with no account produced a book');
+});
+
+await check('his subject resolves to the bound book, a second subject to its own', async () => {
+  assert(resolvedBook('user_a', { book_account: 'preview' }) === 'preview', 'a bound subject did not resolve to its book');
+  assert(resolvedBook('user_b', null) === 'user_b', 'an unbound subject did not resolve to its own book');
+  assert(resolvedBook('', { book_account: 'preview' }) === null, 'an empty subject resolved to a book');
+  const client = fakeBindings([['user_a', 'preview']]);
+  assert((await isBoundAccount('preview', { client })) === true, 'the bound book was not recognised as bound');
+  assert((await isBoundAccount('user_b', { client })) === false, 'an unbound book was reported as bound');
+});
+
+await check('a binding is written once and never repointed', async () => {
+  const client = fakeBindings();
+  const first = await bindBook({ sub: 'user_a', bookAccount: 'preview', note: 'migration' }, { client });
+  assert(first.ok && first.created === true, 'the first binding was not written');
+  const again = await bindBook({ sub: 'user_a', bookAccount: 'preview' }, { client });
+  assert(again.ok && again.created === false, 'the second identical binding was reported as new');
+  const moved = await bindBook({ sub: 'user_a', bookAccount: 'somebody-else' }, { client });
+  assert(moved.ok === false && moved.book_account === 'preview', 'a binding was repointed to another book');
+  assert(client.rows.get('user_a') === 'preview', 'the stored binding changed');
+  const empty = await bindBook({ sub: '', bookAccount: 'preview' }, { client });
+  assert(empty.ok === false, 'a binding with no subject was written');
+});
+
+await check('a licence key never looks up a binding', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const file of ['../src/shared/account-payload.mjs', '../api/_remote.mjs']) {
+    const src = readFileSync(new URL(file, import.meta.url), 'utf8');
+    assert(!/book-binding/.test(src), `${file} reaches the binding table from the key path`);
+  }
+});
+
+await check('the signed-in MCP endpoint resolves the book from the session, through the binding', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/servers/account-endpoint.mjs', import.meta.url), 'utf8');
+  assert(/bookAccountFor\(account/.test(src), 'the account MCP endpoint does not resolve a binding');
+  assert(/withBook\(async \(\) => \{[\s\S]*?\}, \{ account \}\);/.test(src), 'the account MCP endpoint does not run inside the resolved book');
+});
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

@@ -124,7 +124,11 @@ export function accountPayload(key, { now = new Date(), user = null } = {}) {
     demo: !!p.demo,
     signed_in: true,
     reason: null,
-    account: { id: p.account, name: null },
+    // A demo key reports the demo book, not the account its payload was signed
+    // with: that account is where one person's records live, and the demo key is
+    // held by anyone. Everything downstream keys off this, so it has to be true
+    // here rather than corrected later.
+    account: { id: p.demo ? DEMO_BOOK_ACCOUNT : p.account, name: null },
     // The buyer's own key, once, in one place: what it is, what it unlocks and
     // when it stops. The same token the connect entries carry.
     licence: {
@@ -145,6 +149,20 @@ export function accountPayload(key, { now = new Date(), user = null } = {}) {
   };
 }
 
+// The demo book. Every published demo key names one book, and until now that name
+// was "preview", the same account one person's own records had been filed under.
+// A demo key is a shared key anyone can hold, so its book has to be a book nobody's
+// records are in: this one, empty, created the first time it is used.
+export const DEMO_BOOK_ACCOUNT = 'demo-book';
+
+// The book a key names, as opposed to the book a session names. A demo key always
+// names the demo book, whatever account its payload was signed with.
+export function keyBookAccount(payload) {
+  if (!payload) return null;
+  if (payload.demo) return DEMO_BOOK_ACCOUNT;
+  return payload.account && payload.account.id ? String(payload.account.id) : null;
+}
+
 // Which book a dashboard reads. The verified session decides it, never a key: a
 // key presented in a browser may have been left there by somebody else, and
 // reading its book is how one account came to see another account's records and
@@ -154,6 +172,16 @@ export function accountPayload(key, { now = new Date(), user = null } = {}) {
 export function storedAccountFor(user, payload) {
   const me = user && user.id ? String(user.id) : null;
   if (me) return me;
-  const keyAccount = payload && payload.account && payload.account.id ? String(payload.account.id) : null;
-  return keyAccount || null;
+  return keyBookAccount(payload);
+}
+
+// The book a visitor with no session may read. A demo key reads the demo book,
+// which holds nobody's records. Any other key reads the book it names only while
+// that book is nobody's: once a book is bound to a person, a key that names it
+// gets nothing, which is the rule that keeps a key from becoming a read path.
+export function signedOutBook(payload, { bound = false } = {}) {
+  const book = keyBookAccount(payload);
+  if (!book) return null;
+  if (payload && payload.demo) return book;
+  return bound ? null : book;
 }

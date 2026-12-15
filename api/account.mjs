@@ -8,8 +8,9 @@
 // The licence key is checked with the public half only, so this function cannot
 // mint or extend a licence. No database, no session store, no secret key.
 
-import { accountPayload, storedAccountFor } from '../src/shared/account-payload.mjs';
-import { withBook } from '../src/shared/book-store.mjs';
+import { accountPayload, storedAccountFor, signedOutBook } from '../src/shared/account-payload.mjs';
+import { withBook, withDurable, durableUrl } from '../src/shared/book-store.mjs';
+import { bookAccountFor, isBoundAccount } from '../src/shared/book-binding.mjs';
 import { storedFor } from '../src/shared/stored.mjs';
 import { verifySession } from './_clerk.mjs';
 import { limited, cors, tooBig } from './_remote.mjs';
@@ -125,7 +126,30 @@ export default async function handler(req, res) {
   // Signed in: this person's own book. Not signed in: the key's own book, which
   // is the only thing a visitor holding a key can be. No session and no key: no
   // book at all, rather than a shared default one.
-  const readAccount = storedAccountFor(user, payload);
+  // A signed-in person's records may live in a book bound to their subject: one
+  // row, written once, for records that were filed under another account before
+  // the session decided the book. The lookup takes the verified subject and
+  // nothing else, so a key cannot steer it. No binding, no durable store or a
+  // failed lookup means the person's own account, which is the narrow default.
+  let readAccount = storedAccountFor(user, payload);
+  if (!user || !user.id) {
+    // No session: a key may read the demo book, and may read the book it names
+    // only while that book is nobody's. A book bound to a person is not a key's.
+    let bound = false;
+    if (readAccount && durableUrl()) {
+      try { bound = await withDurable((client) => isBoundAccount(readAccount, { client })); }
+      catch (err) { bound = true; process.stderr.write(`[sangati-account] bound check failed: ${err && (err.code || err.message)}\n`); }
+    }
+    readAccount = signedOutBook(payload, { bound });
+  }
+  if (user && user.id && durableUrl()) {
+    try {
+      readAccount = (await withDurable((client) => bookAccountFor(user.id, { client }))) || user.id;
+    } catch (err) {
+      process.stderr.write(`[sangati-account] binding lookup failed: ${err && (err.code || err.message)}\n`);
+      readAccount = user.id;
+    }
+  }
   if (payload.signed_in && payload.account && readAccount) {
     try {
       payload.stored = await withBook(() => storedFor(readAccount), { account: readAccount });

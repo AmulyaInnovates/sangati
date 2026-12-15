@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { OWNER_REQUIRED, ownerForLicence } from '../api/_owner.mjs';
+import { PUBLIC_PREVIEW_ACCOUNT } from '../src/shared/public-preview.mjs';
 
 const lic = { account: 'book-a', uid: 'subject-a' };
 const req = (approval_id) => ({ headers: { 'x-owner-session': 'verified-fixture' }, body: { approval_id } });
@@ -22,7 +23,7 @@ console.log('  ok    a demo, unverified session or missing owner binding cannot 
 assert.deepEqual(await ownerForLicence(req('pending-id'), { account: 'subject-a' }, session('subject-a')), { id: 'subject-a' });
 console.log('  ok    a signed licence naming the Clerk subject as its account can still approve');
 
-assert.deepEqual(await ownerForLicence(req('pending-id'), { account: 'preview', demo: true }, session('subject-b')), { id: 'preview-visitor' });
-assert.equal(await ownerForLicence({ headers: {} }, { account: 'preview', demo: true }, session('subject-b')), null);
+assert.deepEqual(await ownerForLicence(req('pending-id'), { account: PUBLIC_PREVIEW_ACCOUNT, demo: true }, session('subject-b')), { id: 'preview-visitor' });
+assert.equal(await ownerForLicence({ headers: {} }, { account: PUBLIC_PREVIEW_ACCOUNT, demo: true }, session('subject-b')), null);
 assert.equal(await ownerForLicence(req('pending-id'), { account: 'buyer-test', demo: true }, session('subject-b')), null);
 console.log('  ok    only a verified visitor to the published preview can make demo changes');

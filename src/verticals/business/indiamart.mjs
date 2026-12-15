@@ -1,3 +1,4 @@
+import { PUBLIC_PREVIEW_ACCOUNT } from '../../shared/public-preview.mjs';
 import { z } from 'zod';
 import { outbound, routeBudget } from '../../shared/net.mjs';
 import { all, get, run, tx } from '../../shared/db.mjs';
@@ -83,7 +84,7 @@ export const indiamartTools = [
     },
     approvalSpec: (args, ctx) => {
       const key = process.env.SANGATI_INDIAMART_PULL_KEY?.trim();
-      if (!key || process.env.SANGATI_INDIAMART_ACCOUNT !== ctx.account || ctx.account === 'preview') {
+      if (!key || process.env.SANGATI_INDIAMART_ACCOUNT !== ctx.account || ctx.account === PUBLIC_PREVIEW_ACCOUNT) {
         throw new ToolError('INDIAMART_NOT_CONFIGURED', `${HELP} ${LISTINGS}`);
       }
       const window = pullWindow(args, Date.now());

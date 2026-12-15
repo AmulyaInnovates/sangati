@@ -1,9 +1,13 @@
 // The shared preview licence never authorizes an effect outside its book.
 import { decideWhere } from './chat-tier.mjs';
 import { upstreamStatus } from './upstream.mjs';
+import { DEMO_BOOK_ACCOUNT } from './account-payload.mjs';
 
-export const PUBLIC_PREVIEW_ACCOUNT = 'preview';
-export const isPublicPreview = (licence) => licence.demo === true && licence.account === PUBLIC_PREVIEW_ACCOUNT;
+// The book the shared demo runs in. It used to be "preview", which was also the
+// book one person's real records were filed under; a shared key must never read
+// or write a book that holds somebody's records, so the demo has its own.
+export const PUBLIC_PREVIEW_ACCOUNT = DEMO_BOOK_ACCOUNT;
+export const isPublicPreview = (licence) => Boolean(licence) && licence.demo === true && licence.account === PUBLIC_PREVIEW_ACCOUNT;
 
 export function isPreviewSend(row) {
   return row.vertical === 'business' && row.tool === 'messages' && row.action === 'preview_send' && row.channel === 'preview-only';

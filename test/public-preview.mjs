@@ -9,14 +9,14 @@ const { dispatch } = await import('../src/shared/registry.mjs');
 const { VERTICALS_BY_ID } = await import('../src/shared/verticals.mjs');
 const { ScopeSet } = await import('../src/shared/scopes.mjs');
 const { decide, chatDecidable, getApproval } = await import('../src/shared/approval.mjs');
-const { previewCanRun } = await import('../src/shared/public-preview.mjs');
+const { previewCanRun, PUBLIC_PREVIEW_ACCOUNT } = await import('../src/shared/public-preview.mjs');
 const { saveDraft } = await import('../src/verticals/business/store.mjs');
 const call = (area, name, args) => {
   const vertical = VERTICALS_BY_ID[area];
   const tool = vertical.tools.find((t) => t.name === name);
-  return dispatch({ vertical, tool, args, grants: new ScopeSet(['R', 'D', 'A'].map((s) => `${area}:${s}`)), account: 'preview' });
+  return dispatch({ vertical, tool, args, grants: new ScopeSet(['R', 'D', 'A'].map((s) => `${area}:${s}`)), account: PUBLIC_PREVIEW_ACCOUNT });
 };
-await withAccount('preview', async () => {
+await withAccount(PUBLIC_PREVIEW_ACCOUNT, async () => {
   const args = { op: 'add', name: 'Preview test customer' };
   const pending = await call('business', 'customers', args);
   assert.equal(pending.status, 'approval_required');
