@@ -117,6 +117,10 @@ export const financeTools = [
       due_on: z.string().optional().describe('add: YYYY-MM-DD.'),
       status: z.enum(['due', 'paid', 'all']).default('due').describe('list: which bills.'),
       to: z.string().optional().describe('request_payment: the customer phone number.'),
+      currency: z.string().optional().describe('add: the bill\'s own currency, such as USD. Leave it out for rupees.'),
+      amount_foreign: z.number().optional().describe('add: the amount in that currency, in whole units, e.g. 240.50.'),
+      rate: z.number().optional().describe('add: the rupees one unit of that currency was worth on the day the rate was taken, e.g. 83.2.'),
+      rate_on: z.string().optional().describe('add: the day the rate was taken, YYYY-MM-DD. A bill in another currency keeps the rate of its own day, not today\'s.'),
     },
     // Every op that writes the book stops for a yes: adding a bill and recording a
     // payment change what the owner owes or has paid, so they are writes like any
@@ -128,14 +132,27 @@ export const financeTools = [
         // date refuses here rather than after the owner said yes.
         const vendor = String(args.vendor || '').trim();
         if (!vendor) throw new ToolError('NO_VENDOR', 'A bill needs the vendor it is from. Nothing was written.');
-        const amount = Number(args.amount_paise);
+        const foreign = args.currency && String(args.currency).toUpperCase() !== 'INR';
+        let amount = Number(args.amount_paise);
+        if (foreign) {
+          const cur = String(args.currency).toUpperCase();
+          const fx = Number(args.amount_foreign);
+          const rate = Number(args.rate);
+          if (!Number.isFinite(fx) || fx <= 0) throw new ToolError('NO_FOREIGN_AMOUNT', `A bill in ${cur} needs amount_foreign: the amount in ${cur}. Nothing was written.`);
+          if (!Number.isFinite(rate) || rate <= 0) throw new ToolError('NO_RATE', `A bill in ${cur} needs rate: what one ${cur} was worth in rupees. Nothing was written.`);
+          if (!args.rate_on || !isRealDate(String(args.rate_on))) throw new ToolError('NO_RATE_DATE', `A bill in ${cur} needs rate_on: the day that rate was taken, as YYYY-MM-DD. Nothing was written.`);
+          amount = Math.round(fx * 100 * rate);
+          args.amount_paise = amount;
+        }
         if (!Number.isFinite(amount) || amount <= 0) throw new ToolError('NO_AMOUNT', 'A bill needs an amount in paise, more than zero. Nothing was written.');
         if (!args.due_on || !isRealDate(String(args.due_on))) {
           throw new ToolError('BAD_DATE', 'A bill needs its due date as YYYY-MM-DD. Nothing was written.');
         }
         return {
           action: 'add_bill', recipient: 'your bills', channel: 'own-store',
-          words: `Record the ${vendor} bill for ${inr(amount)}${args.description ? ` (${args.description})` : ''}, due ${args.due_on}.`,
+          words: foreign
+            ? `Record the ${vendor} bill for ${args.amount_foreign} ${String(args.currency).toUpperCase()} at ${args.rate} rupees each on ${args.rate_on}, which is ${inr(amount)}, due ${args.due_on}.`
+            : `Record the ${vendor} bill for ${inr(amount)}${args.description ? ` (${args.description})` : ''}, due ${args.due_on}.`,
           payload: { vendor, amount_paise: amount, due_on: args.due_on },
         };
       }
@@ -174,8 +191,19 @@ export const financeTools = [
         const bill = store.addBill({
           vendor: args.vendor, description: args.description || null, amountPaise: args.amount_paise,
           dueOn: args.due_on, source: 'typed',
+          note: args.currency && String(args.currency).toUpperCase() !== 'INR'
+            ? `${args.amount_foreign} ${String(args.currency).toUpperCase()} at ${args.rate} rupees each, rate taken on ${args.rate_on}`
+            : null,
         });
-        return { data: { bill, amount_display: inr(bill.amount_paise), next: 'Nothing was paid. A bill is a record of what is owed.' } };
+        return {
+          data: {
+            bill, amount_display: inr(bill.amount_paise),
+            ...(args.currency && String(args.currency).toUpperCase() !== 'INR'
+              ? { in_its_own_currency: `${args.amount_foreign} ${String(args.currency).toUpperCase()}`, rate_used: args.rate, rate_on: args.rate_on,
+                  note: `The rupees are that day's: ${args.rate} rupees per ${String(args.currency).toUpperCase()} on ${args.rate_on}, not today's rate.` }
+              : { next: 'Nothing was paid. A bill is a record of what is owed.' }),
+          },
+        };
       }
       if (op === 'payment_link') {
         const amount = amountFor(args);
