@@ -204,5 +204,63 @@ await check('a saved reply draft says how to discard it', async () => {
   assert(rows.length === 1, 'the draft was deleted before the yes');
 });
 
+console.log('\nstock, the suppliers and their rates');
+const stockTool = V.tools.find((t) => t.name === 'stock');
+async function stockCall(args, { decide = true } = {}) {
+  const asked = await dispatch({ vertical: V, tool: stockTool, args, grants, caller: 'test' });
+  if (asked.status !== 'approval_required') return asked;
+  if (!decide) return asked;
+  approvals.decide(asked.approval.id, 'approved', { by: 'owner', via: 'page', note: 'test: the owner tapped it' });
+  return dispatch({ vertical: V, tool: stockTool, args: { ...args, approval_token: asked.approval.id }, grants, caller: 'test' });
+}
+
+await check('a stock line with stock on the shelf is refused, and says the count', async () => {
+  const added = await stockCall({ op: 'add_line', sku: 'UNDO-1', name: 'Undo test line', qty: 4, reorder_point: 1, cost_paise: 1000 });
+  assert(added.status === 'ok', `${added.status} ${added.error?.code || ''} ${added.error?.message || ''}`);
+  assert(added.data.undo && added.data.undo.includes('remove_line'), 'adding a stock line does not say how to remove it');
+  const refused = await stockCall({ op: 'remove_line', sku: 'UNDO-1' }, { decide: false });
+  assert(refused.status === 'error', `expected a refusal, got ${refused.status}`);
+  assert(refused.error.code === 'STOCK_STILL_ON_SHELF', `expected STOCK_STILL_ON_SHELF, got ${refused.error.code}`);
+  assert(/4/.test(refused.error.message), 'the refusal does not say how much is on the shelf');
+});
+
+await check('setting a quantity says what the shelf said before', async () => {
+  const env = await stockCall({ op: 'set_qty', sku: 'UNDO-1', qty: 0 });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''} ${env.error?.message || ''}`);
+  assert(env.data.undo && env.data.undo.includes('qty 4'), `the undo does not name the old quantity: ${env.data.undo}`);
+});
+
+await check('a line with moves behind it is refused even at zero', async () => {
+  const refused = await stockCall({ op: 'remove_line', sku: 'UNDO-1' }, { decide: false });
+  assert(refused.status === 'error', `expected a refusal, got ${refused.status}`);
+  assert(refused.error.code === 'STOCK_HAS_HISTORY', `expected STOCK_HAS_HISTORY, got ${refused.error.code}`);
+});
+
+await check('a supplier with a rate is refused, and one with nothing is removed', async () => {
+  const sup = await stockCall({ op: 'add_supplier', name: 'Undo Supplier Co' });
+  assert(sup.status === 'ok', `${sup.status} ${sup.error?.code || ''}`);
+  assert(sup.data.undo && sup.data.undo.includes('remove_supplier'), 'adding a supplier does not say how to remove it');
+  const rated = await stockCall({ op: 'set_rate', supplier: 'Undo Supplier Co', sku: 'UNDO-1', rate_paise: 900 });
+  assert(rated.status === 'ok', `${rated.status} ${rated.error?.code || ''}`);
+  const refused = await stockCall({ op: 'remove_supplier', supplier: 'Undo Supplier Co' }, { decide: false });
+  assert(refused.status === 'error' && refused.error.code === 'SUPPLIER_IN_USE', `expected SUPPLIER_IN_USE, got ${refused.error?.code}`);
+  assert(/rate/.test(refused.error.message), 'the refusal does not say what points at the supplier');
+  const rateGone = await stockCall({ op: 'remove_rate', supplier: 'Undo Supplier Co', sku: 'UNDO-1' });
+  assert(rateGone.status === 'ok', `${rateGone.status} ${rateGone.error?.code || ''}`);
+  assert(rateGone.data.permanent === true, 'removing a rate does not say it is permanent');
+  const gone = await stockCall({ op: 'remove_supplier', supplier: 'Undo Supplier Co' });
+  assert(gone.status === 'ok', `${gone.status} ${gone.error?.code || ''}`);
+  assert(!store.suppliers().some((x) => x.name === 'Undo Supplier Co'), 'the supplier is still on the book');
+});
+
+await check('removing a stock line needs the owner, not the agent', async () => {
+  const asked = await dispatch({ vertical: V, tool: stockTool, args: { op: 'remove_line', sku: 'UNDO-1' }, grants, caller: 'test' });
+  if (asked.status === 'approval_required') {
+    assert(asked.approval.decidable_in_chat === false, 'a stock row can be deleted on a chat yes');
+  } else {
+    assert(asked.status === 'error', `unexpected ${asked.status}`);
+  }
+});
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

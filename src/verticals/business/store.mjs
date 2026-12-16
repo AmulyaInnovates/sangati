@@ -431,6 +431,44 @@ export function addSupplier({ name, phone = null, notes = null }) {
   return get('SELECT * FROM biz_suppliers WHERE id = ?', id);
 }
 
+// A supplier, a stock line and a recorded rate are rows the shop typed in, so each
+// can be taken back. None of them cascades: a supplier who still has rates or stock
+// lines pointing at them is refused by name and count, and so is a line that still
+// has stock on the shelf or a history of moves.
+export function removeSupplier(id) {
+  const sup = get('SELECT * FROM biz_suppliers WHERE id = ? OR name = ?', id, id);
+  if (!sup) return { status: 'missing', supplier: null };
+  const rates = all('SELECT sku FROM biz_supplier_rates WHERE supplier_id = ?', sup.id);
+  const lines = all('SELECT sku FROM biz_stock WHERE supplier_id = ?', sup.id);
+  if (rates.length || lines.length) return { status: 'in_use', supplier: sup, rates: rates.map((r) => r.sku), lines: lines.map((r) => r.sku) };
+  run('DELETE FROM biz_suppliers WHERE id = ?', sup.id);
+  return { status: 'removed', supplier: sup };
+}
+
+export function removeStockLine(sku) {
+  const clean = String(sku || '').trim().toUpperCase();
+  const row = get('SELECT * FROM biz_stock WHERE sku = ?', clean);
+  if (!row) return { status: 'missing', line: null };
+  const moves = get('SELECT count(*) AS n FROM biz_stock_moves WHERE sku = ?', clean).n;
+  if (Number(row.qty) !== 0) return { status: 'has_stock', line: row, qty: Number(row.qty), moves };
+  if (moves > 0) return { status: 'has_history', line: row, moves };
+  tx(() => {
+    run('DELETE FROM biz_supplier_rates WHERE sku = ?', clean);
+    run('DELETE FROM biz_stock WHERE sku = ?', clean);
+  });
+  return { status: 'removed', line: row };
+}
+
+export function removeSupplierRate({ supplierId, sku }) {
+  const sup = get('SELECT * FROM biz_suppliers WHERE id = ? OR name = ?', supplierId, supplierId);
+  if (!sup) return { status: 'missing_supplier', rate: null };
+  const clean = String(sku || '').trim().toUpperCase();
+  const rate = get('SELECT * FROM biz_supplier_rates WHERE supplier_id = ? AND sku = ?', sup.id, clean);
+  if (!rate) return { status: 'missing_rate', rate: null };
+  run('DELETE FROM biz_supplier_rates WHERE supplier_id = ? AND sku = ?', sup.id, clean);
+  return { status: 'removed', rate, supplier: sup };
+}
+
 export function setSupplierRate({ supplierId, sku, ratePaise, quotedOn = null }) {
   const sup = get('SELECT * FROM biz_suppliers WHERE id = ? OR name = ?', supplierId, supplierId);
   if (!sup) throw new Error(`No supplier ${supplierId}.`);

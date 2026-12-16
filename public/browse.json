@@ -1,12 +1,12 @@
 {
  "total_tools": 76,
- "total_actions": 349,
+ "total_actions": 352,
  "areas": [
   {
    "id": "business",
    "name": "Business and entrepreneurship",
    "tools": 10,
-   "actions": 71,
+   "actions": 74,
    "list": [
     {
      "name": "invoices",
@@ -71,9 +71,12 @@
       "shortfall",
       "receive",
       "adjust",
+      "remove_line",
       "suppliers",
       "add_supplier",
+      "remove_supplier",
       "set_rate",
+      "remove_rate",
       "compare_rates",
       "purchase_order"
      ],

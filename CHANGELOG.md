@@ -15,16 +15,18 @@ does not invent a figure, a paper, a customer or a topic.
 
 | Area | Tools | Actions |
 |---|---|---|
-| Business and entrepreneurship | 10 | 71 |
+| Business and entrepreneurship | 10 | 74 |
 | Financial management | 13 | 59 |
 | Time and productivity | 9 | 30 |
 | Health and wellbeing | 11 | 41 |
 | People and relationships | 10 | 37 |
 | Everyday operations | 17 | 75 |
 | Education | 6 | 36 |
-| **All seven** | **76** | **349** |
+| **All seven** | **76** | **352** |
 
 ## What changed since the first draft of this file
+
+**The shelf, the suppliers and their rates can be taken back too.** Business `stock` gains `remove_line`, `remove_supplier` and `remove_rate`, each stopped for the owner's own tap. A supplier who still has a rate or a stock line pointing at them is refused by name and count; a stock line that still says stock is on the shelf, or that has moves behind it, is refused too, because the number on the shelf and the moves that explain it are the shop's record of what happened rather than rows to tidy away. Every action in that tool that changes a number now says in its own result how to put the number back: `set_qty` names the quantity that was on the shelf before, a delivery names the adjustment that takes it off again, and an adjustment names the correction that reverses it.
 
 **A row that can be added can be taken back.** The customers tool could add a customer and had no way to remove one; a connector that wrote a row left the shop with no undo, and the removal was not even a second place to look, because it did not exist. Business `customers` now carries four more actions. `delete` takes a customer off the book: they leave every list at once and can be put back for thirty days, and the removal says so in its own result rather than after the fact. `restore` is that putting back, inside the window, and refuses once the window has closed instead of quietly doing something else. `edit` changes the fields you name and nothing else. `discard` deletes a saved draft that was never sent, and says plainly that the words are gone for good before it happens. A customer who already has an invoice or a payment is refused by name and count: an issued invoice and a payment are never deleted, so removing the customer would leave those rows pointing at nobody. Every one of these stops for one yes, and the yes quotes the exact words it will do.
 

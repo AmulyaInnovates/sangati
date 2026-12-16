@@ -34,7 +34,10 @@ const CHAT = [
   ['*', 'documents', '*', 'it makes and files a document in the owner\'s own store'],
   // The shop's own book.
   ...['add', 'add_customer', 'enquiry', 'log_new_enquiry', 'set_shop_website'].map((a) => ['business', 'customers', a, 'it writes a row in the shop\'s own book']),
-  ['business', 'stock', '*', 'it writes a row in the shop\'s own book'],
+  // Named one by one rather than a wildcard, so a stock action that deletes a row
+  // cannot be swept into a chat yes by being added later.
+  ...['add_stock_line', 'set_stock_qty', 'receive_stock', 'adjust_stock', 'add_supplier', 'set_rate']
+    .map((a) => ['business', 'stock', a, 'it writes a row in the shop\'s own book']),
   ['business', 'invoices', 'record_gst_registration', 'it records GST details in the shop book'],
   ['business', 'invoices', 'record_gst_deadline', 'it puts a confirmed date in the local task list'],
   ['business', 'invoices', 'create', 'it writes a row in the shop\'s own book'],
@@ -120,6 +123,9 @@ const PAGE = [
   // rewritten, is the owner's own tap, never a yes an agent gives itself.
   ['business', 'customers', 'delete_customer', 'it takes a row off the shop\'s own book, and the owner decides that himself'],
   ['business', 'customers', 'edit_customer', 'it rewrites a customer\'s own row in the shop\'s book'],
+  ['business', 'stock', 'remove_supplier', 'it deletes a row from the shop\'s own book for good'],
+  ['business', 'stock', 'remove_stock_line', 'it deletes a row from the shop\'s own book for good'],
+  ['business', 'stock', 'remove_rate', 'it deletes a row from the shop\'s own book for good'],
   ['business', 'invoices', 'payment_link', 'it makes a payment link'],
   ['everyday', 'bills', 'send_payment_link', 'it sends a payment link over WhatsApp'],
   ['everyday', 'bills', 'pay', 'it moves money'],

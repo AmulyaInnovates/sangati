@@ -21,7 +21,7 @@ import { threadTools, getReplyThread } from './threads.mjs';
 import { websiteTools, shopWebsite } from './site.mjs';
 import { indiamartTools } from './indiamart.mjs';
 import { nothingYet } from '../../shared/nothing-yet.mjs';
-import { setting, setSetting } from '../../shared/db.mjs';
+import { all, setting, setSetting } from '../../shared/db.mjs';
 import { rulesTool } from '../../shared/rules-tool.mjs';
 
 const CHANNELS = z.enum(['whatsapp', 'sms']).describe('Delivery channel. whatsapp is the only one wired.');
@@ -416,7 +416,8 @@ export const businessTools = [
       const name = String(args.name || '').trim();
       if (!name) throw new ToolError('BAD_SUPPLIER', 'A supplier needs a name.');
       const row = store.addSupplier({ name, phone: args.phone || null, notes: args.notes || null });
-      return { data: { supplier: row, next: 'Record what they charge with business stock (op set_rate), then compare_rates works on real numbers.' } };
+      return { data: { supplier: row, next: 'Record what they charge with business stock (op set_rate), then compare_rates works on real numbers.',
+        undo: `Take the supplier off with business stock (op remove_supplier) and supplier_id ${row.id}. A supplier who still has a rate or a stock line pointing at them is refused, by name and count, rather than removed and leaving those rows pointing at nobody.` } };
     },
     summary: (a, env) => `supplier ${env?.data?.supplier?.name || a.name}`,
   },
@@ -451,7 +452,11 @@ export const businessTools = [
         supplierId: sup.id, sku,
         ratePaise: args.rate_paise, quotedOn: args.quoted_on || null,
       });
-      return { data: { rate: row, next: 'Compare what every supplier charges with business stock (op compare_rates).' } };
+      const before = store.supplierRates(sku).find((r) => r.supplier_id === sup.id) || null;
+      return { data: { rate: row, next: 'Compare what every supplier charges with business stock (op compare_rates).',
+        undo: before
+          ? `Put the earlier quote back with business stock (op set_rate): ${sup.name} quoted ${inr(before.rate_paise)} for ${sku} on ${before.quoted_on}. Setting a new rate replaced it, so there is no older row to return to beyond that one.`
+          : `Remove it with business stock (op remove_rate), supplier ${sup.name} and sku ${sku}.` } };
     },
     summary: (a, env) => `rate for ${env?.data?.rate?.sku || a.sku}`,
   },
@@ -897,6 +902,7 @@ export const businessTools = [
           reorder_point: row.reorder_point, cost_display: inr(row.cost_paise),
           supplier: args.supplier || null,
           where: 'The shop\'s own stock table: the same rows the stock page reads.',
+          undo: `Remove the line with business stock (op remove_line) and sku ${row.sku}. A line that still has stock on the shelf, or a history of moves, is refused: the number on the shelf and the moves behind it are the shop's record of what happened, so they are not thrown away to tidy a list.`,
         },
       };
     },
@@ -928,12 +934,14 @@ export const businessTools = [
       };
     },
     handler: (args) => {
+      const before = store.stockRows().find((r) => r.sku === String(args.sku || '').trim().toUpperCase());
       const row = store.setStockQty({ sku: args.sku, qty: args.qty });
       return {
         data: {
           sku: row.sku, name: row.name, qty_on_hand: row.qty, unit: row.unit,
           short: row.qty < row.reorder_point,
           where: 'The shop\'s own stock table: the same rows the stock page reads.',
+          undo: `Set it back with business stock (op set_qty), sku ${row.sku} and qty ${before ? before.qty_on_hand : '?'} ${row.unit}. That was the number on the shelf before this call.`,
         },
       };
     },
@@ -1051,6 +1059,7 @@ export const businessTools = [
           short: row.qty < row.reorder_point,
           reading: `The shelf went up by ${row.move.delta} ${row.unit}. The move is kept with the line, so the number on the shelf can be explained later.`
             + (row.supplier_name && !row.supplier_on_the_book ? ` ${row.supplier_name} is not on the supplier list, so the name is kept on the move and nowhere else: add them with stock (op suppliers) if their rates matter.` : ''),
+          undo: `Take the delivery back off the shelf with business stock (op adjust), sku ${row.sku}, delta ${-row.move.delta} and a reason saying why. The delivery move itself stays in the history, because a move is a record of what happened, not a row to delete.`,
         },
       };
     },
@@ -1095,10 +1104,113 @@ export const businessTools = [
           reason: row.move.reason, move_id: row.move.id, moved_at: row.move.moved_at,
           short: row.qty < row.reorder_point,
           reading: `The shelf moved by ${row.move.delta} ${row.unit}, and the reason is kept with the move.`,
+          undo: `Correct it again with business stock (op adjust), sku ${row.sku}, delta ${-row.move.delta} and a reason saying why. The move you just made stays in the history.`,
         },
       };
     },
     summary: (a, env) => `${env?.data?.change ?? '?'} on ${env?.data?.sku || a.sku}`,
+  },
+  {
+    name: 'remove_supplier',
+    title: 'Take a supplier off the book',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Removes one supplier the shop typed in. It refuses a supplier who still has a rate or a stock line pointing at them, by name and count, because those rows would be left pointing at nobody. It stops for the owner\'s own tap before it writes.',
+    source: store.SOURCE.rates,
+    input: { supplier: z.string().describe('Supplier id or name, as it is on the book.') },
+    approvalSpec: (args) => {
+      const sup = store.suppliers().find((x) => x.id === args.supplier || x.name === args.supplier);
+      if (!sup) throw new ToolError('SUPPLIER_NOT_FOUND', `No supplier "${args.supplier}" on this book. Nothing was removed.`);
+      const rates = store.supplierRates().filter((r) => r.supplier_id === sup.id);
+      const lines = store.stockRows().filter((r) => r.supplier === sup.name);
+      if (rates.length || lines.length) {
+        throw new ToolError('SUPPLIER_IN_USE', `${sup.name} is on ${rates.length} rate(s) and ${lines.length} stock line(s). Removing the supplier would leave those rows pointing at nobody. Nothing was removed. Remove the rate with business stock (op remove_rate), and change the stock line\'s supplier by adding the line again under the right one.`);
+      }
+      return {
+        action: 'remove_supplier', recipient: sup.name, channel: 'shop-book',
+        words: `Remove supplier ${sup.name}${sup.phone ? ` (${sup.phone})` : ''} from the shop's book. It is gone for good: there is no undo for this one.`,
+        payload: { supplier_id: sup.id },
+      };
+    },
+    handler: (args) => {
+      const out = store.removeSupplier(String(args.supplier || '').trim());
+      if (out.status !== 'removed') {
+        const why = out.status === 'missing' ? 'No supplier on the book answers to that.'
+          : `${out.supplier.name} still has ${(out.rates || []).length} rate(s) and ${(out.lines || []).length} stock line(s) pointing at them.`;
+        throw new ToolError('SUPPLIER_NOT_REMOVED', `${why} Nothing was removed.`);
+      }
+      return { data: { supplier_id: out.supplier.id, name: out.supplier.name, permanent: true,
+        where: 'The shop\'s own book: the row is gone.',
+        undo: 'There is none: the row is deleted, which is why the yes said so before it happened.' } };
+    },
+    summary: (a, env) => `removed supplier ${env?.data?.name || a.supplier}`,
+  },
+  {
+    name: 'remove_stock_line',
+    title: 'Take a stock line off the book',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Removes one stock line the shop typed in, with any rates recorded against it. It refuses a line that still has stock on the shelf or a history of moves, because the number on the shelf and the moves behind it are the record of what happened. It stops for the owner\'s own tap before it writes.',
+    source: store.SOURCE.stock,
+    input: { sku: z.string().describe('The SKU to remove.') },
+    approvalSpec: (args) => {
+      const sku = String(args.sku || '').trim().toUpperCase();
+      const row = store.stockRows().find((r) => r.sku === sku);
+      if (!row) throw new ToolError('STOCK_NOT_FOUND', `No stock line ${sku} on the book. Nothing was removed.`);
+      const moves = all('SELECT count(*) AS n FROM biz_stock_moves WHERE sku = ?', sku)[0].n;
+      if (Number(row.qty_on_hand) !== 0) throw new ToolError('STOCK_STILL_ON_SHELF', `${sku} still says ${row.qty_on_hand} ${row.unit} on the shelf. Nothing was removed. Count it to zero with business stock (op adjust) and a reason, then remove the line.`);
+      if (moves > 0) throw new ToolError('STOCK_HAS_HISTORY', `${sku} has ${moves} move(s) behind it, so the line is the record of what happened to it. Nothing was removed.`);
+      return {
+        action: 'remove_stock_line', recipient: sku, channel: 'shop-book',
+        words: `Remove stock line ${sku} (${row.name}) from the shop's book, with any supplier rates recorded against it. It is gone for good: there is no undo for this one.`,
+        payload: { sku },
+      };
+    },
+    handler: (args) => {
+      const out = store.removeStockLine(String(args.sku || '').trim());
+      if (out.status !== 'removed') {
+        const why = out.status === 'missing' ? 'No stock line on the book has that SKU.'
+          : out.status === 'has_stock' ? `${out.line.sku} still says ${out.qty} on the shelf.`
+          : `${out.line.sku} has ${out.moves} move(s) behind it.`;
+        throw new ToolError('STOCK_NOT_REMOVED', `${why} Nothing was removed.`);
+      }
+      return { data: { sku: out.line.sku, name: out.line.name, permanent: true,
+        where: 'The shop\'s own book: the line and its rates are gone.',
+        undo: 'There is none: the row is deleted, which is why the yes said so before it happened.' } };
+    },
+    summary: (a, env) => `removed ${env?.data?.sku || a.sku}`,
+  },
+  {
+    name: 'remove_rate',
+    title: 'Remove a rate a supplier quoted',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Removes one recorded rate: one supplier, one stock item. The quote is gone from compare_rates, and there is no undo for this one. It stops for the owner\'s own tap before it writes.',
+    source: store.SOURCE.rates,
+    input: { supplier: z.string().describe('Supplier id or name.'), sku: z.string().describe('The stock item\'s SKU.') },
+    approvalSpec: (args) => {
+      const sup = store.suppliers().find((x) => x.id === args.supplier || x.name === args.supplier);
+      if (!sup) throw new ToolError('SUPPLIER_NOT_FOUND', `No supplier "${args.supplier}" on this book. Nothing was removed.`);
+      const sku = String(args.sku || '').trim().toUpperCase();
+      const rate = store.supplierRates(sku).find((r) => r.supplier_id === sup.id);
+      if (!rate) throw new ToolError('RATE_NOT_FOUND', `${sup.name} has no rate recorded for ${sku}. Nothing was removed.`);
+      return {
+        action: 'remove_rate', recipient: sup.name, channel: 'shop-book',
+        words: `Remove ${sup.name}'s recorded rate for ${sku}, ${inr(rate.rate_paise)} quoted ${rate.quoted_on}. It is gone for good: there is no undo for this one.`,
+        payload: { supplier_id: sup.id, sku },
+      };
+    },
+    handler: (args) => {
+      const out = store.removeSupplierRate({ supplierId: String(args.supplier || '').trim(), sku: String(args.sku || '').trim() });
+      if (out.status !== 'removed') throw new ToolError('RATE_NOT_REMOVED', `Nothing was removed: ${out.status.replace('_', ' ')}.`);
+      return { data: { supplier: out.supplier.name, sku: out.rate.sku, was_paise: out.rate.rate_paise, quoted_on: out.rate.quoted_on, permanent: true,
+        where: 'The shop\'s own book: the rate row is gone.',
+        undo: 'There is none: the row is deleted. The quote can be recorded again with business stock (op set_rate) if it was a mistake.' } };
+    },
+    summary: (a, env) => `removed rate ${env?.data?.sku || a.sku}`,
   },
   // ---- stock and supply ----------------------------------------------------
   {
