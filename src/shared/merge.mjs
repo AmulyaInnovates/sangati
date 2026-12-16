@@ -275,10 +275,11 @@ export const GROUPS = {
     { name: 'forms', title: 'A form filled from the book', description: 'A form\'s fields filled from what this book already knows, set as a real PDF, with every field it could not fill named rather than guessed.', ops: [
       ['fill', 'fill_form_from_book'],
     ] },
-    { name: 'files', title: 'Small file jobs', description: 'Put PDFs together, take pages out, turn photos into one PDF, and make a QR code. Each one writes a real file and hands it back.', ops: [
+    { name: 'files', title: 'Small file jobs', description: 'Put PDFs together, take pages out, turn photos into one PDF, make a QR code, and take the camera, the dates, the location and the author out of a photo or a PDF before it is sent. Each one writes a real file and hands it back.', ops: [
       ['merge', 'pdf_merge'], ['split', 'pdf_split'], ['images_to_pdf', 'images_to_pdf'], ['qr', 'qr_code'],
       ['count', 'word_count'], ['tidy', 'tidy_list'], ['convert', 'convert_units'],
       ['resize', 'resize_image'], ['to_format', 'convert_image'], ['compress', 'compress_pdf'],
+      ['strip_metadata', 'strip_metadata'],
     ] },
     { name: 'poster', title: 'Posters, thumbnails and social images', description: 'A headline, a kicker, a subline and a footer set onto a canvas of the size you name, in this house style, handed back as a PDF at that exact size and an SVG of the same layout. No pictures, no stock art.', ops: [
       ['make', 'poster'],

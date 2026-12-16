@@ -15,6 +15,7 @@ import { refPath } from '../../shared/file-ref.mjs';
 import { keepScratch, publicPath } from '../../shared/doc-dir.mjs';
 import { fileLink } from '../../shared/signed-link.mjs';
 import { ymd } from '../../shared/time.mjs';
+import { stripMetadata } from './metadata.mjs';
 
 const save = async (ctx, name, mime, bytes) => {
   try {
@@ -463,5 +464,55 @@ export const fileTools = [
       return { data: { document: doc, text: args.text, size: args.size, reading: 'A QR code image of the text given. Nothing was fetched from anywhere.' } };
     },
     summary: (a, env) => `QR code for ${String(a.text || '').slice(0, 24)}`,
+  },
+
+  {
+    name: 'strip_metadata',
+    title: 'Take the personal data out of a file before it is sent',
+    description: 'Reads a photo or a PDF, writes a new copy with the records that identify the person or the place removed, and names every field it took out, with the value that field held: the camera, the serial number, the date it was taken, the GPS position, the author, the program that made it. The picture is copied, never re-encoded, so nothing loses quality, and the original file is left exactly as it was. A file type this build cannot clean is refused by name rather than handed back with a claim.',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    source: 'sangati.everyday.files: the bytes read in process, no service called',
+    input: {
+      path: z.string().describe('The file to clean: a path on this machine, or a file id from POST /api/v1/files/upload. A JPEG, a PNG or a PDF.'),
+      title: z.string().optional().describe('What to call the cleaned copy.'),
+    },
+    requiresApproval: () => true,
+    approvalSpec: async (args, ctx) => ({
+      action: 'strip_metadata', recipient: 'your documents', channel: 'file',
+      words: `Write a copy of ${(await openFile(args.path, ctx, 'file')).name} with the camera, the dates, the location and the author taken out. The original is left as it is.`,
+      payload: { path: args.path },
+    }),
+    handler: async (args, ctx) => {
+      const got = await openFile(args.path, ctx, 'file');
+      const before = readBytes(got);
+      const out = await stripMetadata(before, got.mime, got.name);
+      if (!out.ok) throw new ToolError(out.code, out.message);
+      if (!out.removed.length) {
+        return {
+          data: {
+            document: null, removed: [], kept: out.kept, was_bytes: before.length, now_bytes: before.length,
+            reading: `${got.name} had none of those records in it: nothing named a person, a camera or a place, so there was nothing to take out. The original is unchanged and no copy was written.`,
+          },
+        };
+      }
+      const ext = got.name.includes('.') ? got.name.slice(got.name.lastIndexOf('.')) : '';
+      const name = `${(args.title || got.name.replace(/\.[^.]+$/, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36)}-clean-${ymd()}${ext}`;
+      const saved = await save(ctx, name, got.mime, out.bytes);
+      const list = out.removed.map((r) => (r.value ? `${r.field} (${r.value})` : r.field));
+      return {
+        data: {
+          document: saved,
+          removed: out.removed,
+          removed_count: out.removed.length,
+          kept: out.kept,
+          was_bytes: before.length,
+          now_bytes: out.bytes.length,
+          reading: `Took out ${out.removed.length} record${out.removed.length === 1 ? '' : 's'}: ${list.join('; ')}. Kept: ${out.kept.join('; ')}. ${out.note} The original is untouched.`,
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.removed_count ?? 0} record(s) taken out`,
   },
 ];
