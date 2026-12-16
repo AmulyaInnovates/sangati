@@ -53,7 +53,8 @@ await grant(OTHER, 'finance');
 await withBook(() => db.run('INSERT INTO biz_customers (id, name, phone, notes, created_at) VALUES (?,?,?,?,?)',
   'cust_e2e_1', 'Karan Traders', '+91 90000 00011', 'pays on the 7th', '2026-12-01T09:00:00Z'), { account: ACCOUNT });
 
-const tokens = { 'token-account': ACCOUNT, 'token-other': OTHER };
+const NOBODY = 'qa-e2e-nobody';
+const tokens = { 'token-account': ACCOUNT, 'token-other': OTHER, 'token-nobody': NOBODY };
 const verify = async (token) => (tokens[token] ? { ok: true, sub: tokens[token] } : { ok: false, reason: 'not a session token' });
 const handler = makeAccountHandler({ verify, limit: async () => false });
 
@@ -84,10 +85,10 @@ const listed = await client.listTools();
 const names = listed.tools.map((t) => t.name);
 ok('tools/list came back over the protocol', Array.isArray(names) && names.length > 0, `${names.length} tools`);
 console.log('    tools:', names.slice(0, 12).join(', ') + (names.length > 12 ? ` ... (+${names.length - 12})` : ''));
-ok('the tools listed are the business area\'s, which is what this account holds', names.includes('customers') && names.includes('invoices') && !names.includes('books'), names.join(','));
+ok('every area\'s tools are listed, so a client always has something to show', names.includes('business_customers') && names.includes('finance_books') && names.length > 70, `${names.length} tools`);
 
 // One real call, reading this account's own book.
-const callName = 'customers';
+const callName = 'business_customers';
 const called = await client.callTool({ name: callName, arguments: { op: 'top', limit: 5 } });
 const text = JSON.stringify(called).slice(0, 400);
 ok(`tools/call ${callName} answered over the protocol`, Boolean(called) && !called.isError, text);
@@ -100,20 +101,23 @@ const otherTransport = new StreamableHTTPClientTransport(new URL(base), { reques
 const otherClient = new Client({ name: 'sangati-e2e-other', version: '0.0.1' }, { capabilities: {} });
 await otherClient.connect(otherTransport);
 const otherTools = (await otherClient.listTools()).tools.map((t) => t.name);
-ok('a second account is given its own area\'s tools, not the first one\'s', otherTools.length > 0 && otherTools.includes('books') && !otherTools.includes('customers'), otherTools.slice(0, 6).join(','));
+const otherOwnCall = await otherClient.callTool({ name: 'finance_books', arguments: { op: 'read' } });
+const otherBorrowed = await otherClient.callTool({ name: 'business_customers', arguments: { op: 'top', limit: 5 } });
+ok('a second account lists the same tools, its own area answers, and the first account\'s area answers with the sentence',
+  otherTools.includes('finance_books') && !/not active on this Sangati book yet/.test(JSON.stringify(otherOwnCall)) && /not active on this Sangati book yet/.test(JSON.stringify(otherBorrowed)),
+  `${otherTools.length} tools | ${JSON.stringify(otherBorrowed).slice(0, 160)}`);
 await otherClient.close();
 
 // ---- no entitlement -------------------------------------------------------
 const emptyTransport = new StreamableHTTPClientTransport(new URL(base), { requestInit: { headers: { authorization: 'Bearer token-nobody' } } });
-let refused = null;
-try {
-  const c = new Client({ name: 'sangati-e2e-empty', version: '0.0.1' }, { capabilities: {} });
-  await c.connect(emptyTransport);
-  await c.listTools();
-} catch (err) {
-  refused = String((err && err.message) || err);
-}
-ok('an account with no area in force is refused rather than given an empty shelf', /401|403|NO_ENTITLEMENT|AUTH/i.test(String(refused)), String(refused).slice(0, 120));
+const emptyClient = new Client({ name: 'sangati-e2e-empty', version: '0.0.1' }, { capabilities: {} });
+await emptyClient.connect(emptyTransport);
+const emptyNames = (await emptyClient.listTools()).tools.map((t) => t.name);
+const emptyCall = await emptyClient.callTool({ name: 'business_customers', arguments: { op: 'top', limit: 5 } });
+ok('an account with no area in force still connects, and every call tells it how to turn one on',
+  emptyNames.length > 70 && /not active on this Sangati book yet/.test(JSON.stringify(emptyCall)) && /sangati\.alpha-forge\.dev\/account/.test(JSON.stringify(emptyCall)),
+  `${emptyNames.length} tools | ${JSON.stringify(emptyCall).slice(0, 200)}`);
+await emptyClient.close();
 
 app.close();
 console.log(`  ${pass} passed, ${fail} failed`);

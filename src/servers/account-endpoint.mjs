@@ -18,7 +18,8 @@ import { cors, limited, ready, tooBig } from '../../api/_remote.mjs';
 import { withBook, withDurable, durableUrl } from '../shared/book-store.mjs';
 import { bookAccountFor } from '../shared/book-binding.mjs';
 import { verifySession } from '../../api/_clerk.mjs';
-import { entitledAreas, entitlementSummary } from '../shared/entitlements.mjs';
+import { entitledAreas } from '../shared/entitlements.mjs';
+import { AREAS as ALL_AREAS } from '../shared/licence.mjs';
 import { buildAccountServer } from './account.mjs';
 import { withEntitledAreas } from '../shared/licence.mjs';
 import { configuredResource } from '../shared/protected-resource.mjs';
@@ -65,7 +66,10 @@ export function makeAccountHandler({ verify = verifySession, limit = limited, re
       if (!check || !check.ok || !check.sub) {
         // A 401 with this header is what starts sign-in in a client that speaks
         // the MCP authorization spec.
-        res.setHeader('www-authenticate', `Bearer resource_metadata="${RESOURCE_METADATA_PATH}"`);
+        // The metadata address is written out in full: a bare path is not a URL a
+        // client is required to resolve, and a client that cannot resolve it never
+        // starts the sign-in at all.
+        res.setHeader('www-authenticate', `Bearer resource_metadata="${String(audience).replace(/\/api\/mcp-account\/?$/, '')}${RESOURCE_METADATA_PATH}"`);
         res.status(401).json({ error: 'AUTH_REQUIRED', message: `Sign in to Sangati to connect.${check && check.reason ? ` (${check.reason})` : ''}` });
         return;
       }
@@ -100,12 +104,12 @@ export function makeAccountHandler({ verify = verifySession, limit = limited, re
           seen.add('account');
           run("INSERT INTO settings (key, value) VALUES ('mcp_areas', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify([...seen]));
         } catch { /* a mark is a convenience, never a reason to refuse a call */ }
+        // Every area's tools are on the connection, whatever the book says, so a
+        // connector that has just been approved has something to show. What the
+        // book decides is whether a call does the work or answers with one plain
+        // sentence saying the area is not on yet and where to turn it on.
         const areas = entitledAreas(account);
-        if (!areas.length) {
-          res.status(403).json({ error: 'NO_ENTITLEMENT', message: entitlementSummary(account).note });
-          return;
-        }
-        const { server } = buildAccountServer({ account, areas, caller: `http:${account}`, log: (m) => process.stderr.write(`[sangati-account-http] ${m}\n`) });
+        const { server } = buildAccountServer({ account, areas: ALL_AREAS, active: areas, caller: `http:${account}`, log: (m) => process.stderr.write(`[sangati-account-http] ${m}\n`) });
         const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
         res.on('close', () => { transport.close().catch(() => {}); server.close().catch(() => {}); });
         await server.connect(transport);

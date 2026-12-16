@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="pending">
 <head>
 <link rel="icon" href="data:,">
 <meta charset="utf-8">
@@ -246,6 +246,11 @@
   @keyframes bm-draw{to{stroke-dashoffset:0}}
   @keyframes bm-dot{to{opacity:1}}
   @media (prefers-reduced-motion:reduce){#boot{display:none}}
+  /* Nothing account-shaped paints until the page knows whether there is a
+     session. The markup is written for a signed-out visitor, so showing it
+     while the answer is in flight puts a signed-out body under an email and
+     SIGN OUT. The opening sheet is the only thing on screen until then. */
+  html.pending .wrap{visibility:hidden}
 
   .cslide{margin:1.2rem 0 0}
   .cpick{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;gap:.5rem;overflow-x:auto;
@@ -490,6 +495,7 @@ function dayLabel(iso) {
 }
 
 function notice(kind, detail) {
+  accountKnown();
   const box = document.getElementById('app');
   const line = kind === 'tied'
     ? 'This key is tied to a Sangati account. Sign in above and it will open here.'
@@ -516,6 +522,7 @@ function comparison(remaining) {
 }
 
 function render() {
+  accountKnown();
   const own = DATA.areas || [];
   const tools = own.reduce((n, a) => n + a.tools, 0);
   const s = DATA.summary || {};
@@ -1039,6 +1046,7 @@ if (new URLSearchParams(location.search).has('key')) {
 }
 
 function keyForm(why) {
+  accountKnown();
   const box = document.getElementById('app');
   box.innerHTML = '<section class="a-sec"><p class="a-num">Your key</p>' +
     (why ? '<p class="a-fine" style="margin-top:.8rem">That key could not be used: ' + esc(why) + '</p>' : '') +
@@ -1072,6 +1080,15 @@ const CLERK_PUBLISHABLE_KEY = /(^|\.)alpha-forge\.dev$/i.test(location.hostname)
 const CLERK_JS = '/vendor/clerk.bundle.js';
 let clerk = null;
 
+// The answer is in: the page may now show account state, and the opening sheet
+// may lift. Called by the first painter to run, so every path reveals exactly
+// once and nothing is ever shown on a guess.
+function accountKnown() {
+  window.__accountKnown = true;
+  document.documentElement.classList.remove('pending');
+  if (typeof window.__liftBoot === 'function') window.__liftBoot();
+}
+
 function paintAuth() {
   const box = document.getElementById('auth');
   if (!box) return;
@@ -1097,10 +1114,27 @@ function paintAuth() {
   });
 }
 
+// The token, or null only when there is really nobody signed in.
+//
+// The page used to ask for this before Clerk had finished loading, get null, and
+// paint a signed-out page for someone who was signed in. A cold load is exactly
+// when that happens, and a page that shows an email and SIGN OUT in its header
+// must never paint a signed-out body under it.
 async function tokenIfAny() {
-  try {
-    if (clerk && clerk.session) return await clerk.session.getToken();
-  } catch (e) {}
+  if (!clerk && hasSessionHint()) await loadClerk();
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      if (clerk && clerk.session) {
+        const t = await clerk.session.getToken();
+        if (t) return t;
+      }
+    } catch (e) { /* try again below */ }
+    // Clerk has a session but no token yet: give it a moment rather than deciding
+    // the visitor is signed out.
+    if (!(clerk && clerk.session)) break;
+    await wait(250);
+  }
   return null;
 }
 
@@ -1194,6 +1228,8 @@ function boundKey() {
 
 let usedBoundKey = false;
 
+let accountReasked = false;
+
 async function loadAccount() {
   const token = await tokenIfAny();
   const headers = { accept: 'application/json' };
@@ -1231,6 +1267,13 @@ async function loadAccount() {
   }
   DATA = payload;
   paintWho(payload);
+  // The invariant: a header with an email and SIGN OUT over a signed-out body is
+  // the visible shape of this fault. If the two disagree, ask once more with the
+  // token now in hand; the first answer was provisional, never the truth.
+  if (!payload.signed_in && clerk && clerk.user && !accountReasked) {
+    accountReasked = true;
+    setTimeout(() => { loadAccount(); }, 400);
+  }
   // Signed in, this is your book: no key needed to look at it. The key still
   // names areas and still works for a client that cannot sign in.
   if (!payload.signed_in && payload.book && payload.book.from === 'session') {
@@ -1546,9 +1589,14 @@ function heldLine(payload) {
 window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
 paintAuth();
-loadAccount();
 window.__onAuth = () => loadAccount();
-if (hasSessionHint()) loadClerk();
+// Clerk first when there is a session hint, then one account load. Loading the
+// account before the token exists is what painted a signed-out page for a
+// signed-in person, so the order is the fix, not a retry.
+(async () => {
+  if (hasSessionHint()) await loadClerk();
+  await loadAccount();
+})();
 
 
 </script>
@@ -1569,7 +1617,23 @@ if (hasSessionHint()) loadClerk();
   // The sheet then holds the finished mark for 1.1s and lifts. Both numbers are counted
   // from the end of the draw, not from page load, so a slow load never cuts it short.
   var DRAW_END = 650, HOLD = 1200;
-  setTimeout(lift, DRAW_END + HOLD);
+  // The sheet is also the cover for the account answer: the page must not show
+  // account state before it knows whether there is a session, so the sheet holds
+  // past its usual beat until that answer is in. The cap means a slow answer
+  // never traps anyone behind it.
+  var CAP = 8000, started = Date.now();
+  window.__liftBoot = lift;
+  (function tick() {
+    if (done) return;
+    var elapsed = Date.now() - started;
+    if (elapsed >= CAP) {
+      document.documentElement.classList.remove('pending');
+      lift();
+      return;
+    }
+    if (elapsed >= DRAW_END + HOLD && window.__accountKnown) { lift(); return; }
+    setTimeout(tick, 60);
+  })();
 })();
 
 // The connect slider, the same one the homepage uses: one code field, its contents

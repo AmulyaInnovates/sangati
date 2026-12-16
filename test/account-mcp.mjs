@@ -50,7 +50,7 @@ async function rowsFor(account) {
 }
 
 // Two synthetic people, each with one area to start.
-await grant('qa-account', 'business');
+await setStatus('qa-account', 'business', 'active');
 await grant('qa-other', 'everyday');
 
 const tokens = { 'qa-token': 'qa-account', 'other-token': 'qa-other', 'empty-token': 'qa-nobody' };
@@ -90,31 +90,43 @@ const bare = await fetch(`${base}/api/mcp-account`, { method: 'POST', headers: {
 ok('a connection with no sign-in is refused', bare.status === 401, String(bare.status));
 ok('the refusal points at the protected-resource metadata', /resource_metadata/.test(String(bare.headers.get('www-authenticate'))), String(bare.headers.get('www-authenticate')));
 
-// 2. One area means one area's tools, and nothing from the other.
+const text = (r) => (r && r.content ? r.content.map((c) => c.text || '').join(' ') : '');
+const NOT_ON = /not active on this Sangati book yet/;
+
+// 2. Every area's tools are on the connection. What the book decides is whether a
+//    call does the work or answers with one sentence saying where to turn it on.
 const mine = await connect('qa-token');
 let listed = await names(mine);
-ok('the account sees the tools of the area it paid for', listed.includes(businessTool), listed.join(','));
-ok('and none of another area\'s tools', !listed.includes(everydayTool), listed.join(','));
+ok('a connection lists every area\'s tools, not only the ones in force',
+  listed.includes(`business_${businessTool}`) && listed.includes(`everyday_${everydayTool}`), listed.join(','));
+const notOnYet = text(await mine.callTool({ name: `everyday_${everydayTool}`, arguments: { op: 'read' } }));
+ok('a call to an area not in force answers with one sentence naming the account page',
+  NOT_ON.test(notOnYet) && /sangati\.alpha-forge\.dev\/account/.test(notOnYet), notOnYet.slice(0, 200));
 
-// 3. Another person's connection sees their own area only.
+// 3. Another person's connection lists the same tools and refuses the same way.
 const other = await connect('other-token');
 const theirs = await names(other);
-ok('a second account sees its own area, not the first one\'s', theirs.includes(everydayTool) && !theirs.includes(businessTool), theirs.join(','));
+const theirBusiness = text(await other.callTool({ name: `business_${businessTool}`, arguments: { op: 'unpaid' } }));
+ok('a second account lists the same tools and is refused in the same words',
+  theirs.includes(`business_${businessTool}`) && NOT_ON.test(theirBusiness), `${theirs.length} tools | ${theirBusiness.slice(0, 120)}`);
 
-// 4. An account with nothing in force is told why, not shown an empty shelf.
-const empty = await fetch(`${base}/api/mcp-account`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer empty-token' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
-const emptyBody = await empty.json();
-ok('an account with no area is refused by name', empty.status === 403 && emptyBody.error === 'NO_ENTITLEMENT', `${empty.status} ${JSON.stringify(emptyBody).slice(0, 160)}`);
+// 4. An account with nothing in force still connects and can say what to do.
+const empty = await connect('empty-token');
+const emptyTools = await names(empty);
+const emptyCall = text(await empty.callTool({ name: `everyday_${everydayTool}`, arguments: { op: 'read' } }));
+ok('an account with no area connects, lists the tools and is told how to turn one on',
+  emptyTools.length > 10 && NOT_ON.test(emptyCall), `${emptyTools.length} tools | ${emptyCall.slice(0, 140)}`);
 
 // 5. An upgrade shows up on the same connection, with no reconnect.
 await grant('qa-account', 'everyday');
-const afterUpgrade = await names(mine);
-ok('buying another area adds its tools without reconnecting', afterUpgrade.includes(`everyday_${everydayTool}`) && afterUpgrade.includes(`business_${businessTool}`), afterUpgrade.join(','));
+const afterUpgrade = text(await mine.callTool({ name: `everyday_${everydayTool}`, arguments: { op: 'read' } }));
+ok('buying another area turns the same tool on without reconnecting', !NOT_ON.test(afterUpgrade), afterUpgrade.slice(0, 160));
 
-// 6. A lapse removes them the same way.
+// 6. A lapse turns it off the same way.
 await setStatus('qa-account', 'business', 'lapsed');
-const afterLapse = await names(mine);
-ok('a lapsed area drops off the same connection', !afterLapse.some((n) => n.startsWith('business_')) && afterLapse.includes(everydayTool), afterLapse.join(','));
+const afterLapse = text(await mine.callTool({ name: `business_${businessTool}`, arguments: { op: 'unpaid' } }));
+ok('a lapsed area answers with the same sentence on the same connection', NOT_ON.test(afterLapse), afterLapse.slice(0, 160));
+await setStatus('qa-account', 'business', 'active');
 
 // 7. Signing in grants no Google service: the Google leaves refuse by name while
 //    the local book keeps working. Calendar on its own reads the local calendar,
@@ -122,12 +134,12 @@ ok('a lapsed area drops off the same connection', !afterLapse.some((n) => n.star
 await grant('qa-account', 'time');
 const withTime = await connect('qa-token');
 const listedWithTime = await names(withTime);
-const connectName = listedWithTime.find((n) => n === 'connect' || n.endsWith('_connect'));
+const connectName = listedWithTime.find((n) => n === 'time_connect' || n === 'connect');
 const googleRead = await withTime.callTool({ name: connectName, arguments: { op: 'google_read', sub_op: 'gmail_search', query: 'anything' } })
   .then((r) => JSON.parse((r.content || []).map((c) => c.text || '').join(' ')))
   .catch((e) => ({ error: { code: 'THREW', message: e.message } }));
 ok('Google stays unconnected until the owner connects it separately', googleRead.status === 'error' && ['NOT_CONFIGURED', 'ACCOUNT_REQUIRED', 'GOOGLE_NOT_CONNECTED'].includes(googleRead.error && googleRead.error.code), JSON.stringify(googleRead).slice(0, 260));
-const calendarName = listedWithTime.find((n) => n === 'calendar' || n.endsWith('_calendar'));
+const calendarName = listedWithTime.find((n) => n === 'time_calendar' || n === 'calendar');
 const localCalendar = await withTime.callTool({ name: calendarName, arguments: { op: 'read' } })
   .then((r) => JSON.parse((r.content || []).map((c) => c.text || '').join(' ')))
   .catch((e) => ({ error: { code: 'THREW', message: e.message } }));
