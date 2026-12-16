@@ -36,6 +36,14 @@ export const REVOKED = [
   // to anyone, and it was called back in the same run rather than left to expire:
   // a credential nobody needs should not exist.
   { kid: 'kid_q64ycG4Bzk3zO9e1', reason: 'a one-day key minted to prove one public fetch, called back in the same run' },
+  // The six area keys minted on the same night to prove the public lookups the
+  // shared preview refuses. Each was called back in the run that used it.
+  { kid: 'kid_3B39pqsiAQDaERfO', reason: 'a one-day business key minted to prove one public lookup on a licensed book, called back in the same run' },
+  { kid: 'kid_wRinysX4HiJ4dnb8', reason: 'a one-day finance key minted to prove one public lookup on a licensed book, called back in the same run' },
+  { kid: 'kid_2R-WDjgVwbz-SfZR', reason: 'a one-day time key minted to prove one public lookup on a licensed book, called back in the same run' },
+  { kid: 'kid_rQpwLWtAawjDSgdy', reason: 'a one-day health key minted to prove one public lookup on a licensed book, called back in the same run' },
+  { kid: 'kid_CUnmUaeCxtfsYNOg', reason: 'a one-day people key minted to prove one public lookup on a licensed book, called back in the same run' },
+  { kid: 'kid_UC5t21QRTd54HPpH', reason: 'a one-day everyday key minted to prove one public lookup on a licensed book, called back in the same run' },
 ];
 
 // The key's id: a hash of the exact signed payload, so two keys for the same
