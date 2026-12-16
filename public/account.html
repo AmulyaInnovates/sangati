@@ -1123,17 +1123,17 @@ function paintAuth() {
 async function tokenIfAny() {
   if (!clerk && hasSessionHint()) await loadClerk();
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
     try {
       if (clerk && clerk.session) {
         const t = await clerk.session.getToken();
         if (t) return t;
       }
     } catch (e) { /* try again below */ }
-    // Clerk has a session but no token yet: give it a moment rather than deciding
-    // the visitor is signed out.
-    if (!(clerk && clerk.session)) break;
-    await wait(250);
+    // A session that is still coming up is not a signed-out visitor. Keep asking
+    // while the cookie or a loaded user says someone is signed in.
+    if (!hasSessionHint() && !(clerk && clerk.user)) break;
+    await wait(200);
   }
   return null;
 }
@@ -1249,6 +1249,14 @@ async function loadAccount() {
   // the answer is read after the request, outside the try that makes it.
   let pastedNow = false;
   try { pastedNow = sessionStorage.getItem('sangati_key_pasted') === '1'; } catch (e) { pastedNow = false; }
+  // A tokenless answer while a session exists is not the truth: asking now would
+  // paint a signed-out body under a signed-in header. Ask once more with the token
+  // in hand and paint nothing until then; the page stays behind its gate.
+  if (!token && hasSessionHint() && !accountReasked) {
+    accountReasked = true;
+    setTimeout(() => { loadAccount(); }, 800);
+    return;
+  }
   let payload = null;
   try {
   // The email is a label for this browser's session, so a tool result can say
@@ -1267,13 +1275,6 @@ async function loadAccount() {
   }
   DATA = payload;
   paintWho(payload);
-  // The invariant: a header with an email and SIGN OUT over a signed-out body is
-  // the visible shape of this fault. If the two disagree, ask once more with the
-  // token now in hand; the first answer was provisional, never the truth.
-  if (!payload.signed_in && clerk && clerk.user && !accountReasked) {
-    accountReasked = true;
-    setTimeout(() => { loadAccount(); }, 400);
-  }
   // Signed in, this is your book: no key needed to look at it. The key still
   // names areas and still works for a client that cannot sign in.
   if (!payload.signed_in && payload.book && payload.book.from === 'session') {
