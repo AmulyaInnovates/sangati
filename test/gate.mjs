@@ -350,5 +350,22 @@ await check('a money verb is page-only even under a chat wildcard', async () => 
   assert(loose.length === 0, loose.join(' | '));
 });
 
+await check('an approval lives ten minutes, and past that it is refused both ways', async () => {
+  // The page tells a buyer an unused yes expires ten minutes after it is asked. A
+  // claim like that is a safety property, so the gate is held to it here rather
+  // than the copy being trusted: the default, the dated row, and both refusals.
+  assert(approvals.APPROVAL_TTL_MIN === 10, `the gate's own default is ${approvals.APPROVAL_TTL_MIN} minutes, the page promises ten`);
+  const row = approvals.createApproval({ vertical: 'finance', tool: 'bills', action: 'request_payment', recipient: '+919560661100', channel: 'whatsapp', words: 'Pay the December bill.', binding: 'b_ttl_test' });
+  const minutes = (Date.parse(row.expires_at) - Date.parse(row.created_at)) / 60000;
+  assert(Math.abs(minutes - 10) < 0.01, `an approval is dated ${minutes} minutes out`);
+  all('UPDATE gate_approvals SET expires_at = ? WHERE id = ?', '2020-01-01T00:00:00+05:30', row.id);
+  const decided = approvals.decide(row.id, 'approved');
+  assert(decided.ok === false && decided.code === 'APPROVAL_EXPIRED', `decide said ${JSON.stringify(decided).slice(0, 140)}`);
+  const used = approvals.checkForUse(row.id, 'b_ttl_test');
+  assert(used.ok === false && used.code === 'APPROVAL_EXPIRED', `checkForUse said ${JSON.stringify(used).slice(0, 140)}`);
+  const after = approvals.getApproval(row.id);
+  assert(after.status === 'expired', `the row is ${after.status} after the refusal`);
+});
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

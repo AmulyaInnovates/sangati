@@ -116,7 +116,7 @@ grouped; the ones that change behaviour:
 |---|---|---|
 | `SANGATI_SCOPES` | unset: dev-open | the grants this connection holds; `gate:owner` is never granted here |
 | `SANGATI_DB` | `data/sangati.db` | the one file everything lives in |
-| `SANGATI_APPROVAL_TTL_MIN` | 30 | how long one approval lives |
+| `SANGATI_APPROVAL_TTL_MIN` | 10 | how long one approval lives |
 | `SANGATI_TRANSPORT` | `outbox` | `whatsapp_cloud` posts to Meta and needs the two WhatsApp variables |
 | `RESEND_API_KEY` | unset: outbox | email goes to Resend instead of the outbox |
 | `GOOGLE_ACCESS_TOKEN`, `SANGATI_GOOGLE_ACCESS_TOKEN` | unset | Google leaves refuse with `NOT_CONFIGURED` naming the variable |

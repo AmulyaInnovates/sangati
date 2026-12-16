@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { all, get, newId, run } from './db.mjs';
 import { nowIso, plusMinutes } from './time.mjs';
 
-export const APPROVAL_TTL_MIN = Number(process.env.SANGATI_APPROVAL_TTL_MIN || 30);
+export const APPROVAL_TTL_MIN = Number(process.env.SANGATI_APPROVAL_TTL_MIN || 10);
 
 export const APPROVAL_STATUS = {
   PENDING: 'pending',

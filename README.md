@@ -145,8 +145,8 @@ send_whatsapp_message { draft_id }
   sent. Part 4 of the demo does this on purpose.
 * **Single use.** One approval, one act. A second call with the same token returns
   `APPROVAL_ALREADY_USED`.
-* **Expires.** 30 minutes by default (`SANGATI_APPROVAL_TTL_MIN`). An expired approval is
-  marked expired and refused.
+* **Expires.** 10 minutes by default (`SANGATI_APPROVAL_TTL_MIN`), which is what the page
+  promises. An expired approval is marked expired and refused.
 * **Owner only.** The agent's connection cannot call `gate_decide` without `gate:owner`. The
   yes comes from the owner's side: `sangati approve <id>` on the command line, or the
   `gate_decide` tool from a console that holds `gate:owner`.
