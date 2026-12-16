@@ -535,11 +535,14 @@ function render() {
   }
 
   const lic = DATA.licence;
-  document.getElementById('keysec').style.display = lic && lic.key ? '' : 'none';
+  // A signed-in person always has this panel, key or no key: the table is where
+  // their first key comes from. Signed out, it only appears with a key in hand.
+  const showKeys = Boolean(DATA.signed_in || (lic && lic.key));
+  document.getElementById('keysec').style.display = showKeys ? '' : 'none';
   // The named-key list belongs to the key above it: with no key loaded there is
   // nothing to mint from, so it goes away with the section it sits under.
   const ks = document.getElementById('keyssec');
-  if (ks) ks.style.display = lic && lic.key ? '' : 'none';
+  if (ks) ks.style.display = showKeys ? '' : 'none';
   // Signed in, there is one panel: the account's own key, and under it the keys
   // for other devices. Three places that each explained a key became one.
   if (ks && DATA.signed_in) {
@@ -555,7 +558,7 @@ function render() {
   paintGate();
   // After the key is parsed, not before: the made list is fetched with it.
   renderMade();
-  document.getElementById('keypanel').innerHTML = lic && lic.key
+  document.getElementById('keypanel').innerHTML = showKeys
     ? '<p class="a-fine" id="keysaid" aria-live="polite">Every key is in the table below: copy it, revoke it, or make another for a second device.</p>' +
       // One system, so one note: a key is shown once, when it is made, and the
       // row below is where it is copied, revoked or replaced.
