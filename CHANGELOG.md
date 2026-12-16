@@ -15,16 +15,18 @@ does not invent a figure, a paper, a customer or a topic.
 
 | Area | Tools | Actions |
 |---|---|---|
-| Business and entrepreneurship | 10 | 67 |
+| Business and entrepreneurship | 10 | 71 |
 | Financial management | 13 | 59 |
 | Time and productivity | 9 | 30 |
 | Health and wellbeing | 11 | 41 |
 | People and relationships | 10 | 37 |
 | Everyday operations | 17 | 75 |
 | Education | 6 | 36 |
-| **All seven** | **76** | **345** |
+| **All seven** | **76** | **349** |
 
 ## What changed since the first draft of this file
+
+**A row that can be added can be taken back.** The customers tool could add a customer and had no way to remove one; a connector that wrote a row left the shop with no undo, and the removal was not even a second place to look, because it did not exist. Business `customers` now carries four more actions. `delete` takes a customer off the book: they leave every list at once and can be put back for thirty days, and the removal says so in its own result rather than after the fact. `restore` is that putting back, inside the window, and refuses once the window has closed instead of quietly doing something else. `edit` changes the fields you name and nothing else. `discard` deletes a saved draft that was never sent, and says plainly that the words are gone for good before it happens. A customer who already has an invoice or a payment is refused by name and count: an issued invoice and a payment are never deleted, so removing the customer would leave those rows pointing at nobody. Every one of these stops for one yes, and the yes quotes the exact words it will do.
 
 **Suppliers and their rates, and a shop that names itself.** Two gaps of the same kind: a job the shop's own screens could do and the toolkit could not. The screens could add a supplier and record the rate they quoted; nothing in the toolkit could, so `compare_rates` had no numbers to compare and a purchase order had no supplier to go to. Business `stock` now carries `suppliers` (read), `add_supplier` and `set_rate`, all three calling the same store functions the screens call. And every document prints the shop's own name, address, phone, UPI and GSTIN from settings nothing could write; business `shop` now reads and sets them. A maker with no shop name refuses with SHOP_NOT_NAMED and names the action that fixes it, rather than printing a seed value or a placeholder on paper that goes to a customer.
 

@@ -1,1009 +1,1019 @@
 {
-  "total_tools": 76,
-  "total_actions": 345,
-  "areas": [
+ "total_tools": 76,
+ "total_actions": 349,
+ "areas": [
+  {
+   "id": "business",
+   "name": "Business and entrepreneurship",
+   "tools": 10,
+   "actions": 71,
+   "list": [
     {
-      "id": "business",
-      "name": "Business and entrepreneurship",
-      "tools": 10,
-      "actions": 67,
-      "list": [
-        {
-          "name": "invoices",
-          "title": "Invoices and what is owed",
-          "actions": [
-            "unpaid",
-            "draft",
-            "create",
-            "draft_from_text",
-            "sale",
-            "mark_paid",
-            "remind",
-            "payment_link",
-            "record_gst_registration",
-            "gst_registration",
-            "record_gst_deadline"
-          ],
-          "about": "The shop's invoices: what is unpaid, a draft, the invoice itself, a reminder and a payment link for one, a sale recorded with the money that paid for\u2026",
-          "changes": true
-        },
-        {
-          "name": "shop",
-          "title": "The shop's own details",
-          "actions": [
-            "read",
-            "set"
-          ],
-          "about": "The name, address, phone, UPI id, GSTIN and website every document prints, and setting them.",
-          "changes": true
-        },
-        {
-          "name": "customers",
-          "title": "Customers and enquiries",
-          "actions": [
-            "history",
-            "add",
-            "enquiry",
-            "top",
-            "pull_indiamart",
-            "indiamart_leads",
-            "draft_indiamart_reply",
-            "handoff_indiamart_reply",
-            "website",
-            "set_website"
-          ],
-          "about": "One customer's history, a new customer, and a new enquiry logged.",
-          "changes": true
-        },
-        {
-          "name": "stock",
-          "title": "Stock and suppliers",
-          "actions": [
-            "check",
-            "add_line",
-            "set_qty",
-            "shortfall",
-            "suppliers",
-            "add_supplier",
-            "set_rate",
-            "compare_rates",
-            "purchase_order"
-          ],
-          "about": "What is on hand, what to reorder, which suppliers are on the book and what each of them charges, what the rates compare to, and a purchase order draft\u2026",
-          "changes": true
-        },
-        {
-          "name": "messages",
-          "title": "Messages to customers and suppliers",
-          "actions": [
-            "broadcast",
-            "send_whatsapp",
-            "results",
-            "draft_email",
-            "send_email",
-            "save_thread",
-            "threads",
-            "draft_reply"
-          ],
-          "about": "Draft and send messages, or keep a customer or supplier reply with the original message.",
-          "changes": true
-        },
-        {
-          "name": "forms",
-          "title": "Forms and registrations",
-          "actions": [
-            "fill",
-            "register"
-          ],
-          "about": "A form filled from answers, and a person registered onto an event or list.",
-          "changes": true
-        },
-        {
-          "name": "documents",
-          "title": "The shop's paperwork as files",
-          "actions": [
-            "invoice",
-            "quote",
-            "receipt",
-            "statement",
-            "deck",
-            "challan",
-            "purchase_order"
-          ],
-          "about": "Invoice, quotation, receipt, statement, deck, delivery challan and the purchase order already drafted, each a real file handed back behind the key.",
-          "changes": true
-        },
-        {
-          "name": "connect",
-          "title": "Another service",
-          "actions": [
-            "google_read",
-            "google_write",
-            "zapier",
-            "list_read",
-            "list_append",
-            "fetch_page",
-            "pincode",
-            "ifsc",
-            "currency"
-          ],
-          "about": "Google, Zapier, a Notion or Airtable list, a page read off the web, and three public lookups that need no key: a PIN code, an IFSC branch, and an exch\u2026",
-          "changes": true
-        },
-        {
-          "name": "rules",
-          "title": "What watches this area on its own",
-          "actions": [
-            "read",
-            "switch",
-            "run"
-          ],
-          "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on\u2026",
-          "changes": true
-        },
-        {
-          "name": "find",
-          "title": "Find one thing across the book",
-          "actions": [
-            "search"
-          ],
-          "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
-          "changes": false
-        }
-      ]
+     "name": "invoices",
+     "title": "Invoices and what is owed",
+     "actions": [
+      "unpaid",
+      "draft",
+      "create",
+      "draft_from_text",
+      "sale",
+      "mark_paid",
+      "remind",
+      "payment_link",
+      "record_gst_registration",
+      "gst_registration",
+      "record_gst_deadline",
+      "duplicate",
+      "write_off"
+     ],
+     "about": "The shop's invoices: what is unpaid, a draft, the invoice itself, a reminder and a payment link for one, a sale recorded with the money that paid for…",
+     "changes": true
     },
     {
-      "id": "finance",
-      "name": "Financial management",
-      "tools": 13,
-      "actions": 59,
-      "list": [
-        {
-          "name": "books",
-          "title": "The books and the cash",
-          "actions": [
-            "summary",
-            "import",
-            "categorise",
-            "subscriptions",
-            "transactions",
-            "cash_flow",
-            "forecast",
-            "compare_providers",
-            "close_month",
-            "compare_months"
-          ],
-          "about": "Spending and subscriptions, the cash-flow read, the forecast, what a provider charges, and the month closed with every row that does not add up.",
-          "changes": false
-        },
-        {
-          "name": "bills",
-          "title": "Bills, payments and credit notes",
-          "actions": [
-            "payables",
-            "list",
-            "add",
-            "remind",
-            "mark_paid",
-            "request_payment",
-            "payment_link",
-            "credit_note",
-            "credit_notes"
-          ],
-          "about": "What is due in pay-by order, a bill added, one marked paid, a reminder, a payment link, and credit notes issued or refunded.",
-          "changes": true
-        },
-        {
-          "name": "gst",
-          "title": "GST",
-          "actions": [
-            "record",
-            "return",
-            "summary_file",
-            "gaps"
-          ],
-          "about": "One tax row on a bill or invoice, the month's return built from those rows, and the summary as a file.",
-          "changes": true
-        },
-        {
-          "name": "receivables",
-          "title": "What customers owe, by age",
-          "actions": [
-            "ageing",
-            "ageing_file"
-          ],
-          "about": "The ageing read in buckets, and the same as a sheet.",
-          "changes": true
-        },
-        {
-          "name": "bank",
-          "title": "The bank statement",
-          "actions": [
-            "suggest",
-            "match"
-          ],
-          "about": "Which invoice or bill a bank row settled, suggested and then recorded.",
-          "changes": true
-        },
-        {
-          "name": "loans",
-          "title": "Loans and EMIs",
-          "actions": [
-            "add",
-            "read",
-            "pay_emi",
-            "record_credit_score",
-            "credit_score"
-          ],
-          "about": "A loan added, what is left on each, and an EMI recorded as paid.",
-          "changes": true
-        },
-        {
-          "name": "cards",
-          "title": "Cashback benefits on your cards",
-          "actions": [
-            "save_benefit",
-            "record_usage",
-            "compare"
-          ],
-          "about": "Keeps cashback terms and cap usage and compares what you could earn on a planned purchase.",
-          "changes": true
-        },
-        {
-          "name": "money_math",
-          "title": "Money arithmetic",
-          "actions": [
-            "emi",
-            "simple_interest",
-            "compound_interest",
-            "split",
-            "gst",
-            "discount"
-          ],
-          "about": "The small sums a person asks for in one sentence: what a loan repayment comes to, what simple and compound interest add up to, how a bill splits, what\u2026",
-          "changes": false
-        },
-        {
-          "name": "savings",
-          "title": "Savings goals and tax set aside",
-          "actions": [
-            "add_goal",
-            "contribute",
-            "goals",
-            "set_aside_tax",
-            "tax_set_aside"
-          ],
-          "about": "A goal, money into it, the progress, and the share of the month put aside for tax.",
-          "changes": true
-        },
-        {
-          "name": "documents",
-          "title": "Statements and the review deck as files",
-          "actions": [
-            "statement",
-            "deck",
-            "payables_checklist",
-            "recurring_charge_review"
-          ],
-          "about": "The statement of what is owed and the month's review deck, each a real file behind the key.",
-          "changes": true
-        },
-        {
-          "name": "connect",
-          "title": "Another service",
-          "actions": [
-            "zapier",
-            "list_read",
-            "list_append",
-            "fetch_page",
-            "currency"
-          ],
-          "about": "Zapier, a Notion or Airtable list, a page read off the web, and an exchange rate that needs no key.",
-          "changes": true
-        },
-        {
-          "name": "rules",
-          "title": "What watches this area on its own",
-          "actions": [
-            "read",
-            "switch",
-            "run"
-          ],
-          "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on\u2026",
-          "changes": true
-        },
-        {
-          "name": "find",
-          "title": "Find one thing across the book",
-          "actions": [
-            "search"
-          ],
-          "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
-          "changes": false
-        }
-      ]
+     "name": "shop",
+     "title": "The shop's own details",
+     "actions": [
+      "read",
+      "set"
+     ],
+     "about": "The name, address, phone, UPI id, GSTIN and website every document prints, and setting them.",
+     "changes": true
     },
     {
-      "id": "time",
-      "name": "Time and productivity",
-      "tools": 9,
-      "actions": 30,
-      "list": [
-        {
-          "name": "calendar",
-          "title": "The calendar",
-          "actions": [
-            "read",
-            "free_slots",
-            "move",
-            "focus"
-          ],
-          "about": "What is on, the free slots, an event made or moved, and a focus block planned.",
-          "changes": true
-        },
-        {
-          "name": "tasks",
-          "title": "The task list",
-          "actions": [
-            "read",
-            "add",
-            "slipped",
-            "overdue"
-          ],
-          "about": "The list, a task added, and what slipped.",
-          "changes": true
-        },
-        {
-          "name": "week",
-          "title": "The week",
-          "actions": [
-            "plan",
-            "planned_vs_done",
-            "review",
-            "today",
-            "load"
-          ],
-          "about": "The week planned with the travel between places, what got done against what was planned, the review, and today.",
-          "changes": false
-        },
-        {
-          "name": "blocks",
-          "title": "Blocks that repeat and blocks to protect",
-          "actions": [
-            "recurring",
-            "protect"
-          ],
-          "about": "A recurring block written to the calendar, and a block protected by moving what clashes.",
-          "changes": true
-        },
-        {
-          "name": "meeting_prep",
-          "title": "Prepare for a meeting",
-          "actions": [
-            "person"
-          ],
-          "about": "The last thread with the person, the promises open to them, what is remembered, and the meetings already booked.",
-          "changes": false
-        },
-        {
-          "name": "documents",
-          "title": "The week as a file",
-          "actions": [
-            "plan_file",
-            "review_file",
-            "agenda_file",
-            "brief_file"
-          ],
-          "about": "The week plan and the week review, each a real file behind the key.",
-          "changes": true
-        },
-        {
-          "name": "connect",
-          "title": "Another service",
-          "actions": [
-            "google_read",
-            "google_write",
-            "zapier",
-            "fetch_page",
-            "weather",
-            "place"
-          ],
-          "about": "Google Calendar and Tasks, Zapier, a page read off the web, and the weather and the coordinates of a place, neither of which needs a key.",
-          "changes": true
-        },
-        {
-          "name": "rules",
-          "title": "What watches this area on its own",
-          "actions": [
-            "read",
-            "switch",
-            "run"
-          ],
-          "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on\u2026",
-          "changes": true
-        },
-        {
-          "name": "find",
-          "title": "Find one thing across the book",
-          "actions": [
-            "search"
-          ],
-          "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
-          "changes": false
-        }
-      ]
+     "name": "customers",
+     "title": "Customers and enquiries",
+     "actions": [
+      "history",
+      "add",
+      "edit",
+      "delete",
+      "restore",
+      "enquiry",
+      "top",
+      "pull_indiamart",
+      "indiamart_leads",
+      "draft_indiamart_reply",
+      "discard",
+      "handoff_indiamart_reply",
+      "website",
+      "set_website"
+     ],
+     "about": "One customer's history, a new customer, and a new enquiry logged.",
+     "changes": true
     },
     {
-      "id": "health",
-      "name": "Health and wellbeing",
-      "tools": 11,
-      "actions": 41,
-      "list": [
-        {
-          "name": "appointments",
-          "title": "Appointments and follow-ups",
-          "actions": [
-            "upcoming",
-            "enquiry",
-            "book",
-            "followup"
-          ],
-          "about": "What is coming, an enquiry drafted to a clinic, a booked slot recorded, and the next follow-up.",
-          "changes": true
-        },
-        {
-          "name": "records",
-          "title": "Records, reports and the visit",
-          "actions": [
-            "read",
-            "file_text",
-            "file",
-            "reseal",
-            "last_visit",
-            "compare",
-            "read_values",
-            "trend",
-            "questions",
-            "prepare_visit"
-          ],
-          "about": "A record read, the file behind it, a report filed, the last visit written up, the numbers compared or followed, the questions for the visit, and the w\u2026",
-          "changes": true
-        },
-        {
-          "name": "medicines",
-          "title": "Medicines, doses and reminders",
-          "actions": [
-            "list",
-            "schedule",
-            "set_reminders",
-            "add",
-            "log_dose",
-            "adherence",
-            "stop"
-          ],
-          "about": "The list, a schedule built, reminders set, a dose logged as taken or skipped, and the adherence read.",
-          "changes": true
-        },
-        {
-          "name": "symptoms",
-          "title": "Symptoms",
-          "actions": [
-            "log",
-            "summary",
-            "pattern"
-          ],
-          "about": "One thing felt, written down, and the pattern read back.",
-          "changes": true
-        },
-        {
-          "name": "family",
-          "title": "The family",
-          "actions": [
-            "read",
-            "add"
-          ],
-          "about": "Who the records are kept apart for, and a person added.",
-          "changes": true
-        },
-        {
-          "name": "vaccines",
-          "title": "Vaccines",
-          "actions": [
-            "add",
-            "due"
-          ],
-          "about": "One recorded as given or due, and what is due or overdue.",
-          "changes": true
-        },
-        {
-          "name": "claims",
-          "title": "Insurance claims",
-          "actions": [
-            "log",
-            "open",
-            "update"
-          ],
-          "about": "A claim logged, the ones still open, and a claim moved on.",
-          "changes": true
-        },
-        {
-          "name": "documents",
-          "title": "Health documents as files",
-          "actions": [
-            "visit_summary",
-            "medicine_sheet",
-            "claim_pack",
-            "vaccine_card"
-          ],
-          "about": "The visit summary for the doctor, the medicine sheet, the claim pack and the vaccine card, each a real file behind the key.",
-          "changes": true
-        },
-        {
-          "name": "connect",
-          "title": "Another service",
-          "actions": [
-            "zapier",
-            "fetch_page"
-          ],
-          "about": "Zapier, and a page read off the web.",
-          "changes": true
-        },
-        {
-          "name": "rules",
-          "title": "What watches this area on its own",
-          "actions": [
-            "read",
-            "switch",
-            "run"
-          ],
-          "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on\u2026",
-          "changes": true
-        },
-        {
-          "name": "find",
-          "title": "Find one thing across the book",
-          "actions": [
-            "search"
-          ],
-          "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
-          "changes": false
-        }
-      ]
+     "name": "stock",
+     "title": "Stock and suppliers",
+     "actions": [
+      "check",
+      "add_line",
+      "set_qty",
+      "shortfall",
+      "receive",
+      "adjust",
+      "suppliers",
+      "add_supplier",
+      "set_rate",
+      "compare_rates",
+      "purchase_order"
+     ],
+     "about": "What is on hand, what to reorder, which suppliers are on the book and what each of them charges, what the rates compare to, and a purchase order draft…",
+     "changes": true
     },
     {
-      "id": "people",
-      "name": "People and relationships",
-      "tools": 10,
-      "actions": 37,
-      "list": [
-        {
-          "name": "family",
-          "title": "Family dates and promises",
-          "actions": [
-            "add_member",
-            "school_date",
-            "promise",
-            "read"
-          ],
-          "about": "Keep family contacts, confirmed school dates and dated promises in your own book.",
-          "changes": true
-        },
-        {
-          "name": "contacts",
-          "title": "Contacts, dates and what is remembered",
-          "actions": [
-            "add",
-            "read",
-            "dates",
-            "gaps",
-            "remember",
-            "remembered",
-            "preview_import",
-            "import"
-          ],
-          "about": "The list, the birthdays and anniversaries coming, one thing remembered about a person, and a whole list brought in from a CSV or a vCard.",
-          "changes": true
-        },
-        {
-          "name": "messages",
-          "title": "Messages to people",
-          "actions": [
-            "birthday",
-            "draft",
-            "draft_email",
-            "send_email",
-            "send"
-          ],
-          "about": "A birthday message, a message about one thing, an email, and the send itself.",
-          "changes": true
-        },
-        {
-          "name": "threads",
-          "title": "Threads, who has gone quiet, and who needs attention",
-          "actions": [
-            "owe_a_reply",
-            "drift",
-            "last_exchange",
-            "attention"
-          ],
-          "about": "Who you owe a reply to, how far an important person has drifted, the last thing said either way, and the week's page of everyone who needs attention:\u2026",
-          "changes": false
-        },
-        {
-          "name": "promises",
-          "title": "Promises",
-          "actions": [
-            "log",
-            "read",
-            "kept",
-            "overdue"
-          ],
-          "about": "One logged, the ones open, and one marked kept.",
-          "changes": true
-        },
-        {
-          "name": "intros",
-          "title": "Introductions",
-          "actions": [
-            "suggest",
-            "made"
-          ],
-          "about": "Two people worth introducing, and one recorded as introduced.",
-          "changes": true
-        },
-        {
-          "name": "groups",
-          "title": "Groups",
-          "actions": [
-            "create",
-            "read"
-          ],
-          "about": "A group with the people in it, and the groups read back.",
-          "changes": true
-        },
-        {
-          "name": "connect",
-          "title": "Another service",
-          "actions": [
-            "google_read",
-            "google_write",
-            "zapier",
-            "fetch_page"
-          ],
-          "about": "Google, Zapier, and a page read off the web.",
-          "changes": true
-        },
-        {
-          "name": "rules",
-          "title": "What watches this area on its own",
-          "actions": [
-            "read",
-            "switch",
-            "run"
-          ],
-          "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on\u2026",
-          "changes": true
-        },
-        {
-          "name": "find",
-          "title": "Find one thing across the book",
-          "actions": [
-            "search"
-          ],
-          "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
-          "changes": false
-        }
-      ]
+     "name": "messages",
+     "title": "Messages to customers and suppliers",
+     "actions": [
+      "broadcast",
+      "send_whatsapp",
+      "results",
+      "draft_email",
+      "send_email",
+      "save_thread",
+      "threads",
+      "draft_reply"
+     ],
+     "about": "Draft and send messages, or keep a customer or supplier reply with the original message.",
+     "changes": true
     },
     {
-      "id": "everyday",
-      "name": "Everyday operations",
-      "tools": 17,
-      "actions": 75,
-      "list": [
-        {
-          "name": "bills",
-          "title": "Bills at home",
-          "actions": [
-            "read",
-            "add_from_photo",
-            "remind",
-            "pay"
-          ],
-          "about": "A bill read from a file, the reminder drafted, and one marked paid.",
-          "changes": true
-        },
-        {
-          "name": "documents",
-          "title": "The house's documents",
-          "actions": [
-            "expiring",
-            "find",
-            "file",
-            "index",
-            "index_one",
-            "index_search",
-            "notice_sheet",
-            "warranty_sheet",
-            "make"
-          ],
-          "about": "What expires next, a document found or filed, the words inside them indexed, the notice and warranty sheets as files, and one general maker that sets\u2026",
-          "changes": true
-        },
-        {
-          "name": "vendors",
-          "title": "Vendors and visits",
-          "actions": [
-            "find",
-            "register",
-            "request",
-            "book_visit",
-            "visits"
-          ],
-          "about": "A vendor found or registered, a request drafted with photos, the agreed visit recorded, and who is coming.",
-          "changes": true
-        },
-        {
-          "name": "renewals",
-          "title": "Renewals and warranties",
-          "actions": [
-            "add",
-            "read",
-            "edit",
-            "snooze"
-          ],
-          "about": "One added with its date, what is due or already past, and a date or amount changed later.",
-          "changes": true
-        },
-        {
-          "name": "subscriptions",
-          "title": "Subscriptions",
-          "actions": [
-            "add",
-            "read",
-            "stop"
-          ],
-          "about": "One added, what they cost a month and a year, and one stopped with the day and the reason kept.",
-          "changes": true
-        },
-        {
-          "name": "notices",
-          "title": "Notices from school and the society",
-          "actions": [
-            "file",
-            "read",
-            "done"
-          ],
-          "about": "One filed with the date it asks something by, the ones still open, and one marked dealt with.",
-          "changes": true
-        },
-        {
-          "name": "parcels",
-          "title": "Parcels",
-          "actions": [
-            "add",
-            "read",
-            "received",
-            "returns"
-          ],
-          "about": "One tracked, the ones on their way with the return window, and one marked received.",
-          "changes": true
-        },
-        {
-          "name": "notes",
-          "title": "The small things worth keeping",
-          "actions": [
-            "add",
-            "read",
-            "search",
-            "update",
-            "archive",
-            "sheet"
-          ],
-          "about": "One line in, kept as written, with its tags and whether it is pinned: read back by tag, by date or by the pinned ones, searched, changed, archived, or\u2026",
-          "changes": true
-        },
-        {
-          "name": "household_list",
-          "title": "The list that comes round",
-          "actions": [
-            "add",
-            "read",
-            "bought"
-          ],
-          "about": "An item added, the list as it stands, and one marked bought.",
-          "changes": true
-        },
-        {
-          "name": "forms",
-          "title": "A form filled from the book",
-          "actions": [
-            "fill"
-          ],
-          "about": "A form's fields filled from what this book already knows, set as a real PDF, with every field it could not fill named rather than guessed.",
-          "changes": true
-        },
-        {
-          "name": "files",
-          "title": "Small file jobs",
-          "actions": [
-            "merge",
-            "split",
-            "images_to_pdf",
-            "qr",
-            "count",
-            "tidy",
-            "convert",
-            "resize",
-            "to_format",
-            "compress"
-          ],
-          "about": "Put PDFs together, take pages out, turn photos into one PDF, and make a QR code.",
-          "changes": true
-        },
-        {
-          "name": "poster",
-          "title": "Posters, thumbnails and social images",
-          "actions": [
-            "make"
-          ],
-          "about": "A headline, a kicker, a subline and a footer set onto a canvas of the size you name, in this house style, handed back as a PDF at that exact size and\u2026",
-          "changes": true
-        },
-        {
-          "name": "letters",
-          "title": "One letter to a list of people",
-          "actions": [
-            "merge"
-          ],
-          "about": "A letter merged against the contact list: one personalised draft per person, nothing sent, and no way to send the batch on one approval.",
-          "changes": true
-        },
-        {
-          "name": "links",
-          "title": "Links out to other apps",
-          "actions": [
-            "ride",
-            "search",
-            "platforms"
-          ],
-          "about": "An Uber link with the trip filled in, a search on Swiggy, Blinkit, BigBasket or Flipkart, and which platforms are wired.",
-          "changes": false
-        },
-        {
-          "name": "connect",
-          "title": "Another service",
-          "actions": [
-            "draft_email",
-            "send_email",
-            "fill_form",
-            "google_read",
-            "google_write",
-            "zapier",
-            "payment_link",
-            "list_read",
-            "list_append",
-            "fetch_page",
-            "weather",
-            "place",
-            "pincode"
-          ],
-          "about": "Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, a page read off the web, and three public lookups that need no key: the weat\u2026",
-          "changes": true
-        },
-        {
-          "name": "rules",
-          "title": "What watches this area on its own",
-          "actions": [
-            "read",
-            "switch",
-            "run"
-          ],
-          "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on\u2026",
-          "changes": true
-        },
-        {
-          "name": "find",
-          "title": "Find one thing across the book",
-          "actions": [
-            "search"
-          ],
-          "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
-          "changes": false
-        }
-      ]
+     "name": "forms",
+     "title": "Forms and registrations",
+     "actions": [
+      "fill",
+      "register"
+     ],
+     "about": "A form filled from answers, and a person registered onto an event or list.",
+     "changes": true
     },
     {
-      "id": "education",
-      "name": "Education",
-      "tools": 6,
-      "actions": 36,
-      "list": [
-        {
-          "name": "syllabus",
-          "title": "The syllabus a subject is taught from",
-          "actions": [
-            "add",
-            "read",
-            "revise",
-            "coverage",
-            "gaps"
-          ],
-          "about": "A syllabus stored as it was given, with its topics, read back so an agent can write a paper or a plan from it, how much of it the papers on file cover\u2026",
-          "changes": true
-        },
-        {
-          "name": "papers",
-          "title": "Past papers and the marks for them",
-          "actions": [
-            "add",
-            "find",
-            "mark",
-            "trend",
-            "make",
-            "key"
-          ],
-          "about": "A paper kept on file, the papers on file by subject, class, year or topic with the hits and the sentence around it, a mark recorded for a paper, and t\u2026",
-          "changes": true
-        },
-        {
-          "name": "reports",
-          "title": "Reports for a parent or a tutor",
-          "actions": [
-            "progress",
-            "plan_file",
-            "checklist",
-            "study_log",
-            "exam_checklist",
-            "marks_trend",
-            "deadlines",
-            "worked_solution",
-            "check_solution",
-            "chart_file"
-          ],
-          "about": "How the term is going, from the marks on file, and a revision plan that spreads the syllabus topics over the days left.",
-          "changes": true
-        },
-        {
-          "name": "exams",
-          "title": "Exams, the work before them, and the revision",
-          "actions": [
-            "add",
-            "add_work",
-            "read",
-            "plan",
-            "revise",
-            "slipped",
-            "sheet",
-            "marksheet",
-            "move",
-            "clashes",
-            "countdown"
-          ],
-          "about": "An exam written into the calendar with the work due before it in the task list, one more piece of work, the exams ahead with the days left and what is\u2026",
-          "changes": true
-        },
-        {
-          "name": "rules",
-          "title": "What watches this area on its own",
-          "actions": [
-            "read",
-            "switch",
-            "run"
-          ],
-          "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on\u2026",
-          "changes": true
-        },
-        {
-          "name": "find",
-          "title": "Find one thing across the book",
-          "actions": [
-            "search"
-          ],
-          "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
-          "changes": false
-        }
-      ]
+     "name": "documents",
+     "title": "The shop's paperwork as files",
+     "actions": [
+      "cash_memo",
+      "invoice",
+      "quote",
+      "receipt",
+      "statement",
+      "deck",
+      "challan",
+      "purchase_order"
+     ],
+     "about": "Cash memo, invoice, quotation, receipt, statement, deck, delivery challan and the purchase order already drafted, each a real file handed back behind…",
+     "changes": true
+    },
+    {
+     "name": "connect",
+     "title": "Another service",
+     "actions": [
+      "google_read",
+      "google_write",
+      "zapier",
+      "list_read",
+      "list_append",
+      "fetch_page",
+      "pincode",
+      "ifsc",
+      "currency"
+     ],
+     "about": "Google, Zapier, a Notion or Airtable list, a page read off the web, and three public lookups that need no key: a PIN code, an IFSC branch, and an exch…",
+     "changes": true
+    },
+    {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
+     "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
     }
-  ]
+   ]
+  },
+  {
+   "id": "finance",
+   "name": "Financial management",
+   "tools": 13,
+   "actions": 59,
+   "list": [
+    {
+     "name": "books",
+     "title": "The books and the cash",
+     "actions": [
+      "summary",
+      "import",
+      "categorise",
+      "subscriptions",
+      "transactions",
+      "cash_flow",
+      "forecast",
+      "compare_providers",
+      "close_month",
+      "compare_months"
+     ],
+     "about": "Spending and subscriptions, the cash-flow read, the forecast, what a provider charges, and the month closed with every row that does not add up.",
+     "changes": false
+    },
+    {
+     "name": "bills",
+     "title": "Bills, payments and credit notes",
+     "actions": [
+      "payables",
+      "list",
+      "add",
+      "remind",
+      "mark_paid",
+      "request_payment",
+      "payment_link",
+      "credit_note",
+      "credit_notes"
+     ],
+     "about": "What is due in pay-by order, a bill added, one marked paid, a reminder, a payment link, and credit notes issued or refunded.",
+     "changes": true
+    },
+    {
+     "name": "gst",
+     "title": "GST",
+     "actions": [
+      "record",
+      "return",
+      "summary_file",
+      "gaps"
+     ],
+     "about": "One tax row on a bill or invoice, the month's return built from those rows, and the summary as a file.",
+     "changes": true
+    },
+    {
+     "name": "receivables",
+     "title": "What customers owe, by age",
+     "actions": [
+      "ageing",
+      "ageing_file"
+     ],
+     "about": "The ageing read in buckets, and the same as a sheet.",
+     "changes": true
+    },
+    {
+     "name": "bank",
+     "title": "The bank statement",
+     "actions": [
+      "suggest",
+      "match"
+     ],
+     "about": "Which invoice or bill a bank row settled, suggested and then recorded.",
+     "changes": true
+    },
+    {
+     "name": "loans",
+     "title": "Loans and EMIs",
+     "actions": [
+      "add",
+      "read",
+      "pay_emi",
+      "record_credit_score",
+      "credit_score"
+     ],
+     "about": "A loan added, what is left on each, and an EMI recorded as paid.",
+     "changes": true
+    },
+    {
+     "name": "cards",
+     "title": "Cashback benefits on your cards",
+     "actions": [
+      "save_benefit",
+      "record_usage",
+      "compare"
+     ],
+     "about": "Keeps cashback terms and cap usage and compares what you could earn on a planned purchase.",
+     "changes": true
+    },
+    {
+     "name": "money_math",
+     "title": "Money arithmetic",
+     "actions": [
+      "emi",
+      "simple_interest",
+      "compound_interest",
+      "split",
+      "gst",
+      "discount"
+     ],
+     "about": "The small sums a person asks for in one sentence: what a loan repayment comes to, what simple and compound interest add up to, how a bill splits, what…",
+     "changes": false
+    },
+    {
+     "name": "savings",
+     "title": "Savings goals and tax set aside",
+     "actions": [
+      "add_goal",
+      "contribute",
+      "goals",
+      "set_aside_tax",
+      "tax_set_aside"
+     ],
+     "about": "A goal, money into it, the progress, and the share of the month put aside for tax.",
+     "changes": true
+    },
+    {
+     "name": "documents",
+     "title": "Statements and the review deck as files",
+     "actions": [
+      "statement",
+      "deck",
+      "payables_checklist",
+      "recurring_charge_review"
+     ],
+     "about": "The statement of what is owed and the month's review deck, each a real file behind the key.",
+     "changes": true
+    },
+    {
+     "name": "connect",
+     "title": "Another service",
+     "actions": [
+      "zapier",
+      "list_read",
+      "list_append",
+      "fetch_page",
+      "currency"
+     ],
+     "about": "Zapier, a Notion or Airtable list, a page read off the web, and an exchange rate that needs no key.",
+     "changes": true
+    },
+    {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
+     "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
+    }
+   ]
+  },
+  {
+   "id": "time",
+   "name": "Time and productivity",
+   "tools": 9,
+   "actions": 30,
+   "list": [
+    {
+     "name": "calendar",
+     "title": "The calendar",
+     "actions": [
+      "read",
+      "free_slots",
+      "move",
+      "focus"
+     ],
+     "about": "What is on, the free slots, an event made or moved, and a focus block planned.",
+     "changes": true
+    },
+    {
+     "name": "tasks",
+     "title": "The task list",
+     "actions": [
+      "read",
+      "add",
+      "slipped",
+      "overdue"
+     ],
+     "about": "The list, a task added, and what slipped.",
+     "changes": true
+    },
+    {
+     "name": "week",
+     "title": "The week",
+     "actions": [
+      "plan",
+      "planned_vs_done",
+      "review",
+      "today",
+      "load"
+     ],
+     "about": "The week planned with the travel between places, what got done against what was planned, the review, and today: the calendar, what is due and late, th…",
+     "changes": false
+    },
+    {
+     "name": "blocks",
+     "title": "Blocks that repeat and blocks to protect",
+     "actions": [
+      "recurring",
+      "protect"
+     ],
+     "about": "A recurring block written to the calendar, and a block protected by moving what clashes.",
+     "changes": true
+    },
+    {
+     "name": "meeting_prep",
+     "title": "Prepare for a meeting",
+     "actions": [
+      "person"
+     ],
+     "about": "The last thread with the person, the promises open to them, what is remembered, and the meetings already booked.",
+     "changes": false
+    },
+    {
+     "name": "documents",
+     "title": "The week as a file",
+     "actions": [
+      "plan_file",
+      "review_file",
+      "agenda_file",
+      "brief_file"
+     ],
+     "about": "The week plan and the week review, each a real file behind the key.",
+     "changes": true
+    },
+    {
+     "name": "connect",
+     "title": "Another service",
+     "actions": [
+      "google_read",
+      "google_write",
+      "zapier",
+      "fetch_page",
+      "weather",
+      "place"
+     ],
+     "about": "Google Calendar and Tasks, Zapier, a page read off the web, and the weather and the coordinates of a place, neither of which needs a key.",
+     "changes": true
+    },
+    {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
+     "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
+    }
+   ]
+  },
+  {
+   "id": "health",
+   "name": "Health and wellbeing",
+   "tools": 11,
+   "actions": 41,
+   "list": [
+    {
+     "name": "appointments",
+     "title": "Appointments and follow-ups",
+     "actions": [
+      "upcoming",
+      "enquiry",
+      "book",
+      "followup"
+     ],
+     "about": "What is coming, an enquiry drafted to a clinic, a booked slot recorded, and the next follow-up.",
+     "changes": true
+    },
+    {
+     "name": "records",
+     "title": "Records, reports and the visit",
+     "actions": [
+      "read",
+      "file_text",
+      "file",
+      "reseal",
+      "last_visit",
+      "compare",
+      "read_values",
+      "trend",
+      "questions",
+      "prepare_visit"
+     ],
+     "about": "A record read, the file behind it, a report filed, the last visit written up, the numbers compared or followed, the questions for the visit, and the w…",
+     "changes": true
+    },
+    {
+     "name": "medicines",
+     "title": "Medicines, doses and reminders",
+     "actions": [
+      "list",
+      "schedule",
+      "set_reminders",
+      "add",
+      "log_dose",
+      "adherence",
+      "stop"
+     ],
+     "about": "The list, a schedule built, reminders set, a dose logged as taken or skipped, and the adherence read.",
+     "changes": true
+    },
+    {
+     "name": "symptoms",
+     "title": "Symptoms",
+     "actions": [
+      "log",
+      "summary",
+      "pattern"
+     ],
+     "about": "One thing felt, written down, and the pattern read back.",
+     "changes": true
+    },
+    {
+     "name": "family",
+     "title": "The family",
+     "actions": [
+      "read",
+      "add"
+     ],
+     "about": "Who the records are kept apart for, and a person added.",
+     "changes": true
+    },
+    {
+     "name": "vaccines",
+     "title": "Vaccines",
+     "actions": [
+      "add",
+      "due"
+     ],
+     "about": "One recorded as given or due, and what is due or overdue.",
+     "changes": true
+    },
+    {
+     "name": "claims",
+     "title": "Insurance claims",
+     "actions": [
+      "log",
+      "open",
+      "update"
+     ],
+     "about": "A claim logged, the ones still open, and a claim moved on.",
+     "changes": true
+    },
+    {
+     "name": "documents",
+     "title": "Health documents as files",
+     "actions": [
+      "visit_summary",
+      "medicine_sheet",
+      "claim_pack",
+      "vaccine_card"
+     ],
+     "about": "The visit summary for the doctor, the medicine sheet, the claim pack and the vaccine card, each a real file behind the key.",
+     "changes": true
+    },
+    {
+     "name": "connect",
+     "title": "Another service",
+     "actions": [
+      "zapier",
+      "fetch_page"
+     ],
+     "about": "Zapier, and a page read off the web.",
+     "changes": true
+    },
+    {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
+     "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
+    }
+   ]
+  },
+  {
+   "id": "people",
+   "name": "People and relationships",
+   "tools": 10,
+   "actions": 37,
+   "list": [
+    {
+     "name": "family",
+     "title": "Family dates and promises",
+     "actions": [
+      "add_member",
+      "school_date",
+      "promise",
+      "read"
+     ],
+     "about": "Keep family contacts, confirmed school dates and dated promises in your own book.",
+     "changes": true
+    },
+    {
+     "name": "contacts",
+     "title": "Contacts, dates and what is remembered",
+     "actions": [
+      "add",
+      "read",
+      "dates",
+      "gaps",
+      "remember",
+      "remembered",
+      "preview_import",
+      "import"
+     ],
+     "about": "The list, the birthdays and anniversaries coming, one thing remembered about a person, and a whole list brought in from a CSV or a vCard.",
+     "changes": true
+    },
+    {
+     "name": "messages",
+     "title": "Messages to people",
+     "actions": [
+      "birthday",
+      "draft",
+      "draft_email",
+      "send_email",
+      "send"
+     ],
+     "about": "A birthday message, a message about one thing, an email, and the send itself.",
+     "changes": true
+    },
+    {
+     "name": "threads",
+     "title": "Threads, who has gone quiet, and who needs attention",
+     "actions": [
+      "owe_a_reply",
+      "drift",
+      "last_exchange",
+      "attention"
+     ],
+     "about": "Who you owe a reply to, how far an important person has drifted, the last thing said either way, and the week's page of everyone who needs attention:…",
+     "changes": false
+    },
+    {
+     "name": "promises",
+     "title": "Promises",
+     "actions": [
+      "log",
+      "read",
+      "kept",
+      "overdue"
+     ],
+     "about": "One logged, the ones open, and one marked kept.",
+     "changes": true
+    },
+    {
+     "name": "intros",
+     "title": "Introductions",
+     "actions": [
+      "suggest",
+      "made"
+     ],
+     "about": "Two people worth introducing, and one recorded as introduced.",
+     "changes": true
+    },
+    {
+     "name": "groups",
+     "title": "Groups",
+     "actions": [
+      "create",
+      "read"
+     ],
+     "about": "A group with the people in it, and the groups read back.",
+     "changes": true
+    },
+    {
+     "name": "connect",
+     "title": "Another service",
+     "actions": [
+      "google_read",
+      "google_write",
+      "zapier",
+      "fetch_page"
+     ],
+     "about": "Google, Zapier, and a page read off the web.",
+     "changes": true
+    },
+    {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
+     "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
+    }
+   ]
+  },
+  {
+   "id": "everyday",
+   "name": "Everyday operations",
+   "tools": 17,
+   "actions": 75,
+   "list": [
+    {
+     "name": "bills",
+     "title": "Bills at home",
+     "actions": [
+      "read",
+      "add_from_photo",
+      "remind",
+      "pay"
+     ],
+     "about": "A bill read from a file, the reminder drafted, and one marked paid.",
+     "changes": true
+    },
+    {
+     "name": "documents",
+     "title": "The house's documents",
+     "actions": [
+      "expiring",
+      "find",
+      "file",
+      "index",
+      "index_one",
+      "index_search",
+      "notice_sheet",
+      "warranty_sheet",
+      "make"
+     ],
+     "about": "What expires next, a document found or filed, the words inside them indexed, the notice and warranty sheets as files, and one general maker that sets…",
+     "changes": true
+    },
+    {
+     "name": "vendors",
+     "title": "Vendors and visits",
+     "actions": [
+      "find",
+      "register",
+      "request",
+      "book_visit",
+      "visits"
+     ],
+     "about": "A vendor found or registered, a request drafted with photos, the agreed visit recorded, and who is coming.",
+     "changes": true
+    },
+    {
+     "name": "renewals",
+     "title": "Renewals and warranties",
+     "actions": [
+      "add",
+      "read",
+      "edit",
+      "snooze"
+     ],
+     "about": "One added with its date, what is due or already past, and a date or amount changed later.",
+     "changes": true
+    },
+    {
+     "name": "subscriptions",
+     "title": "Subscriptions",
+     "actions": [
+      "add",
+      "read",
+      "stop"
+     ],
+     "about": "One added, what they cost a month and a year, and one stopped with the day and the reason kept.",
+     "changes": true
+    },
+    {
+     "name": "notices",
+     "title": "Notices from school and the society",
+     "actions": [
+      "file",
+      "read",
+      "done"
+     ],
+     "about": "One filed with the date it asks something by, the ones still open, and one marked dealt with.",
+     "changes": true
+    },
+    {
+     "name": "parcels",
+     "title": "Parcels",
+     "actions": [
+      "add",
+      "read",
+      "received",
+      "returns"
+     ],
+     "about": "One tracked, the ones on their way with the return window, and one marked received.",
+     "changes": true
+    },
+    {
+     "name": "notes",
+     "title": "The small things worth keeping",
+     "actions": [
+      "add",
+      "read",
+      "search",
+      "update",
+      "archive",
+      "sheet"
+     ],
+     "about": "One line in, kept as written, with its tags and whether it is pinned: read back by tag, by date or by the pinned ones, searched, changed, archived, or…",
+     "changes": true
+    },
+    {
+     "name": "household_list",
+     "title": "The list that comes round",
+     "actions": [
+      "add",
+      "read",
+      "bought"
+     ],
+     "about": "An item added, the list as it stands, and one marked bought.",
+     "changes": true
+    },
+    {
+     "name": "forms",
+     "title": "A form filled from the book",
+     "actions": [
+      "fill"
+     ],
+     "about": "A form's fields filled from what this book already knows, set as a real PDF, with every field it could not fill named rather than guessed.",
+     "changes": true
+    },
+    {
+     "name": "files",
+     "title": "Small file jobs",
+     "actions": [
+      "merge",
+      "split",
+      "images_to_pdf",
+      "qr",
+      "count",
+      "tidy",
+      "convert",
+      "resize",
+      "to_format",
+      "compress",
+      "strip_metadata"
+     ],
+     "about": "Put PDFs together, take pages out, turn photos into one PDF, make a QR code, and take the camera, the dates, the location and the author out of a phot…",
+     "changes": true
+    },
+    {
+     "name": "poster",
+     "title": "Posters, thumbnails and social images",
+     "actions": [
+      "make"
+     ],
+     "about": "A headline, a kicker, a subline and a footer set onto a canvas of the size you name, in this house style, handed back as a PDF at that exact size and…",
+     "changes": true
+    },
+    {
+     "name": "letters",
+     "title": "One letter to a list of people",
+     "actions": [
+      "merge"
+     ],
+     "about": "A letter merged against the contact list: one personalised draft per person, nothing sent, and no way to send the batch on one approval.",
+     "changes": true
+    },
+    {
+     "name": "links",
+     "title": "Links out to other apps",
+     "actions": [
+      "ride",
+      "search",
+      "platforms"
+     ],
+     "about": "An Uber link with the trip filled in, a search on Swiggy, Blinkit, BigBasket or Flipkart, and which platforms are wired.",
+     "changes": false
+    },
+    {
+     "name": "connect",
+     "title": "Another service",
+     "actions": [
+      "draft_email",
+      "send_email",
+      "fill_form",
+      "google_read",
+      "google_write",
+      "zapier",
+      "payment_link",
+      "list_read",
+      "list_append",
+      "fetch_page",
+      "weather",
+      "place",
+      "pincode"
+     ],
+     "about": "Email, a form, Google, Zapier, a Notion or Airtable list, a payment link, a page read off the web, and three public lookups that need no key: the weat…",
+     "changes": true
+    },
+    {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
+     "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
+    }
+   ]
+  },
+  {
+   "id": "education",
+   "name": "Education",
+   "tools": 6,
+   "actions": 36,
+   "list": [
+    {
+     "name": "syllabus",
+     "title": "The syllabus a subject is taught from",
+     "actions": [
+      "add",
+      "read",
+      "revise",
+      "coverage",
+      "gaps"
+     ],
+     "about": "A syllabus stored as it was given, with its topics, read back so an agent can write a paper or a plan from it, how much of it the papers on file cover…",
+     "changes": true
+    },
+    {
+     "name": "papers",
+     "title": "Past papers and the marks for them",
+     "actions": [
+      "add",
+      "find",
+      "mark",
+      "trend",
+      "make",
+      "key"
+     ],
+     "about": "A paper kept on file, the papers on file by subject, class, year or topic with the hits and the sentence around it, a mark recorded for a paper, and t…",
+     "changes": true
+    },
+    {
+     "name": "reports",
+     "title": "Reports for a parent or a tutor",
+     "actions": [
+      "progress",
+      "plan_file",
+      "checklist",
+      "study_log",
+      "exam_checklist",
+      "marks_trend",
+      "deadlines",
+      "worked_solution",
+      "check_solution",
+      "chart_file"
+     ],
+     "about": "How the term is going, from the marks on file, and a revision plan that spreads the syllabus topics over the days left.",
+     "changes": true
+    },
+    {
+     "name": "exams",
+     "title": "Exams, the work before them, and the revision",
+     "actions": [
+      "add",
+      "add_work",
+      "read",
+      "plan",
+      "revise",
+      "slipped",
+      "sheet",
+      "marksheet",
+      "move",
+      "clashes",
+      "countdown"
+     ],
+     "about": "An exam written into the calendar with the work due before it in the task list, one more piece of work, the exams ahead with the days left and what is…",
+     "changes": true
+    },
+    {
+     "name": "rules",
+     "title": "What watches this area on its own",
+     "actions": [
+      "read",
+      "switch",
+      "run"
+     ],
+     "about": "The automations the plan lists for this area: what each watches, when it would fire, whether it is on, how its last run went, the switch that turns on…",
+     "changes": true
+    },
+    {
+     "name": "find",
+     "title": "Find one thing across the book",
+     "actions": [
+      "search"
+     ],
+     "about": "One search over every area this key holds: the words in, the rows that carry them out, each with the tool and action that opens it.",
+     "changes": false
+    }
+   ]
+  }
+ ]
 }

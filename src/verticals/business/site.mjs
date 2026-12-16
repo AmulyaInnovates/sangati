@@ -33,6 +33,7 @@ export const websiteTools = [
       const url = validatedSite(clear_website ? null : website);
       if (url) setSetting('shop_website', url);
       else run('DELETE FROM settings WHERE key = ?', 'shop_website');
-      return { data: { website: url, note: 'Nothing was sent. The setting applies to new drafts and documents.' } };
+      return { data: { website: url, note: 'Nothing was sent. The setting applies to new drafts and documents.',
+        undo: url ? 'Clear it with customers (op set_website) and clear_website: true.' : 'There is nothing to take back: the address is already cleared.' } };
     } },
 ];

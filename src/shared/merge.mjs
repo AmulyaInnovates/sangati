@@ -39,9 +39,12 @@ export const GROUPS = {
       ['read', 'read_shop_details'], ['set', 'set_shop_details'],
     ] },
     { name: 'customers', title: 'Customers and enquiries', description: 'One customer\'s history, a new customer, and a new enquiry logged.', ops: [
-      ['history', 'read_customer_history'], ['add', 'add_customer'], ['enquiry', 'log_new_enquiry'], ['top', 'read_customer_ranking'],
+      ['history', 'read_customer_history'], ['add', 'add_customer'], ['edit', 'edit_customer'],
+      ['delete', 'delete_customer'], ['restore', 'restore_customer'],
+      ['enquiry', 'log_new_enquiry'], ['top', 'read_customer_ranking'],
       ['pull_indiamart', 'indiamart_pull'], ['indiamart_leads', 'indiamart_leads'],
-      ['draft_indiamart_reply', 'indiamart_draft_reply'], ['handoff_indiamart_reply', 'indiamart_handoff_reply'],
+      ['draft_indiamart_reply', 'indiamart_draft_reply'], ['discard', 'discard_draft'],
+      ['handoff_indiamart_reply', 'indiamart_handoff_reply'],
       ['website', 'read_shop_website'], ['set_website', 'set_shop_website'],
     ] },
     { name: 'stock', title: 'Stock and suppliers', description: 'What is on hand, what to reorder, which suppliers are on the book and what each of them charges, what the rates compare to, and a purchase order drafted.', ops: [

@@ -148,7 +148,8 @@ export const indiamartTools = [
       const to = reply_channel === 'email' ? source.email : source.phone;
       if (!to) throw new ToolError('NO_RECIPIENT', 'This IndiaMART lead does not have a usable address on that channel. Nothing was drafted.');
       const draft = saveDraft({ kind: 'indiamart_reply', customerId: source.customer_id, channel: reply_channel, to, body: reply_body, payload: { query_id, enquiry_id: source.enquiry_id, subject: reply_channel === 'email' ? reply_subject : null } });
-      return { data: { draft_id: draft.id, query_id, enquiry_id: source.enquiry_id, customer_name: source.name || source.company, channel: reply_channel, to, subject: reply_channel === 'email' ? reply_subject : null, body: reply_body, note: 'Draft saved. Nothing was sent.' } };
+      return { data: { draft_id: draft.id, query_id, enquiry_id: source.enquiry_id, customer_name: source.name || source.company, channel: reply_channel, to, subject: reply_channel === 'email' ? reply_subject : null, body: reply_body, note: 'Draft saved. Nothing was sent.',
+        undo: `Discard it with customers (op discard) and draft_id ${draft.id}. That deletes the words for good; a draft that has been handed over is refused.` } };
     },
   },
   {

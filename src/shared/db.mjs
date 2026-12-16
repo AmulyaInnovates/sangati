@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS fin_credit_scores (
 
 CREATE TABLE IF NOT EXISTS biz_customers (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT, language TEXT DEFAULT 'en',
-  kind TEXT, notes TEXT, created_at TEXT);
+  kind TEXT, notes TEXT, created_at TEXT, deleted_at TEXT);
 
 CREATE TABLE IF NOT EXISTS biz_invoices (
   id TEXT PRIMARY KEY, number TEXT UNIQUE NOT NULL, customer_id TEXT NOT NULL,
@@ -613,6 +613,10 @@ function openSchema(handle = currentBook().db) {
     // runs inside the book's write lock; this index is the backstop that turns a
     // collision into a refused write rather than a duplicated number.
     'CREATE UNIQUE INDEX IF NOT EXISTS biz_payments_receipt_number ON biz_payments(receipt_number) WHERE receipt_number IS NOT NULL',
+    // Removing a customer has to be undoable, or it is a trap rather than a
+    // delete. The row stays with the day it was removed and leaves every list at
+    // once; it can be put back for thirty days.
+    'ALTER TABLE biz_customers ADD COLUMN deleted_at TEXT',
   ]) {
     try { handle.exec(ddl); } catch { /* already there */ }
   }

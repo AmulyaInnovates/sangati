@@ -114,6 +114,12 @@ const PAGE = [
   ['finance', 'loans', 'pay_emi', 'it moves money'],
   ['business', 'customers', 'handoff_indiamart_reply', 'it prepares a handoff to a customer on WhatsApp or email'],
   ['business', 'customers', 'pull_indiamart', 'it reads through a connected IndiaMART account'],
+  ['business', 'customers', 'discard_draft', 'it deletes a saved draft for good, with nothing to put back'],
+  // The thirty-day restore makes a mistake recoverable, but it does not make it
+  // invisible: a row taken off the shop's own book, or a customer's details
+  // rewritten, is the owner's own tap, never a yes an agent gives itself.
+  ['business', 'customers', 'delete_customer', 'it takes a row off the shop\'s own book, and the owner decides that himself'],
+  ['business', 'customers', 'edit_customer', 'it rewrites a customer\'s own row in the shop\'s book'],
   ['business', 'invoices', 'payment_link', 'it makes a payment link'],
   ['everyday', 'bills', 'send_payment_link', 'it sends a payment link over WhatsApp'],
   ['everyday', 'bills', 'pay', 'it moves money'],

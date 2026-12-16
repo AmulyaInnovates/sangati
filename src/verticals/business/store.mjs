@@ -49,12 +49,74 @@ export function invoiceById(id) {
               JOIN biz_customers c ON c.id = i.customer_id WHERE i.id = ? OR i.number = ?`, id, id);
 }
 
-export function customerById(id) {
-  return get('SELECT * FROM biz_customers WHERE id = ? OR phone = ? OR name = ?', id, id, id);
+// How long a removed customer can be put back. The window is the promise the
+// delete result makes, so it lives in one place.
+export const RESTORE_WINDOW_DAYS = 30;
+
+export function customerById(id, { includeRemoved = false } = {}) {
+  const row = get('SELECT * FROM biz_customers WHERE id = ? OR phone = ? OR name = ?', id, id, id);
+  if (!row) return null;
+  if (row.deleted_at && !includeRemoved) return null;
+  return row;
 }
 
+// A removed customer is not on the book any more, so every list leaves them out.
+// The row itself stays, because a delete nobody can undo is a trap.
 export function customers() {
-  return all('SELECT * FROM biz_customers ORDER BY name');
+  return all('SELECT * FROM biz_customers WHERE deleted_at IS NULL ORDER BY name');
+}
+
+export function editCustomer(id, patch = {}) {
+  const row = customerById(id);
+  if (!row) return null;
+  const next = {
+    name: patch.name !== undefined ? String(patch.name).trim() : row.name,
+    phone: patch.phone !== undefined ? (patch.phone ? String(patch.phone).trim() : null) : row.phone,
+    language: patch.language !== undefined ? patch.language : row.language,
+    kind: patch.kind !== undefined ? patch.kind : row.kind,
+    notes: patch.notes !== undefined ? patch.notes : row.notes,
+  };
+  if (!next.name) throw new Error('A customer needs a name.');
+  run('UPDATE biz_customers SET name = ?, phone = ?, language = ?, kind = ?, notes = ? WHERE id = ?',
+    next.name, next.phone, next.language, next.kind, next.notes, row.id);
+  return get('SELECT * FROM biz_customers WHERE id = ?', row.id);
+}
+
+export function removeCustomer(id) {
+  const row = customerById(id);
+  if (!row) return null;
+  const at = nowIso();
+  run('UPDATE biz_customers SET deleted_at = ? WHERE id = ?', at, row.id);
+  return { ...row, deleted_at: at };
+}
+
+// What a restore would do, without doing it: the approval is written from this, so
+// a call that cannot be restored is refused before the owner is asked.
+export function restoreCustomerPreview(id) {
+  const row = customerById(id, { includeRemoved: true });
+  if (!row) return { row: null, status: 'missing' };
+  if (!row.deleted_at) return { row, status: 'on_book' };
+  const days = (Date.now() - Date.parse(row.deleted_at)) / 86400000;
+  if (!(days <= RESTORE_WINDOW_DAYS)) return { row, status: 'window_closed', days: Math.floor(days) };
+  return { row, status: 'restorable' };
+}
+
+export function restoreCustomer(id) {
+  const found = restoreCustomerPreview(id);
+  if (found.status !== 'restorable') return found;
+  run('UPDATE biz_customers SET deleted_at = NULL WHERE id = ?', found.row.id);
+  return { row: get('SELECT * FROM biz_customers WHERE id = ?', found.row.id), status: 'restored' };
+}
+
+// A draft is words nobody has seen yet. Discarding one deletes the words, and
+// only while it is still a draft: a draft that was handed over or sent is a
+// record of something that left the shop.
+export function discardDraft(id) {
+  const draft = draftById(id);
+  if (!draft) return { draft: null, status: 'missing' };
+  if (draft.status && draft.status !== 'draft') return { draft, status: draft.status };
+  run('DELETE FROM biz_drafts WHERE id = ? AND status = ?', draft.id, 'draft');
+  return { draft, status: 'discarded' };
 }
 
 export function customerLedger(customerId) {

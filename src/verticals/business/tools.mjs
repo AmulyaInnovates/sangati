@@ -669,10 +669,175 @@ export const businessTools = [
           customer_id: row.id, name: row.name, phone: row.phone, language: row.language, kind: row.kind,
           where: 'The shop\'s own book: the same table the customers page reads.',
           next: 'An invoice for them can be written now with create_invoice_in_billing.',
+          undo: `Take them back off the book with customers (op delete) and customer_id ${row.id}. It leaves every list at once and can be put back for ${store.RESTORE_WINDOW_DAYS} days with customers (op restore). A customer who already has an invoice or a payment cannot be removed, because an issued invoice and a payment are never deleted.`,
         },
       };
     },
     summary: (a, env) => `added ${env?.data?.name || a.name}`,
+  },
+  {
+    name: 'edit_customer',
+    title: 'Edit a customer on the book',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Changes one customer\'s own row: the name, the phone, the language the shop writes to them in, the kind of buyer they are, or the note. Only the fields you name change, nothing else on the row moves, and it stops for one yes before it writes.',
+    source: store.SOURCE.customers,
+    input: {
+      customer_id: z.string().describe('The customer id, or their name or phone exactly as it is on the book.'),
+      name: z.string().optional().describe('The corrected name.'),
+      phone: z.string().optional().describe('The corrected phone, with the country code.'),
+      language: z.enum(['hi', 'en']).optional().describe('The language to write to this customer in.'),
+      kind: z.enum(['regular', 'wholesale', 'retail', 'contractor']).optional(),
+      notes: z.string().optional().describe('Anything the shop wants to remember about them.'),
+    },
+    approvalSpec: (args) => {
+      const c = store.customerById(String(args.customer_id || '').trim());
+      if (!c) throw new ToolError('CUSTOMER_NOT_FOUND', 'No customer on the book answers to that id, name or phone. Nothing was changed.');
+      const changes = ['name', 'phone', 'language', 'kind', 'notes']
+        .filter((k) => args[k] !== undefined && String(args[k] ?? '') !== String(c[k] ?? ''))
+        .map((k) => `${k}: ${c[k] ?? 'nothing'} -> ${args[k] ?? 'nothing'}`);
+      if (!changes.length) throw new ToolError('NO_CHANGE', 'Every field you named already says that. Nothing was changed.');
+      return {
+        action: 'edit_customer',
+        recipient: c.name,
+        channel: 'shop-book',
+        words: `Edit customer ${c.name}: ${changes.join('; ')}`,
+        payload: { customer_id: c.id, changes },
+      };
+    },
+    handler: (args) => {
+      const c = store.customerById(String(args.customer_id || '').trim());
+      if (!c) throw new ToolError('CUSTOMER_NOT_FOUND', 'No customer on the book answers to that id, name or phone. Nothing was changed.');
+      const patch = {};
+      for (const k of ['name', 'phone', 'language', 'kind', 'notes']) if (args[k] !== undefined) patch[k] = args[k];
+      const row = store.editCustomer(c.id, patch);
+      return {
+        data: {
+          customer_id: row.id, name: row.name, phone: row.phone, language: row.language, kind: row.kind, notes: row.notes,
+          where: 'The shop\'s own book: the same row the customers page reads.',
+          undo: 'Put the old values back the same way, with customers (op edit) and the fields you want restored.',
+        },
+      };
+    },
+    summary: (a, env) => `edited ${env?.data?.name || a.customer_id}`,
+  },
+  {
+    name: 'delete_customer',
+    title: 'Take a customer off the book',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Removes one customer from the book: they leave every list at once and can be put back for thirty days with restore_customer. It refuses a customer who has an invoice or a payment, because those rows are never deleted and would be left pointing at nobody.',
+    source: store.SOURCE.customers,
+    input: { customer_id: z.string().describe('The customer id, or their name or phone exactly as it is on the book.') },
+    approvalSpec: (args) => {
+      const c = store.customerById(String(args.customer_id || '').trim());
+      if (!c) throw new ToolError('CUSTOMER_NOT_FOUND', 'No customer on the book answers to that id, name or phone. Nothing was removed.');
+      const ledger = store.customerLedger(c.id);
+      if (ledger.invoices.length || ledger.payments.length) {
+        throw new ToolError('CUSTOMER_HAS_RECORDS', `${c.name} has ${ledger.invoices.length} invoice(s) and ${ledger.payments.length} payment(s) on the book. An issued invoice and a payment are never deleted, so removing the customer would leave those rows pointing at nobody. Nothing was removed. If the money will never come, write the invoice off with invoices (op write_off) and keep the customer.`);
+      }
+      return {
+        action: 'delete_customer',
+        recipient: c.name,
+        channel: 'shop-book',
+        words: `Remove customer ${c.name}${c.phone ? ` (${c.phone})` : ''} from the book. They leave every list now and can be put back for ${store.RESTORE_WINDOW_DAYS} days with customers (op restore).`,
+        payload: { customer_id: c.id },
+      };
+    },
+    handler: (args) => {
+      const row = store.removeCustomer(String(args.customer_id || '').trim());
+      if (!row) throw new ToolError('CUSTOMER_NOT_FOUND', 'No customer on the book answers to that id, name or phone. Nothing was removed.');
+      return {
+        data: {
+          customer_id: row.id, name: row.name, removed_at: row.deleted_at,
+          where: 'The shop\'s own book: the row is still there with the day it was removed, and no list shows it.',
+          undo: `Put them back with customers (op restore) and customer_id ${row.id}. That works for ${store.RESTORE_WINDOW_DAYS} days from today; after that the row stays off the book and cannot be brought back by a tool.`,
+        },
+      };
+    },
+    summary: (a, env) => `removed ${env?.data?.name || a.customer_id}`,
+  },
+  {
+    name: 'restore_customer',
+    title: 'Put a removed customer back',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Puts a customer who was removed back on the book, inside the thirty days the removal promised. After that the window is closed and this refuses rather than quietly doing something else.',
+    source: store.SOURCE.customers,
+    input: { customer_id: z.string().describe('The id of the customer who was removed.') },
+    approvalSpec: (args) => {
+      const found = store.restoreCustomerPreview(String(args.customer_id || '').trim());
+      if (found.status === 'missing') throw new ToolError('CUSTOMER_NOT_FOUND', 'No customer on the book has that id. Nothing was changed.');
+      if (found.status === 'on_book') throw new ToolError('CUSTOMER_ON_BOOK', `${found.row.name} is already on the book. Nothing was changed.`);
+      if (found.status === 'window_closed') throw new ToolError('RESTORE_WINDOW_CLOSED', `${found.row.name} was removed ${found.days} days ago, and a removal can be put back for ${store.RESTORE_WINDOW_DAYS} days only. Nothing was changed.`);
+      return {
+        action: 'restore_customer',
+        recipient: found.row.name,
+        // Inside the book, and it only puts back what was taken off: putting
+        // something back can only help, so it does not stop for a yes.
+        channel: 'own-store',
+        words: `Put customer ${found.row.name} back on the book.`,
+        payload: { customer_id: found.row.id },
+      };
+    },
+    handler: (args) => {
+      const found = store.restoreCustomer(String(args.customer_id || '').trim());
+      if (found.status !== 'restored') {
+        const why = found.status === 'missing' ? 'No customer on the book has that id.'
+          : found.status === 'on_book' ? `${found.row.name} is already on the book.`
+          : `${found.row.name} was removed more than ${store.RESTORE_WINDOW_DAYS} days ago.`;
+        throw new ToolError('NOT_RESTORED', `${why} Nothing was changed.`);
+      }
+      return {
+        data: {
+          customer_id: found.row.id, name: found.row.name, phone: found.row.phone,
+          where: 'The shop\'s own book: the same row the customers page reads.',
+          undo: `Take them off again with customers (op delete) and customer_id ${found.row.id}.`,
+        },
+      };
+    },
+    summary: (a, env) => `restored ${env?.data?.name || a.customer_id}`,
+  },
+  {
+    name: 'discard_draft',
+    title: 'Discard a saved draft',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Deletes one saved draft that was never sent. The words are gone: this is permanent, and it is said before it happens. A draft that was already handed over or sent is refused, because that is a record of something that left the shop.',
+    source: store.SOURCE.drafts,
+    input: { draft_id: z.string().describe('The draft id, e.g. drf_1a2b3c4d5e.') },
+    approvalSpec: ({ draft_id }) => {
+      const draft = store.draftById(String(draft_id || '').trim());
+      if (!draft) throw new ToolError('DRAFT_NOT_FOUND', 'No draft on the book has that id. Nothing was discarded.');
+      if (draft.status && draft.status !== 'draft') throw new ToolError('DRAFT_ALREADY_OUT', `That draft is ${draft.status}, not a draft any more: it is a record of something that left the shop. Nothing was discarded.`);
+      return {
+        action: 'discard_draft',
+        recipient: draft.to_handle || 'the draft',
+        // Not the inside-the-book channel: a discard cannot be undone, so the
+        // words are shown and a yes is taken before they are deleted.
+        channel: 'shop-book',
+        words: `Discard the ${draft.channel || 'saved'} draft to ${draft.to_handle || 'the customer'}. The words are deleted for good and cannot be brought back.`,
+        payload: { draft_id: draft.id },
+      };
+    },
+    handler: ({ draft_id }) => {
+      const out = store.discardDraft(String(draft_id || '').trim());
+      if (out.status === 'missing') throw new ToolError('DRAFT_NOT_FOUND', 'No draft on the book has that id. Nothing was discarded.');
+      if (out.status !== 'discarded') throw new ToolError('DRAFT_ALREADY_OUT', `That draft is ${out.status}, not a draft any more. Nothing was discarded.`);
+      return {
+        data: {
+          draft_id: out.draft.id, channel: out.draft.channel, to: out.draft.to_handle,
+          permanent: true,
+          where: 'The shop\'s own book: the draft row is gone.',
+          undo: 'There is none. The words are deleted, which is why the yes said so before it happened.',
+        },
+      };
+    },
+    summary: (a) => `discarded ${a.draft_id}`,
   },
   {
     name: 'add_stock_line',
