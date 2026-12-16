@@ -104,7 +104,8 @@ export const healthTools = [
         endAt: `${String(row.at_time).slice(0, 10)}T${String(Number(String(row.at_time).slice(11, 13) || 10) + 1).padStart(2, '0')}:${String(row.at_time).slice(14, 16) || '00'}:00+05:30`,
         notes: row.reason, source: 'health',
       });
-      return { data: { appointment: row, calendar_event_id: event.id, note: 'Recorded, and put on the local calendar. The clinic was not contacted by this tool.' } };
+      return { data: { appointment: row, calendar_event_id: event.id, note: 'Recorded, and put on the local calendar. The clinic was not contacted by this tool.',
+        undo: 'The appointment stays: it is what the visit was written up against and what the reminders read. If it is not happening, the calendar event can be moved or taken off with time calendar (op move), and the appointment row keeps the record that it was once on the books.' } };
     },
     summary: (a, env) => `appointment with ${env?.data?.appointment?.doctor || a.doctor}`,
   },
@@ -288,7 +289,8 @@ export const healthTools = [
         doctor: args.doctor || null, clinic: args.clinic || null, notes: args.notes || null,
         memberId: member ? member.id : null,
       });
-      return { data: { ...out, note: out.encryption.encrypted ? 'Filed and sealed.' : `Filed, but NOT encrypted: ${out.encryption.how}.` } };
+      return { data: { ...out, note: out.encryption.encrypted ? 'Filed and sealed.' : `Filed, but NOT encrypted: ${out.encryption.how}.`,
+        undo: 'A filed report is not deleted: it is the record the visit, the numbers and the trend are read from, and a medical file that can be removed silently is worse than one that stays. A report filed by mistake is left in place and the right one filed beside it.' } };
     },
     summary: (a, env) => `filed ${env?.data?.record?.title || a.kind}`,
   },
@@ -369,6 +371,7 @@ export const healthTools = [
           created: out.reminders.length,
           reminders: out.reminders,
           note: 'Stored as reminders on this machine. A phone notification needs a calendar or a notification app, which this build does not write to unless a calendar backend is configured.',
+          undo: 'Set the reminders again with health medicines (op set_reminders) for the same schedule to change the times, or stop the medicine (op stop) to take it off the list. The reminder rows themselves are not deleted, so the adherence read still adds up.',
         },
       };
     },

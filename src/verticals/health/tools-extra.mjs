@@ -60,7 +60,8 @@ export const healthExtraTools = [
       const dup = extra.members().find((m) => m.name.toLowerCase() === String(args.name).toLowerCase());
       if (dup) throw new ToolError('MEMBER_EXISTS', `${dup.name} is already on the list as ${dup.id}.`);
       const row = extra.addMember({ name: args.name, relation: args.relation || null, dob: args.dob || null, bloodGroup: args.blood_group || null, notes: args.notes || null });
-      return { data: { member: row, count: extra.members().length, next: 'Their records now carry their id, and a tool asked for one person returns only theirs.' } };
+      return { data: { member: row, count: extra.members().length, next: 'Their records now carry their id, and a tool asked for one person returns only theirs.',
+        undo: 'A family member is not deleted: their records, medicines and vaccinations carry that id, and removing the person would leave those rows pointing at nobody. Added by mistake with no records on them is the only case worth arguing about, and it still stays rather than risk the rest.' } };
     },
     summary: (a, env) => `added ${env?.data?.member?.name || a.name}`,
   },
@@ -128,6 +129,7 @@ export const healthExtraTools = [
           symptom: row,
           same_symptom_in_90_days: same.length,
           reading: 'Logged as written. Nothing here says what caused it.',
+          undo: 'A logged symptom stays: the pattern read counts these rows, and a log you can quietly delete is not a log. If it was logged for the wrong person or the wrong day, log the correction as its own entry so the history shows both.',
         },
       };
     },
@@ -195,7 +197,8 @@ export const healthExtraTools = [
         memberId: w.memberId, memberName: w.memberName, medicineId: med.id, medicineName: med.name,
         forDate: args.on || null, atTime: args.at_time || null, status: args.status || 'taken', reason: args.reason || null,
       });
-      return { data: { dose: row, medicine_id: med.id, note: 'One row. The adherence read counts these against the schedule.' } };
+      return { data: { dose: row, medicine_id: med.id, note: 'One row. The adherence read counts these against the schedule.',
+        undo: 'A logged dose stays: the adherence read counts it, so deleting it would change a number the doctor may already have been shown. A dose logged by mistake is answered by logging the correction as its own row.' } };
     },
     summary: (a, env) => `${env?.data?.dose?.medicine_name || a.medicine} ${env?.data?.dose?.status || ''}`.trim(),
   },
@@ -288,7 +291,8 @@ export const healthExtraTools = [
         memberId: w.memberId, memberName: w.memberName, vaccine: args.vaccine, doseNo: args.dose_no ?? null,
         givenOn: args.given_on || null, dueOn: args.due_on || null, place: args.place || null, batch: args.batch || null, notes: args.notes || null,
       });
-      return { data: { vaccination: row } };
+      return { data: { vaccination: row,
+        undo: 'A vaccination stays: it is the record of what was given and when, and the due list is built from it. There is no delete, because a dose that can be removed silently is the one thing an immunisation history must not allow.' } };
     },
     summary: (a, env) => `${env?.data?.vaccination?.vaccine || a.vaccine} recorded`,
   },
@@ -358,6 +362,7 @@ export const healthExtraTools = [
         data: {
           claim: { ...row, claimed_display: inr(row.claimed_paise) },
           note: 'Written down here. Nothing was filed with the insurer by this tool.',
+          undo: 'A claim is money and a policy reference, so there is no delete. Its progress is moved with health claims (op update) as the insurer answers, and the row keeps the history of what was claimed.',
         },
       };
     },
@@ -500,7 +505,8 @@ export const healthExtraTools = [
         name: String(a.name).trim(), dose: String(a.dose).trim(), timing: a.timing || null,
         prescriber: a.prescriber || null, startedOn: a.started_on || null, untilOn: a.until_on || null, notes: a.notes || null,
       });
-      return { data: { medicine: row, note: 'On the list. Nothing was scheduled and no reminder was set.' } };
+      return { data: { medicine: row, note: 'On the list. Nothing was scheduled and no reminder was set.',
+        undo: `Take it off the list with health medicines (op stop) and medicine_id ${row.id}. Nothing is deleted: the row keeps the medicine and the day it stopped, so the doses already logged still belong to something.` } };
     },
     summary: (a) => `${a.name} added`,
   },
