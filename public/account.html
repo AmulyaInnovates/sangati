@@ -638,7 +638,7 @@ function render() {
           '<div class="vis">' + esc(a.entry.text).split('\n').map((l) => '<div class="ln">' + l + '</div>').join('') + '</div>' +
           (takenOff
             ? '<p class="a-fine" style="margin:.6rem 0 0"><b>Removed from this account.</b> It is off everywhere, ' +
-              'including any app that is already connected, and it stays off until you paste the key again.</p>'
+              'including any app that is already connected, and it stays off until you connect it again.</p>'
             : '<button class="a-copy" type="button" data-copy="' + esc(a.id) + '">copy the entry</button>' +
               (knowRemoved ? '<button class="a-copy a-remove" type="button" data-remove="' + esc(a.id) + '">remove this area</button>' : '')) +
           '<p class="a-fine" style="margin-top:.7rem">Paste it into the app that asked for a connection. ' +
