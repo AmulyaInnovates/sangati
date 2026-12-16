@@ -35,7 +35,8 @@ export const cardTools = [
       run(`INSERT INTO fin_card_benefits(card,benefit,card_name,benefit_name,categories,rate_bps,cap_paise,verified_on,terms) VALUES (?,?,?,?,?,?,?,?,?)
         ON CONFLICT(card,benefit) DO UPDATE SET card_name=excluded.card_name,benefit_name=excluded.benefit_name,categories=excluded.categories,rate_bps=excluded.rate_bps,cap_paise=excluded.cap_paise,verified_on=excluded.verified_on,terms=excluded.terms`,
         c,b,a.card,a.benefit,JSON.stringify([...new Set(a.categories.map(label))]),a.rate_bps,a.cap_paise??null,a.verified_on,a.benefit_terms);
-      return { data:{ card:a.card, benefit:a.benefit, note:'Saved as supplied. Sangati did not verify or fetch issuer terms.' } };
+      return { data:{ card:a.card, benefit:a.benefit, note:'Saved as supplied. Sangati did not verify or fetch issuer terms.',
+        undo:'There is no delete for a card benefit: the cap usage is recorded against it, and removing the terms would leave that usage pointing at nothing. Terms that changed are saved again with the same card and benefit (finance cards, op save_benefit), which replaces them.' } };
     },
   },
   {
@@ -49,7 +50,8 @@ export const cardTools = [
     },
     handler:(a)=>{
       run(`INSERT INTO fin_card_usage(card,benefit,month,used_paise) VALUES (?,?,?,?) ON CONFLICT(card,benefit,month) DO UPDATE SET used_paise=excluded.used_paise`,label(a.card),label(a.benefit),a.benefit_month,a.used_paise);
-      return { data:{ ...a, note:'Recorded from the total you supplied, not checked against the issuer.' } };
+      return { data:{ ...a, note:'Recorded from the total you supplied, not checked against the issuer.',
+        undo:'Usage is a record of what was spent against the cap, so it is not deleted. If the figure was wrong, record the corrected total the same way (finance cards, op record_usage): the newer total is what the cap is measured against.' } };
     },
   },
   {

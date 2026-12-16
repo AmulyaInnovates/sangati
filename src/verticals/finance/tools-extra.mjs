@@ -41,6 +41,7 @@ export const financeExtraTools = [
         data: {
           entry: { ...row, taxable_display: inr(row.taxable_paise), tax_display: inr(row.tax_paise) },
           arithmetic: `${inr(row.taxable_paise)} x ${(row.rate_bps / 100).toFixed(2)}% = ${inr(row.tax_paise)}${args.tax_paise !== undefined ? ' (the tax on the bill, not the arithmetic)' : ''}`,
+          undo: 'A tax row is never deleted: it is what the month\'s return is built from, and removing it after the return was filed would leave the two disagreeing. If it was recorded wrong, record the correcting row (finance gst, op record) with the difference and a note saying why, so the month still adds up.'
         },
       };
     },
@@ -198,7 +199,8 @@ export const financeExtraTools = [
         tenureMonths: args.tenure_months ?? null, emisPaid: args.emis_paid ?? 0,
         nextDueOn: args.next_due_on || null, notes: args.notes || null,
       });
-      return { data: { loan: extra.loanBalance(row), principal_display: inr(row.principal_paise), emi_display: inr(row.emi_paise) } };
+      return { data: { loan: extra.loanBalance(row), principal_display: inr(row.principal_paise), emi_display: inr(row.emi_paise),
+        undo: 'A loan is money the shop owes, so there is no delete: the row is the record a lender and an accountant both read. A loan typed by mistake is corrected by recording the right one and saying in its note what it replaces, not by removing this one.' } };
     },
     summary: (a, env) => `${env?.data?.loan?.name || a.name} added`,
   },
@@ -295,7 +297,8 @@ export const financeExtraTools = [
         name: args.name, targetPaise: args.target_paise, byOn: args.by_on || null,
         monthlyPlanPaise: args.monthly_plan_paise ?? null, savedPaise: args.saved_paise ?? 0, notes: args.notes || null,
       });
-      return { data: { goal: { ...goal, target_display: inr(goal.target_paise), saved_display: inr(goal.saved_paise) } } };
+      return { data: { goal: { ...goal, target_display: inr(goal.target_paise), saved_display: inr(goal.saved_paise) },
+        undo: 'There is no delete for a goal: money put into it is recorded against it, and removing the goal would leave those contributions pointing at nobody. A goal no longer wanted is left in place, and the progress read (finance savings, op goals) shows what is still in it.' } };
     },
     summary: (a, env) => `goal ${env?.data?.goal?.name || a.name}`,
   },
@@ -390,6 +393,7 @@ export const financeExtraTools = [
           receipts_source: out.receipts.source,
           arithmetic: `${inr(out.receipts.total_paise)} received (${out.receipts.source}) x ${(args.rate_bps / 100).toFixed(2)}% = ${inr(out.row.set_aside_paise)}`,
           caveat: 'Receipts are the payments recorded on the book for that month. Cash that never went through the book is not counted, and the rate is the owner\'s own judgement, not advice.',
+          undo: 'The figure is a record of what was set aside, so it is not deleted. Setting it again for the same month (finance savings, op set_aside_tax) replaces the rate and leaves the earlier arithmetic in the record.'
         },
       };
     },
@@ -473,7 +477,8 @@ export const financeExtraTools = [
         customer: args.customer || null, against: args.against || null, reason: args.reason || null,
         amountPaise: args.amount_paise, issuedOn: args.issued_on || null, notes: args.notes || null,
       });
-      return { data: { credit_note: { ...row, amount_display: inr(row.amount_paise) }, note: 'Written here. Nothing was sent and nothing was refunded yet.' } };
+      return { data: { credit_note: { ...row, amount_display: inr(row.amount_paise) }, note: 'Written here. Nothing was sent and nothing was refunded yet.',
+        undo: 'A credit note is a numbered money document, so there is no delete: it is the paper the customer may be holding. One issued by mistake is answered by recording what actually happened against it (finance bills, op credit_notes shows what is still open), not by removing the number.' } };
     },
     summary: (a, env) => `${env?.data?.credit_note?.number || ''} for ${env?.data?.credit_note?.amount_display || ''}`,
   },

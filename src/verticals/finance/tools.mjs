@@ -215,6 +215,7 @@ export const financeTools = [
               ? { in_its_own_currency: `${args.amount_foreign} ${String(args.currency).toUpperCase()}`, rate_used: args.rate, rate_on: args.rate_on,
                   note: `The rupees are that day's: ${args.rate} rupees per ${String(args.currency).toUpperCase()} on ${args.rate_on}, not today's rate.` }
               : { next: 'Nothing was paid. A bill is a record of what is owed.' }),
+            undo: 'A bill is money the shop owes, so there is no delete: the row is what the payables list and the ageing sheet are built from. One typed by mistake is corrected by marking what actually happened against it (finance bills, op mark_paid) or by recording the credit note that cancels it, so the books still add up.',
           },
         };
       }
