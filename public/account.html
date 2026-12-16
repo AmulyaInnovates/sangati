@@ -357,21 +357,21 @@
 
   <section id="keysec" class="stripwrap">
     <div class="strip">
-      <p class="lab">Your key</p>
-      <h1>Keep this.<br>Paste it once.</h1>
+      <p class="lab" id="keylab">Your key</p>
+      <h1 id="keyhead">Keep this.<br>Paste it once.</h1>
       <div id="keypanel"></div>
-      <p class="pasteline">Paste it when Claude or ChatGPT asks for a connection. It stays in that app.</p>
+      <p class="pasteline" id="pasteline">Paste it when Claude or ChatGPT asks for a connection. It stays in that app.</p>
     </div>
   </section>
 
   <p class="acctline"><span class="a-acct"></span><span id="sum" class="sum"></span></p>
 
   <section class="a-sec" id="keyssec">
-    <p class="a-num">Named keys</p>
-    <p class="a-fine">Same key system, not a second one. Replacing swaps the key your account runs on; a named key is a credential for one client. Revoking a named key stops that client and leaves your key working.</p>
+    <p class="a-num">Add a key for a device</p>
+    <p class="a-fine">One key per app or device. Revoking one stops that device and leaves your key working.</p>
     <div class="kpanel">
       <table class="ktab">
-        <thead><tr><th scope="col">Name</th><th scope="col">Key</th><th scope="col">Created</th><th scope="col"></th></tr></thead>
+        <thead><tr><th scope="col">Name</th><th scope="col">Key</th><th scope="col">Book</th><th scope="col">Created</th><th scope="col"></th></tr></thead>
         <tbody id="krows"></tbody>
       </table>
       <p class="a-fine" id="kempty">No named keys yet.</p>
@@ -540,27 +540,27 @@ function render() {
   // nothing to mint from, so it goes away with the section it sits under.
   const ks = document.getElementById('keyssec');
   if (ks) ks.style.display = lic && lic.key ? '' : 'none';
+  // Signed in, there is one panel: the account's own key, and under it the keys
+  // for other devices. Three places that each explained a key became one.
+  if (ks && DATA.signed_in) {
+    const strip = document.querySelector('#keysec .strip');
+    if (strip) strip.appendChild(ks);
+    const head = document.getElementById('keyhead');
+    if (head) head.innerHTML = 'Your key.<br>One per device.';
+    const lab = document.getElementById('keylab');
+    if (lab) lab.textContent = 'Your keys';
+    const pasteline = document.getElementById('pasteline');
+    if (pasteline) pasteline.style.display = 'none';
+  }
   paintGate();
   // After the key is parsed, not before: the made list is fetched with it.
   renderMade();
   document.getElementById('keypanel').innerHTML = lic && lic.key
-    ? '<div class="vis" id="keyvis"><span class="kpill kbig" id="keypill">' + esc(maskKey(lic.key)) + '</span></div>' +
-      '<p class="keymasked">The whole key is copied by the button below. It is never printed on the page.</p>' +
-      '<button class="a-copy" type="button" id="copykey">Copy my key</button>' +
-      '<p class="a-fine" id="keysaid" aria-live="polite"></p>' +
-      // Two different things a person can end, said in one place: the key an app
-      // pasted in, and a connection that is already signed in somewhere else.
-      '<div class="keyctl" id="keyctl">' +
-        '<p class="keyctl-lab">If this key ever leaks</p>' +
-        '<p class="keyctl-line">Replace this key and the old one stops on the next call. Apps that pasted the old key are refused from then on.</p>' +
-        '<p class="keyctl-line">A ChatGPT or Claude connection that is already signed in is a session in that app. Revoking a key does not end it: end it there, or let the area lapse.</p>' +
-        '<div class="keyctl-acts">' +
-          '<button class="a-copy" type="button" id="rotakey">Replace this key</button>' +
-          '<button class="a-copy" type="button" id="revokekey">Revoke this key</button>' +
-        '</div>' +
-        '<p class="a-fine" id="keyctl-said" aria-live="polite"></p>' +
-        '<div id="newkey"></div>' +
-      '</div>'
+    ? '<p class="a-fine" id="keysaid" aria-live="polite">Every key is in the table below: copy it, revoke it, or make another for a second device.</p>' +
+      // One system, so one note: a key is shown once, when it is made, and the
+      // row below is where it is copied, revoked or replaced.
+      '<p class="a-fine">A key is shown in full once, when it is made. After that the table shows only its ends; make another row for a second device.</p>' +
+      '<p class="a-fine">A ChatGPT or Claude connection that is already signed in is a session in that app. Revoking a key does not end it: end it there, or let the area lapse.</p>'
     : '';
   wireKeyControls();
   loadCredentials();
@@ -814,6 +814,18 @@ async function loadCredentials() {
   renderKeys();
 }
 
+// The book a key opens, said plainly. A key minted for this account opens this
+// account's book; anything else says what it is rather than pretending.
+function bookLabelFor() {
+  const book = String((DATA.book && DATA.book.account) || '');
+  if (!book) return 'your book';
+  // Plain words, not the internal name: the question this column answers is
+  // "which account is my connector talking to".
+  if (book === 'demo-book') return 'the shared demo book';
+  if (DATA.signed_in) return 'your book';
+  return 'this key\'s book';
+}
+
 function renderKeys() {
   const tbody = document.getElementById('krows');
   if (!tbody) return;
@@ -827,6 +839,10 @@ function renderKeys() {
         (revoked ? ' <span class="krevoked">(revoked)</span>' : '') +
         (fresh ? ' <button class="krev" type="button" data-copy="' + esc(c.token) + '">copy</button>' : '') +
       '</td>' +
+      // Which book this key opens, in the words the rest of the page uses. A
+      // person could not tell which account their connector was talking to, and a
+      // key table that says so answers it without anybody explaining.
+      '<td>' + esc(bookLabelFor(c)) + '</td>' +
       '<td>' + esc(dayLabel(c.created_at) || '') + '</td>' +
       '<td class="k-acts">' + (revoked ? '' : '<button class="krev" type="button" data-revoke="' + esc(c.id) + '">Revoke</button>') + '</td>' +
       '</tr>';
