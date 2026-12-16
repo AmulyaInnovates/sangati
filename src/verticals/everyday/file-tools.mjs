@@ -499,7 +499,10 @@ export const fileTools = [
       }
       const ext = got.name.includes('.') ? got.name.slice(got.name.lastIndexOf('.')) : '';
       const name = `${(args.title || got.name.replace(/\.[^.]+$/, '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36)}-clean-${ymd()}${ext}`;
-      const saved = await save(ctx, name, got.mime, out.bytes);
+      // The copy is handed back as what the bytes really are: an upload that
+      // arrived with no content type is stored as octet-stream, and a cleaned
+      // photo filed as octet-stream will not open in a browser.
+      const saved = await save(ctx, name, out.mime || got.mime, out.bytes);
       const list = out.removed.map((r) => (r.value ? `${r.field} (${r.value})` : r.field));
       return {
         data: {

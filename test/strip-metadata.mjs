@@ -144,6 +144,8 @@ await check('a photo keeps its picture and loses the camera, the serial and the 
   strict.match(named, /place the photo was taken/);
   strict.match(out.removed.find((r) => r.field.includes('camera make')).value, /Canon/);
   strict.match(out.removed.find((r) => r.field.includes('place')).value, /28\.41/);
+  strict.equal(out.removed.some((r) => r.field.includes('whether the')), false, 'the half-a-position flags are listed as if they were fields');
+  strict.equal(out.mime, 'image/jpeg', 'the copy is not named as what it is');
 });
 
 await check('a PNG loses its text fields and keeps its picture chunks', async () => {

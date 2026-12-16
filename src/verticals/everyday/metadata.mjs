@@ -155,7 +155,9 @@ export function stripJpeg(buf) {
       drop = true;
       const fields = readTiff(body, 6) || [];
       const where = gpsWords(fields);
-      const others = fields.filter((f) => !f.label.includes('pointer'));
+      // The north/south and east/west flags are half of the position, and the
+      // position is named below as one line; on their own they read as noise.
+      const others = fields.filter((f) => !f.label.includes('pointer') && !f.label.includes('whether the'));
       for (const f of others) removed.push({ field: f.label, value: f.value });
       if (where) removed.push({ field: 'the place the photo was taken', value: where });
       removed.push({ field: 'the EXIF record itself', value: `${len - 2} bytes beside the picture` });
@@ -292,5 +294,5 @@ export async function stripMetadata(buf, mime, name) {
       message: `${name} is ${type || 'of a type this build does not recognise'}, and this build can only clean a JPEG, a PNG or a PDF. Nothing was made and the original is untouched.`,
     };
   }
-  return { ok: true, ...out };
+  return { ok: true, mime: type, ...out };
 }
