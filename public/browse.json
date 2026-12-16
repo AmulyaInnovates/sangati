@@ -1,12 +1,12 @@
 {
  "total_tools": 76,
- "total_actions": 353,
+ "total_actions": 354,
  "areas": [
   {
    "id": "business",
    "name": "Business and entrepreneurship",
    "tools": 10,
-   "actions": 75,
+   "actions": 76,
    "list": [
     {
      "name": "invoices",
@@ -95,7 +95,8 @@
       "send_email",
       "save_thread",
       "threads",
-      "draft_reply"
+      "draft_reply",
+      "discard_draft"
      ],
      "about": "Draft and send messages, or keep a customer or supplier reply with the original message.",
      "changes": true

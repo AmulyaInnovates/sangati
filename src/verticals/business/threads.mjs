@@ -37,7 +37,8 @@ export const threadTools = [
       if (args.thread_channel === 'email' && !args.thread_subject) throw new ToolError('MISSING_SUBJECT', 'Include the subject from the original email.');
       const id = newId('thr');
       run('INSERT INTO biz_message_threads (id,party_type,party_id,party_name,channel,sender,subject,body,logged_at) VALUES (?,?,?,?,?,?,?,?,?)', id,args.party_type,entry.id,entry.name,args.thread_channel,address.data,args.thread_subject || null,args.incoming_body,nowIso());
-      return { data: { thread_id: id, party: entry.name, note: 'Original message recorded as supplied. No inbox was read or message sent.' } };
+      return { data: { thread_id: id, party: entry.name, note: 'Original message recorded as supplied. No inbox was read or message sent.',
+        undo: 'There is no delete for a saved message: it is a record of what the other person sent, kept so a reply can be checked against it. Nothing was sent, so there is nothing to take back outside the book.' } };
     },
   },
   {

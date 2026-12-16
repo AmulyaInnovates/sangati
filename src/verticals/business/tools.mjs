@@ -1340,6 +1340,7 @@ export const businessTools = [
         data: {
           count: drafts.length, drafts,
           next: `Nothing has been sent. ${drafts.length} separate send_whatsapp_message calls would each stop for a yes, or one standing rule could cover this exact broadcast.`,
+          undo: `Discard them with business messages (op discard_draft), one draft_id at a time: ${drafts.map((d) => d.draft_id).join(', ') || 'none'}. That deletes the words for good; a draft that was already sent is refused.`,
         },
       };
     },

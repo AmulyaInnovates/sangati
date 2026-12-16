@@ -50,7 +50,8 @@ export const gstProfileTools = [
       setSetting('shop_gst_registration',JSON.stringify(p));
       setSetting('shop_gstin',p.gstin);
       setSetting('shop_gst_state_code',p.state_code);
-      return { data:{ registration:p, note:'Saved from the details you supplied. Nothing was filed or sent to GSTN.' } };
+      return { data:{ registration:p, note:'Saved from the details you supplied. Nothing was filed or sent to GSTN.',
+        undo:'There is no delete and no replace: the registration is the fact every tax document prints, and the tool refuses a different GSTIN rather than rewriting what was already printed. If it was typed wrong, tell the shop\'s adviser and correct it on the GST portal first; the book follows the certificate, not the other way round.' } };
     },
   },
   {
@@ -79,7 +80,8 @@ export const gstProfileTools = [
       if (old) return {data:{deadline:old,recorded:false}};
       const task=addTask({title:`GST: ${a.gst_form} (${a.gst_period})`,due:a.gst_due_on,plannedOn:a.gst_due_on,source:'business',notes:`Date supplied from ${a.date_source === 'gst_portal' ? 'the GST Returns Dashboard' : 'the shop’s tax adviser'}. No form has been filed.`});
       run('INSERT INTO biz_gst_deadlines (gstin,form,period,due_on,date_source,task_id) VALUES (?,?,?,?,?,?)',p.gstin,a.gst_form,a.gst_period,a.gst_due_on,a.date_source,task.id);
-      return {data:{deadline:{form:a.gst_form,period:a.gst_period,due_on:a.gst_due_on,task_id:task.id},recorded:true}};
+      return {data:{deadline:{form:a.gst_form,period:a.gst_period,due_on:a.gst_due_on,task_id:task.id},recorded:true,
+        undo:`The date and the task it made stay: a deadline taken from the portal is a date the shop has to answer, not a draft. Complete the task when the return is filed (time tasks, task ${task.id}), and record a corrected date the same way if the portal moves it.`}};
     },
   },
 ];

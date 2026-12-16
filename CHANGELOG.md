@@ -15,14 +15,14 @@ does not invent a figure, a paper, a customer or a topic.
 
 | Area | Tools | Actions |
 |---|---|---|
-| Business and entrepreneurship | 10 | 75 |
+| Business and entrepreneurship | 10 | 76 |
 | Financial management | 13 | 59 |
 | Time and productivity | 9 | 30 |
 | Health and wellbeing | 11 | 41 |
 | People and relationships | 10 | 37 |
 | Everyday operations | 17 | 75 |
 | Education | 6 | 36 |
-| **All seven** | **76** | **353** |
+| **All seven** | **76** | **354** |
 
 ## What changed since the first draft of this file
 

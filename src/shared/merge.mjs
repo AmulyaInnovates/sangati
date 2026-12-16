@@ -58,6 +58,7 @@ export const GROUPS = {
       ['broadcast', 'draft_broadcast'], ['send_whatsapp', 'send_whatsapp_message'], ['results', 'read_delivery_results'],
       ['draft_email', 'draft_email'], ['send_email', 'send_email'],
       ['save_thread', 'save_business_thread'], ['threads', 'read_business_threads'], ['draft_reply', 'draft_business_thread_reply'],
+      ['discard_draft', 'discard_draft'],
     ] },
     { name: 'forms', title: 'Forms and registrations', description: 'A form filled from answers, and a person registered onto an event or list.', ops: [
       ['fill', 'fill_form'], ['register', 'register_person'],
