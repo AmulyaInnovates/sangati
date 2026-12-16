@@ -191,6 +191,13 @@
   .a-row .nm{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;font-size:.95rem}
   .a-row .tl{font-family:var(--mono);font-size:.6rem;color:var(--mut);white-space:nowrap}
   .a-row .meta .d{font-family:var(--mono);font-size:.6rem;color:var(--mut)}
+  /* A stored file is a thing you can open, so the row says so: the name is
+     underlined, there is a word at the end, and the whole row is the target. */
+  a.a-file{color:inherit;text-decoration:none}
+  a.a-file .nm{text-decoration:underline;text-underline-offset:.16em;text-decoration-thickness:1px}
+  a.a-file .go{font-family:var(--mono);font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--acc-text);margin-left:.5rem}
+  a.a-file:hover .nm{text-decoration-thickness:2px}
+  a.a-file:hover .go{text-decoration:underline;text-underline-offset:.18em}
 
   .adv{margin:0}
   .adv summary{cursor:pointer;font-family:var(--mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase}
@@ -673,18 +680,29 @@ function renderStored() {
   const plural = (c) => (c.count === 1 && String(c.label).endsWith('s') ? String(c.label).slice(0, -1) : c.label);
   const counts = (st.counts || []).map((c) =>
     '<div class="num"><b>' + c.count + '</b><span>' + esc(plural(c)) + '</span></div>').join('');
-  const files = (st.files || []).map((f) =>
-    '<div class="a-row"><span class="nm">' + esc(f.health ? f.name.replace(/(?:\.sealed)+$/i, '') : f.name) + '</span>' +
-    (f.health && !DATA.demo ? '<button type="button" class="a-copy" data-health-file="' + esc(f.id) + '">Download</button>' : '') +
-    '<span class="tl">' + Math.max(1, Math.round((f.byte_size || 0) / 1024)) + ' KB</span>' +
-    '<span class="meta"><span class="d">' + esc(dayLabel(String(f.created_at || '').slice(0, 10)) || '') + '</span></span></div>').join('');
+  // Every row opens the file itself in a new tab. The link is the signed one the
+  // server already hands out: it carries its own signature, needs no key, and
+  // stops working when it expires. A row with no link falls back to the key path
+  // so a click is never a dead end.
+  const files = (st.files || []).map((f) => {
+    const href = f.link || ('/api/v1/files/' + encodeURIComponent(f.id));
+    return '<a class="a-row a-file" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' +
+      '<span class="nm">' + esc(f.health ? f.name.replace(/(?:\.sealed)+$/i, '') : f.name) + '</span>' +
+      (f.health && !DATA.demo ? '<button type="button" class="a-copy" data-health-file="' + esc(f.id) + '">Download</button>' : '') +
+      '<span class="tl">' + Math.max(1, Math.round((f.byte_size || 0) / 1024)) + ' KB</span>' +
+      '<span class="meta"><span class="d">' + esc(dayLabel(String(f.created_at || '').slice(0, 10)) || '') + '</span>' +
+      '<span class="go">open</span></span></a>';
+  }).join('');
   const empty = !(st.counts || []).length && !(st.files || []).length;
+  // The number is the account's total, not the length of the page it shows.
+  const fileTotal = Number(st.files_total != null ? st.files_total : (st.files || []).length) || 0;
   box.innerHTML =
     (empty
       ? '<p class="a-fine" style="margin-top:0">Nothing stored yet. As soon as the AI writes to this book, what it holds is listed here.</p>'
       : (counts ? '<div class="nums">' + counts + '</div>' : '') +
         (files
-          ? '<details class="stored-files"><summary>' + (st.files || []).length + ' file' + ((st.files || []).length === 1 ? '' : 's') + ' stored</summary><div>' + files + '</div></details>'
+          ? '<details class="stored-files"><summary>' + fileTotal + ' file' + (fileTotal === 1 ? '' : 's') + ' stored'
+            + (fileTotal > (st.files || []).length ? ' (newest ' + (st.files || []).length + ')' : '') + '</summary><div>' + files + '</div></details>'
           : '')) +
     (st.note ? '<p class="a-fine">' + esc(st.note) + '</p>' : '');
   sec.style.display = '';

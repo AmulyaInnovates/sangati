@@ -13,7 +13,7 @@
 // and one plain sentence: it is not the person's mistake to decode.
 
 import '../../_env.mjs';
-import { cors, guard, keyFrom } from '../../_remote.mjs';
+import { cors, guardRead, keyFrom } from '../../_remote.mjs';
 import { verifyToken } from '../../../src/shared/licence-key.mjs';
 import { getFile } from '../../../src/shared/file-store.mjs';
 import { get } from '../../../src/shared/db.mjs';
@@ -53,7 +53,9 @@ function serve(res, file, asJson) {
   res.status(200).end(file.buffer);
 }
 
-export default guard(async (req, res) => {
+// A read, so it never takes the write lease: a person clicking a file must not be
+// told the book is busy.
+export default guardRead(async (req, res) => {
   cors(res);
   res.setHeader('access-control-allow-headers', 'authorization, x-owner-session');
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }

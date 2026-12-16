@@ -79,6 +79,20 @@ export async function listFiles(account, limit = 20) {
   } finally { client.release(); }
 }
 
+// How many files this account has, which is not the same as how many the page
+// shows: the list is capped, and a count taken from a capped list stops moving the
+// moment the cap is reached.
+export async function countFiles(account) {
+  const url = durableUrl();
+  if (!url) return 0;
+  const client = await poolFor(url).connect();
+  try {
+    await ensureTable(client);
+    const { rows } = await client.query('SELECT count(*)::int AS n FROM book_files WHERE account = $1', [account]);
+    return Number(rows[0] && rows[0].n) || 0;
+  } finally { client.release(); }
+}
+
 // Undo for a file the agent made on its own. It is a real delete: the bytes go,
 // and the caller that asks afterwards gets the same "not here" a missing file
 // gets, so an undo cannot be mistaken for a soft hide.

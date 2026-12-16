@@ -19,7 +19,7 @@ import { refreshRevocations } from '../src/shared/revocations.mjs';
 import { VERTICALS_BY_ID } from '../src/shared/verticals.mjs';
 import { ensureSeeded } from '../src/shared/db.mjs';
 import { ScopeSet } from '../src/shared/scopes.mjs';
-import { withBook } from '../src/shared/book-store.mjs';
+import { withBook, withBookRead } from '../src/shared/book-store.mjs';
 import * as RATE from '../src/shared/rate-limit.mjs';
 
 // The seven areas a key can be issued for, in the order the page lists them.
@@ -229,6 +229,33 @@ function buffered(res) {
     socket: {},
   };
   return { shim, out };
+}
+
+// The same guard for a request that only reads. It resolves the account the same
+// way and then runs the handler against the snapshot without taking the write
+// lease, so serving a stored file never queues behind a write and never answers
+// "the book is being written by another request" to a person clicking a link.
+export function guardRead(handler, { accountForRequest = null } = {}) {
+  return async function guardedRead(req, res) {
+    try {
+      const { shim, out } = buffered(res);
+      const key = keyFrom(req);
+      const check = key ? verifyToken(key) : null;
+      const asked = accountForRequest ? await accountForRequest(req) : null;
+      const account = asked || (check?.ok ? keyBookAccount(check.payload) : null);
+      await withBookRead(() => handler(req, shim), { account });
+      res.statusCode = out.statusCode;
+      for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v);
+      res.end(Buffer.concat(out.chunks));
+    } catch (err) {
+      process.stderr.write(`[sangati-remote-read] ${req.method} ${String(req.url || '').split('?')[0]} failed: ${err && err.stack || err}\n`);
+      const given = Number(err && (err.status || err.statusCode)) || 0;
+      if (!res.headersSent) {
+        if (given >= 400 && given < 500) res.status(given).json({ error: 'BAD_REQUEST', message: String(err && err.message || err).slice(0, 200) });
+        else res.status(500).json({ error: 'SERVER_ERROR', message: 'That file could not be opened just now. Nothing changed; try the link again.' });
+      } else { try { res.end(); } catch {} }
+    }
+  };
 }
 
 export function guard(handler, { accountForRequest = null } = {}) {

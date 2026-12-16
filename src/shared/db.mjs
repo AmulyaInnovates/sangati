@@ -13,10 +13,11 @@ process.emitWarning = function patched(warning, ...rest) {
 };
 
 const { DatabaseSync } = await import('node:sqlite');
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, relative, resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { tmpdir } from 'node:os';
 import { nowIso } from './time.mjs';
 
 // Paths are anchored to the repo, not to the working directory, because an MCP
@@ -606,6 +607,24 @@ function openSchema(handle = currentBook().db) {
   ]) {
     try { handle.exec(ddl); } catch { /* already there */ }
   }
+}
+
+// Run fn with a book opened from a snapshot's bytes, in a throwaway directory, so
+// a read never touches the connection a writer is using in the same process. The
+// copy is thrown away: anything written inside it is not persisted, which is what
+// makes this safe for a read.
+export function withSnapshotBook(bytes, key, fn) {
+  const dir = mkdtempSync(join(tmpdir(), 'sangati-read-'));
+  const path = join(dir, 'book.db');
+  writeFileSync(path, Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes));
+  const book = { key: 'read:' + bookKey(key), path, db: new DatabaseSync(path), dirty: false, version: 0 };
+  openSchema(book.db);
+  return bookContext.run(book, async () => {
+    try { return await fn(); } finally {
+      try { book.db.close(); } catch { /* already closed */ }
+      try { rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
+    }
+  });
 }
 
 // Replace the local book with a snapshot from the durable store.

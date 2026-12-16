@@ -95,6 +95,31 @@ export async function withBook(fn, { account = null } = {}) {
   return db.withAccount(who, () => withDurableBook(fn, who, db, url));
 }
 
+// A read that never contends with the writer.
+//
+// The same snapshot, the same account, but no lease: the row is read with a plain
+// SELECT and the bytes are opened in a throwaway copy for this request only. A
+// person opening a file is never told the book is busy, because a read does not
+// take the thing a write holds.
+export async function withBookRead(fn, { account = null } = {}) {
+  const url = durableUrl();
+  const db = await import('./db.mjs');
+  const who = String(account || '').trim() || DEMO_ACCOUNT;
+  if (!url) return db.withAccount(who, () => fn({ durable: false }));
+  const client = await poolFor(url).connect();
+  try {
+    await client.query('SET statement_timeout = 9000');
+    await ensureTable(client);
+    const { rows } = await client.query('SELECT version, bytes FROM book_snapshots WHERE account = $1', [who]);
+    const remote = rows[0] || null;
+    if (!remote || !remote.bytes) return db.withAccount(who, () => fn({ durable: false }));
+    const stored = Buffer.from(remote.bytes, 'base64');
+    const opened = openAtRest(stored, who);
+    const bytes = opened[0] === 0x1f && opened[1] === 0x8b ? gunzipSync(opened) : opened;
+    return await db.withSnapshotBook(bytes, who, () => fn({ durable: true, version: Number(remote.version) }));
+  } finally { client.release(); }
+}
+
 async function withDurableBook(fn, who, db, url) {
   const client = await poolFor(url).connect();
   let locked = null;
