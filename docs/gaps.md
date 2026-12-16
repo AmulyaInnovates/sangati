@@ -38,3 +38,29 @@ so a person has to know a second place to look. That is the part to fix.
 Every action that adds a row says, in its own result, how to remove it, and that
 removal is one call away. Where a row is genuinely permanent, the result says so
 and says why, rather than leaving the person to discover it.
+
+## 2. A local mode, running entirely over Tor
+
+The owner's answer on 16 Dec, in his words: "Hosted and live on cloud and if the
+person wants then local working entirely with tor."
+
+So the hosted route is the product: a buyer's book lives on our servers, and the
+site now says that. The local mode is what he wants next and it is not in the
+product yet. There is no build a buyer can install, no Tor transport, and the npm
+package the old copy pointed at was never published, which is why the account page
+no longer offers an npx entry.
+
+It does not go on the site until a person can actually use it. A page that
+advertises a mode that does not run is the same lie as a page that says the book
+is a file on your machine when it is not.
+
+What building it means, at least:
+
+- a local book. The tree already runs on one SQLite file (`data/sangati.db`) when no
+  `POSTGRES_URL` is set, but that is a development and test path: on the hosted
+  runtime the file is thrown away (src/shared/db.mjs says so when it starts). A
+  local mode needs a durable file the buyer keeps, and a supported way to ship it.
+- a Tor transport for the MCP endpoint, so a client reaches the book with no
+  public address and no hostname tied to the person.
+- a licence check that works over Tor without collecting who is asking.
+- the site copy for it, written once it runs end to end, not before.
