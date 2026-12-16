@@ -744,6 +744,23 @@
   .claims li b{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.16em;
                text-transform:uppercase;color:var(--acc-text);margin-bottom:.25rem}
   .claims.no li b{color:var(--mut)}
+
+  /* --- who is asking, and the three steps --- */
+  .who{margin:1.1rem 0 0}
+  .wholabel{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin:0 0 .45rem}
+  .whobtns{display:flex;flex-wrap:wrap;gap:.35rem}
+  .whobtn{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.1em;text-transform:uppercase;
+          background:none;border:1px solid var(--line);color:var(--ink);padding:.42rem .6rem;cursor:pointer}
+  .whobtn[aria-selected="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+  .wholine{margin:.7rem 0 0;font-size:var(--t-small);line-height:1.5;min-height:2.6em}
+  .steps{list-style:none;margin:1rem 0 0;padding:0;display:grid;gap:0;border-top:1px solid var(--line)}
+  .steps li{border-bottom:1px solid var(--line);padding:.9rem 0}
+  .steps li b{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.16em;
+              text-transform:uppercase;color:var(--acc-text);margin-bottom:.35rem}
+  .steps li p{margin:.25rem 0;font-size:var(--t-small);line-height:1.5;max-width:46rem}
+  .stepnote{color:var(--mut)}
+  .stopline{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.16em;text-transform:uppercase;
+            color:var(--acc-text);font-weight:700}
 </style>
 </head>
 <body>
@@ -784,6 +801,18 @@
           <p>It keeps your records, does the routine work, and asks before it sends or spends anything.</p>
         </div>
         <p class="hero-yes">You just have to say yes.</p>
+
+        <div class="who" id="who">
+          <p class="wholabel">Try it. I am a&hellip;</p>
+          <div class="whobtns" role="tablist" aria-label="Who is asking">
+            <button class="whobtn" type="button" role="tab" data-who="shop" aria-selected="true">Shop owner</button>
+            <button class="whobtn" type="button" role="tab" data-who="free" aria-selected="false">Freelancer</button>
+            <button class="whobtn" type="button" role="tab" data-who="student" aria-selected="false">Student</button>
+            <button class="whobtn" type="button" role="tab" data-who="teacher" aria-selected="false">Teacher</button>
+            <button class="whobtn" type="button" role="tab" data-who="home" aria-selected="false">At home</button>
+          </div>
+          <p class="wholine" id="wholine">&ldquo;Bill Sharma General Store for twelve notebooks and send the tax invoice.&rdquo;</p>
+        </div>
         <div class="hero-acts">
           <a class="cta" href="#onechoice">Pick your areas</a>
           <a class="hero-jump" href="#setup">See how it works</a>
@@ -798,6 +827,30 @@
     <p class="cap">Seven areas of your life in one book, hosted and saved as you work. The documents live inside them.</p>
   </div>
 
+  </section>
+
+
+  <section class="areas panel" data-panel="how" id="request">
+    <p class="label"><span class="lno">01</span>one request, start to finish</p>
+    <p class="askonce">You ask. The book writes. You approve.</p>
+    <ol class="steps">
+      <li>
+        <b>1 &middot; you ask, in your own AI</b>
+        <p>&ldquo;Bill Sharma General Store for twelve notebooks and send the tax invoice.&rdquo;</p>
+        <p class="stepnote">The AI you already use: ChatGPT, Claude, Cursor, Claude Code.</p>
+      </li>
+      <li>
+        <b>2 &middot; the book writes</b>
+        <p>Customer, stock and invoice rows land in the book, and the tax invoice is made: the shop's own name, the amount in words, the standard trade lines, a signature block.</p>
+        <p class="stepnote">A line in the same answer says how to take any of it back.</p>
+      </li>
+      <li>
+        <b>3 &middot; you approve</b>
+        <p class="stopline">Stops here until you tap</p>
+        <p>Wants to leave the book: send the tax invoice to Sharma General Store.</p>
+        <p class="stepnote">Nothing has left the book. A message, money, a deletion, an edit: each one waits, and the AI cannot approve its own request.</p>
+      </li>
+    </ol>
   </section>
 
   <section class="areas panel" data-panel="how" id="gate">
@@ -1711,6 +1764,28 @@ else boot();
   }
   tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tab); }); });
   show((location.hash || '').replace('#', ''), true);
+})();
+</script>
+
+<script>
+// Who is asking. One line each, and every one of them is a thing the tools do.
+(function () {
+  var LINES = {
+    shop: '\u201cBill Sharma General Store for twelve notebooks and send the tax invoice.\u201d',
+    free: '\u201cWhich invoice is overdue, and chase the oldest one in the words I approve.\u201d',
+    student: '\u201cKeep this semester\u2019s syllabus and put the exam on my calendar.\u201d',
+    teacher: '\u201cMatch last year\u2019s papers to this term\u2019s topics and put the exam on my calendar.\u201d',
+    home: '\u201cMake my father\u2019s medicine sheet, and tell me what expires next month.\u201d'
+  };
+  var btns = Array.prototype.slice.call(document.querySelectorAll('.whobtn'));
+  var line = document.getElementById('wholine');
+  if (!btns.length || !line) return;
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      btns.forEach(function (o) { o.setAttribute('aria-selected', String(o === b)); });
+      line.textContent = LINES[b.dataset.who] || LINES.shop;
+    });
+  });
 })();
 </script>
 </body>
