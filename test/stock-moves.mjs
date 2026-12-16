@@ -66,6 +66,18 @@ await check('a delivery adds to the shelf and keeps who it came from', async () 
   strict.equal(moves[0].reason, 'the Tuesday order');
 });
 
+await check('a supplier the book does not have keeps their name on the move, and the reply says so', async () => {
+  store.addStockLine({ sku: 'MOVES-OIL-1', name: 'Mustard oil', unit: 'tin', qty: 0, reorderPoint: 1 });
+  const env = await act({ op: 'receive', sku: 'MOVES-OIL-1', qty: 3, supplier: 'Nobody On The Book', reference: 'CH-9' });
+  strict.equal(env.status, 'ok', JSON.stringify(env).slice(0, 300));
+  strict.equal(env.data.supplier, 'Nobody On The Book');
+  strict.equal(env.data.supplier_on_the_book, false);
+  strict.match(env.data.reading, /not on the supplier list/);
+  const move = store.stockMoves({ sku: 'MOVES-OIL-1' })[0];
+  strict.equal(move.supplier_name, 'Nobody On The Book');
+  strict.equal(move.supplier_id, null);
+});
+
 await check('a count corrects the shelf by the difference, and the reason is kept', async () => {
   const env = await act({ op: 'adjust', sku: 'MOVES-ATTA-1', counted_qty: 7, reason: 'three bags split in the rain' });
   strict.equal(env.status, 'ok', JSON.stringify(env).slice(0, 300));

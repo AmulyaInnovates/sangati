@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS biz_stock (
 CREATE TABLE IF NOT EXISTS biz_stock_moves (
   id TEXT PRIMARY KEY, sku TEXT NOT NULL, kind TEXT NOT NULL,
   delta REAL NOT NULL, qty_after REAL NOT NULL, reason TEXT,
-  supplier_id TEXT, reference TEXT, moved_at TEXT NOT NULL, source TEXT);
+  supplier_id TEXT, supplier_name TEXT, reference TEXT, moved_at TEXT NOT NULL, source TEXT);
 
 CREATE TABLE IF NOT EXISTS biz_supplier_rates (
   supplier_id TEXT NOT NULL, sku TEXT NOT NULL, rate_paise INTEGER NOT NULL,
@@ -594,6 +594,9 @@ function openSchema(handle = currentBook().db) {
     // The line that tells two made documents apart: how many rows it was built
     // from and what it adds up to.
     'ALTER TABLE made_by_agent ADD COLUMN detail TEXT',
+    // A delivery names who it came from even when the book has never heard of
+    // them, so the name lives on the move as well as in the supplier table.
+    'ALTER TABLE biz_stock_moves ADD COLUMN supplier_name TEXT',
   ]) {
     try { handle.exec(ddl); } catch { /* already there */ }
   }

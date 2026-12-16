@@ -243,11 +243,11 @@ export function addStockLine({ sku, name, unit = 'piece', qty = 0, reorderPoint 
 // Every write to a stock line goes through here, so the shelf has a history and
 // not just a number. A move names what it was (a delivery, a count, a set) and
 // the reason in words, because "12" means nothing without it.
-function recordMove({ sku, kind, delta, qtyAfter, reason = null, supplierId = null, reference = null, source = 'agent' }) {
+function recordMove({ sku, kind, delta, qtyAfter, reason = null, supplierId = null, supplierName = null, reference = null, source = 'agent' }) {
   const id = newId('mv');
-  run(`INSERT INTO biz_stock_moves (id, sku, kind, delta, qty_after, reason, supplier_id, reference, moved_at, source)
-       VALUES (?,?,?,?,?,?,?,?,?,?)`,
-    id, sku, kind, delta, qtyAfter, reason, supplierId, reference, nowIso(), source);
+  run(`INSERT INTO biz_stock_moves (id, sku, kind, delta, qty_after, reason, supplier_id, supplier_name, reference, moved_at, source)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+    id, sku, kind, delta, qtyAfter, reason, supplierId, supplierName, reference, nowIso(), source);
   return get('SELECT * FROM biz_stock_moves WHERE id = ?', id);
 }
 
@@ -280,9 +280,20 @@ export function receiveStock({ sku, qty, reason = null, supplier = null, referen
   if (!(n > 0)) throw new Error('A delivery is a positive quantity.');
   const after = row.qty + n;
   run('UPDATE biz_stock SET qty = ? WHERE sku = ?', after, row.sku);
-  const sup = supplier ? get('SELECT id, name FROM biz_suppliers WHERE name = ? OR id = ?', String(supplier), String(supplier)) : null;
-  const move = recordMove({ sku: row.sku, kind: 'receive', delta: n, qtyAfter: after, reason, supplierId: sup ? sup.id : null, reference });
-  return { ...get('SELECT * FROM biz_stock WHERE sku = ?', row.sku), move, supplier_name: sup ? sup.name : null };
+  // A supplier named on a delivery is kept on the move even when the book has
+  // never heard of them: dropping the name because it is not in the supplier
+  // table would lose the one thing that explains where the stock came from.
+  const given = supplier ? String(supplier).trim() : null;
+  const sup = given ? get('SELECT id, name FROM biz_suppliers WHERE lower(name) = lower(?) OR id = ?', given, given) : null;
+  const move = recordMove({
+    sku: row.sku, kind: 'receive', delta: n, qtyAfter: after, reason,
+    supplierId: sup ? sup.id : null, supplierName: given, reference,
+  });
+  return {
+    ...get('SELECT * FROM biz_stock WHERE sku = ?', row.sku), move,
+    supplier_name: given,
+    supplier_on_the_book: Boolean(sup),
+  };
 }
 
 // The shelf was counted and the count is the truth: the line moves by the

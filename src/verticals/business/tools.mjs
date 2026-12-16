@@ -805,9 +805,11 @@ export const businessTools = [
       return {
         data: {
           sku: row.sku, name: row.name, was: row.qty - row.move.delta, added: row.move.delta, qty_on_hand: row.qty, unit: row.unit,
-          supplier: row.supplier_name, reference: row.move.reference, move_id: row.move.id, moved_at: row.move.moved_at,
+          supplier: row.supplier_name, supplier_on_the_book: row.supplier_on_the_book,
+          reference: row.move.reference, move_id: row.move.id, moved_at: row.move.moved_at,
           short: row.qty < row.reorder_point,
-          reading: `The shelf went up by ${row.move.delta} ${row.unit}. The move is kept with the line, so the number on the shelf can be explained later.`,
+          reading: `The shelf went up by ${row.move.delta} ${row.unit}. The move is kept with the line, so the number on the shelf can be explained later.`
+            + (row.supplier_name && !row.supplier_on_the_book ? ` ${row.supplier_name} is not on the supplier list, so the name is kept on the move and nowhere else: add them with stock (op suppliers) if their rates matter.` : ''),
         },
       };
     },
