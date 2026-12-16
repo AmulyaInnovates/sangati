@@ -142,6 +142,10 @@
            text-align:left;padding:.45rem .4rem;border-bottom:1px solid var(--hair2);font-weight:400}
   .ktab td{padding:.72rem .4rem;border-bottom:1px solid var(--hair);vertical-align:middle}
   .ktab tr:last-child td{border-bottom:0}
+  /* On the dark tear-off field the dim tones disappear. Same hue, raised tone:
+     the column labels and a revoked row have to read at a glance. */
+  #keysec .ktab th{color:var(--paper);opacity:.72}
+  #keysec .krow.revoked td{color:var(--paper);opacity:.7}
   .ktab td.k-acts{text-align:right;white-space:nowrap}
   .kchip{font-family:var(--mono);font-size:.62rem;border:1px solid var(--hair2);border-radius:.35rem;
          padding:.16rem .42rem;letter-spacing:.02em;white-space:nowrap}
@@ -1334,7 +1338,11 @@ function arrangeForSession() {
     const sum = document.createElement('summary');
     sum.className = 'decided-h';
     sum.style.cursor = 'pointer';
-    sum.textContent = 'Using a client that cannot sign in? Use a key.';
+    sum.textContent = 'Your keys, one per device.';
+    // Open, not folded away. The named-keys table is the key system, not a
+    // fallback for odd clients, and a signed-in person who cannot see it has no
+    // way to get a key at all.
+    aside.open = true;
     parent.insertBefore(aside, keysec);
     aside.appendChild(sum);
     aside.appendChild(keysec);
