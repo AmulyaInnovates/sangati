@@ -1,12 +1,12 @@
 {
   "total_tools": 76,
-  "total_actions": 342,
+  "total_actions": 344,
   "areas": [
     {
       "id": "business",
       "name": "Business and entrepreneurship",
       "tools": 10,
-      "actions": 64,
+      "actions": 66,
       "list": [
         {
           "name": "invoices",

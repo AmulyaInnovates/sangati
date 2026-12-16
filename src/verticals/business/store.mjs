@@ -231,6 +231,39 @@ export function recordPayment({ invoiceId, amountPaise, mode = 'cash', paidOn = 
   };
 }
 
+// The same order again: a new invoice for the same customer with the same
+// lines, a number of its own and a due date of its own. The original is not
+// touched, because a repeat order is a second document and not an edit.
+export function duplicateInvoice({ invoiceId, dueOn = null, note = null }) {
+  const from = invoiceById(invoiceId);
+  if (!from) throw new Error(`No invoice ${invoiceId}.`);
+  const lines = invoiceLines(from.id).map((l) => ({
+    description: l.description, qty: l.qty, unit_price_paise: l.unit_price_paise,
+  }));
+  if (!lines.length) throw new Error(`Invoice ${from.number} has no lines to copy.`);
+  const made = createInvoice({
+    customerId: from.customer_id, lines, note: note || from.description,
+    issuedOn: null, dueOn: dueOn || null, createdBy: 'agent',
+  });
+  return { ...made, from: { id: from.id, number: from.number, status: from.status } };
+}
+
+// Money that is not coming. The invoice stops being unpaid, and the record says
+// why and when: it is not a payment, and nothing here pretends it was.
+export function writeOffInvoice({ invoiceId, reason }) {
+  const inv = invoiceById(invoiceId);
+  if (!inv) throw new Error(`No invoice ${invoiceId}.`);
+  const why = String(reason || '').trim();
+  if (!why) throw new Error('A write-off needs a reason.');
+  if (!['open', 'part_paid'].includes(inv.status)) {
+    throw new Error(`Invoice ${inv.number} is ${inv.status}, so there is nothing to write off.`);
+  }
+  const due = inv.amount_paise - inv.paid_paise;
+  const on = ymd();
+  run('UPDATE biz_invoices SET status = ?, written_off_on = ?, written_off_reason = ? WHERE id = ?', 'written_off', on, why, inv.id);
+  return { invoice: get('SELECT * FROM biz_invoices WHERE id = ?', inv.id), written_off_paise: due, written_off_on: on, reason: why };
+}
+
 export function addStockLine({ sku, name, unit = 'piece', qty = 0, reorderPoint = 0, costPaise = 0, supplierId = null }) {
   const cleanSku = String(sku ?? '').trim().toUpperCase();
   if (!cleanSku) throw new Error('A stock line needs a SKU.');

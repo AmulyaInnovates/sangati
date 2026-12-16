@@ -33,6 +33,7 @@ export const GROUPS = {
       ['sale', 'record_cash_sale'], ['mark_paid', 'record_payment'],
       ['remind', 'draft_followup_message'], ['payment_link', 'payment_link'],
       ['record_gst_registration', 'record_gst_registration'], ['gst_registration', 'read_gst_registration'], ['record_gst_deadline', 'record_gst_deadline'],
+      ['duplicate', 'duplicate_invoice'], ['write_off', 'write_off_invoice'],
     ] },
     { name: 'shop', title: 'The shop\'s own details', description: 'The name, address, phone, UPI id, GSTIN and website every document prints, and setting them.', ops: [
       ['read', 'read_shop_details'], ['set', 'set_shop_details'],

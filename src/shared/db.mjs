@@ -76,6 +76,8 @@ CREATE TABLE IF NOT EXISTS biz_invoices (
   amount_paise INTEGER NOT NULL, paid_paise INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'open');
 
+-- An invoice nobody will pay leaves the unpaid list without being called paid:
+-- the reason and the day are kept, so the books still add up and still explain.
 CREATE TABLE IF NOT EXISTS biz_payments (
   id TEXT PRIMARY KEY, invoice_id TEXT NOT NULL, paid_on TEXT NOT NULL,
   amount_paise INTEGER NOT NULL, mode TEXT);
@@ -597,6 +599,10 @@ function openSchema(handle = currentBook().db) {
     // A delivery names who it came from even when the book has never heard of
     // them, so the name lives on the move as well as in the supplier table.
     'ALTER TABLE biz_stock_moves ADD COLUMN supplier_name TEXT',
+    // An invoice written off keeps why and when, next to the money it still says
+    // was owed.
+    'ALTER TABLE biz_invoices ADD COLUMN written_off_on TEXT',
+    'ALTER TABLE biz_invoices ADD COLUMN written_off_reason TEXT',
   ]) {
     try { handle.exec(ddl); } catch { /* already there */ }
   }

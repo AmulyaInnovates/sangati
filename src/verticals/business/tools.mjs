@@ -775,6 +775,82 @@ export const businessTools = [
     summary: (a, env) => `${env?.data?.sku || a.sku} at ${env?.data?.qty_on_hand ?? a.qty}`,
   },
   {
+    name: 'duplicate_invoice',
+    title: 'The same order again',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Copies an invoice into a new one for the same customer with the same lines, a number of its own and a due date of its own, for a repeat order. The original is not touched: a repeat order is a second document, not an edit. It refuses an invoice the book does not have, and one with no lines to copy, before it asks for a yes.',
+    source: store.SOURCE.invoices,
+    input: {
+      invoice_id: z.string().describe('The invoice to copy: its id, or its number as printed.'),
+      due_on: z.string().optional().describe('When the copy is due, YYYY-MM-DD. Defaults to fourteen days from today.'),
+      note: z.string().optional().describe('The description line for the copy. Defaults to the one on the original.'),
+    },
+    approvalSpec: (args) => {
+      const from = store.invoiceById(args.invoice_id);
+      if (!from) throw new ToolError('NO_INVOICE', `No invoice ${args.invoice_id} in the book. Nothing was made.`);
+      const lines = store.invoiceLines(from.id);
+      if (!lines.length) throw new ToolError('NO_LINES', `Invoice ${from.number} has no lines to copy. Nothing was made.`);
+      const total = lines.reduce((s, l) => s + l.line_total_paise, 0);
+      return {
+        action: 'duplicate_invoice', recipient: 'own-store', channel: 'shop-book',
+        words: `Make a new invoice for ${from.customer_name} copying ${from.number}: ${lines.length} line(s), ₹${(total / 100).toFixed(2)}${args.due_on ? `, due ${args.due_on}` : ''}. The original stays exactly as it is.`,
+        payload: { from: from.id, from_number: from.number, lines: lines.length, total_paise: total, due_on: args.due_on || null },
+      };
+    },
+    handler: (args) => {
+      const made = store.duplicateInvoice({ invoiceId: args.invoice_id, dueOn: args.due_on || null, note: args.note || null });
+      return {
+        data: {
+          invoice: made.invoice, number: made.invoice.number, customer: made.customer.name,
+          lines: made.lines.length, total_paise: made.invoice.amount_paise, due_on: made.invoice.due_on,
+          copied_from: made.from,
+          reading: `A new invoice, ${made.invoice.number}, with the same ${made.lines.length} line(s) as ${made.from.number}. ${made.from.number} is unchanged.`,
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.number || 'a copy'} from ${a.invoice_id}`,
+  },
+  {
+    name: 'write_off_invoice',
+    title: 'Money that is not coming',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Marks an invoice as written off, with the reason and the day, so it stops being counted as unpaid without being called paid. The amount it was for and any part already paid stay on the record; what changes is that nobody is waiting for the rest. It refuses an invoice the book does not have, one that is already paid or already written off, and a write-off with no reason, before it asks for a yes.',
+    source: store.SOURCE.invoices,
+    input: {
+      invoice_id: z.string().describe('The invoice to write off: its id, or its number as printed.'),
+      reason: z.string().describe('Why the money is not coming, in words, e.g. "the shop shut down and the owner has left the number".'),
+    },
+    approvalSpec: (args) => {
+      const inv = store.invoiceById(args.invoice_id);
+      if (!inv) throw new ToolError('NO_INVOICE', `No invoice ${args.invoice_id} in the book. Nothing was changed.`);
+      if (!['open', 'part_paid'].includes(inv.status)) {
+        throw new ToolError('NOTHING_TO_WRITE_OFF', `Invoice ${inv.number} is ${inv.status}, so there is nothing to write off. Nothing was changed.`);
+      }
+      if (!String(args.reason || '').trim()) throw new ToolError('REASON_REQUIRED', 'A write-off needs a reason in words. Nothing was changed.');
+      const due = inv.amount_paise - inv.paid_paise;
+      return {
+        action: 'write_off_invoice', recipient: 'own-store', channel: 'shop-book',
+        words: `Write off ${inv.number} for ${inv.customer_name}: ₹${(due / 100).toFixed(2)} that is not coming, because ${String(args.reason).trim()}. It stops being unpaid and is not marked paid.`,
+        payload: { invoice_id: inv.id, number: inv.number, written_off_paise: due, reason: String(args.reason).trim() },
+      };
+    },
+    handler: (args) => {
+      const out = store.writeOffInvoice({ invoiceId: args.invoice_id, reason: args.reason });
+      return {
+        data: {
+          invoice: out.invoice, number: out.invoice.number, status: out.invoice.status,
+          written_off_paise: out.written_off_paise, written_off_on: out.written_off_on, reason: out.reason,
+          reading: `${out.invoice.number} is written off, not paid: ₹${(out.written_off_paise / 100).toFixed(2)} that nobody is waiting for any more, with the reason kept. It is no longer in the unpaid list.`,
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.number || a.invoice_id} written off`,
+  },
+  {
     name: 'receive_stock',
     title: 'A delivery came in',
     scope: 'A',
