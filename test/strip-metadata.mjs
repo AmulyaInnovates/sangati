@@ -174,6 +174,14 @@ await check('a PDF loses its author and producer, and keeps its words', async ()
   strict.equal(text.includes('Amulya'), false, 'the name is still somewhere in the bytes');
 });
 
+await check('a JPEG that arrived with no content type is still read as a JPEG', async () => {
+  const before = jpegWithExif();
+  const out = await stripMetadata(before, 'application/octet-stream', 'shop-photo.jpg');
+  strict.equal(out.ok, true, JSON.stringify(out).slice(0, 200));
+  strict.equal(out.removed.length > 0, true);
+  strict.equal(out.bytes.includes(Buffer.from('Canon', 'latin1')), false);
+});
+
 await check('a type it cannot clean is refused by name and nothing is made', async () => {
   const out = await stripMetadata(Buffer.from('GIF89a'), 'image/gif', 'loop.gif');
   strict.equal(out.ok, false);

@@ -268,8 +268,19 @@ export async function stripPdf(buf) {
 // The one entry point the tool calls. A type this build cannot clean is refused
 // by name, with the list of what it can clean, rather than handed back with a
 // claim that nothing personal is left in it.
+// What the file really is, read from its first bytes. An upload that arrives
+// without a content type is stored as application/octet-stream, and refusing a
+// JPEG because nobody said the word "image" would be the tool failing at its job.
+function sniff(buf) {
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8) return 'image/jpeg';
+  if (buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+  if (buf.length > 5 && buf.subarray(0, 5).toString('latin1') === '%PDF-') return 'application/pdf';
+  return null;
+}
+
 export async function stripMetadata(buf, mime, name) {
-  const type = String(mime || '').toLowerCase();
+  const declared = String(mime || '').toLowerCase();
+  const type = sniff(buf) || declared;
   let out = null;
   if (type === 'image/jpeg' || type === 'image/jpg') out = stripJpeg(buf);
   else if (type === 'image/png') out = stripPng(buf);
