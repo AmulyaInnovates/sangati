@@ -19,7 +19,7 @@ export const CATALOGUE = [
     "id": "time",
     "name": "Time and productivity",
     "tools": 9,
-    "actions": 30
+    "actions": 31
   },
   {
     "id": "health",

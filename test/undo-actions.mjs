@@ -262,5 +262,34 @@ await check('removing a stock line needs the owner, not the agent', async () => 
   }
 });
 
+console.log('\ntime: a task can be taken off the list');
+const timeV = VERTICALS_BY_ID.time;
+const timeTool = timeV.tools.find((t) => t.name === 'tasks');
+const timeGrants = new ScopeSet(['time:R', 'time:D', 'time:A']);
+async function timeCall(args, { decide = true } = {}) {
+  const asked = await dispatch({ vertical: timeV, tool: timeTool, args, grants: timeGrants, caller: 'test' });
+  if (asked.status !== 'approval_required') return asked;
+  if (!decide) return asked;
+  approvals.decide(asked.approval.id, 'approved', { by: 'owner', via: 'page', note: 'test: the owner tapped it' });
+  return dispatch({ vertical: timeV, tool: timeTool, args: { ...args, approval_token: asked.approval.id }, grants: timeGrants, caller: 'test' });
+}
+
+await check('a task added says how to take it off, and a done one is refused', async () => {
+  const added = await timeCall({ op: 'add', title: 'Undo test task', due: '2026-12-20' });
+  assert(added.status === 'ok', `${added.status} ${added.error?.code || ''} ${added.error?.message || ''}`);
+  assert(added.data.undo && added.data.undo.includes('op remove'), 'adding a task does not say how to remove it');
+  const id = added.data.task.id;
+  const asked = await dispatch({ vertical: timeV, tool: timeTool, args: { op: 'remove', task_id: id }, grants: timeGrants, caller: 'test' });
+  assert(asked.status === 'approval_required', `expected a yes, got ${asked.status}`);
+  assert(asked.approval.decidable_in_chat === false, 'a task can be deleted on a chat yes');
+  const gone = await timeCall({ op: 'remove', task_id: id });
+  assert(gone.status === 'ok', `${gone.status} ${gone.error?.code || ''}`);
+  assert(gone.data.permanent === true, 'removing a task does not say it is permanent');
+  const done = await timeCall({ op: 'add', title: 'Undo done task' });
+  run('UPDATE tim_tasks SET done_at = ? WHERE id = ?', new Date().toISOString(), done.data.task.id);
+  const refused = await timeCall({ op: 'remove', task_id: done.data.task.id }, { decide: false });
+  assert(refused.status === 'error' && refused.error.code === 'TASK_DONE', `expected TASK_DONE, got ${refused.error?.code}`);
+});
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

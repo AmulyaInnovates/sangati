@@ -55,6 +55,17 @@ export function tasks({ includeCompleted = false, dueOnOrBefore = null } = {}) {
 
 export function taskById(id) { return get('SELECT * FROM tim_tasks WHERE id = ?', id); }
 
+// A task nobody did can be taken off the list. One that is done stays: it is the
+// record of what got done, and a list that quietly loses its history is worse than
+// a list with a stale row.
+export function removeTask(id) {
+  const row = taskById(id);
+  if (!row) return { status: 'missing', task: null };
+  if (row.done_at) return { status: 'done', task: row };
+  run('DELETE FROM tim_tasks WHERE id = ? AND done_at IS NULL', row.id);
+  return { status: 'removed', task: row };
+}
+
 export function addTask({ title, due = null, notes = null, plannedOn = null, priority = 0, listId = 'local', source = 'agent' }) {
   if (!String(title || '').trim()) throw new Error('A task needs a title.');
   const id = newId('tk');

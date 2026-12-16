@@ -126,6 +126,7 @@ const PAGE = [
   ['business', 'stock', 'remove_supplier', 'it deletes a row from the shop\'s own book for good'],
   ['business', 'stock', 'remove_stock_line', 'it deletes a row from the shop\'s own book for good'],
   ['business', 'stock', 'remove_rate', 'it deletes a row from the shop\'s own book for good'],
+  ['time', 'tasks', 'remove_task', 'it deletes a task from the list for good'],
   ['business', 'invoices', 'payment_link', 'it makes a payment link'],
   ['everyday', 'bills', 'send_payment_link', 'it sends a payment link over WhatsApp'],
   ['everyday', 'bills', 'pay', 'it moves money'],

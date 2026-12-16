@@ -267,9 +267,41 @@ export const timeTools = [
         return { source: up.source, data: { backend: 'google', created: true } };
       }
       const task = store.addTask({ title: args.title, due: args.due || null, notes: args.notes || null, priority: args.priority ?? 0 });
-      return { source: store.SOURCE.tasks, data: { backend: 'local', created: true, task } };
+      return { source: store.SOURCE.tasks, data: { backend: 'local', created: true, task,
+        undo: `Take it off the list with time tasks (op remove) and task_id ${task.id}. A task that is already done is refused, because a finished task is the record of what got done.` } };
     },
     summary: (a) => `task "${a.title}"`,
+  },
+  {
+    name: 'remove_task',
+    title: 'Take a task off the list',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Removes one task that has not been done, for good. A task that is already done is refused: it is the record of what got done, and the list keeps it. It stops for the owner\'s own tap before it writes.',
+    source: store.SOURCE.tasks,
+    input: { task_id: z.string().describe('The task id, e.g. tk_1a2b3c4d5e.') },
+    approvalSpec: ({ task_id }) => {
+      const row = store.taskById(String(task_id || '').trim());
+      if (!row) throw new ToolError('TASK_NOT_FOUND', 'No task on the list has that id. Nothing was removed.');
+      if (row.done_at) throw new ToolError('TASK_DONE', `"${row.title}" is already done, so it is the record of what got done. Nothing was removed.`);
+      return {
+        action: 'remove_task', recipient: row.title, channel: 'own-book',
+        words: `Remove the task "${row.title}"${row.due_on ? ` due ${row.due_on}` : ''} from the list. It is gone for good: there is no undo for this one.`,
+        payload: { task_id: row.id },
+      };
+    },
+    handler: ({ task_id }) => {
+      const out = store.removeTask(String(task_id || '').trim());
+      if (out.status !== 'removed') {
+        const why = out.status === 'missing' ? 'No task on the list has that id.' : `"${out.task.title}" is already done.`;
+        throw new ToolError('TASK_NOT_REMOVED', `${why} Nothing was removed.`);
+      }
+      return { source: store.SOURCE.tasks, data: { task_id: out.task.id, title: out.task.title, permanent: true,
+        where: 'The task list in the owner\'s own book: the row is gone.',
+        undo: 'There is none: the row is deleted, which is why the yes said so before it happened.' } };
+    },
+    summary: (a, env) => `removed task ${env?.data?.title || a.task_id}`,
   },
   {
     name: 'plan_focus_block',

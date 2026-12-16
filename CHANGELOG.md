@@ -17,14 +17,16 @@ does not invent a figure, a paper, a customer or a topic.
 |---|---|---|
 | Business and entrepreneurship | 10 | 76 |
 | Financial management | 13 | 59 |
-| Time and productivity | 9 | 30 |
+| Time and productivity | 9 | 31 |
 | Health and wellbeing | 11 | 41 |
 | People and relationships | 10 | 37 |
 | Everyday operations | 17 | 75 |
 | Education | 6 | 36 |
-| **All seven** | **76** | **354** |
+| **All seven** | **76** | **355** |
 
 ## What changed since the first draft of this file
+
+**A task can be taken off the list.** Adding a task was one-way. Time `tasks` gains `remove`, which stops for the owner's own tap and refuses a task that is already done, because a finished task is the record of what got done. The add now says the same in its own result.
 
 **An invoice says why it cannot be deleted, and a draft says how it can.** The invoice maker now ends with the rule instead of leaving a person to find it: an issued invoice is permanent, and if it will never be paid the answer is `write_off` with the reason, not a delete. A draft invoice, which is words and not yet a document, says how to discard it, and `discard_draft` is reachable from the invoices tool itself so the pointer does not send anyone to another area. Setting the shop's own details now reports what each field said before the call, so putting them back is a copy of one line rather than a guess.
 

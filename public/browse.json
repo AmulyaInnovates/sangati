@@ -1,6 +1,6 @@
 {
  "total_tools": 76,
- "total_actions": 354,
+ "total_actions": 355,
  "areas": [
   {
    "id": "business",
@@ -341,7 +341,7 @@
    "id": "time",
    "name": "Time and productivity",
    "tools": 9,
-   "actions": 30,
+   "actions": 31,
    "list": [
     {
      "name": "calendar",
@@ -361,6 +361,7 @@
      "actions": [
       "read",
       "add",
+      "remove",
       "slipped",
       "overdue"
      ],
