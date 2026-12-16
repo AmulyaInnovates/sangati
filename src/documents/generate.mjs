@@ -155,20 +155,42 @@ function wholeInWords(n) {
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
 
-// Rupees in words, the way an Indian receipt writes them.
+// Rupees in words, the way the Indian books write them on a document:
+// "Rupees Fourteen Thousand Only". Every word capitalised, Rupees first, Only
+// last, and paise kept in the same sentence when there are any.
 export function rupeesInWords(paise) {
   const total = Math.max(0, Math.round(Number(paise) || 0));
   const rupees = Math.floor(total / 100);
   const paiseLeft = total % 100;
-  const head = wholeInWords(rupees);
-  const tail = paiseLeft ? ` and ${under1000(paiseLeft)} paise` : '';
-  return `${head.charAt(0).toUpperCase()}${head.slice(1)} rupees${tail} only`;
+  const title = (t) => String(t).split(/\s+/).filter(Boolean)
+    .map((w) => w.split('-').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join('-')).join(' ');
+  const head = rupees ? title(wholeInWords(rupees)) : 'Zero';
+  const tail = paiseLeft ? ` and ${title(under1000(paiseLeft))} Paise` : '';
+  return `Rupees ${head}${tail} Only`;
+}
+
+// The line a document is signed on. Every paper a shop hands over carries one:
+// who issued it, and a place for the pen.
+function signatory(doc, y, label = 'Authorised signatory') {
+  const lineY = Math.min(y, doc.page.height - 96);
+  doc.moveTo(380, lineY).lineTo(547, lineY).stroke('#999999');
+  doc.fontSize(8).fillColor(MUTED).text(label, 380, lineY + 4, { width: 167, align: 'center' });
+  return lineY + 22;
 }
 
 // The shop's paperwork leads with the shop, not with us: the Sangati mark is the
 // small one in the footer ("Made with Sangati"), never the header.
 function letterhead(doc, shop) {
-  doc.y = 56;
+  // The mark sits above the shop's own name: the paper comes from Sangati, and
+  // the shop is who it is from. A missing or unreadable asset must never break a
+  // document or print as an empty box, so it is drawn inside a guard and the page
+  // carries on without it.
+  let top = 56;
+  try {
+    doc.image(LOGO, 48, 40, { height: 34 });
+    top = 88;
+  } catch { top = 56; }
+  doc.y = top;
   doc.fontSize(22).fillColor(INK).text(shop.name || 'The shop');
   const line = [shop.address, shop.phone].filter(Boolean).join(' · ');
   if (line) doc.moveDown(0.15).fontSize(9).fillColor(MUTED).text(line);
@@ -219,7 +241,7 @@ export async function qrPng(text) {
   return QRCode.toBuffer(text, { type: 'png', width: 300, margin: 1, errorCorrectionLevel: 'M' });
 }
 
-export async function receiptPdf({ shop = {}, customer = {}, amountPaise = 0, forWhat = '', paidOn = '', mode = '', serial = '' }) {
+export async function receiptPdf({ shop = {}, customer = {}, amountPaise = 0, forWhat = '', paidOn = '', mode = '', serial = '', chequeNo = '', drawnOn = '', onAccountOf = '' }) {
   const intent = upiIntent({ pa: shop.upi, pn: shop.name, amountPaise, note: forWhat || serial || 'Payment' });
   const qr = await qrPng(intent);
   // Four things make a receipt: who paid, how much, what for, and the date. Every
@@ -254,13 +276,77 @@ export async function receiptPdf({ shop = {}, customer = {}, amountPaise = 0, fo
       doc.fontSize(7.5).fillColor(MUTED).text('Scan to pay on UPI', 380, y + 38, { width: 150, align: 'center' });
     }
     const lines = [];
-    if (forWhat) lines.push(['For', forWhat]);
     if (mode) lines.push(['Paid by', mode]);
+    if (chequeNo) lines.push(['Cheque / DD no.', chequeNo]);
+    if (drawnOn) lines.push(['Drawn on', drawnOn]);
+    if (onAccountOf) lines.push(['On account of', onAccountOf]);
+    if (forWhat) lines.push(['For', forWhat]);
     for (const [label, value] of lines) {
       doc.fontSize(9).fillColor(MUTED).text(label.toUpperCase(), 48, y, { width: 90 });
       doc.fontSize(10.5).fillColor(INK).text(String(value), 140, y, { width: 400 });
       y = doc.y + 8;
     }
+    // The line a shop prints under a cheque receipt, so nobody mistakes a slip
+    // for cleared money.
+    doc.fontSize(8.5).fillColor(MUTED).text('Cheques are subject to realisation.', 48, y + 6, { width: 480 });
+    signatory(doc, Math.max(y + 40, doc.page.height - 150), 'Authorised signatory');
+    docFooter(doc, { right: stamp });
+  });
+}
+
+// A cash memo: the paper a shop hands over when the goods are paid for on the
+// spot. No tax columns, because a cash memo is the untaxed sale; the same columns
+// the textbook prints, quantity, particulars, rate and amount; the total in words;
+// and the line every Indian cash memo carries, "Goods once sold will not be taken
+// back", printed as part of the form rather than waiting to be passed in.
+export async function cashMemoPdf({
+  shop = {}, customer = {}, number = '', issuedOn = '', lines = [],
+}) {
+  const total = (Array.isArray(lines) ? lines : []).reduce((n, l) => n + Number(l.amountPaise ?? Math.round(Number(l.qty || 0) * Number(l.ratePaise || 0))), 0);
+  return render((doc) => {
+    letterhead(doc, shop);
+    if (shop.gstin) doc.fontSize(9).fillColor(MUTED).text(`GSTIN ${shop.gstin}`);
+    let y = doc.y + 26;
+    doc.moveTo(48, y).lineTo(547, y).stroke('#BBBBBB');
+    y += 16;
+    doc.fontSize(15).fillColor(INK).text('CASH MEMO', 48, y, { width: 300 });
+    const stamp = issuedOn || new Date().toISOString().slice(0, 10);
+    doc.fontSize(9.5).fillColor(MUTED).text(stamp, 300, y + 4, { width: 247, align: 'right' });
+    if (number) doc.fontSize(9).fillColor(MUTED).text(`No. ${number}`, 300, y + 18, { width: 247, align: 'right' });
+    y += 44;
+
+    doc.fontSize(8.5).fillColor(MUTED).text('SOLD TO', 48, y);
+    y = doc.y + 4;
+    doc.fontSize(12).fillColor(INK).text(customer.name || 'Cash sale', 48, y, { width: 300 });
+    if (customer.phone) doc.fontSize(9).fillColor(MUTED).text(customer.phone, { width: 300 });
+    y = doc.y + 18;
+
+    const cols = [48, 100, 300, 350, 440, 547];
+    doc.fontSize(8.5).fillColor(MUTED);
+    doc.text('QTY', cols[0], y, { width: 45 });
+    doc.text('PARTICULARS', cols[1], y, { width: 195 });
+    doc.text('RATE', cols[3], y, { width: 85, align: 'right' });
+    doc.text('AMOUNT', cols[4], y, { width: 107, align: 'right' });
+    doc.moveTo(48, y + 13).lineTo(547, y + 13).stroke('#999999');
+    y += 22;
+    doc.fillColor(INK).fontSize(9.5);
+    for (const l of lines) {
+      const amount = Number(l.amountPaise ?? Math.round(Number(l.qty || 0) * Number(l.ratePaise || 0)));
+      if (l.qty !== undefined && l.qty !== null) doc.text(String(l.qty), cols[0], y, { width: 45 });
+      doc.text(String(l.description || ''), cols[1], y, { width: 195 });
+      if (l.ratePaise !== undefined && l.ratePaise !== null) doc.text(rupees(l.ratePaise), cols[3], y, { width: 85, align: 'right' });
+      doc.text(rupees(amount), cols[4], y, { width: 107, align: 'right' });
+      y += 18;
+    }
+    doc.moveTo(48, y + 2).lineTo(547, y + 2).stroke('#999999');
+    y += 12;
+    doc.fontSize(11.5).fillColor(INK).text('Total', 300, y, { width: 137, align: 'right' });
+    doc.text(rupees(total), 440, y, { width: 107, align: 'right' });
+    y = doc.y + 8;
+    doc.fontSize(9).fillColor(MUTED).text(rupeesInWords(total), 48, y, { width: 480 });
+    y = doc.y + 14;
+    doc.fontSize(9).fillColor(MUTED).text('Goods once sold will not be taken back.', 48, y, { width: 480 });
+    signatory(doc, Math.max(y + 40, doc.page.height - 150), 'For ' + (shop.name || 'the shop'));
     docFooter(doc, { right: stamp });
   });
 }
@@ -302,7 +388,7 @@ export async function invoicePdf({
     const money = (v) => rupees(v || 0);
     doc.moveDown(1).fontSize(8.5).fillColor(MUTED);
     let y = doc.y;
-    doc.text('DESCRIPTION', cols[0], y, { width: 245 });
+    doc.text('PARTICULARS', cols[0], y, { width: 245 });
     doc.text('QTY', cols[1], y, { width: 45, align: 'right' });
     doc.text('RATE', cols[2], y, { width: 85, align: 'right' });
     doc.text('AMOUNT', cols[3], y, { width: 107, align: 'right' });
@@ -346,8 +432,13 @@ export async function invoicePdf({
     }
     y = doc.y + (qr ? 120 : 12);
     doc.fontSize(9).fillColor(MUTED);
-    if (terms) doc.text(terms, 48, y, { width: 480 });
-    if (note) doc.text(note, 48, y + 14, { width: 480 });
+    // The standard line a tax invoice carries. A caller's own terms sit under it;
+    // the paper never leaves the shop without E.&O.E. on a taxed sale.
+    const standard = gst ? 'E.&O.E.' : '';
+    if (standard) { doc.text(standard, 48, y, { width: 480 }); y = doc.y + 4; }
+    if (terms) { doc.text(terms, 48, y, { width: 480 }); y = doc.y + 4; }
+    if (note) { doc.text(note, 48, y, { width: 480 }); y = doc.y + 4; }
+    signatory(doc, Math.max(y + 26, doc.page.height - 150), 'For ' + (shop.name || 'the shop'));
     docFooter(doc);
   });
 }

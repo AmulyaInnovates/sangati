@@ -210,6 +210,35 @@ const business = [
     },
   }),
   maker({
+    name: 'make_cash_memo',
+    title: 'Make a cash memo for a sale',
+    description: 'The paper a shop hands over when the goods are paid for on the spot: heading CASH MEMO, the shop, the number and date, quantity, particulars, rate and amount, the total in figures and in words, and "Goods once sold will not be taken back" as part of the form. No tax columns: a cash memo is the untaxed sale. Writes a file, so it stops for one yes.',
+    input: { invoice_id: z.string().describe('The sale to put on the memo: the invoice id or number, e.g. INV-2411.') },
+    words: (a) => `Make the cash memo for ${a.invoice_id}.`,
+    look: (a) => {
+      const inv = invoiceById(a.invoice_id);
+      if (!inv) throw new ToolError('INVOICE_NOT_FOUND', `No sale ${a.invoice_id}. Nothing was made.`);
+      return inv;
+    },
+    build: async (args, ctx) => {
+      const inv = (ctx && ctx.prepared) || invoiceById(args.invoice_id);
+      if (!inv) throw new ToolError('INVOICE_NOT_FOUND', `No sale ${args.invoice_id}.`);
+      const { cashMemoPdf } = await gen();
+      const shop = shopMeta();
+      const stored = all('SELECT description, qty, unit_price_paise FROM biz_invoice_lines WHERE invoice_id = ? ORDER BY id', inv.id);
+      const lines = stored.length
+        ? stored.map((l) => ({ description: l.description, qty: l.qty, ratePaise: l.unit_price_paise, amountPaise: Math.round(Number(l.qty) * Number(l.unit_price_paise)) }))
+        : [{ description: inv.description || 'Goods supplied', qty: null, ratePaise: null, amountPaise: inv.amount_paise }];
+      const bytes = await cashMemoPdf({
+        shop,
+        customer: { name: inv.customer_name, phone: inv.customer_phone },
+        number: inv.number, issuedOn: inv.issued_on, lines,
+      });
+      const doc = await save(ctx, `cash-memo-${slug(inv.number)}-${inv.issued_on}.pdf`, 'application/pdf', bytes);
+      return { document: doc, cash_memo: { number: inv.number, total_paise: inv.amount_paise } };
+    },
+  }),
+  maker({
     name: 'make_quote',
     title: 'Make a quotation for the same work',
     description: 'A quotation with the same shape as the invoice, headed Quotation, with a valid-until date instead of a pay-by date. Writes a file, so it stops for one yes.',
@@ -263,6 +292,10 @@ const business = [
         amountPaise: payment.amount_paise,
         forWhat: `${payment.number}${payment.description ? ' · ' + payment.description : ''}`,
         paidOn: payment.paid_on, mode: payment.mode,
+        // The invoice this money was received against, as its own field: the
+        // textbook receipt prints it beside the cheque details, not folded into
+        // the free-text line.
+        onAccountOf: payment.number ? `${payment.number}${payment.description ? ' · ' + payment.description : ''}` : '',
         serial: payment.id.replace('_', '-').toUpperCase(),
       });
       const doc = await save(ctx, `receipt-${slug(payment.id)}-${payment.paid_on}.pdf`, 'application/pdf', bytes);
