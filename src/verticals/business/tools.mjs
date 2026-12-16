@@ -238,6 +238,7 @@ export const businessTools = [
         data: {
           draft_id: draft.id, customer: c.name, lines: computed, total_paise: total, total_display: inr(total), body,
           next: 'Nothing is in the books yet. create_invoice_in_billing turns this draft into a real numbered invoice, and stops for one yes.',
+          undo: `Discard it with business invoices (op discard_draft) and draft_id ${draft.id}. That deletes the draft for good; a draft that was already turned into an invoice is refused, because the invoice is the record then.`,
         },
       };
     },
@@ -364,6 +365,7 @@ export const businessTools = [
           total_paise: out.invoice.amount_paise, total_display: inr(out.invoice.amount_paise),
           lines: out.lines,
           where: 'The shop\'s own billing store: the same tables the billing pages read.',
+          undo: 'An issued invoice is permanent: there is no delete, because it is the paper the shop quoted and the customer may be holding a copy. If it will never be paid, write it off with business invoices (op write_off) and the reason saying why: the row stays and the books still add up.',
         },
       };
     },
@@ -517,6 +519,8 @@ export const businessTools = [
     handler: (args) => {
       const fields = Object.entries(args).filter(([, v]) => typeof v === 'string' && v.trim());
       if (!fields.length) throw new ToolError('NOTHING_TO_SET', 'Name at least one shop detail to set.');
+      const was = {};
+      for (const [k] of fields) was[k] = setting(`shop_${k === 'address' ? 'address' : k === 'website' ? 'website' : k}`) || null;
       for (const [k, v] of fields) setSetting(`shop_${k === 'address' ? 'address' : k === 'website' ? 'website' : k}`, String(v).trim());
       return {
         data: {
@@ -530,6 +534,7 @@ export const businessTools = [
             website: setting('shop_website') || null,
           },
           next: 'Every document made from now on prints these. Make the receipt or invoice again to see it.',
+          undo: `Set them back the same way, with business shop (op set) and the values each field had before this call: ${Object.entries(was).map(([k, v]) => `${k} ${v === null ? 'was empty' : `was ${v}`}`).join(', ')}.`,
         },
       };
     },

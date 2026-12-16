@@ -15,16 +15,18 @@ does not invent a figure, a paper, a customer or a topic.
 
 | Area | Tools | Actions |
 |---|---|---|
-| Business and entrepreneurship | 10 | 74 |
+| Business and entrepreneurship | 10 | 75 |
 | Financial management | 13 | 59 |
 | Time and productivity | 9 | 30 |
 | Health and wellbeing | 11 | 41 |
 | People and relationships | 10 | 37 |
 | Everyday operations | 17 | 75 |
 | Education | 6 | 36 |
-| **All seven** | **76** | **352** |
+| **All seven** | **76** | **353** |
 
 ## What changed since the first draft of this file
+
+**An invoice says why it cannot be deleted, and a draft says how it can.** The invoice maker now ends with the rule instead of leaving a person to find it: an issued invoice is permanent, and if it will never be paid the answer is `write_off` with the reason, not a delete. A draft invoice, which is words and not yet a document, says how to discard it, and `discard_draft` is reachable from the invoices tool itself so the pointer does not send anyone to another area. Setting the shop's own details now reports what each field said before the call, so putting them back is a copy of one line rather than a guess.
 
 **The shelf, the suppliers and their rates can be taken back too.** Business `stock` gains `remove_line`, `remove_supplier` and `remove_rate`, each stopped for the owner's own tap. A supplier who still has a rate or a stock line pointing at them is refused by name and count; a stock line that still says stock is on the shelf, or that has moves behind it, is refused too, because the number on the shelf and the moves that explain it are the shop's record of what happened rather than rows to tidy away. Every action in that tool that changes a number now says in its own result how to put the number back: `set_qty` names the quantity that was on the shelf before, a delivery names the adjustment that takes it off again, and an adjustment names the correction that reverses it.
 
