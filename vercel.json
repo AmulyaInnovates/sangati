@@ -35,6 +35,10 @@
     {
       "source": "/api/areas/remove",
       "destination": "/api/account?__route=areas-remove"
+    },
+    {
+      "source": "/.well-known/openid-configuration",
+      "destination": "/api/account?__route=oauth-as"
     }
   ]
 }

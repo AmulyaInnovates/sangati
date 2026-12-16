@@ -30,7 +30,9 @@ export function resourceDocument() {
   return {
     resource,
     authorization_servers: [oauthSelf() && self ? self : issuer()],
-    scopes_supported: ['profile'],
+    // The same scope the authorization server advertises, so a client asking for
+    // what this document lists is asking for what the token endpoint grants.
+    scopes_supported: ['mcp'],
     bearer_methods_supported: ['header'],
     resource_documentation: resource ? `${resource.replace(/\/api\/mcp-account$/, '')}/account` : null,
   };

@@ -38,7 +38,8 @@ export default async function handler(req, res) {
   const route = url0.searchParams.get('__route') || '';
   if (route === 'mcp-account' || url0.pathname === '/api/mcp-account') return accountEndpoint(req, res);
   if (route === 'resource' || url0.pathname.startsWith('/.well-known/oauth-protected-resource')) return protectedResource(req, res);
-  if (route === 'oauth-as' || url0.pathname === '/.well-known/oauth-authorization-server') {
+  if (route === 'oauth-as' || url0.pathname === '/.well-known/oauth-authorization-server'
+    || url0.pathname === '/.well-known/openid-configuration') {
     if (!oauthOn()) { res.status(404).json({ error: 'NOT_ENABLED' }); return; }
     const routes = makeOAuthRoutes({ resource: configuredResource, store: null, verifySession });
     return withOAuth((store) => makeOAuthRoutes({ resource: configuredResource, store, verifySession }).metadata(req, res));
