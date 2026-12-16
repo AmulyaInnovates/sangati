@@ -88,6 +88,13 @@ CREATE TABLE IF NOT EXISTS biz_stock (
   qty REAL NOT NULL, reorder_point REAL NOT NULL, cost_paise INTEGER,
   supplier_id TEXT);
 
+-- Every change to what is on the shelf, with why. The quantity on a stock line is
+-- a number; without this table it is a number nobody can explain a week later.
+CREATE TABLE IF NOT EXISTS biz_stock_moves (
+  id TEXT PRIMARY KEY, sku TEXT NOT NULL, kind TEXT NOT NULL,
+  delta REAL NOT NULL, qty_after REAL NOT NULL, reason TEXT,
+  supplier_id TEXT, reference TEXT, moved_at TEXT NOT NULL, source TEXT);
+
 CREATE TABLE IF NOT EXISTS biz_supplier_rates (
   supplier_id TEXT NOT NULL, sku TEXT NOT NULL, rate_paise INTEGER NOT NULL,
   quoted_on TEXT, PRIMARY KEY (supplier_id, sku));

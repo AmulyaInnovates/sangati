@@ -240,13 +240,64 @@ export function addStockLine({ sku, name, unit = 'piece', qty = 0, reorderPoint 
   return get('SELECT * FROM biz_stock WHERE sku = ?', cleanSku);
 }
 
-export function setStockQty({ sku, qty }) {
+// Every write to a stock line goes through here, so the shelf has a history and
+// not just a number. A move names what it was (a delivery, a count, a set) and
+// the reason in words, because "12" means nothing without it.
+function recordMove({ sku, kind, delta, qtyAfter, reason = null, supplierId = null, reference = null, source = 'agent' }) {
+  const id = newId('mv');
+  run(`INSERT INTO biz_stock_moves (id, sku, kind, delta, qty_after, reason, supplier_id, reference, moved_at, source)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+    id, sku, kind, delta, qtyAfter, reason, supplierId, reference, nowIso(), source);
+  return get('SELECT * FROM biz_stock_moves WHERE id = ?', id);
+}
+
+export function stockMoves({ sku = null, limit = 20 } = {}) {
+  const clean = sku ? String(sku).trim().toUpperCase() : null;
+  return clean
+    // Two moves in the same millisecond are the normal case in a test and a
+    // busy minute in a shop, so the row order is the tie-break and the newest
+    // move is always first.
+    ? all('SELECT * FROM biz_stock_moves WHERE sku = ? ORDER BY moved_at DESC, rowid DESC LIMIT ?', clean, Number(limit) || 20)
+    : all('SELECT * FROM biz_stock_moves ORDER BY moved_at DESC, rowid DESC LIMIT ?', Number(limit) || 20);
+}
+
+export function setStockQty({ sku, qty, reason = null }) {
   const row = get('SELECT * FROM biz_stock WHERE sku = ?', String(sku || '').toUpperCase());
   if (!row) throw new Error(`No stock line ${sku}.`);
   const n = Number(qty);
   if (!(n >= 0)) throw new Error('Stock cannot be negative.');
   run('UPDATE biz_stock SET qty = ? WHERE sku = ?', n, row.sku);
-  return get('SELECT * FROM biz_stock WHERE sku = ?', row.sku);
+  const move = recordMove({ sku: row.sku, kind: 'set', delta: n - row.qty, qtyAfter: n, reason });
+  return { ...get('SELECT * FROM biz_stock WHERE sku = ?', row.sku), move };
+}
+
+// A delivery arrived: the shelf goes up by what came, and the move says from
+// whom and against what paper.
+export function receiveStock({ sku, qty, reason = null, supplier = null, reference = null }) {
+  const row = get('SELECT * FROM biz_stock WHERE sku = ?', String(sku || '').toUpperCase());
+  if (!row) throw new Error(`No stock line ${sku}.`);
+  const n = Number(qty);
+  if (!(n > 0)) throw new Error('A delivery is a positive quantity.');
+  const after = row.qty + n;
+  run('UPDATE biz_stock SET qty = ? WHERE sku = ?', after, row.sku);
+  const sup = supplier ? get('SELECT id, name FROM biz_suppliers WHERE name = ? OR id = ?', String(supplier), String(supplier)) : null;
+  const move = recordMove({ sku: row.sku, kind: 'receive', delta: n, qtyAfter: after, reason, supplierId: sup ? sup.id : null, reference });
+  return { ...get('SELECT * FROM biz_stock WHERE sku = ?', row.sku), move, supplier_name: sup ? sup.name : null };
+}
+
+// The shelf was counted and the count is the truth: the line moves by the
+// difference, which can be either way, and the move says why it was wrong.
+export function adjustStock({ sku, countedQty = null, delta = null, reason }) {
+  const row = get('SELECT * FROM biz_stock WHERE sku = ?', String(sku || '').toUpperCase());
+  if (!row) throw new Error(`No stock line ${sku}.`);
+  const hasCount = countedQty !== null && countedQty !== undefined && countedQty !== '';
+  const hasDelta = delta !== null && delta !== undefined && delta !== '';
+  if (!hasCount && !hasDelta) throw new Error('An adjustment needs the counted quantity, or how much the shelf is off by.');
+  const after = hasCount ? Number(countedQty) : row.qty + Number(delta);
+  if (!(after >= 0)) throw new Error('Stock cannot be negative.');
+  run('UPDATE biz_stock SET qty = ? WHERE sku = ?', after, row.sku);
+  const move = recordMove({ sku: row.sku, kind: 'adjust', delta: after - row.qty, qtyAfter: after, reason });
+  return { ...get('SELECT * FROM biz_stock WHERE sku = ?', row.sku), move };
 }
 
 export function suppliers() {

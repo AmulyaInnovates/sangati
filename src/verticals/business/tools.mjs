@@ -758,8 +758,8 @@ export const businessTools = [
         action: 'set_stock_qty',
         recipient: 'own-store',
         channel: 'shop-book',
-        words: `${sku} ${row.name}: ${row.qty} -> ${Number(args.qty)} ${row.unit}`,
-        payload: { sku, from: row.qty, to: Number(args.qty) },
+        words: `${sku} ${row.name}: ${row.qty_on_hand} -> ${Number(args.qty)} ${row.unit}`,
+        payload: { sku, from: row.qty_on_hand, to: Number(args.qty) },
       };
     },
     handler: (args) => {
@@ -773,6 +773,89 @@ export const businessTools = [
       };
     },
     summary: (a, env) => `${env?.data?.sku || a.sku} at ${env?.data?.qty_on_hand ?? a.qty}`,
+  },
+  {
+    name: 'receive_stock',
+    title: 'A delivery came in',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Adds what a delivery brought to the quantity on hand for one SKU, and records the move: how many came, from which supplier, against which bill or challan, and the reason in words. The quantity goes up by the delivery; it never sets the shelf to a number, which is what adjusting is for. It refuses a SKU the book does not have, and a delivery of zero or less, before it asks for a yes.',
+    source: store.SOURCE.stock,
+    input: {
+      sku: z.string().describe('The SKU that arrived.'),
+      qty: z.number().positive().describe('How many arrived, in the line\'s own unit.'),
+      supplier: z.string().optional().describe('Who it came from: a supplier name on the book, or their id.'),
+      reference: z.string().optional().describe('The bill or challan number this delivery came with.'),
+      reason: z.string().optional().describe('What this was, in words, e.g. "the Tuesday order".'),
+    },
+    approvalSpec: (args) => {
+      const sku = String(args.sku || '').trim().toUpperCase();
+      const row = store.stockRows().find((r) => r.sku === sku);
+      if (!row) throw new ToolError('STOCK_NOT_FOUND', `No stock line ${sku} in the book. Add it first with stock (op add_line).`);
+      if (!(Number(args.qty) > 0)) throw new ToolError('BAD_QTY', 'A delivery is a positive quantity. Nothing was written.');
+      return {
+        action: 'receive_stock', recipient: 'own-store', channel: 'shop-book',
+        words: `${row.name} (${sku}): ${row.qty_on_hand} + ${Number(args.qty)} = ${row.qty_on_hand + Number(args.qty)} ${row.unit}${args.supplier ? `, from ${args.supplier}` : ''}${args.reference ? `, against ${args.reference}` : ''}.`,
+        payload: { sku, from: row.qty_on_hand, add: Number(args.qty), supplier: args.supplier || null, reference: args.reference || null },
+      };
+    },
+    handler: (args) => {
+      const row = store.receiveStock({ sku: args.sku, qty: args.qty, reason: args.reason || null, supplier: args.supplier || null, reference: args.reference || null });
+      return {
+        data: {
+          sku: row.sku, name: row.name, was: row.qty - row.move.delta, added: row.move.delta, qty_on_hand: row.qty, unit: row.unit,
+          supplier: row.supplier_name, reference: row.move.reference, move_id: row.move.id, moved_at: row.move.moved_at,
+          short: row.qty < row.reorder_point,
+          reading: `The shelf went up by ${row.move.delta} ${row.unit}. The move is kept with the line, so the number on the shelf can be explained later.`,
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.added ?? a.qty} in, now ${env?.data?.qty_on_hand ?? '?'}`,
+  },
+  {
+    name: 'adjust_stock',
+    title: 'The count does not match the shelf',
+    scope: 'A',
+    status: 'ours',
+    built: 'real',
+    description: 'Corrects one stock line after a count: give the quantity you counted, or how far off the shelf is, and it moves the line by the difference and records why. A reason is required, because an adjustment with no reason is a number changing for nobody. It refuses a SKU the book does not have, a missing count and a reason, and a result below zero, before it asks for a yes.',
+    source: store.SOURCE.stock,
+    input: {
+      sku: z.string().describe('The SKU that was counted.'),
+      counted_qty: z.number().min(0).optional().describe('What is actually on the shelf. Give this or delta, not both.'),
+      delta: z.number().optional().describe('How far the shelf is off, e.g. -2 for two missing. Give this or counted_qty.'),
+      reason: z.string().describe('Why the shelf does not match the book, in words, e.g. "two broken in the rain".'),
+    },
+    approvalSpec: (args) => {
+      const sku = String(args.sku || '').trim().toUpperCase();
+      const row = store.stockRows().find((r) => r.sku === sku);
+      if (!row) throw new ToolError('STOCK_NOT_FOUND', `No stock line ${sku} in the book. Nothing was changed.`);
+      if (!String(args.reason || '').trim()) throw new ToolError('REASON_REQUIRED', 'An adjustment needs a reason in words. Nothing was changed.');
+      const hasCount = args.counted_qty !== undefined && args.counted_qty !== null;
+      const hasDelta = args.delta !== undefined && args.delta !== null;
+      if (!hasCount && !hasDelta) throw new ToolError('BAD_ADJUSTMENT', 'Give the quantity you counted, or how far the shelf is off by. Nothing was changed.');
+      if (hasCount && hasDelta) throw new ToolError('BAD_ADJUSTMENT', 'Give the counted quantity or the difference, not both: two answers can disagree. Nothing was changed.');
+            const after = hasCount ? Number(args.counted_qty) : row.qty_on_hand + Number(args.delta);
+      if (!(after >= 0)) throw new ToolError('BAD_ADJUSTMENT', `That would leave ${after} ${row.unit} on the shelf, and stock cannot be negative. Nothing was changed.`);
+      return {
+        action: 'adjust_stock', recipient: 'own-store', channel: 'shop-book',
+        words: `${row.name} (${sku}): ${row.qty_on_hand} -> ${after} ${row.unit}, because ${String(args.reason).trim()}.`,
+        payload: { sku, from: row.qty_on_hand, to: after, reason: String(args.reason).trim() },
+      };
+    },
+    handler: (args) => {
+      const row = store.adjustStock({ sku: args.sku, countedQty: args.counted_qty ?? null, delta: args.delta ?? null, reason: String(args.reason).trim() });
+      return {
+        data: {
+          sku: row.sku, name: row.name, was: row.qty - row.move.delta, now: row.qty, change: row.move.delta, unit: row.unit,
+          reason: row.move.reason, move_id: row.move.id, moved_at: row.move.moved_at,
+          short: row.qty < row.reorder_point,
+          reading: `The shelf moved by ${row.move.delta} ${row.unit}, and the reason is kept with the move.`,
+        },
+      };
+    },
+    summary: (a, env) => `${env?.data?.change ?? '?'} on ${env?.data?.sku || a.sku}`,
   },
   // ---- stock and supply ----------------------------------------------------
   {
