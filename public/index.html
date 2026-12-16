@@ -390,8 +390,11 @@
                      font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.16em;text-transform:uppercase;
                      color:var(--acc-text);font-weight:700;background:var(--paper);padding:.1rem .35rem}
   @media (min-width:56rem){
-    .flow{grid-template-columns:1fr 3.2rem 1fr 3.2rem 1fr;align-items:center}
+    .flow{grid-template-columns:1fr 3.2rem 1fr 5.2rem 1fr;align-items:center}
     .farrow{height:2px;width:auto;margin:0}
+    /* The one-yes label is wider than a 3.2rem track, so the track it sits over is
+       5.2rem and the line still runs the whole way. Before this the label hung over
+       the world box's left border and read as carelessness. */
     .farrow::after{left:auto;right:-1px;bottom:auto;top:50%;transform:translateY(-50%);
                    border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:7px solid var(--ink);border-right:0}
     .farrow.stop::after{border-left-color:var(--acc);border-top-color:transparent}
