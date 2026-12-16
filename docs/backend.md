@@ -164,7 +164,7 @@ in the tool. A tool that declares `A` and forgets `approvalSpec` gets
 
 An approval is a row in `gate_approvals`: the action, the recipient, the channel,
 the exact words, the payload, the binding hash, `created_at`, `expires_at` and a
-status. It is single use, it expires (30 minutes by default), and it is bound to
+status. It is single use, it expires (10 minutes by default), and it is bound to
 the words it was created with.
 
 - **The owner says yes** in one of two places, and which one is decided by what

@@ -135,7 +135,7 @@ send_whatsapp_message { draft_id }
      action     send_whatsapp_message
      recipient  +919000000011
      channel    whatsapp
-     expires    2026-12-10T23:35:05+05:30      (30 min, then it is dead)
+     expires    2026-12-10T23:35:05+05:30      (10 min, then it is dead)
      binding    sha256(vertical, tool, action, recipient, channel, words, payload)
      words      the exact body that will be sent
 ```

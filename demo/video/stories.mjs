@@ -61,7 +61,7 @@ async function business() {
     kind: 'step',
     label: 'It stops and asks',
     big: `"${ask.approval.words}"`,
-    sub: 'One yes, bound to those exact words. It expires in thirty minutes.',
+    sub: 'One yes, bound to those exact words. It expires in ten minutes.',
     foot: 'create_invoice_in_billing · APPROVAL_REQUIRED',
   });
 

@@ -177,7 +177,7 @@ say('    ' + C.yellow('│') + ` approval   ${C.bold(asked.approval.id)}`);
 say('    ' + C.yellow('│') + ` action     ${asked.approval.action}`);
 say('    ' + C.yellow('│') + ` recipient  ${asked.approval.recipient}  ${C.dim('(Ramesh Yadav)')}`);
 say('    ' + C.yellow('│') + ` channel    ${asked.approval.channel}`);
-say('    ' + C.yellow('│') + ` expires    ${asked.approval.expires_at}   ${C.dim('(30 min, then it is dead)')}`);
+say('    ' + C.yellow('│') + ` expires    ${asked.approval.expires_at}   ${C.dim('(10 min, then it is dead)')}`);
 say('    ' + C.yellow('│') + ` binding    ${asked.approval.binding.slice(0, 32)}…  ${C.dim('sha256 of words+recipient+action')}`);
 say('    ' + C.yellow('│') + ` words      ${asked.approval.words.split('\n')[0].slice(0, 60)}…`);
 say('    ' + C.yellow('└──────────────────────────────────────────────────────────────────────────────┘'));
