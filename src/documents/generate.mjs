@@ -280,7 +280,9 @@ export async function receiptPdf({ shop = {}, customer = {}, amountPaise = 0, fo
     if (chequeNo) lines.push(['Cheque / DD no.', chequeNo]);
     if (drawnOn) lines.push(['Drawn on', drawnOn]);
     if (onAccountOf) lines.push(['On account of', onAccountOf]);
-    if (forWhat) lines.push(['For', forWhat]);
+    // One reason prints once. A caller that passes the same words for both fields
+    // would otherwise print the same sentence twice and read as machine-made.
+    if (forWhat && forWhat !== onAccountOf) lines.push(['For', forWhat]);
     for (const [label, value] of lines) {
       doc.fontSize(9).fillColor(MUTED).text(label.toUpperCase(), 48, y, { width: 90 });
       doc.fontSize(10.5).fillColor(INK).text(String(value), 140, y, { width: 400 });

@@ -158,6 +158,19 @@ export function nextInvoiceNumber() {
   return `INV-${max + 1}`;
 }
 
+// A receipt gets a serial of its own: RCPT-0001, RCPT-0002, in the order the money
+// was recorded. Gapless because it is taken inside the same transaction as the row
+// it numbers, and safe from two payments at once because the book's write lock is
+// held for that whole transaction and the column is unique.
+export function nextReceiptNumber() {
+  let max = 0;
+  for (const r of all('SELECT receipt_number FROM biz_payments')) {
+    const m = /^RCPT-(\d+)$/.exec(r.receipt_number || '');
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return `RCPT-${String(max + 1).padStart(4, '0')}`;
+}
+
 export function cleanLines(lines) {
   const clean = (lines || []).map((l) => ({
     description: String(l.description ?? '').trim(),
@@ -219,8 +232,8 @@ export function recordPayment({ invoiceId, amountPaise, mode = 'cash', paidOn = 
   const status = paid >= inv.amount_paise ? 'paid' : 'part_paid';
   const paymentId = newId('p');
   tx(() => {
-    run('INSERT INTO biz_payments (id, invoice_id, paid_on, amount_paise, mode) VALUES (?,?,?,?,?)',
-      paymentId, inv.id, paidOn || ymd(), amount, mode);
+    run('INSERT INTO biz_payments (id, invoice_id, paid_on, amount_paise, mode, receipt_number) VALUES (?,?,?,?,?,?)',
+      paymentId, inv.id, paidOn || ymd(), amount, mode, nextReceiptNumber());
     run('UPDATE biz_invoices SET paid_paise = ?, status = ? WHERE id = ?', paid, status, inv.id);
   });
   // The payment row is what a receipt is made from, so its id comes back with it.

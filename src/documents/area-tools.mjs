@@ -296,10 +296,13 @@ const business = [
         // textbook receipt prints it beside the cheque details, not folded into
         // the free-text line.
         onAccountOf: payment.number ? `${payment.number}${payment.description ? ' · ' + payment.description : ''}` : '',
-        serial: payment.id.replace('_', '-').toUpperCase(),
+        // The payment's own receipt serial when it has one. A row written before
+        // the series existed has none, and keeps printing the id it always printed
+        // rather than being renumbered after the fact.
+        serial: payment.receipt_number || payment.id.replace('_', '-').toUpperCase(),
       });
       const doc = await save(ctx, `receipt-${slug(payment.id)}-${payment.paid_on}.pdf`, 'application/pdf', bytes);
-      return { document: doc, receipt: { serial: payment.id, paid_on: payment.paid_on, amount_paise: payment.amount_paise, in_words: rupeesInWords(payment.amount_paise) } };
+      return { document: doc, receipt: { serial: payment.receipt_number || payment.id, paid_on: payment.paid_on, amount_paise: payment.amount_paise, in_words: rupeesInWords(payment.amount_paise) } };
     },
   }),
   maker({

@@ -113,6 +113,52 @@ await check('a health document is made without a question, and leaves a made row
   assert(env.made && env.made.id, 'a maker with no question must leave a made row');
 });
 
+console.log('\nthe receipt serial');
+const BIZ = new ScopeSet(['business:R', 'business:D', 'business:A']);
+const bizTool = VERTICALS_BY_ID.business.tools.find((t) => t.name === 'documents');
+await check('a payment gets its own receipt number, and the next one follows it', async () => {
+  const store = await import('../src/verticals/business/store.mjs');
+  const open = store.unpaidInvoices()[0];
+  assert(open, 'the seeded book has an unpaid invoice to pay');
+  const first = store.recordPayment({ invoiceId: open.invoice_id, amountPaise: 100, mode: 'cash' });
+  const second = store.recordPayment({ invoiceId: open.invoice_id, amountPaise: 100, mode: 'cash' });
+  assert(first.payment.receipt_number === 'RCPT-0001', `the first serial was ${first.payment.receipt_number}`);
+  assert(second.payment.receipt_number === 'RCPT-0002', `the second serial was ${second.payment.receipt_number}`);
+  const env = await dispatch({ vertical: VERTICALS_BY_ID.business, tool: bizTool, args: { op: 'receipt', payment_id: second.payment.id }, grants: BIZ, caller: 'test' });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''} ${env.error?.message || ''}`);
+  assert(env.data.receipt.serial === 'RCPT-0002', `the receipt says ${env.data.receipt.serial}`);
+});
+
+await check('a payment written before the series keeps the serial it always printed', async () => {
+  const env = await dispatch({ vertical: VERTICALS_BY_ID.business, tool: bizTool, args: { op: 'receipt', payment_id: 'p_i6' }, grants: BIZ, caller: 'test' });
+  assert(env.status === 'ok', `${env.status} ${env.error?.code || ''} ${env.error?.message || ''}`);
+  assert(env.data.receipt.serial === 'p_i6', `an old payment was renumbered to ${env.data.receipt.serial}`);
+});
+
+await check('one reason prints once: FOR goes when it repeats ON ACCOUNT OF', async () => {
+  const { receiptPdf } = await import('../src/documents/generate.mjs');
+  const same = await receiptPdf({
+    shop: { name: 'Sangati QA Store' }, customer: { name: 'Walk-in customer' }, amountPaise: 142000,
+    forWhat: 'INV-2401 · Steel tumbler', onAccountOf: 'INV-2401 · Steel tumbler',
+    paidOn: '2026-12-16', mode: 'cash', serial: 'RCPT-0002',
+  });
+  const samePath = join(dir, 'receipt-same.pdf');
+  writeFileSync(samePath, same);
+  const text = execFileSync('pdftotext', [samePath, '-'], { encoding: 'utf8' });
+  assert(text.includes('RCPT-0002'), 'the receipt does not print its own serial');
+  assert(text.includes('ON ACCOUNT OF'), 'the receipt lost its on-account line');
+  assert(!/^\s*FOR\b/m.test(text), 'the receipt still prints FOR beside ON ACCOUNT OF');
+  assert(text.split('INV-2401').length - 1 === 1, 'the reason prints more than once');
+  const differs = await receiptPdf({
+    shop: { name: 'Sangati QA Store' }, customer: { name: 'Walk-in customer' }, amountPaise: 142000,
+    forWhat: 'Advance against the December order', onAccountOf: 'INV-2401', paidOn: '2026-12-16', mode: 'cash',
+  });
+  const diffPath = join(dir, 'receipt-differs.pdf');
+  writeFileSync(diffPath, differs);
+  const text2 = execFileSync('pdftotext', [diffPath, '-'], { encoding: 'utf8' });
+  assert(text2.includes('Advance against the December order') && text2.includes('INV-2401'), 'a second, different reason was dropped');
+});
+
 console.log('\nthe sheet every non-business document is built from');
 await check('the sheet is a PDF that carries the heading, the rows and the total', async () => {
   const bytes = await sheetPdf({

@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS biz_invoices (
 -- the reason and the day are kept, so the books still add up and still explain.
 CREATE TABLE IF NOT EXISTS biz_payments (
   id TEXT PRIMARY KEY, invoice_id TEXT NOT NULL, paid_on TEXT NOT NULL,
-  amount_paise INTEGER NOT NULL, mode TEXT);
+  amount_paise INTEGER NOT NULL, mode TEXT, receipt_number TEXT);
 
 CREATE TABLE IF NOT EXISTS biz_suppliers (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT, notes TEXT);
@@ -604,6 +604,15 @@ function openSchema(handle = currentBook().db) {
     // was owed.
     'ALTER TABLE biz_invoices ADD COLUMN written_off_on TEXT',
     'ALTER TABLE biz_invoices ADD COLUMN written_off_reason TEXT',
+    // A receipt is a numbered document a shop files, so a payment carries its own
+    // serial the way an invoice does. Additive: a row written before this keeps a
+    // NULL and goes on printing the id it always printed, because renumbering a
+    // receipt already handed over would falsify it.
+    'ALTER TABLE biz_payments ADD COLUMN receipt_number TEXT',
+    // Two payments landing together must never print the same serial. The counter
+    // runs inside the book's write lock; this index is the backstop that turns a
+    // collision into a refused write rather than a duplicated number.
+    'CREATE UNIQUE INDEX IF NOT EXISTS biz_payments_receipt_number ON biz_payments(receipt_number) WHERE receipt_number IS NOT NULL',
   ]) {
     try { handle.exec(ddl); } catch { /* already there */ }
   }
