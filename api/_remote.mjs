@@ -245,7 +245,11 @@ export function guard(handler, { accountForRequest = null } = {}) {
       // held by anyone, and the account it names is where one person's records
       // live. keyBookAccount sends a demo key to the demo book, and everything
       // else to the book its payload names.
-      const account = accountForRequest?.(req) || (check?.ok ? keyBookAccount(check.payload) : null);
+      // The route may know who is asking better than the key does: a signed-in
+      // person's book is theirs, whatever key the browser is holding. It is
+      // awaited because that answer needs a lookup.
+      const asked = accountForRequest ? await accountForRequest(req) : null;
+      const account = asked || (check?.ok ? keyBookAccount(check.payload) : null);
       await withBook(() => handler(req, shim), { account });
       res.statusCode = out.statusCode;
       for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v);

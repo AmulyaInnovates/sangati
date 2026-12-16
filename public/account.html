@@ -1331,8 +1331,14 @@ async function paintGate() {
   const rows = [];
   // One call for the whole account, not one per area on this key: an approval
   // from health has to appear even when this key only names finance.
+  // Whose list this is comes from the person, not from the key in the browser.
+  // A signed-in visitor was being shown the approvals of whatever book their key
+  // named, which with a preview key is the shared demo book. The session is what
+  // the route now reads; the key is only used when nobody is signed in.
+  const sessionForGate = await tokenIfAny();
+  const gateAuth = sessionForGate ? 'Bearer ' + sessionForGate : 'Bearer ' + lic.key;
   try {
-    const res = await fetch('/api/v1/approvals', { headers: { authorization: 'Bearer ' + lic.key, accept: 'application/json' } });
+    const res = await fetch('/api/v1/approvals', { headers: { authorization: gateAuth, accept: 'application/json' } });
     if (res.ok) {
       const body = await res.json();
       for (const a of body.approvals || []) rows.push({ area: a.area, ...a });

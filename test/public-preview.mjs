@@ -17,12 +17,15 @@ const call = (area, name, args) => {
   return dispatch({ vertical, tool, args, grants: new ScopeSet(['R', 'D', 'A'].map((s) => `${area}:${s}`)), account: PUBLIC_PREVIEW_ACCOUNT });
 };
 await withAccount(PUBLIC_PREVIEW_ACCOUNT, async () => {
-  const args = { op: 'add', name: 'Preview test customer' };
-  const pending = await call('business', 'customers', args);
-  assert.equal(pending.status, 'approval_required');
-  assert.equal(decide(pending.approval.id, 'approved').ok, true);
-  assert.equal((await call('business', 'customers', { ...args, approval_token: pending.approval.id })).status, 'ok');
-  console.log('  ok    a preview approval can write to the preview book');
+  // The shared demo book is frozen while preview keys get a book of their own:
+  // anything written into it is read by the next visitor, so nothing new may
+  // land in it. A read still answers, and the refusal names the reason.
+  const write = await call('business', 'customers', { op: 'add', name: 'Preview test customer' });
+  assert.equal(write.error?.code, 'PREVIEW_FROZEN', JSON.stringify(write).slice(0, 200));
+  assert.match(write.error.message, /frozen/);
+  const read = await call('business', 'invoices', { op: 'unpaid' });
+  assert.equal(read.status, 'ok', JSON.stringify(read).slice(0, 200));
+  console.log('  ok    the shared demo book refuses new writes and still answers reads');
   Object.assign(process.env, { SANGATI_TRANSPORT: 'whatsapp_cloud', WHATSAPP_TOKEN: 'fixture', WHATSAPP_PHONE_NUMBER_ID: 'fixture', RAZORPAY_KEY_ID: 'fixture', RAZORPAY_KEY_SECRET: 'fixture', SANGATI_GOOGLE_ACCESS_TOKEN: 'fixture' });
   let network = 0;
   globalThis.fetch = async () => { ++network; throw new Error('preview reached the network'); };
@@ -61,18 +64,14 @@ await withAccount(PUBLIC_PREVIEW_ACCOUNT, async () => {
   assert.equal(previewCanRun({ vertical: 'business', tool: 'messages', action: 'send_email', channel: 'email' }), false);
   assert.equal(previewEffect({ vertical: 'finance', tool: 'bills', action: 'request_payment', channel: 'own-store' }), 'messages a person');
   console.log('  ok    payment links and upstream writes are refused before any network call, even with credentials set');
+  // The demo send card used to be the one write the preview allowed. With the
+  // shared book frozen it refuses like every other write, and the card comes back
+  // when a preview key has a book of its own. What is held here is the part that
+  // matters most: nothing reaches delivery and nothing enters the outbox.
   const send = { op: 'send_whatsapp', draft_id: draft.id };
   const demo = await call('business', 'messages', send);
-  assert.equal(demo.status, 'approval_required');
-  assert.equal(demo.approval.page_required, true);
-  assert.equal(demo.approval.recipient, 'Sample customer (preview only)');
-  assert.equal(chatDecidable(getApproval(demo.approval.id)).ok, false);
-  assert.equal((await call('business', 'messages', { ...send, approval_token: demo.approval.id })).error?.code, 'APPROVAL_NOT_APPROVED');
-  decide(demo.approval.id, 'approved');
-  const done = await call('business', 'messages', { ...send, approval_token: demo.approval.id });
-  assert.deepEqual(done.data, { preview: true, sent: false, note: 'Preview approved. No message was sent.' });
+  assert.equal(demo.error?.code, 'PREVIEW_FROZEN', JSON.stringify(demo).slice(0, 200));
   assert.equal(all('SELECT * FROM biz_outbox').length, 0);
   assert.equal(network, 0);
-  assert.equal(all('SELECT summary FROM audit_log WHERE approval_id = ? ORDER BY id DESC', demo.approval.id)[0].summary, 'Preview approved. No message was sent.');
-  console.log('  ok    a preview send raises a real page card and logs the approval, but never enters delivery or the outbox');
+  console.log('  ok    a preview send is refused by the freeze, and nothing enters delivery or the outbox');
 });

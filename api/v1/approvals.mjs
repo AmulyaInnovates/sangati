@@ -10,11 +10,21 @@ import { isPublicPreview, isPreviewSend, previewCanRun, PREVIEW_ONLY } from '../
 //
 // Listing needs only the licence key (the agent's side). Deciding needs the
 // signed-in owner as well, exactly as the per-area endpoint does.
+//
+// A signed-in person's list is their own book's list, and only that. The page
+// used to ask this route with the licence key it had in the browser, so a
+// signed-in visitor was shown the approvals of whatever book that key named —
+// with a preview key, the shared demo book, which is how one visitor came to
+// read another's approvals off the dashboard. A session now decides the book,
+// and a key cannot add a row to it.
 
 import '../_env.mjs';
 import { cors, guard, keyFrom, ready, limited } from '../_remote.mjs';
+import { withDurable } from '../../src/shared/book-store.mjs';
+import { verifySession } from '../_clerk.mjs';
+import { bookAccountFor } from '../../src/shared/book-binding.mjs';
 import { verifyToken, areasOf } from '../../src/shared/licence-key.mjs';
-import { listFor } from '../../src/shared/licence.mjs';
+import { listFor, AREAS } from '../../src/shared/licence.mjs';
 import { OWNER_REQUIRED, ownerForLicence } from '../_owner.mjs';
 import { pending, pendingForAccount, decide, getApproval, recentDecided } from '../../src/shared/approval.mjs';
 import { sentenceFor, outcomeFor } from '../../src/shared/approval-sentence.mjs';
@@ -26,19 +36,39 @@ function areasOfAccount(account, keyAreas) {
   return [...new Set([...(keyAreas || []), ...fromRows, ...INCLUDED_ALWAYS])];
 }
 
+// A Clerk session token, verified, and the book it owns. Null when the caller
+// presented a licence key or nothing that verifies as a session.
+async function sessionBook(req) {
+  const token = keyFrom(req);
+  if (!token || token.startsWith('sgl1.')) return null;
+  const session = await verifySession(token).catch(() => null);
+  if (!session || !session.ok || !session.sub) return null;
+  const book = await withDurable((client) => bookAccountFor(session.sub, { client })).catch(() => null);
+  return { sub: String(session.sub), book: book || String(session.sub) };
+}
+
 export default guard(async (req, res) => {
   cors(res);
   res.setHeader('access-control-allow-headers', 'authorization, content-type, x-owner-session, mcp-protocol-version, mcp-session-id');
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   if (await limited(req, res, keyFrom(req))) return;
 
-  const key = keyFrom(req);
-  if (!key) { res.status(401).json({ error: 'LICENCE_REQUIRED', message: 'Send the licence key as "Authorization: Bearer <key>" or as ?key=<key>.' }); return; }
-  const check = verifyToken(key);
-  if (!check.ok) { res.status(403).json({ error: 'LICENCE_INVALID', message: `That licence key is not usable: ${check.reason}.` }); return; }
+  // Who is asking decides which book is read. A verified session is a person and
+  // reads that person's book; a key is a device and reads the book the key names.
+  const session = await sessionBook(req);
+  if (!session) {
+    const key = keyFrom(req);
+    if (!key) { res.status(401).json({ error: 'LICENCE_REQUIRED', message: 'Send the licence key as "Authorization: Bearer <key>" or as ?key=<key>, or sign in.' }); return; }
+    const check = verifyToken(key);
+    if (!check.ok) { res.status(403).json({ error: 'LICENCE_INVALID', message: `That licence key is not usable: ${check.reason}.` }); return; }
+  }
   await ready();
-  const account = check.payload.account;
-  const areas = areasOfAccount(account, areasOf(check.payload));
+  const key = keyFrom(req);
+  const check = session ? { ok: true, payload: { demo: false, account: session.book } } : verifyToken(key);
+  const account = session ? session.book : check.payload.account;
+  // A session's own book is asked for every area: the book is that person's, so
+  // nothing in it belongs to anybody else. A key still names its own areas.
+  const areas = areasOfAccount(account, session ? AREAS : areasOf(check.payload));
 
   // The record plus the two things a person reads: a sentence and why it
   // stopped. Both are derived from this row only; nothing is added to it.
@@ -98,4 +128,9 @@ export default guard(async (req, res) => {
     audit.record({ decision: audit.DECISION.EXECUTED, approval_id: id, vertical: row.vertical, tool: row.tool, caller: 'preview-page', summary });
   }
   res.status(result.ok ? 200 : 409).json({ ...result, decided_by: owner.id, area: row.vertical });
+}, {
+  // The book this route opens. A verified session names it; a licence key falls
+  // through to the guard's own rule. Without this the route opened whatever book
+  // the key in the browser named, even for a signed-in person.
+  accountForRequest: async (req) => (await sessionBook(req))?.book || null,
 });

@@ -27,7 +27,7 @@ import { syncNote } from '../connectors/importer.mjs';
 import { fireTriggered } from './rules.mjs';
 import { badArguments } from './arg-error.mjs';
 import * as licence from './licence.mjs';
-import { PUBLIC_PREVIEW_ACCOUNT, isPreviewSend, previewCanRun, previewEffect, previewBlocksConnector, PREVIEW_ONLY } from './public-preview.mjs';
+import { PUBLIC_PREVIEW_ACCOUNT, isPreviewSend, previewCanRun, previewEffect, previewBlocksConnector, PREVIEW_ONLY, SHARED_DEMO_FROZEN, FROZEN } from './public-preview.mjs';
 
 export { ToolError } from './tool-error.mjs';
 
@@ -286,6 +286,16 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
     return denied({ ...base, code: PREVIEW_ONLY.error, message });
   };
   if (publicPreview && previewBlocksConnector(tool.name, cleanArgs.__op || cleanArgs.op)) return refusePreview();
+  // The freeze: on the shared demo book, a write of any kind refuses, because the
+  // book every visitor reads is not a place anything new may land. Reads are
+  // untouched. It comes off when a preview key has a book of its own.
+  // A draft is checked here; an act is checked after its effect, so that an
+  // action which leaves the book is still refused for that reason first.
+  const frozen = () => {
+    record({ decision: audit.DECISION.DENIED, code: FROZEN.error, summary: FROZEN.message });
+    return denied({ ...base, code: FROZEN.error, message: FROZEN.message });
+  };
+  if (publicPreview && SHARED_DEMO_FROZEN && !/[A]/.test(String(callScope)) && /D/.test(String(callScope))) return frozen();
 
   // The approval gate (rules 03 and 04). A tool that carries A in its scope can
   // still have read and draft operations; requiresApproval(args) says whether this
@@ -323,6 +333,7 @@ export async function dispatch({ vertical, tool, args = {}, grants, caller = 'mc
       const row = { ...spec, vertical: vertical.id, tool: tool.name };
       const effect = previewEffect(row);
       if (effect) return refusePreview(effect);
+      if (SHARED_DEMO_FROZEN) return frozen();
     }
     const payload = spec.context ? { ...spec.payload, approval_context: spec.context } : spec.payload;
     const binding = approvals.bindingOf({ vertical: vertical.id, tool: tool.name, action: spec.action, recipient: spec.recipient, channel: spec.channel, words: spec.words, payload });

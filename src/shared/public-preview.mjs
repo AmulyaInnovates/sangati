@@ -51,6 +51,18 @@ export function previewBlocksConnector(tool, op) {
     && upstreamStatus('calendar').configured && upstreamStatus('tasks').configured;
 }
 
+// The shared demo book is frozen while a preview key is being given a book of its
+// own. Until that lands, every visitor with a preview key reads the same book, so
+// anything written into it is visible to the next person. A demo that cannot be
+// written to is a better demo than one that shows a stranger what we typed last
+// night. Reads still work; this is temporary and comes off with the per-key books.
+export const SHARED_DEMO_FROZEN = true;
+
+export const FROZEN = Object.freeze({
+  error: 'PREVIEW_FROZEN',
+  message: 'The shared demo book is frozen while preview keys are given a book of their own: nothing new can be written into a book every visitor can read. Reads still work. Nothing ran.',
+});
+
 export const PREVIEW_ONLY = Object.freeze({
   error: 'PREVIEW_LOCAL_ONLY',
   message: 'The shared preview can only make changes inside its own book. Nothing ran.',
