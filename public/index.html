@@ -722,6 +722,28 @@
     .seqbar .sname{letter-spacing:.1em}
     .slider .ticks{font-size:var(--t-section)}
   }
+
+  /* --- the six tabs: one panel at a time, so the page reads short --- */
+  .seqbar{display:none}
+  .tabs{position:sticky;top:0;z-index:41;display:flex;flex-wrap:wrap;gap:.15rem;
+        background:var(--paper);border-bottom:1px solid var(--line);padding:.45rem 0;margin:0 0 .2rem}
+  .tabbtn{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.16em;text-transform:uppercase;
+          background:none;border:0;border-bottom:2px solid transparent;padding:.5rem .75rem;
+          color:var(--mut);cursor:pointer;font-weight:700}
+  .tabbtn[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc)}
+  .tabbtn:hover{color:var(--ink)}
+  .panel{display:none}
+  body[data-tab="how"] .panel[data-panel="how"],
+  body[data-tab="docs"] .panel[data-panel="docs"],
+  body[data-tab="connect"] .panel[data-panel="connect"],
+  body[data-tab="pricing"] .panel[data-panel="pricing"],
+  body[data-tab="security"] .panel[data-panel="security"],
+  body[data-tab="faq"] .panel[data-panel="faq"]{display:block}
+  .claims{list-style:none;margin:.8rem 0 0;padding:0;max-width:52rem}
+  .claims li{border-top:1px solid var(--line);padding:.7rem 0;font-size:var(--t-small);line-height:1.5}
+  .claims li b{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.16em;
+               text-transform:uppercase;color:var(--acc-text);margin-bottom:.25rem}
+  .claims.no li b{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -740,6 +762,15 @@
     <a class="logo" href="/" aria-label="Sangati, home"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-230.00 -238.00 1223.00 476.00"><g  fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(227.9 -52.0) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg></a>
     <div class="auth" id="auth"><a class="authbtn" href="/account">Sign in</a></div>
   </header>
+
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <button class="tabbtn" type="button" data-tab="how" aria-selected="true">How it works</button>
+    <button class="tabbtn" type="button" data-tab="docs" aria-selected="false">Documents</button>
+    <button class="tabbtn" type="button" data-tab="connect" aria-selected="false">Connect</button>
+    <button class="tabbtn" type="button" data-tab="pricing" aria-selected="false">Pricing</button>
+    <button class="tabbtn" type="button" data-tab="security" aria-selected="false">Security</button>
+    <button class="tabbtn" type="button" data-tab="faq" aria-selected="false">FAQ</button>
+  </nav>
 
   <div class="seqbar" id="seqbar" aria-hidden="true"><span class="ticks" id="seqtick"></span><span class="sname" id="seqname">the yes</span></div>
 
@@ -769,7 +800,7 @@
 
   </section>
 
-  <section class="areas" id="gate">
+  <section class="areas panel" data-panel="how" id="gate">
     <p class="label"><span class="lno">01</span>the yes</p>
     <p class="askonce">It stops. You say yes once. Then that yes is spent.</p>
     <p class="hint">One approval covers one act. It is bound to the exact words and the exact number they go to, it is spent the first time it is used, and it expires if nobody uses it.</p>
@@ -783,7 +814,7 @@
     <p class="hint">That is the whole of it: no card to fill in, no screen to learn. The same record is on your account page, in the list of what it did.</p>
   </section>
 
-  <section class="areas" id="files">
+  <section class="areas panel" data-panel="docs" id="files">
     <p class="label"><span class="lno">02</span>what it makes</p>
     <p class="askonce">Files, not features.</p>
     <p class="hint">Two files made by the live connector from one demo book, then downloaded and opened to check. Sample rows from a demo book: Sharma General Store, seven invoices, Rs 36,850.00 outstanding.</p>
@@ -800,7 +831,7 @@
     <p class="hint">Both come back as signed links that expire, not as public pages. The deck's second slide carries the same seven invoices, and its third says what to do next.</p>
   </section>
 
-  <section class="areas" id="four">
+  <section class="areas panel" data-panel="how" id="four">
     <p class="label"><span class="lno">03</span>four people · the same seven areas</p>
     <ul class="folks">
       <li>
@@ -826,7 +857,7 @@
     </ul>
   </section>
 
-  <section class="areas" id="price">
+  <section class="areas panel" data-panel="pricing" id="price">
     <p class="label"><span class="lno">04</span>the seven areas</p>
     <p class="askonce">Pick how much of your life it holds.</p>
     <!-- One control, not two. The list is the choice, the rail is the same choice
@@ -865,7 +896,7 @@
   </section>
 
 
-  <section class="areas">
+  <section class="areas panel" data-panel="pricing" id="inside">
     <p class="label">what is inside</p>
     <p class="askonce">Every tool, in the open.</p>
     <p class="hint" style="margin-bottom:1.1rem">All <span id="live-hint-tools">76</span> tools and the <span id="live-hint-actions">355</span> actions behind them, area by area. Read from the build itself, so a count here cannot disagree with the one above.</p>
@@ -880,7 +911,7 @@
     </ul>
     <p><button class="browseopen" id="browsebtn" type="button">browse all 76 tools</button></p>
   </section>
-  <section class="band">
+  <section class="band panel" data-panel="pricing" id="promise">
     <div class="halftone" aria-hidden="true"></div>
     <div class="wrap">
       <p>Nothing is sent or paid without one yes.</p>
@@ -890,7 +921,7 @@
 
 
 
-  <section class="areas" id="connect">
+  <section class="areas panel" data-panel="connect" id="connect">
     <p class="label"><span class="lno">05</span>connect</p>
     <p class="askonce">Your work is scattered. One URL holds it.</p>
     <p class="hint" style="margin-bottom:0">A receipt in one app, a reminder in another, an invoice in a third. Sangati keeps one book on our servers, hosted and live in the cloud, and puts it behind one address, so your agent can just ask from anywhere. Nothing of Sangati is installed on your machine. There is no key to copy.</p>
@@ -909,7 +940,7 @@
     <p class="hint" id="connectwhy" style="margin-top:.7rem">Press it to copy the address, then paste it into Claude or ChatGPT as a connector. The app registers itself, a Sangati page asks you once, and you press Allow. The tools that appear are the ones your areas hold.</p>
   </section>
 
-  <section class="areas" id="setup">
+  <section class="areas panel" data-panel="connect" id="setup">
     <p class="label"><span class="lno">06</span>set up in one URL</p>
     <p class="askonce">Pick your client. Copy the line. Paste it.</p>
     <div class="cslide">
@@ -929,7 +960,29 @@
   </section>
 
 
-  <section class="faq" id="faq">
+
+  <section class="areas panel" data-panel="security" id="security">
+    <p class="label"><span class="lno">05</span>security</p>
+    <p class="askonce">One list. The second half matters as much as the first.</p>
+    <ul class="claims">
+      <li><b>Does</b>Holds anything that leaves the book for your tap: a message, another service, money, a deletion, an edit. Bookkeeping inside the book just runs.</li>
+      <li><b>Does</b>Stops the AI approving itself. Only your own tap approves anything.</li>
+      <li><b>Does</b>Says how to take an entry back, in the same answer that added it.</li>
+      <li><b>Does</b>Never deletes a money or tax row. The answer names the correction instead.</li>
+      <li><b>Does</b>Never removes a medical record, and says why in the answer.</li>
+      <li><b>Does</b>Signs you in with Allow, not a key. A key exists only for a client that cannot sign in.</li>
+      <li><b>Does</b>Keeps the book hosted on the cloud, on Vercel with the book in Postgres on AWS us-east-1. A local mode is being built and is not available yet.</li>
+    </ul>
+    <ul class="claims no">
+      <li><b>Does not claim</b>ISO 27001. Sangati is not certified.</li>
+      <li><b>Does not claim</b>SOC 2. There is no report.</li>
+      <li><b>Does not claim</b>An uptime figure. There is no uptime promise.</li>
+      <li><b>Does not claim</b>That it is unhackable. Nothing is.</li>
+      <li><b>Does not claim</b>That it is a registered company. It is not.</li>
+    </ul>
+  </section>
+
+  <section class="faq panel" data-panel="faq" id="faq">
     <p class="label"><span class="lno">07</span>questions</p>
     <p class="askonce">The short answers.</p>
     <div class="faqlist">
@@ -1641,6 +1694,23 @@ else boot();
   // from the end of the draw, not from page load, so a slow load never cuts it short.
   var DRAW_END = 650, HOLD = 1200;
   setTimeout(lift, DRAW_END + HOLD);
+})();
+</script>
+
+<script>
+// One panel at a time. The address keeps the tab, so a link can point at one.
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabbtn'));
+  var names = tabs.map(function (b) { return b.dataset.tab; });
+  function show(name, keepScroll) {
+    if (names.indexOf(name) === -1) name = 'how';
+    document.body.setAttribute('data-tab', name);
+    tabs.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === name)); });
+    try { history.replaceState(null, '', '#' + name); } catch (e) { /* a file:// page has no history */ }
+    if (!keepScroll) window.scrollTo(0, 0);
+  }
+  tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tab); }); });
+  show((location.hash || '').replace('#', ''), true);
 })();
 </script>
 </body>
