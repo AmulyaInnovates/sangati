@@ -761,6 +761,11 @@
   .stepnote{color:var(--mut)}
   .stopline{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.16em;text-transform:uppercase;
             color:var(--acc-text);font-weight:700}
+
+  .anat{margin:1.4rem 0 0}
+  .anat .steps li b{color:var(--mut)}
+  .paynow{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.16em;text-transform:uppercase;
+          color:var(--acc-text);font-weight:700;margin:.6rem 0 0}
 </style>
 </head>
 <body>
@@ -910,6 +915,17 @@
     </ul>
   </section>
 
+    <div class="anat">
+      <p class="wholabel">Every one carries</p>
+      <ol class="steps">
+        <li><b>1</b><p>Your own name, or your shop's, and the address it goes out from.</p></li>
+        <li><b>2</b><p>The amount in words, next to the amount in figures.</p></li>
+        <li><b>3</b><p>The standard trade lines: the goods or work, the rate, the tax where it applies.</p></li>
+        <li><b>4</b><p>A signature block, and the note that says who issued it.</p></li>
+      </ol>
+      <p class="hint">Seven of the eight are PDFs. The monthly deck is a PPTX, because a deck that cannot be edited is a picture of a deck.</p>
+    </div>
+
   <section class="areas panel" data-panel="pricing" id="price">
     <p class="label"><span class="lno">04</span>the seven areas</p>
     <p class="askonce">Pick how much of your life it holds.</p>
@@ -942,6 +958,7 @@
       <p class="payfine">This is a preview: no card is taken, nothing is charged, and nothing is bought.
         It opens a signed demo key, so the dashboard you land on is the real one and the book it opens is a demo.</p>
       <p class="payrow"><button class="cta" id="paygo" type="button">confirm · nothing is charged</button></p>
+      <p class="paynow" id="paynow">Charged now: ₹0</p>
       <p><button class="paycancel" id="payno" type="button">cancel</button></p>
       <p class="paymsg" id="paymsg"></p>
     </div>
@@ -991,6 +1008,7 @@
       <span class="mcp-state" id="connectstate">copies the address</span>
     </p>
     <p class="hint" id="connectwhy" style="margin-top:.7rem">Press it to copy the address, then paste it into Claude or ChatGPT as a connector. The app registers itself, a Sangati page asks you once, and you press Allow. The tools that appear are the ones your areas hold.</p>
+    <p class="hint">If a client shows an old tool list, it is holding a cached copy. Remove the connection and add it again.</p>
   </section>
 
   <section class="areas panel" data-panel="connect" id="setup">
@@ -1082,6 +1100,18 @@
     <details>
       <summary>Is payment open?</summary>
       <p>Not yet. The pay button opens a preview: no card, no charge, nothing bought. It opens a signed demo key so you can see the real dashboard, and the book behind that key is a demo book.</p>
+    </details>
+    <details>
+      <summary>What is in the book?</summary>
+      <p>Your own records, in seven areas: business, finance, time, health, people, everyday and education. Customers, invoices, stock, bills, loans, the calendar, tasks, medicines, appointments, contacts, promises, documents, renewals, the syllabus. Every row is yours, and anything that adds one says how to take it back.</p>
+    </details>
+    <details>
+      <summary>Which documents does it produce?</summary>
+      <p>Eight: cash memo, tax invoice, receipt, quotation, delivery challan, statement, purchase order and a monthly deck. Seven are PDFs; the deck is a PPTX. Each one carries your name, the amount in words, the trade lines and a signature block.</p>
+    </details>
+    <details>
+      <summary>My AI shows an old tool list. Why?</summary>
+      <p>The client is holding a cached copy of the connection. Remove the connection and add it again; the list it reads then is the one your areas hold.</p>
     </details>
     </div>
   </section>
