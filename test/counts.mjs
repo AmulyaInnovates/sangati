@@ -24,7 +24,7 @@ const page = readFileSync(new URL('../public/index.html', import.meta.url), 'utf
 console.log('the page against the catalogue');
 
 await check('the proof strip carries the real totals', () => {
-  const m = /<p class="v">(\d+)<\/p><p class="k">tools · (\d+) actions<\/p>/.exec(page);
+  const m = /<p class="v" id="live-tools">(\d+)<\/p><p class="k">tools · <span id="live-actions">(\d+)<\/span> actions<\/p>/.exec(page);
   assert(m, 'the proof strip was not found');
   assert(Number(m[1]) === TOTAL_TOOLS, `page says ${m[1]} tools, catalogue has ${TOTAL_TOOLS}`);
   assert(Number(m[2]) === TOTAL_ACTIONS, `page says ${m[2]} actions, catalogue has ${TOTAL_ACTIONS}`);
@@ -46,6 +46,20 @@ await check('every area row carries that area\'s real counts', () => {
     assert(row.tools === area.tools, `${area.id}: page says ${row.tools} tools, catalogue has ${area.tools}`);
     assert(row.actions === area.actions, `${area.id}: page says ${row.actions} actions, catalogue has ${area.actions}`);
   }
+});
+
+await check('the numbers the page shows are refreshed from browse.json, not typed once', () => {
+  const browse = JSON.parse(readFileSync(new URL('../public/browse.json', import.meta.url), 'utf8'));
+  for (const id of ['live-tools', 'live-actions', 'live-all-actions', 'live-hint-tools', 'live-hint-actions']) {
+    assert(page.includes('id="' + id + '"'), `the page has no ${id} to fill from browse.json`);
+  }
+  assert(/fetch\('\/browse\.json'/.test(page), 'the page never reads browse.json for its counts');
+  // The markup keeps a number as a fallback for a failed fetch. It has to be the
+  // right one today, or the fallback is a lie the moment the fetch fails.
+  const fallbackTools = /id="live-tools">(\d+)</.exec(page);
+  const fallbackActions = /id="live-actions">(\d+)</.exec(page);
+  assert(fallbackTools && Number(fallbackTools[1]) === browse.total_tools, `the fallback says ${fallbackTools && fallbackTools[1]} tools, the catalogue ${browse.total_tools}`);
+  assert(fallbackActions && Number(fallbackActions[1]) === browse.total_actions, `the fallback says ${fallbackActions && fallbackActions[1]} actions, the catalogue ${browse.total_actions}`);
 });
 
 await check('the picker works from the same counts and the same ladder', () => {

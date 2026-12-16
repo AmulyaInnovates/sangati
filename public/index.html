@@ -757,7 +757,7 @@
       </div>
     </div>
   <div class="proof">
-    <div class="cell"><p class="v">76</p><p class="k">tools · 355 actions</p></div>
+    <div class="cell"><p class="v" id="live-tools">76</p><p class="k">tools · <span id="live-actions">355</span> actions</p></div>
     <div class="cell"><p class="v">7</p><p class="k">areas</p></div>
     <div class="cell"><p class="v">1</p><p class="k">approval, one act</p></div>
     <div class="cell"><p class="v">₹99</p><p class="k">an area, a month</p></div>
@@ -838,7 +838,7 @@
       <li data-id="people"><label><input type="checkbox" data-id="people"><span class="mk" aria-hidden="true"></span><span class="name">People</span><span class="docs">a printed list, when one earns it</span><span class="count"><span class="c1">10 tools</span><span class="c2">37 actions</span></span></label></li>
       <li data-id="everyday"><label><input type="checkbox" data-id="everyday"><span class="mk" aria-hidden="true"></span><span class="name">Everyday</span><span class="docs">notices, warranties, renewals, any document</span><span class="count"><span class="c1">17 tools</span><span class="c2">75 actions</span></span></label></li>
       <li data-id="education"><label><input type="checkbox" data-id="education"><span class="mk" aria-hidden="true"></span><span class="name">Education</span><span class="docs">syllabus, past papers, exam dates</span><span class="count"><span class="c1">6 tools</span><span class="c2">36 actions</span></span></label></li>
-      <li class="allcell" aria-hidden="false"><div class="allinfo"><span class="name">All seven</span><span class="hint2">every area at once, the top of the ladder</span><span class="count"><span class="c1">₹559 a month</span><span class="c2">355 actions</span></span></div></li>
+      <li class="allcell" aria-hidden="false"><div class="allinfo"><span class="name">All seven</span><span class="hint2">every area at once, the top of the ladder</span><span class="count"><span class="c1">₹559 a month</span><span class="c2"><span id="live-all-actions">355</span> actions</span></span></div></li>
     </ul>
       <p class="hint">Tap the areas you need, or move the rail to set how many. The price follows how many you hold, not which ones.</p>
       <div class="slider">
@@ -865,7 +865,7 @@
   <section class="areas">
     <p class="label">what is inside</p>
     <p class="askonce">Every tool, in the open.</p>
-    <p class="hint" style="margin-bottom:1.1rem">All 76 tools and the 355 actions behind them, area by area. Read from the build itself, so a count here cannot disagree with the one above.</p>
+    <p class="hint" style="margin-bottom:1.1rem">All <span id="live-hint-tools">76</span> tools and the <span id="live-hint-actions">355</span> actions behind them, area by area. Read from the build itself, so a count here cannot disagree with the one above.</p>
     <ul class="bars" aria-label="Actions per area, counted from the build">
       <li><span class="bn">Business</span><span class="bt"><span class="bf" style="width:73.2%"></span></span><span class="bv">52</span></li>
       <li><span class="bn">Finance</span><span class="bt"><span class="bf" style="width:78.9%"></span></span><span class="bv">56</span></li>
@@ -1266,6 +1266,34 @@ if (hasSessionHint()) loadClerk();
 
 
 // ---- the browse panel ----------------------------------------------------
+// The counts on this page are read from browse.json, the same file the panel
+// opens, which tools/gen-browse.mjs writes from the registry the API serves. A
+// number typed into the markup goes stale the first time an action is added; this
+// one cannot, because the markup carries nothing but a fallback for a failed fetch.
+(function liveCounts() {
+  const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = String(value); };
+  fetch('/browse.json', { headers: { accept: 'application/json' } })
+    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+    .then((data) => {
+      set('live-tools', data.total_tools);
+      set('live-actions', data.total_actions);
+      set('live-all-actions', data.total_actions);
+      set('live-hint-tools', data.total_tools);
+      set('live-hint-actions', data.total_actions);
+      const sub = document.getElementById('bpsub');
+      if (sub) sub.textContent = 'Seven areas, ' + data.total_actions + ' actions. Pick an area, then a tool, to see what it takes.';
+      const byId = new Map(data.areas.map((a) => [a.id, a]));
+      for (const li of document.querySelectorAll('li[data-id]')) {
+        const area = byId.get(li.getAttribute('data-id'));
+        if (!area) continue;
+        const c1 = li.querySelector('.c1'); const c2 = li.querySelector('.c2');
+        if (c1) c1.textContent = area.tools + (area.tools === 1 ? ' tool' : ' tools');
+        if (c2) c2.textContent = area.actions + ' actions';
+      }
+    })
+    .catch(() => { /* the markup keeps a recent number as a fallback; nothing else changes */ });
+})();
+
 // Every tool in every area, from public/browse.json, which tools/gen-browse.mjs
 // writes from the same registry the API serves. Nothing here is typed by hand, so
 // the panel and the build cannot disagree about what exists or how many there are.
