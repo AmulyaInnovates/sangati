@@ -94,28 +94,6 @@ export default async function handler(req, res) {
     });
     return;
   }
-  // One-off configuration, removed in the very next commit: turn every area on for
-  // the demo book the owner asked to see work end to end. No inputs, no other book,
-  // and safe to call twice. It exists because the books are sealed at rest under a
-  // key that only the deployment holds, so this is the only place the change can be
-  // made without the key leaving it.
-  if (route === 'seed-preview-areas') {
-    if (req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }
-    const book = 'preview';
-    const renews = '2027-12-31';
-    const done = await withBook(() => {
-      for (const area of ['business', 'finance', 'time', 'health', 'people', 'everyday', 'education']) {
-        run(`INSERT INTO licence_rows (id, account, area, status, price_paise, started_at, renews_at)
-             VALUES (?,?,?,?,?,?,?)
-             ON CONFLICT(account, area) DO UPDATE SET status = 'active', renews_at = excluded.renews_at`,
-        `lic_seed_${area}`, book, area, 'active', 0, new Date().toISOString(), renews);
-      }
-      return all('SELECT area, status, renews_at FROM licence_rows WHERE account = ? ORDER BY area', book);
-    }, { account: book });
-    res.setHeader('cache-control', 'no-store');
-    res.status(200).json({ book, rows: done });
-    return;
-  }
   if (route.startsWith('oauth-')) {
     if (!oauthOn()) { res.status(404).json({ error: 'NOT_ENABLED' }); return; }
     if (await limited(req, res, 'oauth:' + (req.headers['x-forwarded-for'] || 'local'))) return;
