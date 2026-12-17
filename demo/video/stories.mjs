@@ -47,55 +47,69 @@ async function business() {
   }];
 
   const lines = [{ description: 'Cement bags', qty: 2, unit_price_paise: 38000 }];
-  const draft = await s.call('draft_invoice', { customer_id: 'Vikram Singh', lines });
+  const draft = await s.call('invoices', { op: 'draft', customer_id: 'Vikram Singh', lines });
   scenes.push({
     kind: 'step',
     label: 'The sale',
     big: `${lines[0].qty} cement bags at ${rupees(lines[0].unit_price_paise)}`,
     sub: `${draft.data.total_display} on credit to ${draft.data.customer}. Drafted, not yet in the books.`,
-    foot: 'draft_invoice · the shop\'s own store',
+    foot: 'invoices · op draft · the shop\'s own store',
   });
 
-  const ask = await s.call('create_invoice_in_billing', { draft_id: draft.data.draft_id });
+  const ask = await s.call('invoices', { op: 'create', draft_id: draft.data.draft_id });
   scenes.push({
     kind: 'step',
     label: 'It stops and asks',
     big: `"${ask.approval.words}"`,
-    sub: 'One yes, bound to those exact words. It expires in ten minutes.',
-    foot: 'create_invoice_in_billing · APPROVAL_REQUIRED',
+    sub: `One yes, bound to those exact words. It expires at ${String(ask.approval.expires_at).slice(11, 16)}: ten minutes after it was asked.`,
+    foot: 'invoices · op create · APPROVAL_REQUIRED',
   });
 
-  const ownerLine = s.approve(ask.approval.id);
+  // The yes, where it actually happens: the approval card on the account page. The
+  // agent cannot give it, and a terminal cannot give it either, because this puts
+  // an invoice in the books. The page's route calls the same decide() this does.
+  await s.approveOnPage(ask.approval.id, 'yes, put it in the books');
   scenes.push({
     kind: 'yes',
-    label: 'Your yes',
+    label: 'Your page',
     big: 'Yes.',
-    sub: 'Said in his own terminal. The agent cannot approve its own request.',
-    foot: ownerLine.replace(' at ', ' · '),
+    sub: `The card on his account page: those words, that customer, ${String(ask.approval.binding).slice(0, 8)}… to bind them. One tap, spent once.`,
+    foot: 'sangati.alpha-forge.dev/account · APPROVED',
   });
 
-  const inv = await s.call('create_invoice_in_billing', { draft_id: draft.data.draft_id, approval_token: ask.approval.id });
+  const inv = await s.call('invoices', { op: 'create', draft_id: draft.data.draft_id, approval_token: ask.approval.id });
   scenes.push({
     kind: 'step',
     label: 'In the books',
     big: `${inv.data.invoice_number} · ${inv.data.total_display}`,
     sub: `Due ${day(inv.data.due_on)}. The same tables his billing pages read.`,
-    foot: 'create_invoice_in_billing · status ok',
+    foot: 'invoices · op create · status ok',
   });
 
-  const dues = await s.call('read_unpaid_invoices', {});
+  const dues = await s.call('invoices', { op: 'unpaid' });
   scenes.push({
     kind: 'step',
     label: 'Now on the dues list',
     big: `${dues.data.count} invoices · ${dues.data.total_due_display}`,
     sub: 'Read back from the same book, with the days past due on each one.',
-    foot: 'read_unpaid_invoices',
+    foot: 'invoices · op unpaid',
   });
 
+  // And the other half of the rule: the reminder to the customer is a send, so it
+  // stops again, and this time the token alone cannot carry it.
+  const reminder = await s.call('invoices', { op: 'remind', invoice_id: inv.data.invoice_number });
+  let blocked = '';
+  try {
+    const again = await s.call('messages', { op: 'send_whatsapp', draft_id: reminder.data.draft_id, approval_token: ask.approval.id });
+    blocked = `refused (${again.error ? again.error.code : again.status})`;
+  } catch (err) {
+    blocked = String(err.message);
+  }
+  console.log(`business close: ${blocked}`);
   scenes.push({
     kind: 'close',
     big: 'One yes. The invoice is in his own book.',
-    sub: 'Nothing went to the customer: the reminder is a draft, and sending it is another yes.',
+    sub: `The reminder is drafted, not sent: ${blocked || 'it waits for its own yes'}. A send is another yes, and only the page can give it.`,
   });
 
   await s.close();

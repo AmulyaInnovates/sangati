@@ -104,10 +104,21 @@ export class Session {
     return envelope;
   }
 
-  // The owner's yes, from the CLI, exactly as a person would give it.
+  // The owner's yes from the CLI. Kept because a story sometimes has to show the
+  // refusal: anything that leaves the book cannot be approved this way any more.
   approve(id) {
     const out = execFileSync(process.execPath, ['bin/sangati.mjs', 'approve', id], { cwd: ROOT, env: this.env, encoding: 'utf8' });
     return out.trim();
+  }
+
+  // The owner's yes on the account page. The page's own route calls exactly this
+  // function with via 'page', so a story that shows the card and this tap is
+  // showing the real path, not a shortcut around it.
+  async approveOnPage(id, words = 'yes, go ahead') {
+    const approvals = await import('../../src/shared/approval.mjs');
+    const res = approvals.decide(id, 'approved', { by: 'owner', via: 'page', words });
+    if (!res.ok) throw new Error(`page approve refused: ${res.code} ${res.message}`);
+    return res.approval;
   }
 
   async close() {
