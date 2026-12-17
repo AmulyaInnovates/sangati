@@ -6,6 +6,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { translate } from '../legacy-names.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -89,7 +90,11 @@ export class Session {
 
   // Call a tool and hand back the envelope, decoded.
   async call(name, args = {}) {
-    const msg = await this.send('tools/call', { name, arguments: args });
+    // The stories were written when each op was its own tool. One place says what
+    // an old name means now: demo/legacy-names.mjs.
+    const t = translate(name, args);
+    if (t.vertical && t.vertical !== this.vertical) throw new Error(`story for ${this.vertical} called ${name}, which is now ${t.vertical}.${t.tool}`);
+    const msg = await this.send('tools/call', { name: t.tool, arguments: t.args });
     const text = msg.result?.content?.[0]?.text;
     if (!text) throw new Error(`${name} returned no text: ${JSON.stringify(msg).slice(0, 300)}`);
     const envelope = JSON.parse(text);
