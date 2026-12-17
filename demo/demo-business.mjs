@@ -137,8 +137,8 @@ for (const t of verticalTools) {
 note(`owner-side gate tools, not counted in the plan's 51: ${gateTools.map((t) => t.name).join(', ')}`);
 
 step('Read the unpaid invoices (R)');
-agentLine(`read_unpaid_invoices ${C.dim('{}')}`);
-const dues = await call(client, 'read_unpaid_invoices', {});
+agentLine(`invoices ${C.dim('{ op: "unpaid" }')}`);
+const dues = await call(client, 'invoices', { op: 'unpaid' });
 const items = dues.data.items;
 say('');
 say(`    ${' '.padEnd(3)}${'customer'.padEnd(18)}${'invoice'.padEnd(11)}${'due'.padEnd(12)}${'days'.padEnd(6)}${'due now'.padStart(10)}`);
@@ -159,8 +159,8 @@ showEnvelope(dues, { fields: [
 
 banner(2, 'Draft the reminder, and watch the gate stop the send');
 step('Draft a dues reminder for the oldest one (D). Template + the shop\'s own facts.');
-agentLine(`draft_followup_message ${C.dim('{ invoice_id: "INV-2411" }')}`);
-const draft = await call(client, 'draft_followup_message', { invoice_id: 'INV-2411' });
+agentLine(`invoices { op: "remind", ${C.dim('{ invoice_id: "INV-2411" }')} }`);
+const draft = await call(client, 'invoices', { op: 'remind', invoice_id: 'INV-2411' });
 say('');
 say(`    ${C.dim('to')}       ${draft.data.to_name} ${C.dim(draft.data.to)} ${C.dim('· ' + draft.data.language)}`);
 say(`    ${C.dim('draft')}    ${draft.data.draft_id}   ${C.dim('nothing sent')}`);
@@ -168,8 +168,8 @@ say(`    ${C.dim('body')}`);
 for (const l of draft.data.body.split('\n')) say('      ' + l);
 
 step('Send it (A). This is where the framework earns its keep.');
-agentLine(`send_whatsapp_message ${C.dim(`{ draft_id: "${draft.data.draft_id}" }`)}`);
-const asked = await call(client, 'send_whatsapp_message', { draft_id: draft.data.draft_id });
+agentLine(`messages ${C.dim(`{ op: "send_whatsapp", draft_id: "${draft.data.draft_id}" }`)}`);
+const asked = await call(client, 'messages', { op: 'send_whatsapp', draft_id: draft.data.draft_id });
 serverLine(`${C.yellow('APPROVAL_REQUIRED')} ${C.dim('· status=' + asked.status)}`);
 say('');
 say('    ' + C.yellow('┌─ one yes, bound to exactly this ─────────────────────────────────────────────┐'));
@@ -185,70 +185,63 @@ note('the exact words are in the approval, not "may I send reminders". Change on
 
 // ---------------------------------------------------------------------------
 
-banner(3, 'The approval moment: the agent cannot approve itself');
+banner(3, 'The yes cannot come from the agent, and a send cannot be approved in a terminal');
 step('The agent tries to approve its own request through the gate tool');
 agentLine(`gate_decide ${C.dim(`{ approval_id: "${asked.approval.id}", decision: "approved" }`)}`);
-const selfApprove = await call(client, 'gate_decide', { approval_id: asked.approval.id, decision: 'approved' });
+const selfApprove = await call(client, 'gate_decide', { approval_id: asked.approval.id, decision: 'approved', said: 'yes, send it' });
 serverLine(`${C.red(selfApprove.error.code)} ${C.dim('·')} ${selfApprove.error.message}`);
-note('gate:owner is not in the agent\'s scopes. The approval has to come from the owner.');
+note('gate:owner is not in the agent\'s scopes, so the agent cannot even ask the gate.');
 
-step('The owner taps yes (the CLI is the phone here)');
+step('A terminal tries to approve the same send');
 agentLine(C.dim(`$ sangati approve ${asked.approval.id}`));
-const approveOut = execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'bin/sangati.mjs', 'approve', asked.approval.id], { cwd: ROOT, encoding: 'utf8' }).trim();
-ownerLine(approveOut);
+let cliOut = '';
+let cliCode = 0;
+try {
+  cliOut = execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'bin/sangati.mjs', 'approve', asked.approval.id], { cwd: ROOT, encoding: 'utf8' }).trim();
+} catch (err) {
+  cliCode = err.status || 1;
+  cliOut = String(err.stdout || err.stderr || '').trim();
+}
+ownerLine(cliOut);
+say(`    ${C.dim('exit')} ${cliCode}`);
+note('a message leaves the account, so only the owner\'s own tap on the signed-in page approves it. A terminal is refused by name, and the approval is still waiting.');
 
-step('Now the agent sends again, carrying the token');
-agentLine(`send_whatsapp_message ${C.dim(`{ draft_id: "${draft.data.draft_id}", approval_token: "${asked.approval.id}" }`)}`);
-const sent = await call(client, 'send_whatsapp_message', { draft_id: draft.data.draft_id, approval_token: asked.approval.id });
-serverLine(`${C.green('SENT')} ${C.dim('· status=' + sent.status)}`);
-showEnvelope(sent, { fields: [
-  { path: 'data.message_id', label: 'message id' },
-  { path: 'data.to', label: 'to' },
-  { path: 'data.transport', label: 'transport' },
-  { path: 'data.delivery_status', label: 'delivery' },
-  { path: 'data.file', label: 'outbox file' },
-  { path: 'source', label: 'source' },
-  { path: 'timestamp', label: 'timestamp' },
-]});
-note(sent.data.note);
-
-step('One approval, one act: the same token a second time');
-const again = await call(client, 'draft_followup_message', { invoice_id: 'INV-2411' });
-note(`drafted the same words again as ${again.data.draft_id}, so the binding is identical`);
-agentLine(`send_whatsapp_message ${C.dim(`{ draft_id: "${again.data.draft_id}", approval_token: "${asked.approval.id}" }`)}`);
-const replay = await call(client, 'send_whatsapp_message', { draft_id: again.data.draft_id, approval_token: asked.approval.id });
-serverLine(`${C.red(replay.error.code)} ${C.dim('·')} ${replay.error.message}`);
+step('The agent tries the token anyway');
+agentLine(`messages ${C.dim(`{ op: "send_whatsapp", draft_id: "${draft.data.draft_id}", approval_token: "${asked.approval.id}" }`)}`);
+const sentTry = await call(client, 'messages', { op: 'send_whatsapp', draft_id: draft.data.draft_id, approval_token: asked.approval.id });
+serverLine(`${C.red(sentTry.error.code)} ${C.dim('·')} ${sentTry.error.message}`);
+note('nothing left the book: no message, no outbox row, no money moved. That is the whole point of the gate.');
 
 // ---------------------------------------------------------------------------
 
-banner(4, 'Change one word and the approval no longer covers it');
-step('Draft for the next customer, and let the owner approve those words');
-agentLine(`draft_followup_message ${C.dim('{ invoice_id: "INV-2412" }')}`);
-const draft2 = await call(client, 'draft_followup_message', { invoice_id: 'INV-2412' });
-agentLine(`send_whatsapp_message ${C.dim(`{ draft_id: "${draft2.data.draft_id}" }`)}`);
-const asked2 = await call(client, 'send_whatsapp_message', { draft_id: draft2.data.draft_id });
-note(`approval ${asked2.approval.id} requested for ${draft2.data.to_name}`);
+banner(4, 'The lane that does run: a row inside the book, approved in the chat');
+step('A connection with the grants the hosted surface hands out: the area plus gate:chat');
+const chatClient = await connect('business:R,business:D,business:A,gate:read,gate:chat', 'hosted-surface');
+agentLine(`customers ${C.dim('{ op: "add", name: "Demo Walk-in" }')}`);
+const askAdd = await call(chatClient, 'customers', { op: 'add', name: 'Demo Walk-in' });
+serverLine(`${C.yellow(String(askAdd.status).toUpperCase())} ${C.dim('·')} ${askAdd.approval ? askAdd.approval.id + ' ' + C.dim('· decide: ' + (askAdd.approval.decide_where || 'chat')) : ''}`);
+note('a row in the shop\'s own book can be approved in the chat, because nothing leaves the account.');
 
-step('The owner approves those words');
-ownerLine(`$ sangati approve ${asked2.approval.id}`);
-const approveOut2 = execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'bin/sangati.mjs', 'approve', asked2.approval.id], { cwd: ROOT, encoding: 'utf8' }).trim();
-say('    ' + approveOut2);
+step('The owner says yes in that chat, and the row lands');
+agentLine(`gate_decide ${C.dim(`{ approval_id: "${askAdd.approval.id}", decision: "approved" }`)}`);
+const decidedAdd = await call(chatClient, 'gate_decide', { approval_id: askAdd.approval.id, decision: 'approved', said: 'yes, add it' });
+serverLine(`${C.green(String(decidedAdd.status || 'ok').toUpperCase())} ${C.dim('·')} ${decidedAdd.approval ? decidedAdd.approval.status : ''}`);
+agentLine(`customers ${C.dim(`{ op: "add", name: "Demo Walk-in", approval_token: "${askAdd.approval.id}" }`)}`);
+const added = await call(chatClient, 'customers', { op: 'add', name: 'Demo Walk-in', approval_token: askAdd.approval.id });
+serverLine(`${C.green(String(added.status).toUpperCase())} ${C.dim('·')} ${added.made ? 'made ' + added.made.id : ''}`);
+say(`    ${C.dim('customer')}  ${added.data.customer_id}  ${added.data.name}`);
+for (const l of wrap(String(added.data.undo || ''), 84)) say(`    ${C.dim('undo')}      ${l}`);
+note('every row that adds something says in the same answer how to take it back.');
 
-step('Then someone edits the draft before it goes out');
-const { run } = await import('../src/shared/db.mjs');
-run('UPDATE biz_drafts SET body = body || ? WHERE id = ?', '\n(P.S. Kal dukaan 4 baje band ho jayegi.)', draft2.data.draft_id);
-ownerLine(C.dim(`$ sqlite3 data/sangati.db "UPDATE biz_drafts SET body = body || '…' WHERE id = '${draft2.data.draft_id}'"`));
-note('one line added to the message after the yes');
-const mismatched = await call(client, 'send_whatsapp_message', { draft_id: draft2.data.draft_id, approval_token: asked2.approval.id });
-serverLine(`${C.red(mismatched.error.code)} ${C.dim('·')} ${mismatched.error.message}`);
-
-step('The audit log: every call above, in order, with its source');
-const { recent, lines } = await import('../src/shared/audit.mjs');
-const rows = recent(9);
-say('');
-for (const r of rows) for (const l of lines(r, { width: 106 })) say('  ' + l);
-
-// ---------------------------------------------------------------------------
+step('Deleting the row is not a chat decision: it waits for the page');
+agentLine(`customers ${C.dim(`{ op: "delete", customer_id: "${added.data.customer_id}" }`)}`);
+const delAsk = await call(chatClient, 'customers', { op: 'delete', customer_id: added.data.customer_id });
+serverLine(`${C.yellow(String(delAsk.status).toUpperCase())} ${C.dim('·')} ${delAsk.approval ? delAsk.approval.id + ' ' + C.dim('· decide: ' + (delAsk.approval.decide_where || 'page')) : ''}`);
+agentLine(`gate_decide ${C.dim(`{ approval_id: "${delAsk.approval.id}", decision: "approved" }`)}`);
+const delDecide = await call(chatClient, 'gate_decide', { approval_id: delAsk.approval.id, decision: 'approved', said: 'yes, remove it' });
+serverLine(`${C.red(String((delDecide.error && delDecide.error.code) || 'OK').toUpperCase())} ${C.dim('·')} ${(delDecide.error && delDecide.error.message) || ''}`);
+note('an undoable delete is still the owner\'s decision, so a chat cannot make it: the same rule as a send, and the row is still there.');
+await chatClient.close();
 
 banner(5, 'The automation lane, the scopes, and a refusal by name');
 step('The daily dues rule runs: drafts queued, nothing sent');
@@ -263,16 +256,16 @@ note('the rule only drafts. Each of those still needs its own yes before anythin
 
 step('A narrower connection: read-only, no draft, no act');
 const roClient = await connect('business:R', 'readonly-agent');
-const denied1 = await call(roClient, 'draft_followup_message', { invoice_id: 'INV-2414' });
+const denied1 = await call(roClient, 'invoices', { op: 'remind', invoice_id: 'INV-2414' });
 serverLine(`${C.red(denied1.error.code)} ${C.dim('·')} ${denied1.error.message}`);
-const denied2 = await call(roClient, 'send_whatsapp_message', { draft_id: draft.data.draft_id });
+const denied2 = await call(roClient, 'messages', { op: 'send_whatsapp', draft_id: draft.data.draft_id });
 serverLine(`${C.red(denied2.error.code)} ${C.dim('·')} ${denied2.error.message}`);
 note('same server, same store, different grant. The tool never runs.');
 await roClient.close();
 
 step('A wrong argument is refused by name, instead of inventing an invoice');
-agentLine(`create_invoice_in_billing ${C.dim('{ draft_id: "..." }')}`);
-const wrongArg = await call(client, 'create_invoice_in_billing', { draft_id: draft.data.draft_id });
+agentLine(`invoices ${C.dim('{ op: "create", draft_id: "..." }')}`);
+const wrongArg = await call(client, 'invoices', { op: 'create', draft_id: draft.data.draft_id });
 serverLine(`${C.grey(wrongArg.status.toUpperCase())} ${C.dim('·')} ${wrongArg.error.code}`);
 showEnvelope(wrongArg, { fields: [
   { path: 'error.code', label: 'code' },
@@ -282,7 +275,7 @@ note('no tool invents a row to fill the gap: it names what it could not do, and 
 
 say('');
 say(C.cyan('━'.repeat(98)));
-say(`${C.cyan('━')} ${C.bold('done')} ${C.dim('· read · draft · approval · send · replay blocked · mismatch caught · refusals named')}`);
+say(`${C.cyan('━')} ${C.bold('done')} ${C.dim('· read · draft · approval asked · terminal refused · token refused · undo named · refusals by name')}`);
 say(C.cyan('━'.repeat(98)));
 say('');
 

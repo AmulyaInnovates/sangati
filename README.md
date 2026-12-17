@@ -129,34 +129,38 @@ granted by default, so an agent connection cannot approve its own request.
 An act does not act. It stops and asks, and the ask is bound:
 
 ```
-send_whatsapp_message { draft_id }
+messages { op: "send_whatsapp", draft_id: "drf_42f5a291" }
   -> APPROVAL_REQUIRED
-     approval   apr_48276312
+     approval   apr_b1d42ce9
      action     send_whatsapp_message
-     recipient  +919000000011
+     recipient  +919000000011  (Ramesh Yadav)
      channel    whatsapp
-     expires    2026-12-10T23:35:05+05:30      (10 min, then it is dead)
-     binding    sha256(vertical, tool, action, recipient, channel, words, payload)
-     words      the exact body that will be sent
+     expires    2026-12-17T10:04:03+05:30      (10 min, then it is dead)
+     binding    4dd9f987864775599e23a36adfd6349f…  sha256 of words+recipient+action
+     words      नमस्ते Ramesh Yadav जी,…
 ```
+
+That block is copied from a real run of `npm run demo`, not written by hand.
 
 * **Bound.** The binding is a hash of those exact words, that exact recipient, that action.
   Change one word after the yes and the token stops matching: `APPROVAL_MISMATCH`, nothing
-  sent. Part 4 of the demo does this on purpose.
+  sent. Part 3 of the demo shows the token refused while the approval is still pending.
 * **Single use.** One approval, one act. A second call with the same token returns
   `APPROVAL_ALREADY_USED`.
 * **Expires.** 10 minutes by default (`SANGATI_APPROVAL_TTL_MIN`), which is what the page
   promises. An expired approval is marked expired and refused.
-* **Owner only.** The agent's connection cannot call `gate_decide` without `gate:owner`. The
-  yes comes from the owner's side: `sangati approve <id>` on the command line, or the
-  `gate_decide` tool from a console that holds `gate:owner`.
+* **Owner only.** The agent's connection cannot call `gate_decide` without `gate:chat`, and a
+  row in the owner's own book is the most a chat may approve. Anything that leaves the book, or
+  takes a row off it, needs the owner's own tap on the signed-in page: `sangati approve <id>`
+  on the command line is refused for those with `PAGE_REQUIRED`, and the approval stays
+  waiting. Part 3 and part 4 of the demo show both sides of that rule.
 
 Owner side, from a terminal:
 
 ```bash
 node bin/sangati.mjs pending                  # what is waiting, with the words and the number
-node bin/sangati.mjs approve apr_48276312     # the tap
-node bin/sangati.mjs deny apr_48276312 --note "he is coming in on Sunday"
+node bin/sangati.mjs approve apr_b1d42ce9     # a row in the book; a send is refused here with PAGE_REQUIRED
+node bin/sangati.mjs deny apr_b1d42ce9 --note "he is coming in on Sunday"
 ```
 
 ### Standing rules
