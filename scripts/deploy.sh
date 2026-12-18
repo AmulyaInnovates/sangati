@@ -15,7 +15,11 @@ LOG=/tmp/sangati-deploy.log
 
 if [ -f "$STATE" ]; then
   RUNNING=$(cut -d' ' -f1 "$STATE")
-  if kill -0 "$RUNNING" 2>/dev/null; then
+  # A killed deploy can leave a zombie behind, and kill -0 succeeds for a zombie, so
+  # a dead deploy would look alive and refuse every later deploy. A zombie is not a
+  # running deploy: its state is Z, and that is the check that tells them apart.
+  STATE_CHAR=$(ps -o stat= -p "$RUNNING" 2>/dev/null | cut -c1 || true)
+  if kill -0 "$RUNNING" 2>/dev/null && [ "${STATE_CHAR:-Z}" != "Z" ]; then
     echo "a deploy is already running (pid $RUNNING). Wait for it: npm run deploy:wait" >&2
     exit 1
   fi
