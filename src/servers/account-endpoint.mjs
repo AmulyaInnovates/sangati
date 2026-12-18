@@ -18,7 +18,7 @@ import { cors, limited, ready, tooBig } from '../../api/_remote.mjs';
 import { withBook, withDurable, durableUrl } from '../shared/book-store.mjs';
 import { bookAccountFor } from '../shared/book-binding.mjs';
 import { verifySession } from '../../api/_clerk.mjs';
-import { entitledAreas } from '../shared/entitlements.mjs';
+import { entitledAreas, ensureEarlyAccess } from '../shared/entitlements.mjs';
 import { AREAS as ALL_AREAS } from '../shared/licence.mjs';
 import { buildAccountServer } from './account.mjs';
 import { withEntitledAreas } from '../shared/licence.mjs';
@@ -104,10 +104,16 @@ export function makeAccountHandler({ verify = verifySession, limit = limited, re
           seen.add('account');
           run("INSERT INTO settings (key, value) VALUES ('mcp_areas', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify([...seen]));
         } catch { /* a mark is a convenience, never a reason to refuse a call */ }
+        // An account seen here for the first time, before payments open, is given
+        // every area free, as real licence rows. Without this a person can sign
+        // in, connect, and find all seven areas switched off with no way to put
+        // one on, because the page can remove an area but cannot add one.
+        const granted = ensureEarlyAccess(account);
+        if (granted.granted) process.stderr.write(`[sangati-account-http] early access: granted ${granted.granted} areas to ${account}\n`);
         // Every area's tools are on the connection, whatever the book says, so a
         // connector that has just been approved has something to show. What the
         // book decides is whether a call does the work or answers with one plain
-        // sentence saying the area is not on yet and where to turn it on.
+        // sentence saying the area is off and that it can come back when payments open.
         const areas = entitledAreas(account);
         const { server } = buildAccountServer({ account, areas: ALL_AREAS, active: areas, caller: `http:${account}`, log: (m) => process.stderr.write(`[sangati-account-http] ${m}\n`) });
         const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });

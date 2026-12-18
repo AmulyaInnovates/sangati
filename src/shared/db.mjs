@@ -463,7 +463,7 @@ CREATE INDEX IF NOT EXISTS oauth_tokens_family ON oauth_tokens(family);
 CREATE TABLE IF NOT EXISTS licence_rows (
   id TEXT PRIMARY KEY, account TEXT NOT NULL, area TEXT NOT NULL,
   status TEXT NOT NULL, price_paise INTEGER NOT NULL, started_at TEXT NOT NULL,
-  renews_at TEXT, token TEXT, UNIQUE(account, area));
+  renews_at TEXT, token TEXT, note TEXT, UNIQUE(account, area));
 `;
 
 // One book per account. A book is a SQLite file with its own dirty flag and its
@@ -604,6 +604,9 @@ function openSchema(handle = currentBook().db) {
     // was owed.
     'ALTER TABLE biz_invoices ADD COLUMN written_off_on TEXT',
     'ALTER TABLE biz_invoices ADD COLUMN written_off_reason TEXT',
+    // Why an area is on an account, when no money changed hands: early access
+    // before payments open is a grant, and the row has to say so.
+    'ALTER TABLE licence_rows ADD COLUMN note TEXT',
     // A receipt is a numbered document a shop files, so a payment carries its own
     // serial the way an invoice does. Additive: a row written before this keeps a
     // NULL and goes on printing the id it always printed, because renumbering a

@@ -101,22 +101,28 @@ const otherTransport = new StreamableHTTPClientTransport(new URL(base), { reques
 const otherClient = new Client({ name: 'sangati-e2e-other', version: '0.0.1' }, { capabilities: {} });
 await otherClient.connect(otherTransport);
 const otherTools = (await otherClient.listTools()).tools.map((t) => t.name);
-const otherOwnCall = await otherClient.callTool({ name: 'finance_books', arguments: { op: 'read' } });
+const otherOwnCall = await otherClient.callTool({ name: 'finance_books', arguments: { op: 'summary' } });
 const otherBorrowed = await otherClient.callTool({ name: 'business_customers', arguments: { op: 'top', limit: 5 } });
-ok('a second account lists the same tools, its own area answers, and the first account\'s area answers with the sentence',
-  otherTools.includes('finance_books') && !/not active on this Sangati book yet/.test(JSON.stringify(otherOwnCall)) && /not active on this Sangati book yet/.test(JSON.stringify(otherBorrowed)),
+ok('a second account lists the same tools and both areas answer in its own book',
+  otherTools.includes('finance_books') && !otherOwnCall.isError && !otherBorrowed.isError,
   `${otherTools.length} tools | ${JSON.stringify(otherBorrowed).slice(0, 160)}`);
 await otherClient.close();
 
-// ---- no entitlement -------------------------------------------------------
+// ---- an account that is granted nothing ----------------------------------
+// Before payments open a first-time account is given all seven, so the way to see
+// the refusal is to say payments are open: then nothing is granted and the
+// sentence has to be one a person can act on.
+process.env.SANGATI_PAYMENTS_OPEN = '1';
 const emptyTransport = new StreamableHTTPClientTransport(new URL(base), { requestInit: { headers: { authorization: 'Bearer token-nobody' } } });
 const emptyClient = new Client({ name: 'sangati-e2e-empty', version: '0.0.1' }, { capabilities: {} });
 await emptyClient.connect(emptyTransport);
 const emptyNames = (await emptyClient.listTools()).tools.map((t) => t.name);
 const emptyCall = await emptyClient.callTool({ name: 'business_customers', arguments: { op: 'top', limit: 5 } });
-ok('an account with no area in force still connects, and every call tells it how to turn one on',
-  emptyNames.length > 70 && /not active on this Sangati book yet/.test(JSON.stringify(emptyCall)) && /sangati\.alpha-forge\.dev\/account/.test(JSON.stringify(emptyCall)),
-  `${emptyNames.length} tools | ${JSON.stringify(emptyCall).slice(0, 200)}`);
+const emptyText = JSON.stringify(emptyCall);
+ok('an account granted nothing still connects, and every call says what is true and what can be done',
+  emptyNames.length > 70 && /switched off on this account, so nothing ran/.test(emptyText) && /when payments open/.test(emptyText) && !/account page/.test(emptyText),
+  `${emptyNames.length} tools | ${emptyText.slice(0, 200)}`);
+delete process.env.SANGATI_PAYMENTS_OPEN;
 await emptyClient.close();
 
 app.close();

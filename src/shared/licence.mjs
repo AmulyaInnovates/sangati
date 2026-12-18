@@ -63,19 +63,19 @@ export function anyRows() {
   return (get('SELECT count(*) AS n FROM licence_rows')?.n || 0) > 0;
 }
 
-export function grant({ account, area, pricePaise = null, startedAt = null, renewsAt = null, status = 'active' }) {
+export function grant({ account, area, pricePaise = null, startedAt = null, renewsAt = null, status = 'active', note = null }) {
   if (!AREAS.includes(area)) throw new Error(`Unknown area "${area}". Try: ${AREAS.join(', ')}.`);
   if (!STATUSES.includes(status)) throw new Error(`Unknown status "${status}". Try: ${STATUSES.join(', ')}.`);
   const existing = rowFor(account, area);
   const price = pricePaise == null ? PAISE[1] : Number(pricePaise);
   if (existing) {
-    run('UPDATE licence_rows SET status = ?, price_paise = ?, renews_at = ? WHERE id = ?',
-      status, price, renewsAt, existing.id);
+    run('UPDATE licence_rows SET status = ?, price_paise = ?, renews_at = ?, note = COALESCE(?, note) WHERE id = ?',
+      status, price, renewsAt, note, existing.id);
     return { ...byId(existing.id), updated: true };
   }
   const id = newId('lic');
-  run('INSERT INTO licence_rows (id, account, area, status, price_paise, started_at, renews_at) VALUES (?,?,?,?,?,?,?)',
-    id, account, area, status, price, startedAt || nowIso(), renewsAt);
+  run('INSERT INTO licence_rows (id, account, area, status, price_paise, started_at, renews_at, note) VALUES (?,?,?,?,?,?,?,?)',
+    id, account, area, status, price, startedAt || nowIso(), renewsAt, note);
   return { ...byId(id), created: true };
 }
 
@@ -171,7 +171,7 @@ export function checkFor(area) {
       ok: false,
       row: null,
       reason: 'not on this account',
-      message: `${area} is not on this account's plan. Buy or renew the area on the account page, and the same connection picks it up on the next call. Nothing ran.`,
+      message: `${area} is switched off on this account, so nothing ran. It can be switched back on when payments open; every other area on the account keeps working.`,
     };
   }
   const raw = String(process.env.SANGATI_LICENCE || '').trim();
@@ -182,7 +182,7 @@ export function checkFor(area) {
       ok: false,
       row: null,
       reason: 'no key',
-      message: `${area} is not licensed on this account (no licence key). Buy the area, then ask again. Nothing ran.`,
+      message: `${area} needs a licence key on this connection and this one does not carry it. Nothing ran.`,
     };
   }
   const check = verifyToken(raw);
@@ -192,7 +192,7 @@ export function checkFor(area) {
       ok: false,
       row: null,
       reason: check.reason,
-      message: `${area} is not licensed on this account (${check.reason}). Buy the area, then ask again. Nothing ran.`,
+      message: `${area} is not covered by this key (${check.reason}). Nothing ran.`,
     };
   }
   const licensed = areasOf(check.payload);

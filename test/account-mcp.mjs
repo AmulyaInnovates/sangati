@@ -53,7 +53,7 @@ async function rowsFor(account) {
 await setStatus('qa-account', 'business', 'active');
 await grant('qa-other', 'everyday');
 
-const tokens = { 'qa-token': 'qa-account', 'other-token': 'qa-other', 'empty-token': 'qa-nobody' };
+const tokens = { 'qa-token': 'qa-account', 'other-token': 'qa-other', 'empty-token': 'qa-nobody', 'paid-token': 'qa-paid' };
 const verify = async (token) => (tokens[token] ? { ok: true, sub: tokens[token] } : { ok: false, reason: 'not a session token' });
 const handler = makeAccountHandler({ verify });
 
@@ -91,47 +91,73 @@ ok('a connection with no sign-in is refused', bare.status === 401, String(bare.s
 ok('the refusal points at the protected-resource metadata', /resource_metadata/.test(String(bare.headers.get('www-authenticate'))), String(bare.headers.get('www-authenticate')));
 
 const text = (r) => (r && r.content ? r.content.map((c) => c.text || '').join(' ') : '');
-const NOT_ON = /not active on this Sangati book yet/;
+const NOT_ON = /switched off on this account, so nothing ran/;
+const NOT_A_DEAD_END = (t) => !/account page/i.test(t) || /when payments open/i.test(t);
 
-// 2. Every area's tools are on the connection. What the book decides is whether a
-//    call does the work or answers with one sentence saying where to turn it on.
+// 2. Every area's tools are on the connection, and an area that is on answers with
+//    data. A first sight of a signed-in account puts all seven on it (test 4).
 const mine = await connect('qa-token');
 let listed = await names(mine);
 ok('a connection lists every area\'s tools, not only the ones in force',
   listed.includes(`business_${businessTool}`) && listed.includes(`everyday_${everydayTool}`), listed.join(','));
-const notOnYet = text(await mine.callTool({ name: `everyday_${everydayTool}`, arguments: { op: 'read' } }));
-ok('a call to an area not in force answers with one sentence naming the account page',
-  NOT_ON.test(notOnYet) && /sangati\.alpha-forge\.dev\/account/.test(notOnYet), notOnYet.slice(0, 200));
+const working = text(await mine.callTool({ name: `business_${businessTool}`, arguments: { op: 'unpaid' } }));
+const workingJson = (() => { try { return JSON.parse(working); } catch { return null; } })();
+ok('a call to an area that is on answers with data, not a sentence about settings',
+  workingJson && workingJson.status === 'ok' && Array.isArray(workingJson.data && workingJson.data.items), working.slice(0, 160));
 
-// 3. Another person's connection lists the same tools and refuses the same way.
+// 3. Another person's connection lists the same tools and works in its own book.
 const other = await connect('other-token');
 const theirs = await names(other);
 const theirBusiness = text(await other.callTool({ name: `business_${businessTool}`, arguments: { op: 'unpaid' } }));
-ok('a second account lists the same tools and is refused in the same words',
-  theirs.includes(`business_${businessTool}`) && NOT_ON.test(theirBusiness), `${theirs.length} tools | ${theirBusiness.slice(0, 120)}`);
+ok('a second account lists the same tools and its own call works too',
+  theirs.includes(`business_${businessTool}`) && !NOT_ON.test(theirBusiness), `${theirs.length} tools | ${theirBusiness.slice(0, 120)}`);
 
-// 4. An account with nothing in force still connects and can say what to do.
+// 4. Early access: a signed-in account seen for the first time, before payments
+//    open, is given every area free as real licence rows, and a real call returns
+//    data rather than a sentence about a page that cannot help.
+const { entitledAreas, earlyAccessState } = await import('../src/shared/entitlements.mjs');
+const { revoke } = await import('../src/shared/licence.mjs');
 const empty = await connect('empty-token');
 const emptyTools = await names(empty);
-const emptyCall = text(await empty.callTool({ name: `everyday_${everydayTool}`, arguments: { op: 'read' } }));
-ok('an account with no area connects, lists the tools and is told how to turn one on',
-  emptyTools.length > 10 && NOT_ON.test(emptyCall), `${emptyTools.length} tools | ${emptyCall.slice(0, 140)}`);
+const earlyCall = await empty.callTool({ name: `business_${businessTool}`, arguments: { op: 'unpaid' } })
+  .then((r) => JSON.parse((r.content || []).map((c) => c.text || '').join(' ')))
+  .catch((e) => ({ error: { code: 'THREW', message: e.message } }));
+ok('a first-time signed-in account connects and lists every area', emptyTools.length > 10, `${emptyTools.length} tools`);
+ok('and its first call returns data instead of a refusal', earlyCall.status === 'ok', JSON.stringify(earlyCall).slice(0, 200));
+const earlyRows = await withBook(() => db.all("SELECT area, status, price_paise, note FROM licence_rows WHERE account = 'qa-nobody'"), { account: 'qa-nobody' });
+ok('the grant is real licence rows: seven areas, active, price 0, with the reason on the row',
+  earlyRows.length === 7 && earlyRows.every((r) => r.status === 'active' && Number(r.price_paise) === 0 && /early access/.test(String(r.note))),
+  JSON.stringify(earlyRows.slice(0, 2)));
+const decision = await withBook(() => earlyAccessState(), { account: 'qa-nobody' });
+const mineAreas = await withBook(() => entitledAreas('qa-nobody'), { account: 'qa-nobody' });
+ok('the decision is recorded once in the book', /granted/.test(String(decision)), String(decision));
+ok('the areas are the seven the gate knows', mineAreas.length === 7, mineAreas.join(','));
 
-// 5. An upgrade shows up on the same connection, with no reconnect.
-await grant('qa-account', 'everyday');
-const afterUpgrade = text(await mine.callTool({ name: `everyday_${everydayTool}`, arguments: { op: 'read' } }));
-ok('buying another area turns the same tool on without reconnecting', !NOT_ON.test(afterUpgrade), afterUpgrade.slice(0, 160));
+// 4b. Revoking an area afterwards still works, and stays revoked: the grant is a
+//     grant, not a bypass, and it does not repeat itself on the next call.
+await withBook(() => revoke('qa-nobody', 'people'), { account: 'qa-nobody' });
+const peopleTool = emptyTools.find((n) => n.startsWith('people_'));
+const afterRevoke = text(await empty.callTool({ name: peopleTool, arguments: { op: 'read' } }));
+ok('a revoked area is switched off and says so without sending anyone to the account page',
+  NOT_ON.test(afterRevoke) && NOT_A_DEAD_END(afterRevoke) && /payments open/.test(afterRevoke), afterRevoke.slice(0, 220));
+const stillOn = text(await empty.callTool({ name: `everyday_${everydayTool}`, arguments: { op: 'read' } }));
+ok('the other areas on the same connection keep working', !NOT_ON.test(stillOn), stillOn.slice(0, 140));
+const peopleRows = await withBook(() => db.all("SELECT area FROM licence_rows WHERE account = 'qa-nobody'"), { account: 'qa-nobody' });
+ok('the revocation is not undone by the next call', !peopleRows.some((r) => r.area === 'people'), peopleRows.map((r) => r.area).join(','));
 
-// 6. A lapse turns it off the same way.
-await setStatus('qa-account', 'business', 'lapsed');
-const afterLapse = text(await mine.callTool({ name: `business_${businessTool}`, arguments: { op: 'unpaid' } }));
-ok('a lapsed area answers with the same sentence on the same connection', NOT_ON.test(afterLapse), afterLapse.slice(0, 160));
-await setStatus('qa-account', 'business', 'active');
+// 4c. With payments open, nothing is granted: an area is bought, and until it is
+//     the refusal still tells the truth about what can be done.
+process.env.SANGATI_PAYMENTS_OPEN = '1';
+const paid = await connect('paid-token');
+const paidTools = await names(paid);
+const beforeBuy = text(await paid.callTool({ name: `business_${businessTool}`, arguments: { op: 'unpaid' } }));
+ok('with payments open a new account is not granted anything, and the sentence stays honest',
+  paidTools.length > 10 && NOT_ON.test(beforeBuy) && /payments open/.test(beforeBuy) && !/account page/i.test(beforeBuy), beforeBuy.slice(0, 220));
+delete process.env.SANGATI_PAYMENTS_OPEN;
 
 // 7. Signing in grants no Google service: the Google leaves refuse by name while
 //    the local book keeps working. Calendar on its own reads the local calendar,
 //    which is this account's own record, not Google's.
-await grant('qa-account', 'time');
 const withTime = await connect('qa-token');
 const listedWithTime = await names(withTime);
 const connectName = listedWithTime.find((n) => n === 'time_connect' || n === 'connect');

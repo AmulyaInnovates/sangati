@@ -12,14 +12,15 @@ import { VERTICALS_BY_ID } from '../shared/verticals.mjs';
 import { registerGateTools, registerVerticalTools } from '../shared/registry.mjs';
 import { ScopeSet } from '../shared/scopes.mjs';
 
-const ACCOUNT_PAGE = 'https://sangati.alpha-forge.dev/account';
-
+// A person reading this has to be able to do something with it. Until payments
+// open there is no button anywhere that adds an area back, so the sentence says
+// that plainly rather than sending them to a page that cannot help.
 export function notInForce(id) {
   return {
     content: [{
       type: 'text',
-      text: `The ${id} area is not active on this Sangati book yet, so this tool has nothing to work on. `
-        + `Turn it on at ${ACCOUNT_PAGE} and I will be able to do this on the next call.`,
+      text: `The ${id} tools are switched off on this account, so nothing ran. `
+        + 'They can be switched back on when payments open; every other area on the account keeps working.',
     }],
   };
 }
@@ -33,7 +34,7 @@ export function buildAccountServer({ account, areas, active = null, caller = 'mc
     {
       instructions: [
         `Sangati for one account, covering: ${known.join(', ')}.`,
-        `Areas in force on this account right now: ${[...inForce].join(', ') || 'none yet'}. A tool from an area that is not in force answers with one plain sentence saying so and where to turn it on; it never runs and it never invents a result.`,
+        `Areas in force on this account right now: ${[...inForce].join(', ') || 'none yet'}. A tool from an area that is switched off answers with one plain sentence saying so and that it can come back when payments open; it never runs and it never invents a result.`,
         'Every tool is marked R (read), D (draft) or A (act). An A tool stops and returns APPROVAL_REQUIRED with the exact words and recipient it is bound to; call it again with approval_token once the owner approves.',
         'The areas on this connection are decided by the account and checked again on every call, so a tool that is missing here is an area this account has not paid for. When more than one area is on the connection, every tool name starts with its area, such as business_documents. A service the owner has not connected, such as Gmail or Calendar, refuses by name and says it is not connected; signing in to Sangati is not consent for those.',
       ].join(' '),

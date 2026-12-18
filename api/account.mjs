@@ -9,6 +9,7 @@
 // mint or extend a licence. No database, no session store, no secret key.
 
 import { accountPayload, storedAccountFor, signedOutBook } from '../src/shared/account-payload.mjs';
+import { ensureEarlyAccess } from '../src/shared/entitlements.mjs';
 import { withBook, withDurable, durableUrl } from '../src/shared/book-store.mjs';
 import { bookAccountFor, isBoundAccount } from '../src/shared/book-binding.mjs';
 import { storedFor } from '../src/shared/stored.mjs';
@@ -194,6 +195,20 @@ export default async function handler(req, res) {
   }
   if ((payload.signed_in || sessionBook) && readAccount) {
     try {
+      // Before payments open, a signed-in account with no areas is given all
+      // seven here as well, so the page a person lands on shows the areas their
+      // connector will offer, instead of an empty list and no way to fill it.
+      const early = await withBook(() => ensureEarlyAccess(readAccount), { account: readAccount });
+      const free = await withBook(() => {
+        const rows = all('SELECT price_paise, note FROM licence_rows WHERE account = ?', readAccount) || [];
+        return { total: rows.length, free: rows.filter((r) => Number(r.price_paise) === 0).length, note: (rows.find((r) => r.note) || {}).note || null };
+      }, { account: readAccount });
+      payload.early_access = {
+        granted_now: (early && early.granted) || 0,
+        on: free.total > 0 && free.free === free.total,
+        areas: free.total,
+        note: free.note,
+      };
       payload.stored = await withBook(() => storedFor(readAccount), { account: readAccount });
     } catch (err) {
       process.stderr.write(`[sangati-account] stored read failed: ${err && (err.code || err.message)}\n`);

@@ -543,9 +543,10 @@ function render() {
   const seg = (list) => list.map((t) => '<span class="s">' + t + '</span>').join('');
   const sum = document.getElementById('sum');
   if (!own.length) {
-    sum.innerHTML = seg(['Areas are a separate purchase, and they are not open yet. Your book works without one.']);
+    sum.innerHTML = seg(['No area is switched on for this account yet. Areas can be switched back on when payments open; your book is still here.']);
   } else {
     const parts = [own.length + (own.length === 1 ? ' area' : ' areas'), tools + ' tools'];
+    if (DATA.early_access && DATA.early_access.on) parts.push('early access: free while payments are closed');
     const dates = (s.renews_at || []).map(dayLabel).filter(Boolean);
     if (dates.length === 1) parts.push('expires ' + dates[0]);
     if (s.past_due) parts.push(s.past_due === 1 ? 'one past due' : s.past_due + ' past due');
