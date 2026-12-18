@@ -12,40 +12,40 @@
       "label": "The sale",
       "big": "2 cement bags at ₹380.00",
       "sub": "₹760.00 on credit to Vikram Singh. Drafted, not yet in the books.",
-      "foot": "draft_invoice · the shop's own store"
+      "foot": "invoices · op draft · the shop's own store"
     },
     {
       "kind": "step",
       "label": "It stops and asks",
       "big": "\"Invoice for Vikram Singh: Cement bags x2 at ₹380.00. Total ₹760.00\"",
-      "sub": "One yes, bound to those exact words. It expires in ten minutes.",
-      "foot": "create_invoice_in_billing · APPROVAL_REQUIRED"
+      "sub": "One yes, bound to those exact words. It expires at 10:09: ten minutes after it was asked.",
+      "foot": "invoices · op create · APPROVAL_REQUIRED"
     },
     {
       "kind": "yes",
-      "label": "Your yes",
+      "label": "Your page",
       "big": "Yes.",
-      "sub": "Said in his own terminal. The agent cannot approve its own request.",
-      "foot": "owner approved apr_ce9ba5bd · 2026-12-11T09:16:14+05:30"
+      "sub": "The card on his account page: those words, that customer, c2174e8d… to bind them. One tap, spent once.",
+      "foot": "sangati.alpha-forge.dev/account · APPROVED"
     },
     {
       "kind": "step",
       "label": "In the books",
       "big": "INV-2419 · ₹760.00",
-      "sub": "Due 25 December. The same tables his billing pages read.",
-      "foot": "create_invoice_in_billing · status ok"
+      "sub": "Due 31 December. The same tables his billing pages read.",
+      "foot": "invoices · op create · status ok"
     },
     {
       "kind": "step",
       "label": "Now on the dues list",
       "big": "8 invoices · ₹37,610.00",
       "sub": "Read back from the same book, with the days past due on each one.",
-      "foot": "read_unpaid_invoices"
+      "foot": "invoices · op unpaid"
     },
     {
       "kind": "close",
       "big": "One yes. The invoice is in his own book.",
-      "sub": "Nothing went to the customer: the reminder is a draft, and sending it is another yes."
+      "sub": "The reminder is drafted, not sent: refused (APPROVAL_ALREADY_USED). A send is another yes, and only the page can give it."
     }
   ]
 }
