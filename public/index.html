@@ -1,1646 +1,675 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sangati: one life, one book, one yes</title>
-<meta name="description" content="One book for your records, and an AI that asks before it sends or spends anything. Seven areas, 76 tools, one yes at a time.">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Sangati">
-<meta property="og:title" content="Sangati: one life, one book, one yes">
-<meta property="og:description" content="One book for your records, and an AI that asks before it sends or spends anything. Seven areas, 76 tools, one yes at a time.">
-<meta property="og:url" content="https://sangati.alpha-forge.dev/">
-<meta property="og:image" content="https://sangati.alpha-forge.dev/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Sangati: you are one person running a whole life.">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Sangati: one life, one book, one yes">
-<meta name="twitter:description" content="One book for your records, and an AI that asks before it sends or spends anything. Seven areas, 76 tools, one yes at a time.">
-<meta name="twitter:image" content="https://sangati.alpha-forge.dev/og.png">
-
-<meta name="theme-color" content="#F2EDE3">
+<title>Sangati: one book, seven areas, one key</title>
+<meta name="description" content="Sangati is one book for a business and a household, with an AI that works inside it: invoices, dues, documents, calendar. One address, one Allow.">
+<meta name="theme-color" content="#fbfaf7">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@400;600;700;900&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-@font-face{font-family:Adventor;src:url(data:font/woff;base64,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) format("woff");font-weight:400;font-style:normal;font-display:block}
-@font-face{font-family:Adventor;src:url(data:font/woff;base64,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) format("woff");font-weight:700;font-style:normal;font-display:block}
+/* ---- the system ------------------------------------------------------- */
+:root{
+  --page:#FBFAF7;
+  --card:#F2F1EC;
+  --ink:#111111;
+  --body:rgba(17,17,17,.74);
+  --sec:rgba(17,17,17,.64);
+  --line:rgba(17,17,17,.14);
+  --line-strong:rgba(17,17,17,.24);
+  --dark:#111111;
+  --on-dark:rgba(255,255,255,.72);
+  --radius:24px;
+  --pill:999px;
+  --max:1328px;
+  --display:'Doto',ui-monospace,monospace;
+  --sans:'Montserrat',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --acc-business:#FF3B00;
+  --acc-finance:#2F6BFF;
+  --acc-time:#8A5CF6;
+  --acc-health:#0E9F6E;
+  --acc-people:#D6336C;
+  --acc-everyday:#C97A0E;
+  --acc-education:#0E9AA7;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+img,svg{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
+h1,h2,h3,h4{margin:0;font-family:var(--display);font-weight:700;letter-spacing:-.01em;line-height:.98}
+p{margin:0}
+.wrap{max-width:var(--max);margin:0 auto;padding-left:32px;padding-right:32px}
+.kicker{font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--sec)}
+.lede{font-size:19px;line-height:1.55;color:var(--body);max-width:60ch}
+.small{font-size:14px;color:var(--sec)}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--line)}
+.dark{background:var(--dark);color:#fff;border-radius:var(--radius);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.dark .kicker,.dark .small{color:rgba(255,255,255,.6)}
+.dark p,.dark li,.dark ul{color:var(--on-dark)}
+.pill{display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:var(--pill);padding:15px 26px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;border:1px solid var(--ink)}
+.pill:hover{background:#000}
+.underline{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px;font-weight:500}
+section{padding-top:120px}
+section:last-of-type{padding-bottom:40px}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js .reveal{opacity:1;transform:none;transition:none}}
 
-  :root{
-    --paper:#F2EDE3; --ink:#141210; --acc:#FF3B00; --mut:#5F5750;
-    /* The accent is a fill colour: a bar, a button, a chip. As text on paper it
-       measured 3.06:1, which is not readable at 9 or 10px, so text gets its own
-       deeper step at 5.64:1. The band is the one loud block: paper on #9E2000 is
-       6.77:1 for the heading and the body alike, where black on #FF3B00 was 5.23. */
-    --acc-text:#B32600; --band:#9E2000;
-    --hair:rgba(20,18,16,.14); --hair2:rgba(20,18,16,.42);
-    --sans:Adventor,"Century Gothic","Futura","Avenir Next","Segoe UI",system-ui,sans-serif;
-    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
-    /* One type scale, fourteen steps, each with a job. Before this the page had
-       43 font sizes and five of them (9.28, 9.6, 9.92, 10.24, 10.56px) were the
-       same small mono label at five widths; 14.4, 14.72, 15.04, 15.2 and 15.68px
-       were the same secondary line. A size is now a token or it is a bug. */
-    /* The small mono steps used to be written for a 16px root and rendered at
-       8.32, 8.96 and 9.6px, which is under anything a person reads at arm's
-       length. They now start at 11.2px on the phone and go up from there. */
-    --t-micro:.7rem;     /* 11.2px the smallest mono: tags, ticks, counts */
-    --t-label:.72rem;    /* 11.5px mono labels, buttons, caps */
-    --t-section:.76rem;  /* 12.2px a section label, the step rail */
-    --t-code:.72rem;     /* 11.5px mono body inside a figure or a command */
-    --t-fine:.8rem;      /* 12.8px fine print */
-    --t-small:.94rem;   /* 15px   secondary body */
-    --t-body:.95rem;      /* 16px   the base step: a paragraph, a yes or a no */
-    --t-lead:1rem;   /* 17px   a lead line under a heading */
-    --t-name:1.05rem;   /* 18px   a name, a sentence meant to be read */
-    --t-line:1.14rem;   /* 20px   the one line a block is about */
-    --t-head:1.3rem;   /* 23px   a heading inside a block */
-    --t-figure:1.55rem;  /* 27px   a big figure */
-    --t-big:1.95rem;     /* 34px   the price, the pick, a closing heading */
-    --t-price:2.3rem;   /* 40px   the price on the price block */
-    /* One vertical rhythm: a label sits close to what it labels, a heading
-       closer to its body than the block above it, and blocks are spaced in
-       one step. These were 13 different distances doing four jobs. */
-    --s-1:.35rem; --s-2:.55rem; --s-3:.85rem; --s-4:1rem; --s-5:1.45rem; --s-6:2.1rem;
-  }
-  *{box-sizing:border-box}
-  /* The gate, as evidence rather than a pretend card: four facts, in the mono the
-     rest of the page uses for what is read out of the system. */
-  .gatefig{margin:var(--s-3) 0 0;border:1px solid var(--ink);border-left:9px solid var(--acc);padding:.9rem 1rem 1rem}
-  .gatefig p{margin:0;padding:.5rem 0;border-bottom:1px solid var(--hair);display:grid;
-             grid-template-columns:6.2rem 1fr;gap:.6rem;align-items:baseline}
-  .gatefig p:last-child{border-bottom:0;padding-bottom:0}
-  .gatefig .gk{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
-  .gatefig .gv{font-size:var(--t-small);line-height:1.4}
-  /* Two real files, side by side, as pages rather than as claims. */
-  .filestrip{display:grid;grid-template-columns:1fr;gap:1.1rem;margin:var(--s-3) 0 0}
-  @media (min-width:44rem){ .filestrip{grid-template-columns:1.05fr .95fr;align-items:start} }
-  .filestrip figure{margin:0}
-  .filestrip img{display:block;width:100%;height:auto;border:1px solid var(--hair2);background:#fff}
-  .filestrip figcaption{margin:.55rem 0 0;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
-  .filestrip figcaption b{color:var(--ink);font-weight:700}
-  .filestrip figcaption span{margin-left:.4rem}
-  html{-webkit-text-size-adjust:100%}
-  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
-       font-size:16px;line-height:1.55;letter-spacing:-.004em;overflow-x:clip}
-  .grain{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.15;mix-blend-mode:multiply;
-         background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.85'%20numOctaves='3'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20type='saturate'%20values='0'/%3E%3C/filter%3E%3Crect%20width='160'%20height='160'%20filter='url%28%23n%29'%20opacity='0.55'/%3E%3C/svg%3E");background-size:160px 160px}
-  .wrap{max-width:34rem;margin:0 auto;padding:0 1.3rem}
-  .logo{display:block;color:var(--ink)}
-  .logo svg{display:block;width:100%;height:auto}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:.9rem;padding:1.7rem 0 0}
-  .top .logo{width:clamp(104px,29vw,140px);flex:0 0 auto}
-  .auth{display:flex;align-items:center;gap:.5rem;min-width:0;justify-content:flex-end;flex-wrap:wrap}
-  /* The whole address is shown. On a narrow phone it drops to its own line under
-     the button instead of being cut to "amulya2010gupta@gmail...". */
-  .authwho{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.03em;color:var(--mut);
-           order:2;flex:1 0 100%;text-align:right;line-height:1.35;overflow-wrap:anywhere}
-  @media (min-width:30rem){
-    .auth{flex-wrap:nowrap}
-    .authwho{order:0;flex:0 1 auto;white-space:nowrap}
-  }
-  .authbtn{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.14em;text-transform:uppercase;
-           border:1px solid var(--ink);background:transparent;color:var(--ink);padding:.5rem .62rem;
-           cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.1}
-  .authbtn:hover{background:var(--acc)}
-  /* A signed-in visitor usually wants the dashboard next, so it is filled in
-     and sits before Sign out rather than hiding behind the address. */
-  .authbtn.pri{background:var(--ink);color:var(--paper)}
-  .authbtn.pri:hover{background:var(--acc);color:var(--ink)}
-  .kicker{margin:var(--s-6) 0 0;font-family:var(--mono);font-size:var(--t-section);letter-spacing:.2em;
-          text-transform:uppercase;color:var(--mut)}
-  .kbar{display:block;height:7px;width:0;background:var(--acc);margin:0 0 .9rem;
-        animation:sweep .9s .15s cubic-bezier(.2,.85,.2,1) forwards}
-  @keyframes sweep{to{width:3.6rem}}
-  h1{margin:.5rem -1.3rem 0 -.14em;font-size:clamp(34px,8.6vw,52px);line-height:.98;
-     letter-spacing:-1.5px;font-weight:800;clip-path:inset(0 0 100% 0);
-     animation:rise 1.15s .25s cubic-bezier(.2,.85,.2,1) forwards}
-  @keyframes rise{to{clip-path:inset(-12% 0 -12% 0)}}
-  h1 .hl{display:block}
-  h1 .acc{color:var(--acc)}
-  .deck{margin:1.15rem 0 0;font-size:var(--t-lead);line-height:1.55;max-width:23rem}
-  .open{margin:1rem 0 0;max-width:23rem}
-  .open p{margin:0 0 .55rem;font-size:var(--t-body);line-height:1.42}
-  .open p:last-child{margin-bottom:0}
-  /* the hero: one band that says what this is and what to do next, closed off by
-     the four facts at its own bottom edge */
-  .hero{padding:0}
-  .hero-grid{display:grid;grid-template-columns:1fr}
-  .hero-side{margin:1.1rem 0 0}
-  .hero .open{max-width:34rem}
-  .hero-yes{margin:1rem 0 0;padding-left:.75rem;border-left:3px solid var(--acc);
-            font-size:var(--t-lead);font-weight:700;letter-spacing:-.02em;line-height:1.25}
-  .hero-acts{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.1rem;margin:1.35rem 0 0}
-  .hero-acts .cta{margin:0}
-  /* a button-shaped anchor keeps the button's look: no link underline inside it */
-  a.cta,a.hero-jump.cta{text-decoration:none}
-  .hero-jump{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.14em;text-transform:uppercase;
-             color:var(--ink);text-decoration:none;border-bottom:1px solid var(--hair2);padding:.5rem 0}
-  .hero-jump:hover{border-bottom-color:var(--acc)}
-  @media (min-width:72rem){
-    .hero-grid{grid-template-columns:1.55fr .85fr;column-gap:2.8rem;align-items:start}
-    .hero-acts{flex-direction:column;align-items:flex-start;gap:.5rem}
-    /* two clean lines, each on its own .hl, instead of a ragged four */
-    .hero h1{font-size:clamp(36px,3.55vw,52px)}
-    .hero-side{margin:0 0 .35rem}
-    .hero h1{margin-top:0}
-    .hero .open{max-width:26rem}
-  }
-  .askonce{margin:0 0 .85rem;font-size:var(--t-line);line-height:1.12;letter-spacing:-.028em;font-weight:700}
-  .folks{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair2)}
-  .folks li{padding:.68rem 0;border-bottom:1px solid var(--hair);font-size:var(--t-small);line-height:1.42}
-  @media (min-width:44rem){
-    .folks{display:grid;grid-template-columns:1fr 1fr;column-gap:1.6rem}
-    .folks li:nth-child(3),.folks li:nth-child(4){border-bottom:0}
-    .folks li:nth-child(3){border-top:0}
-  }
-  .folks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:1rem;border-top:0}
-  .folks li{display:grid;grid-template-columns:7rem 1fr;grid-template-rows:auto auto;gap:.4rem .85rem;
-            padding:.9rem;border:1px solid var(--hair2);background:var(--paper)}
-  .folks .pwho{grid-column:2;grid-row:1;margin:0;font-size:var(--t-small);line-height:1.42}
-  .folks .pdoc{grid-column:1;grid-row:1/span 2;position:relative;padding:0 .4rem .4rem 0;align-self:start}
-  .folks .pdoc::before,.folks .pdoc::after{content:"";position:absolute;top:0;left:0;right:.4rem;bottom:.4rem;
-            border:1px solid var(--hair2);background:var(--paper);z-index:1}
-  .folks .pdoc::before{transform:translate(.4rem,.4rem)}
-  .folks .pdoc::after{transform:translate(.2rem,.2rem)}
-  .folks .psheet{position:relative;z-index:2;display:grid;gap:.16rem;align-content:start;height:auto;overflow:hidden;
-            border:1px solid var(--ink);background:var(--paper);padding:.4rem .45rem}
-  .folks .psheet span{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.08em;text-transform:uppercase;
-            color:var(--mut);line-height:1.45}
-  .folks .psheet span:first-child{color:var(--ink);font-weight:700}
-  @media (min-width:56rem){.folks{grid-template-columns:1fr 1fr}}
-  .folks .tag{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.13em;text-transform:uppercase;
-              color:var(--mut);white-space:nowrap;margin-left:.3rem}
-  .folks .tag{grid-column:2;grid-row:2;align-self:end}
-  .lead{margin:var(--s-6) 0 var(--s-4);font-size:var(--t-body);line-height:1.5;max-width:22rem}
+/* ---- splash ----------------------------------------------------------- */
+#splash{position:fixed;inset:0;z-index:100;background:var(--page);display:grid;place-items:center;transition:opacity .5s ease,visibility .5s}
+#splash.gone{opacity:0;visibility:hidden}
+#splash .word{font-family:var(--display);font-weight:900;font-size:clamp(40px,9vw,120px);letter-spacing:.02em;display:flex}
+#splash .word span{opacity:0;transform:translateY(14px);animation:assemble .5s ease forwards}
+#splash .arrow{margin-top:26px;font-size:22px;color:var(--sec);animation:bob 1.6s ease-in-out infinite;text-align:center}
+@keyframes assemble{to{opacity:1;transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){#splash .word span{opacity:1;transform:none;animation:none}#splash .arrow{animation:none}}
 
-  @keyframes cardIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
-  @keyframes blink{50%{opacity:0}}
-  .no{padding:.72rem .95rem;border:1px solid var(--hair2);font-size:var(--t-body)}
+/* ---- header ----------------------------------------------------------- */
+header{position:sticky;top:0;z-index:60;background:rgba(251,250,247,.92);backdrop-filter:saturate(1.2) blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:24px;height:74px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.brand svg{width:34px;height:34px}
+.brand .name{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.04em}
+nav{display:flex;justify-content:center;gap:30px}
+nav a{font-size:14px;font-weight:500;color:var(--body);text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+nav a[aria-current="true"],nav a:hover{color:var(--ink);border-bottom-color:var(--ink)}
+.actions{display:flex;align-items:center;gap:18px}
+.actions .signin{font-size:14px;font-weight:500;text-decoration:none;color:var(--body)}
+.actions .pill{padding:12px 20px}
+.diamond{width:14px;height:14px;background:var(--ink);transform:rotate(45deg)}
+@media (max-width:820px){
+  nav{display:none}
+  .bar{grid-template-columns:auto 1fr;height:66px}
+  .actions{justify-self:end}
+  .actions .signin{display:none}
+}
 
-  /* ---- connect, set up, how it works, price slider ---- */
-  .mcp-cta{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:1.1rem 0 0}
-  .mcp-state{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.16em;text-transform:uppercase;color:var(--mut);
-             border:1px solid var(--hair2);padding:.35rem .5rem}
-  /* Gated, not dead: it looks unavailable, and pressing it says why. */
-    .tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:1.2rem 0 0;border-bottom:1px solid var(--hair2);padding-bottom:.6rem}
-  .tab{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.14em;text-transform:uppercase;background:transparent;
-       border:1px solid var(--hair2);color:var(--ink);padding:.5rem .7rem;cursor:pointer}
-  .tab[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-  .pane[hidden]{display:none}
-  .pane code.cmd{font-family:var(--mono);font-size:var(--t-small);overflow-wrap:anywhere;border-bottom:1px solid var(--hair2)}
-  .step{display:grid;grid-template-columns:2.2rem 1fr;gap:.2rem .9rem;padding:.9rem 0;border-bottom:1px solid var(--hair)}
-  .step .n{font-family:var(--mono);font-size:var(--t-label);color:var(--mut);letter-spacing:.1em}
-  .step h3{margin:0;font-size:var(--t-body);font-weight:700;letter-spacing:-.01em}
-  .step p{margin:var(--s-1) 0 0;font-size:var(--t-small);line-height:1.5;color:var(--mut)}
-  .urlbox{display:flex;align-items:center;gap:.5rem;margin:.9rem 0 0;border:1px solid var(--ink);padding:.55rem .6rem;flex-wrap:wrap}
-  .urlbox code{font-family:var(--mono);font-size:var(--t-section);overflow-wrap:anywhere;flex:1 1 12rem}
-  .urlbox button{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--ink);
-                 background:transparent;padding:.4rem .6rem;cursor:pointer;white-space:nowrap}
-  .urlbox button:hover{background:var(--acc)}
-  .slider{margin:var(--s-4) 0 0}
-  .slider input[type=range]{width:100%;accent-color:var(--acc);height:1.6rem}
-  .slider .ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:var(--t-micro);color:var(--mut);letter-spacing:.08em}
-  .pricerow{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;margin:var(--s-3) 0 0}
+/* ---- hero ------------------------------------------------------------- */
+.hero{padding-top:36px}
+.hero-art{position:relative;border-radius:var(--radius);overflow:hidden;background:var(--page);box-shadow:inset 0 0 0 1px var(--line);height:clamp(240px,34vw,430px)}
+.hero-art pre{position:absolute;inset:0;margin:0;font-family:ui-monospace,monospace;font-size:11px;line-height:11px;color:rgba(17,17,17,.5);white-space:pre;overflow:hidden}
+.hero-art .big{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-weight:900;font-size:clamp(64px,15vw,220px);letter-spacing:.02em;color:var(--ink);mix-blend-mode:multiply}
+.hero h1{font-size:clamp(38px,5.4vw,74px);margin-top:44px;max-width:20ch}
+.hero .lede{margin-top:26px;max-width:62ch}
+.hero .cta{margin-top:36px;display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.hero .risk{margin-top:18px}
+@media (max-width:820px){.hero-art{height:210px}.hero h1{margin-top:30px}}
 
+/* ---- what this is for: three cards ----------------------------------- */
+.three{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+.three .card{padding:30px;display:flex;flex-direction:column;gap:14px;min-height:240px}
+.three .card:nth-child(1){grid-column:span 5}
+.three .card:nth-child(2){grid-column:span 4}
+.three .card:nth-child(3){grid-column:span 3}
+.three h3{font-size:24px}
+.three p{color:var(--body);font-size:16px}
+.three a{margin-top:auto;font-size:14px;font-weight:600}
+@media (max-width:980px){.three .card:nth-child(n){grid-column:span 12}}
 
-  section{padding:2rem 0 0}
-  @media (min-width:72rem){section{padding:1.45rem 0 0}}
-  .label{margin:0 0 var(--s-2);font-family:var(--mono);font-size:var(--t-section);letter-spacing:.2em;
-         text-transform:uppercase;color:var(--mut)}
+/* ---- problem: two cards ---------------------------------------------- */
+.two{display:grid;grid-template-columns:repeat(12,1fr);gap:20px;align-items:stretch}
+.two .light{grid-column:span 7;padding:40px;display:flex;flex-direction:column;gap:18px}
+.two .dark{grid-column:span 5;padding:40px;display:flex;flex-direction:column;gap:18px;justify-content:space-between}
+.two h2{font-size:clamp(28px,3.4vw,44px)}
+.two ul{margin:0;padding-left:20px;color:var(--body);font-size:16px;line-height:1.9}
+.two .dark .answer{font-family:var(--display);font-size:26px;color:#fff}
+@media (max-width:980px){.two .light,.two .dark{grid-column:span 12}}
 
-  /* proof strip */
-  .proof{margin:1.8rem 0 0;display:grid;grid-template-columns:1fr 1fr;
-         border-top:1px solid var(--hair2);border-bottom:1px solid var(--hair2)}
-  .proof .cell{padding:.85rem 0}
-  .proof .cell:nth-child(odd){padding-right:1.1rem}
-  .proof .cell:nth-child(even){padding-left:1.1rem;border-left:1px solid var(--hair)}
-  .proof .cell:nth-child(n+3){border-top:1px solid var(--hair)}
-  .proof .v{font-size:var(--t-figure);line-height:1;font-weight:700;letter-spacing:-.035em}
-  /* the label is bigger now, so its tracking is tighter: "tools · 313 actions"
-     has to stay on one line in a half-width cell on a 360 phone. */
-  .proof .k{margin:var(--s-1) 0 0;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.02em;
-            text-transform:uppercase;color:var(--mut);line-height:1.4}
-  .proof .cap{grid-column:1/-1;padding:.8rem 0;border-top:1px solid var(--hair);
-              font-size:var(--t-fine);line-height:1.5;color:var(--mut)}
-  @media (min-width:44rem){
-    .proof{grid-template-columns:repeat(4,1fr)}
-    .proof .cell{padding:.8rem 0}
-    .proof .cell:nth-child(n+3){border-top:0}
-    .proof .cell:not(:first-child){border-left:1px solid var(--hair);padding-left:1rem}
-    .proof .cell{padding-right:1rem}
-  }
+/* ---- metaphor spine -------------------------------------------------- */
+.spine{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+.spine .head{grid-column:span 12;display:grid;grid-template-columns:7fr 4fr;gap:30px;align-items:end;margin-bottom:6px}
+.spine h2{font-size:clamp(30px,4vw,54px)}
+.spine .cell{padding:32px;display:flex;flex-direction:column;gap:12px}
+.spine .c1{grid-column:span 6}
+.spine .c2{grid-column:span 3}
+.spine .c3{grid-column:span 3}
+.spine .num{font-family:var(--display);font-size:40px;line-height:1}
+.spine p{color:var(--body);font-size:15.5px}
+@media (max-width:980px){.spine .c1,.spine .c2,.spine .c3{grid-column:span 12}}
 
-  /* the three document kinds as one stack of cards: the front one is the
-     reading, the two behind peek out so it is obvious there are more */
-  /* The cards behind sit a little higher and a little smaller, so what shows is
-     their top edge: a stack, not a paragraph of somebody else's text. */
-  @media (prefers-reduced-motion: reduce){
-    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
-  }
+/* ---- three steps ----------------------------------------------------- */
+.steps{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+.steps .card{padding:30px;display:flex;flex-direction:column;gap:14px}
+.steps .card:nth-child(1){grid-column:span 4}
+.steps .card:nth-child(2){grid-column:span 4}
+.steps .card:nth-child(3){grid-column:span 4}
+.steps .n{font-family:var(--display);font-size:15px;letter-spacing:.1em}
+.steps h3{font-size:24px}
+.steps p{color:var(--body);font-size:15.5px}
+@media (max-width:980px){.steps .card:nth-child(n){grid-column:span 12}}
 
-  /* picker: seven areas as a 4x2 grid of cells, one column on a phone, with the
-     eighth cell doing something real (all seven at once) rather than sitting empty */
-  /* two columns on a phone and four on a desktop: the same shape, so the phone
-     reads four rows instead of eight */
-  .rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);
-        border:1px solid var(--hair2);border-top:1px solid var(--hair2)}
-  .rows li{border-bottom:1px solid var(--hair);border-right:1px solid var(--hair)}
-  .rows li:nth-child(2n){border-right:0}
-  .rows li:nth-child(n+7){border-bottom:0}
-  /* A cell is about 180px wide here. The type stays the size it is and the
-     document list goes, because a wrapped list of five documents is what made
-     the cell tall, not the name. */
-  @media (max-width:55.99rem){
-    /* one class more than the rule below, so it wins whatever the order */
-    .rows label .docs,.rows .allcell .hint2{display:none}
-    .rows label,.rows .allcell button{padding:.85rem .8rem .95rem}
-    .rows .name{padding-right:1.35rem}
-    .rows .count{margin-top:.4rem}
-  }
-  @media (min-width:56rem){
-    .rows{grid-template-columns:repeat(4,1fr)}
-    .rows li{border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}
-    .rows li:nth-child(2n){border-right:1px solid var(--hair)}
-    .rows li:nth-child(4n){border-right:0}
-    .rows li:nth-child(n+5){border-bottom:0}
-  }
-  /* name above its documents, the action count in the right margin: the count was
-     wrapping to a second row under the tick, which read as a stray line. */
-  /* The count sits on the name's line and the documents take the full width under
-     both, so a narrow phone wraps the documents twice instead of three times and
-     nothing is cut off by the row's height. */
-  /* The rail is the control. A row says what that area gives you and shows whether it
-     is inside the count; tapping it does nothing, so there is one way to set the number. */
-  .rows label{display:block;position:relative;height:100%;padding:1rem 1rem 1.05rem;cursor:pointer}
-  .rows .allinfo{display:block;position:relative;height:100%;padding:1rem 1rem 1.05rem;cursor:default}
-  .rows input{position:absolute;opacity:0;width:1px;height:1px}
-  .rows .mk{position:absolute;top:1.05rem;right:1rem}
-  .rows .name{display:block;padding-right:1.5rem}
-  .rows .mk{width:.62rem;height:.62rem;background:var(--acc);transform:scale(1);
-            transition:transform .3s cubic-bezier(.2,1.4,.4,1),background .3s}
-  .rows .allcell button{display:block;width:100%;height:100%;text-align:left;font:inherit;color:inherit;
-            background:transparent;border:0;padding:1rem 1rem 1.05rem;cursor:pointer}
-  .rows .allcell button[aria-pressed="true"]{background:var(--acc)}
-  /* pressed, the cell is orange: its two small lines go to ink, or the muted grey
-     sits at about 2.6:1 on it */
-  .rows .allcell button[aria-pressed="true"] .hint2,
-  .rows .allcell button[aria-pressed="true"] .count{color:var(--ink)}
-  .rows .allcell .hint2{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.03em;
-            text-transform:uppercase;margin-top:.35rem;line-height:1.5}
-  .rows input:not(:checked) + .mk{background:transparent;border:1px solid var(--hair2);transform:scale(.72)}
-  .rows .name{font-size:var(--t-name);font-weight:700;letter-spacing:-.012em}
-  /* In a half-width phone cell the count breaks after "52" and leaves "actions"
-     alone on a line. Balanced, it breaks at the middot instead: "8 tools ·" over
-     "54 actions". Browsers without balance wrap as they did before. */
-  .rows .count{display:block;font-family:var(--mono);font-size:var(--t-section);letter-spacing:.04em;
-               text-transform:uppercase;color:var(--mut);margin-top:.55rem;text-align:left}
-  /* The count is two parts. On a laptop they sit on one line with a middot
-     between them; in a half-width phone cell they stack, because a middot at the
-     end of a line with nothing after it reads as a typo. */
-  .rows .count .c2{display:block}
-  @media (min-width:48rem){
-    .rows .count .c2{display:inline}
-    .rows .count .c2::before{content:" \00b7 "}
-  }
-  .rows .docs{display:block;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.03em;
-              text-transform:uppercase;color:var(--mut);margin-top:.35rem;line-height:1.5}
-  .rows input{position:absolute;opacity:0;width:0;height:0;font-size:var(--t-body)}
-  #areacount{font-size:var(--t-body)}
-  .hint{margin:var(--s-4) 0 0;font-size:var(--t-small);color:var(--mut)}
-  .paybox{margin:1.4rem 0 0;border:1px solid var(--ink);border-left:9px solid var(--acc);
-          padding:1.1rem 1rem 1.2rem;background:var(--paper)}
-  .paylab{margin:0;font-family:var(--mono);font-size:var(--t-label);letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
-  .payline{margin:.55rem 0 0;font-weight:700;font-size:var(--t-lead);line-height:1.3}
-  .payfine{margin:.55rem 0 0;font-size:var(--t-small);line-height:1.45;color:var(--mut)}
-  .payrow{margin:1.1rem 0 0}
-  .paycancel{margin:.8rem 0 0;border:0;background:transparent;color:var(--mut);font-family:var(--mono);
-             font-size:var(--t-label);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;padding:0}
-  .paymsg{margin:.8rem 0 0;font-family:var(--mono);font-size:var(--t-label);letter-spacing:.1em;
-          text-transform:uppercase;color:var(--mut)}
-  .pick{margin:1.2rem 0 0;font-size:var(--t-big);line-height:1.02;font-weight:700;letter-spacing:-.045em;
-        transition:transform .25s ease}
-  .pick.pop{transform:scale(1.035)}
-  .pick-meta{margin:var(--s-2) 0 0;font-family:var(--mono);font-size:var(--t-label);letter-spacing:.04em;
-             text-transform:uppercase;color:var(--mut);line-height:1.6}
+/* ---- areas: asymmetric tiles ---------------------------------------- */
+.tiles{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+.tile{border-radius:var(--radius);padding:28px;display:flex;flex-direction:column;gap:12px;min-height:210px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);position:relative;overflow:hidden}
+.tile .dot{width:12px;height:12px;border-radius:50%;background:var(--acc)}
+.tile .name{font-family:var(--display);font-size:26px;font-weight:700}
+.tile p{color:var(--body);font-size:15.5px}
+.tile .go{margin-top:auto;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.tile .count{position:absolute;top:26px;right:28px;font-family:var(--display);font-size:13px;color:var(--sec)}
+.tile.big{grid-column:span 6}
+.tile.mid{grid-column:span 3}
+.tile.wide{grid-column:span 6}
+.tile.small{grid-column:span 3}
+.tile.accent{background:var(--acc);color:#111;box-shadow:none}
+.tile.accent p,.tile.accent .count,.tile.accent .kicker{color:rgba(17,17,17,.82)}
+.tile.accent .dot{background:#111}
+@media (max-width:980px){.tile.big,.tile.mid,.tile.wide,.tile.small{grid-column:span 12}}
 
-  /* band */
-  .band{margin:2.2rem 0 0;background:var(--band);color:var(--paper);padding:1.5rem 0 1.7rem;
-        position:relative;overflow:hidden}
-  .band .halftone{position:absolute;inset:0;opacity:.16;
-    background-image:radial-gradient(var(--ink) 1.1px,transparent 1.3px);background-size:7px 7px}
-  .band .wrap{position:relative}
-  .band p{margin:0;font-size:var(--t-figure);line-height:1.16;letter-spacing:-.035em;font-weight:700;max-width:20rem}
-  .band .src{margin:1.1rem 0 0;font-size:var(--t-fine);line-height:1.5;font-weight:400;letter-spacing:0;max-width:22rem}
+/* ---- documents: a real invoice -------------------------------------- */
+.docs{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+.docs .note{grid-column:span 4;display:flex;flex-direction:column;gap:16px;padding-top:6px}
+.docs .note h2{font-size:clamp(28px,3.4vw,44px)}
+.docs .note ul{margin:0;padding-left:18px;color:var(--body);font-size:15.5px;line-height:1.9}
+.docs .paper{grid-column:span 8;background:#fff;border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--line),0 24px 60px -30px rgba(17,17,17,.35);padding:44px}
+.inv-head{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:18px}
+.inv-head .who{font-family:var(--display);font-size:22px}
+.inv-head .no{font-family:var(--display);font-size:28px;text-align:right}
+.inv-meta{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px;font-size:14px;color:var(--body)}
+.inv-meta b{display:block;color:var(--ink);font-weight:600}
+table.inv{width:100%;border-collapse:collapse;margin-top:26px;font-size:15px}
+table.inv th{text-align:left;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--sec);font-weight:600;padding-bottom:8px;border-bottom:1px solid var(--line)}
+table.inv td{padding:12px 0;border-bottom:1px solid var(--line)}
+table.inv td.r,table.inv th.r{text-align:right}
+.inv-totals{margin-top:18px;margin-left:auto;width:min(320px,100%);font-size:15px}
+.inv-totals div{display:flex;justify-content:space-between;padding:6px 0}
+.inv-totals .grand{border-top:2px solid var(--ink);margin-top:6px;padding-top:10px;font-family:var(--display);font-size:20px}
+.inv-foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:12px;color:var(--sec);gap:12px;flex-wrap:wrap}
+@media (max-width:980px){.docs .note,.docs .paper{grid-column:span 12}.docs .paper{padding:26px}}
 
-  /* price */
-  .price-block{border:1px solid var(--ink);border-left:9px solid var(--acc);padding:1.4rem 1.15rem 1.5rem}
-  .price-big{margin:0;font-size:var(--t-price);line-height:1.0;letter-spacing:-.045em;font-weight:700}
-  .price-big span{display:block}
-  .price-big .price-one{font-size:var(--t-price);letter-spacing:-.045em}
-  .price-big .price-unit{font-size:var(--t-lead);line-height:1.3;letter-spacing:-.01em;color:var(--acc-text);
-                        margin-top:.6rem}
-  .price-big .acc{color:var(--acc-text)}
-  .price-line{margin:1rem 0 0;font-size:var(--t-body);line-height:1.5}
-  .price-mono{margin:.9rem 0 0;font-family:var(--mono);font-size:var(--t-label);letter-spacing:.1em;
-              text-transform:uppercase;color:var(--mut);line-height:1.7}
+/* ---- price ----------------------------------------------------------- */
+.price{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+.price .ladder{grid-column:span 7;padding:36px}
+.price .rules{grid-column:span 5;padding:36px;display:flex;flex-direction:column;gap:16px}
+.price h2{font-size:clamp(28px,3.4vw,44px);margin-bottom:22px}
+.ladder table{width:100%;border-collapse:collapse;font-size:15px}
+.ladder tr{border-bottom:1px solid var(--line)}
+.ladder tr:last-child{border-bottom:0}
+.ladder th{text-align:left;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--sec);padding:0 0 10px;font-weight:600}
+.ladder td{padding:12px 0}
+.ladder td.amt{text-align:right;font-family:var(--sans);font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
+.ladder tr.top td{font-weight:600}
+.rules ul{margin:0;padding-left:18px;color:var(--body);font-size:15.5px;line-height:1.9}
+.rules .note{margin-top:auto;font-size:13.5px;color:rgba(255,255,255,.62)}
+@media (max-width:980px){.price .ladder,.price .rules{grid-column:span 12}}
 
-  /* faq */
-  .faq details{border-bottom:1px solid var(--hair)}
-  .faq details:first-of-type{border-top:1px solid var(--hair2)}
-  .faq summary{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;
-               padding:.7rem 0;cursor:pointer;font-size:var(--t-body);font-weight:700;
-               letter-spacing:-.012em;list-style:none}
-  .faq summary::-webkit-details-marker{display:none}
-  .faq summary:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-  .faq summary::after{content:"+";font-family:var(--mono);font-weight:400;font-size:var(--t-body);color:var(--acc-text)}
-  .faq details[open] summary::after{content:"\2212"}
-  .faq p{margin:0 0 var(--s-4);font-size:var(--t-small);line-height:1.55;color:var(--mut);max-width:24rem}
+/* ---- faq ------------------------------------------------------------- */
+.faq{max-width:980px}
+.faq h2{font-size:clamp(30px,4vw,54px);margin-bottom:26px}
+details{border-top:1px solid var(--line);padding:20px 0}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;align-items:baseline;font-family:var(--display);font-size:22px}
+summary::-webkit-details-marker{display:none}
+summary .sign{font-family:var(--sans);font-size:20px;color:var(--sec)}
+details[open] summary .sign{transform:rotate(45deg)}
+details p{margin-top:12px;color:var(--body);font-size:16px;max-width:70ch}
 
-  /* ---- the pass that makes the page read as a sequence ----
-     Each section is its own band: a rule across the top, its number and name in
-     small caps, then a headline that is much larger than the label. */
-  section.areas,section.faq{border-top:1px solid var(--hair2);padding-top:1.6rem;margin-top:2rem}
-  .hero + section.areas{border-top:0;margin-top:1.7rem}
-  .label{font-size:var(--t-micro);letter-spacing:.28em}
-  .label .lno{display:inline-block;margin-right:.9em;color:var(--acc-text);font-weight:700;letter-spacing:.18em}
-  .askonce{font-size:clamp(1.35rem,2.5vw,2.15rem);line-height:1.02;letter-spacing:-.032em;max-width:30ch}
-  .faq .askonce{margin-bottom:1.1rem}
+/* ---- claims ---------------------------------------------------------- */
+.claims{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+.claims .dark{grid-column:span 12;padding:40px;display:grid;grid-template-columns:repeat(12,1fr);gap:24px}
+.claims .kicker{grid-column:span 12;white-space:nowrap}
+.claims h2{grid-column:span 12;font-size:clamp(26px,3vw,38px);color:#fff}
+.claims ul{grid-column:span 12;margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:12px 40px}
+.claims li{color:var(--on-dark);font-size:16px;padding-left:20px;position:relative}
+.claims li:before{content:"";position:absolute;left:0;top:.62em;width:8px;height:1px;background:rgba(255,255,255,.5)}
+@media (max-width:820px){.claims ul{grid-template-columns:1fr}}
 
-  /* the sequence bar: which part of the page you are in, kept at the top */
-  .seqbar{position:sticky;top:0;z-index:40;display:flex;align-items:baseline;gap:.7rem;
-          padding:.45rem 0 .4rem;background:var(--paper);border-bottom:1px solid var(--hair2);
-          font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
-  .seqbar .ticks{display:flex;gap:.55rem;flex:0 0 auto}
-  .seqbar .tick{color:var(--mut);opacity:.45;font-weight:700;font-size:var(--t-body);letter-spacing:.02em}
-  .seqbar .tick.on{color:var(--acc-text);opacity:1}
-  .seqbar .sname{color:var(--ink);margin-left:.35rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  @media (max-width:47.99rem){.seqbar .sname{display:none}.seqbar .ticks{gap:.45rem}}
+/* ---- closing --------------------------------------------------------- */
+.closing{text-align:center;padding:120px 0 40px}
+.closing h2{font-family:var(--display);font-size:clamp(40px,7vw,96px);line-height:.95}
+.closing p{margin:22px auto 0;max-width:52ch;color:var(--body)}
+.closing .cta{margin-top:34px;display:flex;justify-content:center;gap:24px;align-items:center;flex-wrap:wrap}
 
-  /* the connector flow, drawn in the markup: three nodes and two arrows, the
-     second arrow carrying the yes that stops it */
-  .flow{margin:1.5rem 0 0;display:grid;grid-template-columns:1fr;gap:0;align-items:stretch}
-  .fnode{border:1px solid var(--ink);padding:.85rem .9rem;display:flex;flex-direction:column;gap:.3rem;background:var(--paper)}
-  .fnode .fk{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.18em;text-transform:uppercase;color:var(--acc-text);font-weight:700}
-  .fnode .fv{font-size:var(--t-small);line-height:1.35}
-  .fnode.world{border-style:dashed}
-  .farrow{position:relative;height:2.1rem;margin:0 auto;width:2px;background:var(--ink)}
-  .farrow::after{content:"";position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);
-                 border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--ink)}
-  .farrow.stop{background:var(--acc)}
-  .farrow.stop::after{border-top-color:var(--acc)}
-  .farrow.stop .fyes{position:absolute;left:1rem;top:50%;transform:translateY(-50%);white-space:nowrap;
-                     font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.16em;text-transform:uppercase;
-                     color:var(--acc-text);font-weight:700;background:var(--paper);padding:.1rem .35rem}
-  @media (min-width:56rem){
-    .flow{grid-template-columns:1fr 3.2rem 1fr 5.2rem 1fr;align-items:center}
-    .farrow{height:2px;width:auto;margin:0}
-    /* The one-yes label is wider than a 3.2rem track, so the track it sits over is
-       5.2rem and the line still runs the whole way. Before this the label hung over
-       the world box's left border and read as carelessness. */
-    .farrow::after{left:auto;right:-1px;bottom:auto;top:50%;transform:translateY(-50%);
-                   border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:7px solid var(--ink);border-right:0}
-    .farrow.stop::after{border-left-color:var(--acc);border-top-color:transparent}
-    .farrow.stop .fyes{left:50%;top:-1.05rem;transform:translateX(-50%)}
-  }
-
-  /* the approval record: a bordered record with an orange spine, not a table */
-  .gatefig{border:1px solid var(--ink);border-left:6px solid var(--acc);background:var(--paper);margin:1.4rem 0 0}
-  .gatefig p{display:grid;grid-template-columns:5.4rem 1fr;gap:.7rem;margin:0;padding:.7rem .9rem;
-             border-bottom:1px solid var(--hair);align-items:baseline}
-  .gatefig p:last-child{border-bottom:0}
-  .gatefig .gk{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
-  .gatefig .gv{font-size:var(--t-body);font-weight:700;line-height:1.35}
-  .gatefig .ghead{background:var(--ink);border-bottom:1px solid var(--ink)}
-  .gatefig .ghead .gk{color:var(--paper);opacity:.7}
-  .gatefig .ghead .gv{color:var(--paper);font-weight:400;font-family:var(--mono);font-size:var(--t-micro);
-                      letter-spacing:.16em;text-transform:uppercase}
-  /* actions per area, drawn from the same counts the page states above */
-  .bars{list-style:none;margin:1.2rem 0 0;padding:0;display:grid;gap:.45rem}
-  .bars li{display:grid;grid-template-columns:6.4rem 1fr 2.2rem;gap:.7rem;align-items:center}
-  .bars .bn{font-size:var(--t-small);font-weight:700;letter-spacing:-.01em}
-  .bars .bt{display:block;height:.65rem;background:var(--hair2)}
-  .bars .bf{display:block;height:100%;background:var(--acc)}
-  .bars .bv{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.1em;color:var(--mut);text-align:right}
-  @media (max-width:47.99rem){.bars li{grid-template-columns:4.9rem 1fr 2rem;gap:.5rem}}
-  @media (max-width:47.99rem){
-    .gatefig p{grid-template-columns:1fr;gap:.25rem}
-  }
-
-  /* close */
-  .close{margin:2.2rem 0 0;background:var(--ink);color:var(--paper);padding:1.5rem 1.3rem 1.7rem}
-  .close .label2{margin:0;font-family:var(--mono);font-size:var(--t-section);letter-spacing:.2em;
-                 text-transform:uppercase;opacity:.7}
-  .close h2{margin:var(--s-2) 0 0;font-size:var(--t-big);line-height:1.04;letter-spacing:-.04em;font-weight:700}
-  .close .cl-line{margin:.9rem 0 0;font-size:var(--t-body);line-height:1.5;max-width:22rem;opacity:.85}
-  .cta{margin:1.4rem 0 0;display:inline-block;background:var(--acc);color:var(--ink);
-        border:0;font-family:var(--sans);font-size:var(--t-body);font-weight:700;letter-spacing:-.01em;
-        padding:.8rem 1.15rem;cursor:pointer;transition:background .18s ease,color .18s ease}
-  .cta:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
-  .colophon{margin:1.5rem 0 0}
-  .logo-stacked{width:clamp(120px,28vw,138px);color:var(--paper)}
-  /* On a wide screen the column was 34rem and the hero paragraph only 23rem, so
-     it wrapped every two or three words. The column opens up, the paragraph gets a
-     readable measure, and nothing changes below 1100px. */
-  /* A laptop is not a phone with more margin. From 1152px the column uses the
-     width it has been given: the same content, the same one-column reading
-     order, and a body size that suits a desk rather than a pocket. Nothing here
-     touches a narrow screen, which keeps the phone layout exactly as it was. */
-  @media (min-width:72rem){
-    .wrap{max-width:52rem}
-    body{font-size:18px}
-    h1{font-size:clamp(52px,4.4vw,66px)}
-    .deck{max-width:34rem}
-    .open{max-width:34rem}
-  }
-  @media (min-width:90rem){
-    .wrap{max-width:56rem}
-  }
-  /* On a laptop the three steps and the four people sit side by side instead of
-     one under the other. Every word stays on the page; the page is just shorter,
-     because a 52rem column with a 24rem idea in it wastes the difference. */
-  @media (min-width:72rem){
-    .folks{display:grid;grid-template-columns:1fr 1fr;column-gap:2rem;border-top:1px solid var(--hair2)}
-    .folks li{padding:.6rem 0}
-  }
-  @media (max-width:30rem){
-    .open p{font-size:var(--t-small);line-height:1.4}
-    .folks li{font-size:var(--t-small)}
-  }
-  @media (max-width:360px){
-    .lead{max-width:none}
-  }
-
-  /* The browse panel: every tool in every area, read from public/browse.json,
-     which is generated from the same registry the API serves. */
-  .browseopen{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.14em;text-transform:uppercase;
-              border:1px solid var(--ink);background:transparent;color:var(--ink);padding:.62rem .8rem;
-              cursor:pointer;line-height:1.1}
-  .browseopen:hover{background:var(--acc);color:var(--paper)}
-  .bpanel{position:fixed;inset:0;z-index:80;background:var(--paper);overflow-y:auto;
-          -webkit-overflow-scrolling:touch;display:none}
-  .bpanel.bp-open{display:block}
-  .bpanel-in{max-width:64rem;margin:0 auto;padding:1.5rem 1.3rem 3rem}
-  .bp-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;
-          border-bottom:1px solid var(--ink);padding-bottom:.9rem}
-  .bp-title{margin:0;font-size:clamp(26px,5.6vw,40px);line-height:1.02;letter-spacing:-1.2px;font-weight:800}
-  .bp-close{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.14em;text-transform:uppercase;
-            border:1px solid var(--ink);background:transparent;color:var(--ink);padding:.5rem .62rem;
-            cursor:pointer;white-space:nowrap;line-height:1.1;flex:0 0 auto}
-  .bp-close:hover{background:var(--acc);color:var(--paper)}
-  .bp-sub{margin:.8rem 0 1.3rem;font-size:var(--t-small);line-height:1.45;color:var(--mut);max-width:38rem}
-  /* The grid is a display:grid box, which outranks the browser's own [hidden]
-     rule; without this a hidden grid keeps drawing under the area list. */
-  .bpanel [hidden]{display:none}
-  .bp-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
-  .bp-tile{text-align:left;background:transparent;border:0;border-top:1px solid var(--hair);
-           padding:1rem .9rem 1.1rem .8rem;cursor:pointer;color:inherit;font:inherit;
-           border-left:6px solid transparent}
-  .bp-tile:nth-child(odd){border-right:1px solid var(--hair);padding-left:0}
-  .bp-tile:hover{border-left-color:var(--acc)}
-  .bp-tile .tname{display:block;font-size:var(--t-body);line-height:1.2;letter-spacing:-.02em;font-weight:700}
-  .bp-tile .tcount{display:block;margin-top:.35rem;font-family:var(--mono);font-size:var(--t-label);
-                   letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
-  .bp-back{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.12em;text-transform:uppercase;
-           background:transparent;border:0;color:var(--acc-text);cursor:pointer;padding:0 0 1rem}
-  .bp-rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair)}
-  .bp-rows li{border-bottom:1px solid var(--hair)}
-  .bp-tool{display:flex;align-items:baseline;justify-content:space-between;gap:.8rem;width:100%;
-           text-align:left;background:transparent;border:0;padding:.85rem 0;cursor:pointer;
-           color:inherit;font:inherit}
-  .bp-tool:hover .toolname{color:var(--acc-text)}
-  .bp-tool .toolname{font-size:var(--t-body);line-height:1.25;letter-spacing:-.01em}
-  .bp-tool .toolacts{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.1em;
-                     text-transform:uppercase;color:var(--mut);white-space:nowrap}
-  .bp-one .onename{margin:0;font-size:var(--t-head);line-height:1.1;letter-spacing:-.03em;font-weight:800}
-  .bp-one .codename{margin:.4rem 0 0;font-size:var(--t-fine);line-height:1.3;color:var(--mut)}
-  .bp-one .codename b{font-family:var(--mono);font-size:var(--t-section);letter-spacing:.04em;color:var(--ink);font-weight:400}
-  .bp-one .about{margin:.9rem 0 1rem;font-size:var(--t-small);line-height:1.45;max-width:34rem}
-  .bp-one .actslab{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 .45rem}
-  .bp-chips{list-style:none;margin:0 0 1rem;padding:0;display:flex;flex-wrap:wrap;gap:.35rem}
-  .bp-chips li{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.04em;border:1px solid var(--hair2);
-               padding:.22rem .45rem}
-  .bp-one .callnote{margin:0;font-size:var(--t-fine);line-height:1.45;color:var(--mut);max-width:34rem;
-                    border-top:1px solid var(--hair);padding-top:.9rem}
-  body.bp-locked{overflow:hidden}
-  /* how it works: sticky numbered rail + step blocks + a real call */
-  .how{display:grid;grid-template-columns:minmax(8.5rem,12.5rem) minmax(0,1fr);gap:0 2.4rem;align-items:start}
-  .how-rail{position:sticky;top:5.6rem;display:flex;flex-direction:column;gap:.1rem;border-right:1px solid var(--hair);padding-right:.4rem}
-  .how-item{display:grid;grid-template-columns:1.9rem 1fr;gap:.55rem;align-items:baseline;padding:.5rem .5rem .5rem .65rem;
-    margin-left:-1px;border-left:2px solid transparent;color:var(--mut);text-decoration:none;font-size:var(--t-small);letter-spacing:-.01em}
-  .how-item .how-n{font-family:var(--mono);font-size:var(--t-label);letter-spacing:.1em}
-  .how-item:hover{color:var(--ink)}
-  .how-item.is-on{color:var(--ink);border-left-color:var(--ink);font-weight:700}
-  .how-item:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
-  .how-block{padding:1.05rem 0 1.35rem;border-top:1px dotted var(--hair2)}
-  .how-block:first-child{border-top:0;padding-top:0}
-  .how-label{margin:0 0 var(--s-2);font-family:var(--mono);font-size:var(--t-label);letter-spacing:.2em;text-transform:uppercase;color:var(--acc-text)}
-  .how-h{margin:0;font-size:var(--t-head);line-height:1.12;letter-spacing:-.03em;font-weight:700}
-  .how-p{margin:var(--s-2) 0 0;font-size:var(--t-small);line-height:1.55;color:var(--mut);max-width:33rem}
-  .how-code{margin:1rem 0 0;max-width:33rem;background:var(--ink);color:#EDE6DA;border-radius:.9rem;
-    padding:.95rem 1.05rem;font-family:var(--mono);font-size:var(--t-code);line-height:1.7;overflow-x:auto;white-space:pre}
-  .how-code .c-cap{color:#C9BFB1}
-  .how-code .c-cmd{color:var(--acc)}
-  .how-code .c-dim{color:#9A9083}
-  .how-code .c-ok{color:#7FD6A0}
-  @media (max-width:760px){
-    .how{grid-template-columns:1fr}
-    .how-rail{position:static;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--hair);
-      gap:.2rem;padding:0 0 .35rem;margin-bottom:1rem}
-    .how-item{grid-template-columns:auto auto;white-space:nowrap;border-left:0;border-bottom:2px solid transparent;
-      margin-left:0;padding:.4rem .55rem;font-size:var(--t-fine)}
-    .how-item.is-on{border-bottom-color:var(--ink)}
-    .how-code{font-size:var(--t-code);padding:.85rem .8rem}
-  }
-  .chip{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.55rem .85rem;border:1px solid var(--hair2);
-    border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:var(--t-small);letter-spacing:-.01em;cursor:pointer}
-  .chip:hover{border-color:var(--ink)}
-  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-  .chip[aria-pressed="true"] .t{color:#C9BFB1}
-  .chip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-  .chip[disabled]{opacity:.45;cursor:not-allowed}
-  /* ---- one control: chips, rail, price ----
-     The chips and the rail are the same list. A chip carries the number it holds
-     in the order, the rail's track fills to that number, the ticks light up to it,
-     and the price is what the number costs. Change any one and the other two move. */
-  .onechoice{margin:var(--s-3) 0 0;border:1px solid var(--hair2);padding:var(--s-3) var(--s-3) var(--s-4)}
-  .onechoice-note{margin:0 0 var(--s-3);font-size:var(--t-fine);line-height:1.45;color:var(--mut);max-width:34rem}
-  .onechoice .slider{margin:var(--s-4) 0 0;border-top:1px solid var(--hair);padding-top:var(--s-2)}
-  .onechoice .pricerow{margin:var(--s-2) 0 0;border-top:1px solid var(--hair);padding-top:var(--s-3);gap:.7rem}
-  .onechoice .pricerow .pick{margin:0}
-  .onechoice .pricerow .pick-meta{margin:0}
-  .slider input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;padding:.55rem 0;
-                            background:transparent;--fill:14%}
-  .slider input[type=range]::-webkit-slider-runnable-track{height:.3rem;
-    background:linear-gradient(to right,var(--acc) 0 var(--fill),var(--hair2) var(--fill) 100%)}
-  .slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:1.15rem;height:1.15rem;
-    margin-top:-.42rem;background:var(--ink);border:2px solid var(--acc);border-radius:1px}
-  .slider input[type=range]::-moz-range-track{height:.3rem;background:var(--hair2)}
-  .slider input[type=range]::-moz-range-progress{height:.3rem;background:var(--acc)}
-  .slider input[type=range]::-moz-range-thumb{width:1.15rem;height:1.15rem;background:var(--ink);
-    border:2px solid var(--acc);border-radius:1px}
-  .slider .ticks span{transition:color .18s ease}
-  .slider .ticks span.on{color:var(--ink);font-weight:700}
-  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-  /* interface pass: a visible focus ring everywhere, 44px touch targets, and a
-     line length that stays readable on a wide screen */
-  a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
-    outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
-  button,.tab,.chip,.cta,.browsebtn,.paybtn,.bp-close{min-height:44px}
-  .bp-close{min-width:44px}
-  .hint,.bp-sub,.askonce,.how-p{max-width:34rem}
-  .pricerow{min-height:3rem}
-  /* the last small targets: the document arrows, the step rail and the slider */
-  .how-item{min-height:44px;align-items:center}
-  #areacount{height:44px;padding:.55rem 0}
-  #signin,.browsebtn,.paybtn{min-height:44px}
-  .cap{max-width:34rem}
-  .pane p{max-width:34rem}
-
-  /* ---- height pass: the same words with less air in three places ---- */
-  #gate{padding-top:1.2rem;margin-top:1.5rem}
-  #gate .askonce{margin-bottom:.45rem}
-  #gate .hint{margin:.5rem 0 0}
-  #gate .gatefig{margin:.85rem 0 0;padding:0}
-  #gate .gatefig p{padding:.45rem .85rem}
-  #files{padding-top:1.2rem;margin-top:1.5rem}
-  #files .askonce{margin-bottom:.45rem}
-  #files .hint{margin:.5rem 0 0}
-  #files .filestrip{margin:.9rem 0 0;gap:.9rem}
-  @media (min-width:44rem){#files .filestrip{max-width:36rem;grid-template-columns:1.05fr .95fr}}
-  #files .filestrip figcaption{margin:.4rem 0 0}
-  .rows label{padding:.7rem .8rem .75rem}
-  .rows .docs{margin-top:.2rem}
-  .rows .count{margin-top:.3rem}
-  .rows .allcell button{padding:.7rem .8rem .75rem}
-  .rows .allcell .hint2{margin-top:.2rem}
-  @media (max-width:55.99rem){.rows label,.rows .allcell button{padding:.6rem .7rem .65rem}}
-  /* on the phone the two artefacts keep their shape but stop taking the full
-     column height: they were 221px each and pushed the section past one screen */
-  @media (max-width:43.99rem){
-    #files .filestrip img{max-height:148px;width:auto;max-width:100%}
-    #files .filestrip{gap:.7rem}
-  }
-
-  /* one code field, one slider above it: the field's contents swap as the pick moves */
-  .cslide{margin:1.2rem 0 0}
-  .cpick{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;gap:.5rem;overflow-x:auto;
-         scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:.15rem}
-  .cpick::-webkit-scrollbar{display:none}
-  .cpb{scroll-snap-align:start;font-family:var(--mono);font-size:var(--t-label);letter-spacing:.14em;
-       text-transform:uppercase;background:transparent;border:1px solid var(--hair2);color:var(--ink);
-       padding:.5rem .7rem;min-height:44px;cursor:pointer;white-space:nowrap}
-  .cpb:hover{border-color:var(--ink)}
-  .cpb.is-on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:700}
-  .ccode{display:flex;align-items:center;gap:.6rem;margin:.9rem 0 0;border:1px solid var(--ink);
-         border-left:5px solid var(--acc);padding:.55rem .6rem;flex-wrap:wrap;min-height:3.2rem}
-  .ccode code{font-family:var(--mono);font-size:var(--t-code);overflow-wrap:anywhere;flex:1 1 12rem;line-height:1.55;
-               max-height:100%;overflow-y:auto;min-width:0;white-space:pre-wrap}
-  .ccode button{font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.12em;text-transform:uppercase;
-                border:1px solid var(--ink);background:transparent;padding:.4rem .55rem;cursor:pointer;min-height:44px}
-  .ccode button:hover{background:var(--acc)}
-  .csteps{margin:.85rem 0 0;padding-left:1.05rem;font-size:var(--t-small);line-height:1.45}
-  .csteps li{margin:.3rem 0}
-  .csteps code.cmd{font-family:var(--mono);font-size:var(--t-section);border-bottom:1px solid var(--hair2)}
-  .cstate{margin:.7rem 0 0;font-family:var(--mono);font-size:var(--t-micro);letter-spacing:.04em;
-          text-transform:uppercase;color:var(--mut);line-height:1.55}
-  /* the box keeps one height whatever is in it, so nothing below it moves when
-     the pick changes */
-  /* phone: the box is one fixed four-line height for every pick, so nothing below
-     it moves; a longer command scrolls inside the box instead of pushing the page */
-  @media (max-width:55.99rem){.ccode{height:5.6rem;min-height:5.6rem;align-items:flex-start}
-    .ccode code{white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden;overflow-y:auto;
-      max-height:100%;flex:1 1 0;min-width:0;padding-right:.2rem}
-    .csteps{min-height:5.6rem}
-    .cstate{min-height:2.9rem}}
-  @media (min-width:56rem){.cpick{display:flex;flex-wrap:wrap;overflow:visible;scroll-snap-type:none}
-    .ccode{height:7rem;min-height:7rem;align-items:flex-start}}
-
-  /* The mark draws itself once on load, then the sheet lifts. It is fixed, inert and
-     pointer-events:none, so it never blocks the page or moves anything on it. */
-  #boot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--paper);
-        pointer-events:none;opacity:1;transition:opacity .18s linear}
-  #boot.out{opacity:0}
-  #boot .bootmark{width:min(52vw,260px);height:auto;color:var(--ink);display:block}
-  /* laptop and up: the mark is the whole screen, so it can carry more size */
-  @media (min-width:56rem){#boot .bootmark{width:min(30vw,420px)}}
-  #boot .bm-ring path,#boot .bm-word path,#boot .bm-word circle:not(.bm-dot){
-    stroke-dasharray:1;stroke-dashoffset:1;animation:bm-draw .22s cubic-bezier(.35,0,.2,1) forwards}
-  #boot .bm-dot{opacity:0;animation:bm-dot .14s linear .43s forwards}
-  #boot .bm-ring path:nth-child(1){animation-delay:0s}
-  #boot .bm-ring path:nth-child(2){animation-delay:.028s}
-  #boot .bm-ring path:nth-child(3){animation-delay:.056s}
-  #boot .bm-ring path:nth-child(4){animation-delay:.084s}
-  #boot .bm-ring path:nth-child(5){animation-delay:.112s}
-  #boot .bm-ring path:nth-child(6){animation-delay:.14s}
-  #boot .bm-word path:nth-child(1){animation-delay:.16s}
-  #boot .bm-word circle:nth-child(2){animation-delay:.19s}
-  #boot .bm-word path:nth-child(3){animation-delay:.22s}
-  #boot .bm-word path:nth-child(4){animation-delay:.25s}
-  #boot .bm-word circle:nth-child(5){animation-delay:.28s}
-  #boot .bm-word path:nth-child(6){animation-delay:.31s}
-  #boot .bm-word circle:nth-child(7){animation-delay:.34s}
-  #boot .bm-word path:nth-child(8){animation-delay:.37s}
-  #boot .bm-word path:nth-child(9){animation-delay:.40s}
-  #boot .bm-word path:nth-child(10){animation-delay:.43s}
-  #boot .bm-word path:nth-child(12){animation-delay:.46s}
-  @keyframes bm-draw{to{stroke-dashoffset:0}}
-  @keyframes bm-dot{to{opacity:1}}
-  @media (prefers-reduced-motion:reduce){#boot{display:none}}
-
-  /* ---- laptop and up -------------------------------------------------------
-     The page was built narrow and then left narrow: at 1424 it sat in a 544px
-     column with wide empty margins, and the type read like footnotes at arm's
-     length. Everything below is inside this one query, so the phone layout keeps
-     exactly the widths and sizes it already has. */
-  @media (min-width:64rem){
-    :root{
-      --t-micro:.78rem;    /* 12.5px */
-      --t-label:.8rem;     /* 12.8px */
-      --t-section:.85rem;  /* 13.6px */
-      --t-code:.9rem;      /* 14.4px */
-      --t-fine:.94rem;     /* 15px   */
-      --t-small:1.01rem;   /* 16.2px */
-      --t-body:1.06rem;    /* 17px   */
-      --t-lead:1.16rem;    /* 18.6px */
-      --t-name:1.22rem;    /* 19.5px */
-      --t-line:1.34rem;    /* 21.4px */
-    }
-    .wrap{max-width:min(92vw,74rem);padding:0 2rem}
-    /* text blocks were capped for a 544px column; on a laptop they can breathe */
-    .deck,.open{max-width:34rem}
-    .hero .open{max-width:40rem}
-    .lead{max-width:34rem}
-    .band p{max-width:34rem}
-    .band .src{max-width:40rem}
-    .faq p{max-width:40rem}
-    .close .cl-line{max-width:34rem}
-    .hint{max-width:52rem}
-    .proof .cap{max-width:52rem}
-    .bp-sub{max-width:52rem}
-    .cstate,.ccode code{letter-spacing:.04em}
-    /* the section index is navigation, so it sits on the body step, not the micro
-       step: the numbers were already raised, and the name beside them was not. */
-    .seqbar{font-size:var(--t-body)}
-    .seqbar .sname{letter-spacing:.1em}
-    .slider .ticks{font-size:var(--t-section)}
-  }
+/* ---- footer ---------------------------------------------------------- */
+footer{border-top:1px solid var(--line);margin-top:60px;padding:56px 0 40px}
+.foot{display:grid;grid-template-columns:repeat(12,1fr);gap:24px}
+.foot .brandcol{grid-column:span 4;display:flex;flex-direction:column;gap:14px}
+.foot .brandcol svg{width:34px;height:34px}
+.foot .col{grid-column:span 2}
+.foot .col h4{font-family:var(--sans);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--sec);font-weight:600;margin-bottom:12px}
+.foot .col a{display:block;font-size:14.5px;color:var(--body);text-decoration:none;padding:5px 0}
+.foot .col a:hover{color:var(--ink)}
+.foot .legal{grid-column:span 12;margin-top:34px;padding-top:20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--sec)}
+@media (max-width:820px){
+  .foot .brandcol{grid-column:span 12}
+  .foot .col{grid-column:span 12}
+  .foot .col h4{display:none}
+  .foot .col details{border-top:1px solid var(--line);padding:14px 0}
+  .foot .col details summary{font-family:var(--sans);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--sec);font-weight:600}
+  .foot .col .links{display:block}
+  .foot .col a{padding:4px 0}
+}
 </style>
 </head>
 <body>
-<div id="boot" role="presentation" aria-hidden="true">
-  <svg class="bootmark" viewBox="-423 -377 846 753" xmlns="http://www.w3.org/2000/svg">
-    <g transform="translate(0 -139.00)"><g class="bm-ring" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round"><path pathLength="1" d="M 21.65 -137.50 L 108.25 -87.50"/><path pathLength="1" d="M 129.90 -50.00 L 129.90 50.00"/><path pathLength="1" d="M 108.25 87.50 L 21.65 137.50"/><path pathLength="1" d="M -21.65 137.50 L -108.25 87.50"/><path pathLength="1" d="M -129.90 50.00 L -129.90 -50.00"/><path pathLength="1" d="M -108.25 -87.50 L -21.65 -137.50"/></g></g>
-    <g class="bm-word" transform="translate(-341.5 140.50)" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle pathLength="1" cx="145.00" cy="50.00" r="42"/><path pathLength="1" d="M 187.00 0.00 L 187.00 100.00"/><path pathLength="1" d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle pathLength="1" cx="375.00" cy="50.00" r="42"/><path pathLength="1" d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle pathLength="1" cx="490.00" cy="50.00" r="42"/><path pathLength="1" d="M 532.00 0.00 L 532.00 100.00"/><path pathLength="1" d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path pathLength="1" d="M 563.00 0.00 L 643.00 0.00"/><circle class="bm-dot" cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path pathLength="1" d="M 675.00 12.00 L 675.00 100.00"/></g>
-  </svg>
-</div>
+<script>document.documentElement.className+=" js";</script>
 
-
-<div class="grain" aria-hidden="true"></div>
-<div class="wrap">
-
-  <header class="top">
-    <a class="logo" href="/" aria-label="Sangati, home"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-230.00 -238.00 1223.00 476.00"><g  fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(227.9 -52.0) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg></a>
-    <div class="auth" id="auth"><a class="authbtn" href="/account">Sign in</a></div>
-  </header>
-
-  <div class="seqbar" id="seqbar" aria-hidden="true"><span class="ticks" id="seqtick"></span><span class="sname" id="seqname">the yes</span></div>
-
-  <section class="hero">
-    <p class="kicker"><span class="kbar" aria-hidden="true"></span>For one person's whole life</p>
-    <div class="hero-grid">
-      <h1><span class="hl">You are one person</span> <span class="hl acc">running a whole life.</span></h1>
-      <div class="hero-side">
-        <div class="open">
-          <p>Converts any AI agent into a powerful one, like Instinct.</p>
-          <p>It keeps your records, does the routine work, and asks before it sends or spends anything.</p>
-        </div>
-        <p class="hero-yes">You just have to say yes.</p>
-        <div class="hero-acts">
-          <a class="cta" href="#onechoice">Pick your areas</a>
-          <a class="hero-jump" href="#setup">See how it works</a>
-        </div>
-      </div>
-    </div>
-  <div class="proof">
-    <div class="cell"><p class="v" id="live-tools">76</p><p class="k">tools · <span id="live-actions">355</span> actions</p></div>
-    <div class="cell"><p class="v">7</p><p class="k">areas</p></div>
-    <div class="cell"><p class="v">1</p><p class="k">approval, one act</p></div>
-    <div class="cell"><p class="v">₹99</p><p class="k">an area, a month</p></div>
-    <p class="cap">Seven areas of your life in one book, hosted and saved as you work. The documents live inside them.</p>
-  </div>
-
-  </section>
-
-  <section class="areas" id="gate">
-    <p class="label"><span class="lno">01</span>the yes</p>
-    <p class="askonce">It stops. You say yes once. Then that yes is spent.</p>
-    <p class="hint">One approval covers one act. It is bound to the exact words and the exact number they go to, it is spent the first time it is used, and it expires if nobody uses it.</p>
-    <div class="gatefig" aria-label="The four things an approval carries">
-      <p class="ghead"><span class="gk">record</span><span class="gv">one act, approved once</span></p>
-      <p><span class="gk">what</span><span class="gv">send_whatsapp · +91 90000 00011</span></p>
-      <p><span class="gk">bound to</span><span class="gv">those words, that number, that tool</span></p>
-      <p><span class="gk">uses</span><span class="gv">one. a second call with the same yes is refused</span></p>
-      <p><span class="gk">expires</span><span class="gv">ten minutes after it is asked</span></p>
-    </div>
-    <p class="hint">That is the whole of it: no card to fill in, no screen to learn. The same record is on your account page, in the list of what it did.</p>
-  </section>
-
-  <section class="areas" id="files">
-    <p class="label"><span class="lno">02</span>what it makes</p>
-    <p class="askonce">Files, not features.</p>
-    <p class="hint">Two files made by the live connector from one demo book, then downloaded and opened to check. Sample rows from a demo book: Sharma General Store, seven invoices, Rs 36,850.00 outstanding.</p>
-    <div class="filestrip">
-      <figure>
-        <img src="/proof-statement.png" width="745" height="470" alt="The top of the statement Sangati made, showing its header and table: Sharma General Store, Outstanding as of 2026-12-14, seven invoices with due dates and amounts, total due Rs 36,850.00." loading="lazy">
-        <figcaption><b>statement</b> <span>PDF · one page · 128 KB</span></figcaption>
-      </figure>
-      <figure>
-        <img src="/proof-deck.png" width="960" height="540" alt="Slide one of the review deck Sangati made: the Sangati mark, Sharma General Store, Month in review 2026-12-14." loading="lazy">
-        <figcaption><b>review deck</b> <span>PPTX · three slides · 672 KB</span></figcaption>
-      </figure>
-    </div>
-    <p class="hint">Both come back as signed links that expire, not as public pages. The deck's second slide carries the same seven invoices, and its third says what to do next.</p>
-  </section>
-
-  <section class="areas" id="four">
-    <p class="label"><span class="lno">03</span>four people · the same seven areas</p>
-    <ul class="folks">
-      <li>
-        <div class="pdoc" aria-hidden="true"><span class="psheet"><span>syllabus</span><span>past papers</span><span>week plan</span></span></div>
-        <p class="pwho"><b>A student</b> — the syllabus kept, last year's papers matched to a topic, the exam on the calendar.</p>
-        <span class="tag">education · time</span>
-      </li>
-      <li>
-        <div class="pdoc" aria-hidden="true"><span class="psheet"><span>invoice</span><span>statement</span><span>GST sheet</span></span></div>
-        <p class="pwho"><b>A freelancer</b> — the invoice 41 days unpaid, chased in the words you approved.</p>
-        <span class="tag">business · finance</span>
-      </li>
-      <li>
-        <div class="pdoc" aria-hidden="true"><span class="psheet"><span>medicines</span><span>claim pack</span><span>renewals</span></span></div>
-        <p class="pwho"><b>A family</b> — a parent's medicine sheet, the vaccine a child is due, the school notice filed.</p>
-        <span class="tag">health · everyday</span>
-      </li>
-      <li>
-        <div class="pdoc" aria-hidden="true"><span class="psheet"><span>quotation</span><span>ageing</span><span>GST sheet</span></span></div>
-        <p class="pwho"><b>A shopkeeper</b> — stock checked, a quotation sent, the GST sheet for the month.</p>
-        <span class="tag">business · finance</span>
-      </li>
-    </ul>
-  </section>
-
-  <section class="areas" id="price">
-    <p class="label"><span class="lno">04</span>the seven areas</p>
-    <p class="askonce">Pick how much of your life it holds.</p>
-    <!-- One control, not two. The list is the choice, the rail is the same choice
-         as a number, and the price is what that number costs. Tap a row and the
-         rail moves to the count; move the rail and the rows are picked top down. -->
-    <div class="onechoice" id="onechoice">
-    <ul class="rows" id="ledger">
-      <li data-id="business"><label><input type="checkbox" checked data-id="business"><span class="mk" aria-hidden="true"></span><span class="name">Business</span><span class="docs">cash memo, invoice, quotation, receipt, statement, deck, challan, purchase order, shop details, suppliers</span><span class="count"><span class="c1">10 tools</span><span class="c2">76 actions</span></span></label></li>
-      <li data-id="finance"><label><input type="checkbox" data-id="finance"><span class="mk" aria-hidden="true"></span><span class="name">Finance</span><span class="docs">statement, deck, GST sheet, ageing sheet</span><span class="count"><span class="c1">13 tools</span><span class="c2">59 actions</span></span></label></li>
-      <li data-id="time"><label><input type="checkbox" data-id="time"><span class="mk" aria-hidden="true"></span><span class="name">Time</span><span class="docs">week plan, week review</span><span class="count"><span class="c1">9 tools</span><span class="c2">31 actions</span></span></label></li>
-      <li data-id="health"><label><input type="checkbox" data-id="health"><span class="mk" aria-hidden="true"></span><span class="name">Health</span><span class="docs">visit summary, medicine sheet, claim pack</span><span class="count"><span class="c1">11 tools</span><span class="c2">41 actions</span></span></label></li>
-      <li data-id="people"><label><input type="checkbox" data-id="people"><span class="mk" aria-hidden="true"></span><span class="name">People</span><span class="docs">a printed list, when one earns it</span><span class="count"><span class="c1">10 tools</span><span class="c2">37 actions</span></span></label></li>
-      <li data-id="everyday"><label><input type="checkbox" data-id="everyday"><span class="mk" aria-hidden="true"></span><span class="name">Everyday</span><span class="docs">notices, warranties, renewals, any document</span><span class="count"><span class="c1">17 tools</span><span class="c2">75 actions</span></span></label></li>
-      <li data-id="education"><label><input type="checkbox" data-id="education"><span class="mk" aria-hidden="true"></span><span class="name">Education</span><span class="docs">syllabus, past papers, exam dates</span><span class="count"><span class="c1">6 tools</span><span class="c2">36 actions</span></span></label></li>
-      <li class="allcell" aria-hidden="false"><div class="allinfo"><span class="name">All seven</span><span class="hint2">every area at once, the top of the ladder</span><span class="count"><span class="c1">₹559 a month</span><span class="c2"><span id="live-all-actions">355</span> actions</span></span></div></li>
-    </ul>
-      <p class="hint">Tap the areas you need, or move the rail to set how many. The price follows how many you hold, not which ones.</p>
-      <div class="slider">
-        <input type="range" id="areacount" min="0" max="7" step="1" value="1" aria-label="How many areas" aria-describedby="pickmeta">
-        <div class="ticks" aria-hidden="true"><span data-n="0">0</span><span data-n="1">1</span><span data-n="2">2</span><span data-n="3">3</span><span data-n="4">4</span><span data-n="5">5</span><span data-n="6">6</span><span data-n="7">7</span></div>
-      </div>
-      <p class="pricerow" aria-live="polite" aria-atomic="true"><span class="pick" id="pick">₹99</span><span class="pick-meta" id="pickmeta">a month · one area · 48 actions</span></p>
-    </div>
-    <p class="sr" id="picksaid" aria-live="polite"></p>
-    <p><button class="cta pay" id="paybtn" type="button">pay · preview</button></p>
-    <div class="paybox" id="paybox" hidden>
-      <p class="paylab">Preview payment</p>
-      <p class="payline" id="paywhat"></p>
-      <p class="payfine">This is a preview: nothing is charged, no card details are taken, and it issues a real
-        signed key for the areas you picked.</p>
-      <p class="payrow"><button class="cta" id="paygo" type="button">confirm · nothing is charged</button></p>
-      <p><button class="paycancel" id="payno" type="button">cancel</button></p>
-      <p class="paymsg" id="paymsg"></p>
-    </div>
-    <p class="hint">Payment is not open yet. Nothing is charged here, no card details are taken, and the price above is the one approved for launch.</p>
-  </section>
-
-
-  <section class="areas">
-    <p class="label">what is inside</p>
-    <p class="askonce">Every tool, in the open.</p>
-    <p class="hint" style="margin-bottom:1.1rem">All <span id="live-hint-tools">76</span> tools and the <span id="live-hint-actions">355</span> actions behind them, area by area. Read from the build itself, so a count here cannot disagree with the one above.</p>
-    <ul class="bars" aria-label="Actions per area, counted from the build">
-      <li><span class="bn">Business</span><span class="bt"><span class="bf" style="width:73.2%"></span></span><span class="bv">52</span></li>
-      <li><span class="bn">Finance</span><span class="bt"><span class="bf" style="width:78.9%"></span></span><span class="bv">56</span></li>
-      <li><span class="bn">Time</span><span class="bt"><span class="bf" style="width:38.0%"></span></span><span class="bv">27</span></li>
-      <li><span class="bn">Health</span><span class="bt"><span class="bf" style="width:53.5%"></span></span><span class="bv">38</span></li>
-      <li><span class="bn">People</span><span class="bt"><span class="bf" style="width:47.9%"></span></span><span class="bv">34</span></li>
-      <li><span class="bn">Everyday</span><span class="bt"><span class="bf" style="width:100.0%"></span></span><span class="bv">71</span></li>
-      <li><span class="bn">Education</span><span class="bt"><span class="bf" style="width:46.5%"></span></span><span class="bv">33</span></li>
-    </ul>
-    <p><button class="browseopen" id="browsebtn" type="button">browse all 76 tools</button></p>
-  </section>
-  <section class="band">
-    <div class="halftone" aria-hidden="true"></div>
-    <div class="wrap">
-      <p>Nothing is sent or paid without one yes.</p>
-      <p class="src">Files and rows are made inside your own book without a question, and any of them can be undone from the page. Anything that sends to someone, leaves for another service, or moves money is bound to the exact words and the exact number, and needs your own tap on this page. Change one word and it asks again.</p>
-    </div>
-  </section>
-
-
-
-  <section class="areas" id="connect">
-    <p class="label"><span class="lno">05</span>connect</p>
-    <p class="askonce">Your work is scattered. One URL holds it.</p>
-    <p class="hint" style="margin-bottom:0">A receipt in one app, a reminder in another, an invoice in a third. Sangati keeps one book on our servers, hosted and live in the cloud, and puts it behind one address, so your agent can just ask from anywhere. Nothing of Sangati is installed on your machine. There is no key to copy.</p>
-    <figure class="flow" aria-label="Your agent asks Sangati, Sangati reads and writes your own book, and anything that leaves the book stops for one yes">
-      <div class="fnode"><span class="fk">your agent</span><span class="fv">asks in words</span></div>
-      <div class="farrow" aria-hidden="true"></div>
-      <div class="fnode"><span class="fk">sangati</span><span class="fv">reads and writes your own book</span></div>
-      <div class="farrow stop" aria-hidden="true"><span class="fyes">one yes</span></div>
-      <div class="fnode world"><span class="fk">the world</span><span class="fv">someone else, or money</span></div>
-    </figure>
-    <p class="hint" style="margin-top:.7rem">The first two arrows are free: reads and writes inside your own book run without a question. The third is the one that stops.</p>
-    <p class="mcp-cta">
-      <button class="cta" id="connectbtn" type="button" aria-describedby="connectwhy">Connect Sangati MCP</button>
-      <span class="mcp-state" id="connectstate">copies the address</span>
-    </p>
-    <p class="hint" id="connectwhy" style="margin-top:.7rem">Press it to copy the address, then paste it into Claude or ChatGPT as a connector. The app registers itself, a Sangati page asks you once, and you press Allow. The tools that appear are the ones your areas hold.</p>
-  </section>
-
-  <section class="areas" id="setup">
-    <p class="label"><span class="lno">06</span>set up in one URL</p>
-    <p class="askonce">Pick your client. Copy the line. Paste it.</p>
-    <div class="cslide">
-      <div class="cpick" id="cpick" role="tablist" aria-label="Which client">
-        <button type="button" class="cpb is-on" role="tab" aria-selected="true">Claude or ChatGPT app</button>
-        <button type="button" class="cpb" role="tab" aria-selected="false">Claude Code</button>
-        <button type="button" class="cpb" role="tab" aria-selected="false">REST, with a key</button>
-        <button type="button" class="cpb" role="tab" aria-selected="false">Codex CLI</button>
-        <button type="button" class="cpb" role="tab" aria-selected="false">Gemini CLI</button>
-        <button type="button" class="cpb" role="tab" aria-selected="false">VS Code</button>
-        <button type="button" class="cpb" role="tab" aria-selected="false">Cursor</button>
-      </div>
-      <div class="ccode"><code id="ccode"></code><button type="button" id="ccopy">copy</button></div>
-      <ol class="csteps" id="csteps"></ol>
-      <p class="cstate" id="cstate"></p>
-    </div>
-  </section>
-
-
-  <section class="faq" id="faq">
-    <p class="label"><span class="lno">07</span>questions</p>
-    <p class="askonce">The short answers.</p>
-    <div class="faqlist">
-    <details>
-      <summary>Where does my book live?</summary>
-      <p>On our servers, not on your machine. Sangati is hosted and live in the cloud: the site runs on Vercel, and your book, with the files inside it, is kept in a managed Postgres database on AWS in us-east-1. Nothing of Sangati is installed on your computer, and there is no copy of your book there.</p>
-    </details>
-    <details>
-      <summary>What happens when it wants to send something?</summary>
-      <p>It stops, and asks you once. The yes is tied to those words, that number or address, and that one tool.</p>
-    </details>
-    <details>
-      <summary>Can the same yes be used twice?</summary>
-      <p>No. One approval covers one act: a second call with the same yes is refused, and an unused yes expires ten minutes after it is asked.</p>
-    </details>
-    <details>
-      <summary>Do files inside my own book need a yes?</summary>
-      <p>No. A file made inside your own book runs, is listed, and can be undone. Only what leaves the book stops.</p>
-    </details>
-    <details>
-      <summary>What counts as leaving the book?</summary>
-      <p>A message to someone else, a call through another account you have connected, or anything that moves money.</p>
-    </details>
-    <details>
-      <summary>How does a client connect?</summary>
-      <p>Paste one address where the client asks for a connector. The app registers itself, a Sangati page asks you once, and you press Allow.</p>
-    </details>
-    <details>
-      <summary>Which clients are written up?</summary>
-      <p>Three, each from what it actually did when we ran it: the Claude and ChatGPT apps, Claude Code, and REST with a key.</p>
-    </details>
-    <details>
-      <summary>How is a key kept?</summary>
-      <p>Most clients never see one: you sign in, and the app connects as you. A key is for a client that cannot sign in, a REST call, a script or a terminal, and it lives in the tear-off panel on your account page. It is checked on every call, and revoking it stops that device on the next one.</p>
-    </details>
-    <details>
-      <summary>Can I take an area off?</summary>
-      <p>Yes, from the account page. It goes off everywhere, including an app that is already connected, until you connect it again. A client that uses a key needs the new key.</p>
-    </details>
-    <details>
-      <summary>What does it cost?</summary>
-      <p>₹99 a month for one area. Each area you add costs less than the last, up to ₹559 for all seven, and the documents come with the area they belong to.</p>
-    </details>
-    <details>
-      <summary>Is payment open?</summary>
-      <p>Not yet. The pay button opens a preview that charges nothing and takes no card, and issues a real signed key for the areas you picked.</p>
-    </details>
-    </div>
-  </section>
-
-  <section class="close">
-    <p class="label2">For the person connecting it</p>
-    <h2>Pick your areas.</h2>
-    <p class="cl-line">The connect entry for each area is issued to your account after you buy it.</p>
-    <button class="cta" id="cta" type="button">pick your areas</button>
-    <div class="colophon"><span class="logo logo-stacked" role="img" aria-label="Sangati"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="-423.00 -377.00 846.00 753.00"><g transform="translate(0 -139.00)" fill="none" stroke="currentColor" stroke-width="40.0" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g><g transform="translate(-341.5 140.50) scale(1)" fill="none" stroke="currentColor" stroke-width="19.00" stroke-linecap="round" stroke-linejoin="round"><path d="M 70.07 16.45 A 32 25 0 1 0 40.00 50.00 A 32 25 0 1 1 9.93 83.55"/><circle cx="145.00" cy="50.00" r="42"/><path d="M 187.00 0.00 L 187.00 100.00"/><path d="M 218.00 100.00 L 218.00 50.00 A 42 42 0 0 1 302.00 50.00 L 302.00 100.00"/><circle cx="375.00" cy="50.00" r="42"/><path d="M 417.00 0.00 L 417.00 104.00 C 417.00 132.00 401.00 146.00 375.00 146.00 C 359.00 146.00 347.00 140.00 341.00 132.00"/><circle cx="490.00" cy="50.00" r="42"/><path d="M 532.00 0.00 L 532.00 100.00"/><path d="M 603.00 -42.00 L 603.00 84.00 C 603.00 96.00 611.00 102.00 625.00 102.00"/><path d="M 563.00 0.00 L 643.00 0.00"/><circle cx="675.00" cy="-14.00" r="9" stroke="none" fill="currentColor"/><path d="M 675.00 12.00 L 675.00 100.00"/></g></svg></span></div>
-  </section>
-
-</div>
-
-
-<div class="bpanel" id="bpanel" role="dialog" aria-modal="true" aria-labelledby="bptitle">
-  <div class="bpanel-in">
-    <div class="bp-top">
-      <p class="bp-title" id="bptitle">Browse 68 tools</p>
-      <button class="bp-close" id="bpclose" type="button">close</button>
-    </div>
-    <p class="bp-sub" id="bpsub">Seven areas, 355 actions. Pick an area, then a tool, to see what it takes.</p>
-    <div class="bp-grid" id="bpgrid"></div>
-    <div id="bplist" hidden></div>
-    <div id="bpone" hidden></div>
+<div id="splash" aria-hidden="true">
+  <div style="text-align:center">
+    <div class="word" id="splashword"></div>
+    <div class="arrow">↓</div>
   </div>
 </div>
 
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label="Sangati, home">
+      <svg viewBox="-423 -377 846 753" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="56" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g></svg>
+      <span class="name">SANGATI</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#top" aria-current="true" data-nav>Home</a>
+      <a href="#areas" data-nav>Areas</a>
+      <a href="#documents" data-nav>Documents</a>
+      <a href="#price" data-nav>Price</a>
+      <a href="#faq" data-nav>FAQ</a>
+    </nav>
+    <div class="actions">
+      <a class="signin" href="/account">Sign in</a>
+      <a class="pill" href="/account">Open account</a>
+      <span class="diamond" aria-hidden="true"></span>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- 2. first screen -->
+  <section class="hero wrap">
+    <div class="hero-art reveal">
+      <pre id="field" aria-hidden="true"></pre>
+      <div class="big" aria-hidden="true">SANGATI</div>
+    </div>
+    <h1 class="reveal">One book. Seven areas. One key.</h1>
+    <p class="lede reveal">Sangati is a book that a shop, a studio or a household keeps, and an AI that works inside it. Connect Claude or ChatGPT once. It reads what you already have, drafts the invoice, finds who owes you, makes the PDF, and stops before anything leaves your account.</p>
+    <div class="cta reveal">
+      <a class="pill" href="/account">Open the account page</a>
+      <a class="underline" href="#areas">See the seven areas</a>
+    </div>
+    <p class="small risk reveal">No card, nothing to install. Payments are not open yet, so nothing can be charged today.</p>
+  </section>
+
+  <!-- 3. what this is for -->
+  <section class="wrap">
+    <p class="kicker reveal">What Sangati is for</p>
+    <div class="three" style="margin-top:22px">
+      <article class="card reveal">
+        <p class="kicker">The areas</p>
+        <h3>Your work, in one place</h3>
+        <p>Invoices, stock and dues. Bills, bank and loans. Calendar and tasks. Medicines and appointments. People and promises. Renewals and parcels. Papers and exams. Each area is its own set of tools.</p>
+        <a href="#areas">See the seven areas →</a>
+      </article>
+      <article class="card reveal">
+        <p class="kicker">Signing in</p>
+        <h3>One address, one Allow</h3>
+        <p>You paste one address into your AI, sign in to Sangati, and press Allow once. The tools appear in that app. There is nothing to install and no plugin to keep updated.</p>
+        <a href="#faq">How the connection works →</a>
+      </article>
+      <article class="card reveal">
+        <p class="kicker">What the AI makes</p>
+        <h3>Real files, not mock-ups</h3>
+        <p>Invoices, statements, checklists and the month's deck are made as real files from the rows in your book, and kept where you can open them again.</p>
+        <a href="#documents">See one document →</a>
+      </article>
+    </div>
+  </section>
+
+  <!-- 4. the problem, two cards -->
+  <section class="wrap">
+    <div class="two">
+      <article class="light card reveal">
+        <p class="kicker">Too many doors</p>
+        <h2>The shop runs on six apps and a notebook.</h2>
+        <ul>
+          <li>Invoices in one app, dues in another, GST in a folder.</li>
+          <li>The reminder you meant to send, in your head.</li>
+          <li>The stock count, on a page you cannot search.</li>
+          <li>An AI that can write beautifully and knows none of it.</li>
+        </ul>
+      </article>
+      <article class="dark reveal">
+        <div>
+          <p class="kicker">The question</p>
+          <h2 style="color:#fff">If the AI can read your books, what stops it doing the wrong thing?</h2>
+        </div>
+        <div>
+          <p>One gate. Anything that stays inside your book is made and can be undone. Anything that leaves your account stops and asks, with the exact words and the person named.</p>
+          <p class="answer">One yes, one act.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 5. the metaphor -->
+  <section class="wrap">
+    <div class="spine">
+      <div class="head">
+        <div>
+          <p class="kicker reveal">One house, many rooms</p>
+          <h2 class="reveal" style="margin-top:12px">One book. Seven areas. One key.</h2>
+        </div>
+        <p class="lede reveal" style="max-width:40ch">Every tool writes into the same book. A customer typed in Business is the same customer Finance and People see.</p>
+      </div>
+      <article class="cell card c1 reveal">
+        <span class="num">01</span>
+        <h3 style="font-size:24px">One book</h3>
+        <p>Invoices, stock, bills, medicines, promises and papers are rows in one book, with one history. Hosted, the book is saved to Postgres as you work. Local mode, which keeps it in a file on your own machine, is being built now.</p>
+      </article>
+      <article class="cell card c2 reveal">
+        <span class="num">02</span>
+        <h3 style="font-size:24px">Seven areas</h3>
+        <p>Each area is a set of tools with its own colour and its own verbs. You start with one and add another when you need it.</p>
+      </article>
+      <article class="cell card c3 reveal">
+        <span class="num">03</span>
+        <h3 style="font-size:24px">One key</h3>
+        <p>One key per app or device. Revoke the key on one and the others keep working.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 6. three steps -->
+  <section class="wrap">
+    <p class="kicker reveal">How it goes</p>
+    <div class="steps" style="margin-top:22px">
+      <article class="card reveal">
+        <span class="n">STEP 1</span>
+        <h3>Connect it once</h3>
+        <p>Paste the address into Claude, ChatGPT, Claude Code or Cursor. Sign in to Sangati and press Allow once. The tool list appears; if a client shows an old list, remove the connector and add it again.</p>
+      </article>
+      <article class="card reveal">
+        <span class="n">STEP 2</span>
+        <h3>The AI works in the book</h3>
+        <p>76 tools, 355 actions, every one marked read, draft or act. It reads the dues, drafts an invoice, checks stock, and makes the PDF from the rows it just wrote.</p>
+      </article>
+      <article class="card reveal">
+        <span class="n">STEP 3</span>
+        <h3>You approve what leaves</h3>
+        <p>A message, an email, a Google or Zapier write, a payment: it stops and shows the exact words and the person. The yes is spent once, and it expires ten minutes after it is asked.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 7. the seven areas -->
+  <section class="wrap" id="areas">
+    <div class="head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap">
+      <div>
+        <p class="kicker reveal">The areas</p>
+        <h2 class="reveal" style="font-size:clamp(30px,4vw,54px);margin-top:12px">Small on purpose.</h2>
+      </div>
+      <p class="small reveal" id="countline">76 tools · 355 actions across the seven</p>
+    </div>
+    <div class="tiles" style="margin-top:26px" id="tiles">
+      <article class="tile big reveal" style="--acc:var(--acc-business)">
+        <span class="dot"></span><span class="count" data-area="business">10 tools · 76 actions</span>
+        <span class="name">Business</span>
+        <p>Invoices and what is owed, stock, customers, GST, the shop's forms and the leads that come in.</p>
+        <a class="go" href="/account">Read the dues →</a>
+      </article>
+      <article class="tile mid reveal" style="--acc:var(--acc-finance)">
+        <span class="dot"></span><span class="count" data-area="finance">13 tools · 59 actions</span>
+        <span class="name">Finance</span>
+        <p>Bills, bank, loans, cards, receivables and the money maths that has to be right.</p>
+        <a class="go" href="/account">Read the books →</a>
+      </article>
+      <article class="tile mid accent reveal" style="--acc:var(--acc-time)">
+        <span class="dot"></span><span class="count" data-area="time">9 tools · 31 actions</span>
+        <span class="name">Time</span>
+        <p>The calendar, the task list, the week planned with the travel between places.</p>
+        <a class="go" href="/account">Plan the week →</a>
+      </article>
+      <article class="tile small reveal" style="--acc:var(--acc-health)">
+        <span class="dot"></span><span class="count" data-area="health">11 tools · 41 actions</span>
+        <span class="name">Health</span>
+        <p>Appointments, records, medicines, vaccines, claims.</p>
+        <a class="go" href="/account">Read the record →</a>
+      </article>
+      <article class="tile small reveal" style="--acc:var(--acc-people)">
+        <span class="dot"></span><span class="count" data-area="people">10 tools · 37 actions</span>
+        <span class="name">People</span>
+        <p>Contacts, threads, promises, introductions, the family book.</p>
+        <a class="go" href="/account">Open a thread →</a>
+      </article>
+      <article class="tile wide reveal" style="--acc:var(--acc-everyday)">
+        <span class="dot"></span><span class="count" data-area="everyday">17 tools · 75 actions</span>
+        <span class="name">Everyday</span>
+        <p>Bills, renewals, parcels, notices, notes, the household list, letters and the files you keep. The largest area, because most of a week is small things.</p>
+        <a class="go" href="/account">Check a renewal →</a>
+      </article>
+      <article class="tile wide reveal" style="--acc:var(--acc-education)">
+        <span class="dot"></span><span class="count" data-area="education">6 tools · 36 actions</span>
+        <span class="name">Education</span>
+        <p>Syllabus, papers, reports, exams: the terms a student is actually on.</p>
+        <a class="go" href="/account">Read the syllabus →</a>
+      </article>
+      <article class="tile wide reveal" style="--acc:#111111;background:#111;color:#fff">
+        <span class="dot" style="background:#fff"></span>
+        <span class="count" style="color:rgba(255,255,255,.66)">₹559 a month</span>
+        <span class="name" style="color:#fff">All seven</span>
+        <p style="color:rgba(255,255,255,.72)">Every area at once, the top of the ladder. One book, one key, and the documents that belong to each area.</p>
+        <a class="go" href="#price" style="color:#fff">See the ladder →</a>
+      </article>
+    </div>
+  </section>
+
+  <!-- 8. documents: a real invoice -->
+  <section class="wrap" id="documents">
+    <div class="docs">
+      <div class="note">
+        <p class="kicker reveal">Made from your book</p>
+        <h2 class="reveal" style="margin-top:12px">A document, not a picture of one.</h2>
+        <p class="lede reveal" style="font-size:17px">This invoice is drawn here from a real invoice in the demo book, the same rows the tool writes. Ask for it as a file and the same call makes a one-page PDF.</p>
+        <ul class="reveal">
+          <li>The number, taken in order as money is recorded.</li>
+          <li>Issued, due, and the customer's own details.</li>
+          <li>What it was for, what was paid, what is left.</li>
+          <li>The shop's name, address and phone as you typed them.</li>
+        </ul>
+        <p class="small reveal">Made with <code>business_documents</code>, one of the 355 actions.</p>
+      </div>
+      <article class="paper reveal" aria-label="A real invoice from the demo book">
+        <div class="inv-head">
+          <div>
+            <div class="who">Sharma General Store</div>
+            <div class="small" style="margin-top:6px">Shop 12, Sector 15 Market<br>Faridabad, Haryana 121007<br>+91 90000 00001</div>
+          </div>
+          <div>
+            <div class="no">INV-2413</div>
+            <div class="small" style="text-align:right;margin-top:6px">Issued 17 November 2026<br>Due 1 December 2026</div>
+          </div>
+        </div>
+        <div class="inv-meta">
+          <div><b>Billed to</b>Vikram Singh<br>+91 90000 00013</div>
+          <div><b>Against</b>Cement and hardware, site 3</div>
+        </div>
+        <table class="inv">
+          <thead><tr><th>What</th><th class="r">Amount</th></tr></thead>
+          <tbody><tr><td>Cement and hardware, site 3</td><td class="r">₹12,400.00</td></tr></tbody>
+        </table>
+        <div class="inv-totals">
+          <div><span>Total</span><span>₹12,400.00</span></div>
+          <div><span>Paid</span><span>− ₹4,000.00</span></div>
+          <div class="grand"><span>Balance</span><span>₹8,400.00</span></div>
+        </div>
+        <div class="inv-foot"><span>Part paid · 1 of 1 pages</span><span>Made by Sangati from the book</span></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 9. price -->
+  <section class="wrap" id="price">
+    <div class="price">
+      <article class="ladder card reveal">
+        <p class="kicker">The price</p>
+        <h2 style="margin-top:12px">A ladder, not a wall.</h2>
+        <table>
+          <thead><tr><th>Areas</th><th class="r" style="text-align:right">A month</th></tr></thead>
+          <tbody>
+            <tr><td>One area</td><td class="amt">₹ 99</td></tr>
+            <tr><td>Two</td><td class="amt">₹ 189</td></tr>
+            <tr><td>Three</td><td class="amt">₹ 269</td></tr>
+            <tr><td>Four</td><td class="amt">₹ 349</td></tr>
+            <tr><td>Five</td><td class="amt">₹ 419</td></tr>
+            <tr><td>Six</td><td class="amt">₹ 489</td></tr>
+            <tr class="top"><td>All seven</td><td class="amt">₹ 559</td></tr>
+          </tbody>
+        </table>
+        <p class="small" style="margin-top:18px">Rupees a month. Each area you add costs less than the one before it, and the documents come with the area they belong to.</p>
+      </article>
+      <article class="rules dark reveal">
+        <p class="kicker">The rules that hold</p>
+        <h3 style="font-size:26px;color:#fff">Nothing is charged until you say so.</h3>
+        <ul>
+          <li>One yes covers one act, never a habit.</li>
+          <li>A yes expires ten minutes after it is asked.</li>
+          <li>Anything that adds a row can be undone.</li>
+          <li>Revoking one key leaves the others working.</li>
+        </ul>
+        <p class="note">Payments are not open yet. This ladder is what the account page will charge when they open, and today it charges nothing.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 10. what we do not claim -->
+  <section class="wrap">
+    <div class="claims">
+      <article class="dark reveal">
+        <p class="kicker">What we do not claim</p>
+        <h2>Plain about the edges.</h2>
+        <ul>
+          <li>Not a chatbot. It is tools with a book behind them.</li>
+          <li>Not a database you log into and type in all day.</li>
+          <li>Not a company yet: Sangati is a product being built.</li>
+          <li>Not a bank and not an accountant: it records, drafts and files.</li>
+          <li>Not a promise that every connector is live: a service you have not connected says so.</li>
+          <li>Not a place your medical records are removed from: they stay, and stay yours.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- 11. faq -->
+  <section class="wrap faq" id="faq">
+    <p class="kicker reveal">FAQ</p>
+    <h2 class="reveal" style="margin-top:12px">Before you ask.</h2>
+    <details class="reveal"><summary>What is Sangati?<span class="sign">+</span></summary><p>One book for a business and a household, with an AI that works inside it. Seven areas, 76 tools, 355 actions, and one approval gate in front of anything that leaves your account.</p></details>
+    <details class="reveal"><summary>Do I need a card?<span class="sign">+</span></summary><p>No. Payments are not open yet, so the account page cannot charge you anything today. The price ladder is published so there is no surprise later.</p></details>
+    <details class="reveal"><summary>Which AI does it work with?<span class="sign">+</span></summary><p>Anything that speaks MCP: Claude, Claude Code, Cursor, ChatGPT connectors. One address, one sign-in, one Allow.</p></details>
+    <details class="reveal"><summary>Where does my book live?<span class="sign">+</span></summary><p>Hosted: in a Postgres database in AWS us-east-1, saved as you work. Local mode, which keeps the book in a file on your own machine and works with the network unplugged, is being built now.</p></details>
+    <details class="reveal"><summary>What can it do without asking me?<span class="sign">+</span></summary><p>Anything that stays inside your book: a row added, a document made, a paper filed. It is listed, and it can be undone.</p></details>
+    <details class="reveal"><summary>What needs my yes?<span class="sign">+</span></summary><p>Anything that leaves your account: a WhatsApp or email, a Google or Zapier write, a payment. The yes names the exact words and the person, is spent once, and expires in ten minutes.</p></details>
+  </section>
+
+  <!-- 12. closing -->
+  <section class="wrap closing">
+    <h2 class="reveal">Come in.</h2>
+    <p class="reveal">Start with one area. Connect the AI you already use, and let it read the book you already keep.</p>
+    <div class="cta reveal">
+      <a class="pill" href="/account">Open the account page</a>
+      <a class="underline" href="#areas">See the areas first</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div class="brandcol">
+      <svg viewBox="-423 -377 846 753" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="56" stroke-linecap="round"><path d="M 21.65 -137.50 L 108.25 -87.50"/><path d="M 129.90 -50.00 L 129.90 50.00"/><path d="M 108.25 87.50 L 21.65 137.50"/><path d="M -21.65 137.50 L -108.25 87.50"/><path d="M -129.90 50.00 L -129.90 -50.00"/><path d="M -108.25 -87.50 L -21.65 -137.50"/></g></svg>
+      <p class="small">One book. Seven areas. One key.<br>Sangati is not a registered company yet.</p>
+    </div>
+    <div class="col"><h4>Product</h4><details open><summary>Product</summary><div class="links">
+      <a href="#areas">The seven areas</a><a href="#documents">Documents</a><a href="#price">Price</a><a href="#faq">FAQ</a>
+    </div></details></div>
+    <div class="col"><h4>Trust</h4><details open><summary>Trust</summary><div class="links">
+      <a href="#faq">How the gate works</a><a href="#faq">Where my book lives</a><a href="#price">The rules that hold</a>
+    </div></details></div>
+    <div class="col"><h4>Account</h4><details open><summary>Account</summary><div class="links">
+      <a href="/account">Sign in</a><a href="/account">Account page</a><a href="/account">Keys and devices</a>
+    </div></details></div>
+    <div class="legal"><span>© 2026 Sangati</span><span>Made in India</span></div>
+  </div>
+</footer>
+
 <script>
-// The ladder is the one approved for launch, and the areas are the build's own
-// seven, in the build's order with their tool counts. Declared before anything
-// reads them: a const read before its declaration throws and takes the whole
-// page's script with it.
-const LADDER = [0, 99, 189, 269, 349, 419, 489, 559];
-const PRICE_AREAS = [
-  ['Business', 7, 'dues chased, stock reorder drafted, a new enquiry answered'],
-  ['Finance', 11, 'bills due, renewals, what the statements say'],
-  ['Time', 7, "the day's brief, leave-by times, tasks given a slot"],
-  ['Health', 9, 'medicine times, lab reports read, follow-ups'],
-  ['People', 8, 'replies owed, birthdays, the silence that matters'],
-  ['Everyday', 14, 'expiries, missing bills, quiet vendors'],
-  ['Education', 4, 'syllabus kept, past papers matched, exams on the calendar'],
-];
-  const TOOLS = { business: 76, finance: 59, time: 31, health: 41, people: 37, everyday: 75, education: 36 };
-  const pickEl = document.getElementById('pick');
-  const pickMeta = document.getElementById('pickmeta');
-  // One state, three faces: the rows, the rail and the price. paintPick is the
-  // only place any of them is written, so the three cannot disagree.
-  function paintPick(){
-    const on = Array.prototype.filter.call(document.querySelectorAll('#ledger input'), i => i.checked);
-    const n = on.length;
-    const actions = on.reduce((s, i) => s + (TOOLS[i.dataset.id] || 0), 0);
-    pickEl.textContent = n === 0 ? '\u2014' : '₹' + LADDER[n];
-    pickMeta.textContent = n === 0
-      ? 'a month · pick an area to see the price'
-      // short enough to stay on one line on a 360 phone: the rail already shows
-      // that the ladder runs to seven, so the line does not have to say it.
-      : 'a month · ' + (n === 1 ? 'one area' : n + ' areas') + ' · ' + actions + ' actions';
-    // The rail is the count itself: its position, the filled part of its track and
-    // the lit ticks are all n of 7, which is the number of red squares in the list.
-    const rail = document.getElementById('areacount');
-    if (rail) {
-      rail.value = String(n);
-      rail.style.setProperty('--fill', (n / 7 * 100) + '%');
-      rail.setAttribute('aria-valuetext', n === 0 ? 'no area picked'
-        : n + (n === 1 ? ' area' : ' areas') + ', ' + pickEl.textContent + ' a month, ' + actions + ' actions');
-      document.querySelectorAll('.slider .ticks span').forEach((t) => {
-        t.classList.toggle('on', Number(t.dataset.n) <= n);
-      });
-    }
-    const said = document.getElementById('picksaid');
-    if (said) {
-      said.textContent = n === 0 ? 'No area picked yet, so there is no price.'
-        : 'Picked ' + on.map((i) => i.closest('li').querySelector('.name').textContent).join(', ')
-          + ': ' + pickEl.textContent + ' a month, ' + actions + ' actions.';
-    }
+// the splash: the name assembling, then one small arrow, then gone
+(function(){
+  var w=document.getElementById('splash'), word=document.getElementById('splashword');
+  var name='SANGATI';
+  for(var i=0;i<name.length;i++){
+    var s=document.createElement('span');
+    s.textContent=name[i];
+    s.style.animationDelay=(i*70)+'ms';
+    word.appendChild(s);
   }
-  // The rail adds the next area down the list and takes the last one off it, so
-  // moving it is the same act as tapping the rows in order.
-  function setCount(n){
-    const boxes = Array.prototype.slice.call(document.querySelectorAll('#ledger input'));
-    n = Math.max(0, Math.min(boxes.length, n));
-    let checked = boxes.filter((b) => b.checked);
-    while (checked.length > n) { checked[checked.length - 1].checked = false; checked = boxes.filter((b) => b.checked); }
-    while (checked.length < n) {
-      const next = boxes.find((b) => !b.checked);
-      if (!next) break;
-      next.checked = true;
-      checked = boxes.filter((b) => b.checked);
-    }
-    paintPick();
-  }
-  document.querySelectorAll('#ledger input').forEach(cb => cb.addEventListener('change', paintPick));
-  const rail = document.getElementById('areacount');
-  // A box is a choice, the rail is a count: either one moves the other, and paintPick
-  // is the only place the price, the rail and the rows are written.
-  document.querySelectorAll('#ledger input').forEach((cb) => cb.addEventListener('change', paintPick));
-  if (rail) rail.addEventListener('input', () => setCount(Number(rail.value)));
-  paintPick();
-
-
-  // The connect entry is issued after purchase, so the page does not hand one out.
-  // The one action is the first step of buying: pick the areas.
-  document.getElementById('cta').addEventListener('click', () => {
-    // the picker itself, the same place the hero's button goes: '.areas' is the
-    // first numbered band, which is not the picker.
-    document.getElementById('onechoice').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-
-  const wait = (ms) => new Promise(r => setTimeout(r, ms));
-
-
-// ---- who is signed in -------------------------------------------------
-// The button opens Clerk's own sign-in. The page shows what Clerk reports for
-// this browser; the server never takes the page's word for it, and checks the
-// session token itself before it trusts a user id.
-// Two instances while the site moves: the production instance signs people in on
-// the new address, and the development one stays on every other host so an address
-// already in someone's bookmarks keeps signing them in. The key is public either way.
-const CLERK_PK_PROD = 'pk_live_Y2xlcmsuYWxwaGEtZm9yZ2UuZGV2JA';
-const CLERK_PK_DEV = 'pk_test_YW11c2luZy13YXNwLTI5NDguY2xlcmsuYWNjb3VudHMuZGV2JA';
-const CLERK_PUBLISHABLE_KEY = /(^|\.)alpha-forge\.dev$/i.test(location.hostname) ? CLERK_PK_PROD : CLERK_PK_DEV;
-const CLERK_JS = '/vendor/clerk.bundle.js';
-let clerk = null;
-
-function paintAuth() {
-  const box = document.getElementById('auth');
-  if (!box) return;
-  if (!clerk || !clerk.user) {
-    box.innerHTML = '<button class="authbtn" id="signin" type="button">Sign in</button>';
-    const b = document.getElementById('signin');
-    if (b) b.addEventListener('click', () => openSignIn());
-    return;
-  }
-  const mail = (clerk.user.primaryEmailAddress && clerk.user.primaryEmailAddress.emailAddress) || clerk.user.id;
-  box.innerHTML = '<span class="authwho" id="authwho"></span>' +
-    '<a class="authbtn pri" id="dash" href="/account">Dashboard</a>' +
-    '<button class="authbtn" id="signout" type="button">Sign out</button>';
-  document.getElementById('authwho').textContent = mail;
-  document.getElementById('signout').addEventListener('click', async () => {
-    const uid = clerk.user && clerk.user.id;
-    try { await clerk.signOut(); } catch (e) {}
-    // Signing out ends the session and takes the book with it: the licence filed
-    // for this account is removed from this browser, and the visitor lands on the
-    // front page with the header back to Sign in. A pasted key is a different
-    // visitor's path and is left alone.
-    try { if (uid) localStorage.removeItem('sangati_book_' + uid); } catch (e) {}
-    location.replace('/');
-  });
-}
-
-async function tokenIfAny() {
-  try {
-    if (clerk && clerk.session) return await clerk.session.getToken();
-  } catch (e) {}
-  return null;
-}
-
-// Our own copy of the SDK, built from the npm package at public/vendor, so the
-// version and its UI components always match each other. It is 3 MB, so it is
-// fetched when someone presses Sign in, not on the way to the first screen.
-let clerkLoading = null;
-
-function loadClerk() {
-  if (clerkLoading) return clerkLoading;
-  clerkLoading = new Promise((resolve) => {
-    const s = document.createElement('script');
-    s.src = CLERK_JS;
-    s.async = true;
-    s.type = 'text/javascript';
-    s.addEventListener('load', async () => {
-      try {
-        clerk = await window.SangatiClerk(CLERK_PUBLISHABLE_KEY);
-        window.__clerk = clerk;
-        // Clerk's own modal closes itself when the sign-in completes, and the page
-        // behind it does not reload: without this the header kept saying Sign in to
-        // someone who had just signed in, which reads as a failed sign-in.
-        if (typeof clerk.addListener === 'function') clerk.addListener(() => paintAuth());
-      } catch (e) { clerk = null; }
-      paintAuth();
-      if (typeof window.__onAuth === 'function') window.__onAuth();
-      resolve(clerk);
-    });
-    s.addEventListener('error', () => { paintAuth(); resolve(null); });
-    document.head.appendChild(s);
-  });
-  return clerkLoading;
-}
-
-// The sign-in has to come back to this page. Without a redirect of its own,
-// Clerk sends a finished Google sign-in to its account portal instead, which
-// leaves the visitor on a second sign-in screen and signed out here.
-function openSignIn() {
-  const back = { redirectUrl: location.href, fallbackRedirectUrl: location.href };
-  if (clerk) { clerk.openSignIn(back); return; }
-  loadClerk().then((c) => { if (c) c.openSignIn(back); });
-}
-
-// Clerk keeps a session hint cookie on this domain. Only a visitor who has
-// already signed in fetches the bundle on first load; everyone else gets it when
-// they press Sign in.
-function hasSessionHint() {
-  try {
-    return document.cookie.split('; ').some((c) => /^__client_uat=/.test(c) && !/^__client_uat=0$/.test(c));
-  } catch (e) { return false; }
-}
-
-// ---- the preview purchase --------------------------------------------
-// The button and the confirmation both say preview, because that is what this
-// is: no card, no charge, no payment provider. It ends on a real signed key for
-// exactly the areas picked, so the dashboard it lands on is the real one.
-// The order the preview keys were signed in: read from the key file itself, so a
-// seventh area cannot be left out of the page's map the way Education was.
-let AREA_ORDER = ['business', 'finance', 'time', 'health', 'people', 'everyday', 'education'];
-let previewKeys = null;
-
-async function previewKeyFor(ids) {
-  // The key file names every combination; the first key's own area list is the
-  // order, and the areas in it are the areas the page can offer.
-  if (previewKeys && Object.keys(previewKeys).length) {
-    const longest = Object.keys(previewKeys).sort((a, b) => b.split('+').length - a.split('+').length)[0];
-    if (longest) AREA_ORDER = longest.split('+');
-  }
-  if (!previewKeys) {
-    const r = await fetch('/demo-keys.json', { cache: 'force-cache' });
-    if (!r.ok) return null;
-    previewKeys = (await r.json()).keys || {};
-  }
-  return previewKeys[AREA_ORDER.filter((a) => ids.includes(a)).join('+')] || null;
-}
-
-const pickedAreas = () => Array.prototype.slice
-  .call(document.querySelectorAll('#ledger input'))
-  .filter((i) => i.checked).map((i) => i.dataset.id);
-
-// Paying needs an account. Signed out, the press opens Clerk's sign-in and the
-// payment step reopens by itself once there is a session.
-let pendingPay = false;
-
-function openPreview() {
-  const ids = pickedAreas();
-  const msg = document.getElementById('paymsg');
-  if (!ids.length) { if (msg) msg.textContent = 'pick at least one area first'; return; }
-  if (!clerk || !clerk.user) { pendingPay = true; openSignIn(); return; }
-  document.getElementById('paywhat').textContent = ids.length + (ids.length === 1 ? ' area' : ' areas') +
-    ' · ' + document.getElementById('pick').textContent + ' a month';
-  document.getElementById('paybox').hidden = false;
-  document.getElementById('paybtn').hidden = true;
-  document.getElementById('paybox').scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-async function confirmPreview() {
-  const ids = pickedAreas();
-  const box = document.getElementById('paybox');
-  const key = await previewKeyFor(ids);
-  if (!key) {
-    document.getElementById('paymsg').textContent = 'that combination could not be prepared · nothing was charged';
-    return;
-  }
-  // The preview licence is held by this account: it is filed under the Clerk user
-  // id, so the dashboard shows it to them and not to whoever else opens the URL.
-  try {
-    if (clerk && clerk.user) {
-      localStorage.setItem('sangati_book_' + clerk.user.id,
-        JSON.stringify({ key, areas: ids, at: new Date().toISOString() }));
-      // The key just issued is the one the account holds now: a key pasted here
-      // earlier must not be shown over it on the dashboard.
-      try { localStorage.removeItem('sangati_key'); } catch (e) { /* private mode */ }
-    }
-  } catch (e) {}
-  box.innerHTML = '<p class="paylab">Payment done · preview</p>' +
-    '<p class="payline">Nothing was charged. No card was taken.</p>' +
-    '<p class="payfine">Opening the dashboard for ' + ids.length + (ids.length === 1 ? ' area' : ' areas') + '.</p>';
-  setTimeout(() => { location.href = '/account'; }, 1100);
-}
-
-(function wirePay() {
-  const btn = document.getElementById('paybtn');
-  const go = document.getElementById('paygo');
-  const no = document.getElementById('payno');
-  if (btn) btn.addEventListener('click', openPreview);
-  if (go) go.addEventListener('click', confirmPreview);
-  if (no) no.addEventListener('click', () => {
-    document.getElementById('paybox').hidden = true;
-    document.getElementById('paybtn').hidden = false;
-  });
-  if (typeof paintPick === 'function') paintPick();
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var done=function(){ w.classList.add('gone'); setTimeout(function(){ w.remove(); }, 600); };
+  if(reduce){ setTimeout(done,150); } else { setTimeout(done,1250); }
+  w.addEventListener('click',done);
+  window.addEventListener('scroll',done,{once:true,passive:true});
 })();
 
-paintAuth();
-window.__onAuth = () => {
-  if (pendingPay && clerk && clerk.user) { pendingPay = false; openPreview(); }
-};
-if (hasSessionHint()) loadClerk();
-
-
-// ---- the browse panel ----------------------------------------------------
-// The counts on this page are read from browse.json, the same file the panel
-// opens, which tools/gen-browse.mjs writes from the registry the API serves. A
-// number typed into the markup goes stale the first time an action is added; this
-// one cannot, because the markup carries nothing but a fallback for a failed fetch.
-(function liveCounts() {
-  const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = String(value); };
-  fetch('/browse.json', { headers: { accept: 'application/json' } })
-    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-    .then((data) => {
-      set('live-tools', data.total_tools);
-      set('live-actions', data.total_actions);
-      set('live-all-actions', data.total_actions);
-      set('live-hint-tools', data.total_tools);
-      set('live-hint-actions', data.total_actions);
-      const sub = document.getElementById('bpsub');
-      if (sub) sub.textContent = 'Seven areas, ' + data.total_actions + ' actions. Pick an area, then a tool, to see what it takes.';
-      const byId = new Map(data.areas.map((a) => [a.id, a]));
-      for (const li of document.querySelectorAll('li[data-id]')) {
-        const area = byId.get(li.getAttribute('data-id'));
-        if (!area) continue;
-        const c1 = li.querySelector('.c1'); const c2 = li.querySelector('.c2');
-        if (c1) c1.textContent = area.tools + (area.tools === 1 ? ' tool' : ' tools');
-        if (c2) c2.textContent = area.actions + ' actions';
-      }
-    })
-    .catch(() => { /* the markup keeps a recent number as a fallback; nothing else changes */ });
-})();
-
-// Every tool in every area, from public/browse.json, which tools/gen-browse.mjs
-// writes from the same registry the API serves. Nothing here is typed by hand, so
-// the panel and the build cannot disagree about what exists or how many there are.
-(function browsePanel() {
-  const btn = document.getElementById('browsebtn');
-  const panel = document.getElementById('bpanel');
-  const closeBtn = document.getElementById('bpclose');
-  const gridEl = document.getElementById('bpgrid');
-  const listEl = document.getElementById('bplist');
-  const oneEl = document.getElementById('bpone');
-  const titleEl = document.getElementById('bptitle');
-  const subEl = document.getElementById('bpsub');
-  if (!btn || !panel) return;
-  let data = null;
-  let loading = null;
-
-  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-  const load = () => {
-    if (data) return Promise.resolve(data);
-    if (!loading) {
-      loading = fetch('/browse.json', { headers: { accept: 'application/json' } })
-        .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-        .then((j) => { data = j; return j; })
-        .catch((err) => { loading = null; throw err; });
+// the dot field behind the wordmark
+(function(){
+  var el=document.getElementById('field'); if(!el) return;
+  var chars=['·','+','o','⋅','·'];
+  var out='';
+  for(var y=0;y<46;y++){
+    var line='';
+    for(var x=0;x<260;x++){
+      var d=Math.hypot((x-130)/130,(y-23)/23);
+      var r=Math.sin(d*7+y*0.6)*0.5+0.5;
+      line += r>0.82 ? chars[(x+y)%chars.length] : (r>0.62 ? '·' : ' ');
     }
-    return loading;
-  };
-
-  const showGrid = () => {
-    listEl.hidden = true;
-    oneEl.hidden = true;
-    gridEl.hidden = false;
-    titleEl.textContent = 'Browse ' + data.total_tools + ' tools';
-    subEl.textContent = 'Seven areas, ' + data.total_actions + ' actions. Pick an area, then a tool, to see what it takes.';
-    gridEl.innerHTML = data.areas.map((a) => '<button class="bp-tile" type="button" data-area="' + esc(a.id) + '">'
-      + '<span class="tname">' + esc(a.name) + '</span>'
-      + '<span class="tcount">' + a.tools + (a.tools === 1 ? ' tool' : ' tools') + ' · ' + a.actions + ' actions</span>'
-      + '</button>').join('');
-  };
-
-  const showArea = (id) => {
-    const a = data.areas.find((x) => x.id === id);
-    if (!a) return;
-    gridEl.hidden = true;
-    oneEl.hidden = true;
-    listEl.hidden = false;
-    listEl.dataset.area = a.id;
-    titleEl.textContent = a.name;
-    subEl.textContent = a.tools + (a.tools === 1 ? ' tool' : ' tools') + ' · ' + a.actions + ' actions';
-    listEl.innerHTML = '<button class="bp-back" type="button" id="bpback">all areas</button>'
-      + '<ul class="bp-rows">' + a.list.map((t) => '<li><button class="bp-tool" type="button" data-area="' + esc(a.id) + '" data-tool="' + esc(t.name) + '">'
-        + '<span class="toolname">' + esc(t.title) + '</span>'
-        + '<span class="toolacts">' + t.actions.length + (t.actions.length === 1 ? ' action' : ' actions') + '</span>'
-        + '</button></li>').join('') + '</ul>';
-  };
-
-  const showTool = (areaId, name) => {
-    const a = data.areas.find((x) => x.id === areaId);
-    const t = a && a.list.find((x) => x.name === name);
-    if (!t) return;
-    gridEl.hidden = true;
-    listEl.hidden = true;
-    oneEl.hidden = false;
-    titleEl.textContent = a.name;
-    subEl.textContent = a.tools + (a.tools === 1 ? ' tool' : ' tools') + ' · ' + a.actions + ' actions';
-    oneEl.innerHTML = '<button class="bp-back" type="button" id="bpback">back to ' + esc(a.name) + '</button>'
-      + '<p class="onename">' + esc(t.title) + '</p>'
-      + '<p class="codename">your agent calls it <b>' + esc(t.name) + '</b></p>'
-      + '<p class="about">' + esc(t.about) + '</p>'
-      + '<p class="actslab">' + (t.actions.length === 1 ? 'the action' : 'the actions') + '</p>'
-      + '<ul class="bp-chips">' + t.actions.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>'
-      + '<p class="callnote">Your agent calls it by that name, with one of those actions: '
-      + esc(t.name) + ' · ' + esc(t.actions[0]) + '. '
-      + (t.changes ? 'It writes into your own book, so it is listed on your page and can be undone.' : 'It only reads.') + '</p>';
-  };
-
-  const open = () => {
-    panel.classList.add('bp-open');
-    document.body.classList.add('bp-locked');
-    btn.setAttribute('aria-expanded', 'true');
-    subEl.textContent = 'Loading the tools…';
-    load().then(showGrid).catch(() => {
-      subEl.textContent = 'The tool list could not be read just now. Close this and try again.';
-    });
-    closeBtn.focus();
-  };
-
-  const close = () => {
-    panel.classList.remove('bp-open');
-    document.body.classList.remove('bp-locked');
-    btn.setAttribute('aria-expanded', 'false');
-    btn.focus();
-  };
-
-  btn.addEventListener('click', open);
-  closeBtn.addEventListener('click', close);
-  panel.addEventListener('click', (e) => {
-    const tile = e.target.closest && e.target.closest('.bp-tile');
-    if (tile) { showArea(tile.getAttribute('data-area')); return; }
-    const tool = e.target.closest && e.target.closest('.bp-tool');
-    if (tool) { showTool(tool.getAttribute('data-area'), tool.getAttribute('data-tool')); return; }
-    const back = e.target.closest && e.target.closest('.bp-back');
-    if (back) {
-      if (oneEl.hidden === false) { const a = listEl.dataset.area; if (a) showArea(a); else showGrid(); return; }
-      showGrid();
-    }
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && panel.classList.contains('bp-open')) close();
-  });
-})();
-// ---- connect, set up, price -------------------------------------------------
-// The picker is the seven-areas list above: one state, painted in one place. The
-// chips that used to sit in a second price block are gone, because a page with
-// two pickers and two prices can show two answers to one question.
-
-function wireHow() {
-  const items = [...document.querySelectorAll('.how-item')];
-  const blocks = items.map(a => document.getElementById(a.dataset.how)).filter(Boolean);
-  if (!items.length || !blocks.length) return;
-  const on = id => items.forEach(a => a.classList.toggle('is-on', a.dataset.how === id));
-  items.forEach(a => a.addEventListener('click', () => on(a.dataset.how)));
-  // The step that owns the reading line, just under the header, is the one being
-  // read. Blocks are short, so a line low in the window would mark the next step
-  // while the current one is still at the top.
-  const pick = () => {
-    const line = Math.min(140, window.innerHeight * 0.2);
-    let current = blocks[0].id;
-    for (const b of blocks) if (b.getBoundingClientRect().top <= line) current = b.id;
-    // The last step is short, so at the end of the page it never reaches the
-    // reading line on its own and its rail item could never light up.
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = blocks[blocks.length - 1].id;
-    on(current);
-  };
-  let queued = false;
-  const schedule = () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => { queued = false; pick(); });
-  };
-  addEventListener('scroll', schedule, { passive: true });
-  addEventListener('resize', schedule);
-  pick();
-}
-
-function wireConnect() {
-  const tabs = Array.from(document.querySelectorAll('.tab'));
-  tabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      tabs.forEach((t) => {
-        const on = t === tab;
-        t.setAttribute('aria-selected', on ? 'true' : 'false');
-        const pane = document.getElementById(t.getAttribute('aria-controls'));
-        if (pane) pane.hidden = !on;
-      });
-    });
-    tab.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      e.preventDefault();
-      const i = tabs.indexOf(tab);
-      const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-      next.focus(); next.click();
-    });
-  });
-
-  document.querySelectorAll('[data-copy]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const el = document.getElementById(btn.dataset.copy);
-      const text = el ? el.textContent.trim() : '';
-      let ok = false;
-      try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
-        try {
-          const r = document.createRange(); r.selectNodeContents(el);
-          const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
-          ok = document.execCommand('copy');
-        } catch (e2) { ok = false; }
-      }
-      const was = btn.textContent;
-      btn.textContent = ok ? 'copied' : 'select it and copy';
-      setTimeout(() => { btn.textContent = was; }, 1600);
-    });
-  });
-
-  const connect = document.getElementById('connectbtn');
-  if (connect) {
-    // The first step a person actually takes: take the address with them.
-    connect.addEventListener('click', async (e) => {
-      e.preventDefault();
-      const state = document.getElementById('connectstate');
-      const address = 'https://sangati.alpha-forge.dev/api/mcp-account';
-      let copied = false;
-      try { await navigator.clipboard.writeText(address); copied = true; } catch (err) {
-        try {
-          const box = document.getElementById('url-app');
-          if (box) { const r = document.createRange(); r.selectNodeContents(box); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); copied = document.execCommand('copy'); }
-        } catch (err2) { copied = false; }
-      }
-      const setup = document.getElementById('setup');
-      if (setup) setup.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      // Whether or not the clipboard was allowed, the address is put in front of
-      // them and selected, so the next step is one keystroke either way.
-      const box = document.getElementById('url-app');
-      if (box) {
-        try {
-          const r = document.createRange(); r.selectNodeContents(box);
-          const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
-        } catch (err) {}
-      }
-      if (state) state.textContent = copied ? 'address copied' : 'the address is below, selected';
-    });
+    out+=line+'\n';
   }
-}
-function wireSeq() {
-  const bar = document.getElementById('seqbar');
-  if (!bar) return;
-  const parts = [...document.querySelectorAll('section.areas, section.faq')]
-    .map((sec) => ({ sec, label: sec.querySelector('.label') }))
-    .filter((x) => x.label);
-  const tickbox = document.getElementById('seqtick');
-  const sname = document.getElementById('seqname');
-  const nameOf = (el) => (el.textContent || '').replace(/^\s*\d+\s*/, '').trim();
-  const numOf = (el) => {
-    const n = el.querySelector('.lno');
-    return n ? n.textContent.trim() : '';
-  };
-  // The bar is the page's own table of contents: every section's number, with the
-  // one you are in lit. It is a sequence, not a second copy of the label below it.
-  if (tickbox) tickbox.innerHTML = parts.map((p) => '<span class="tick">' + numOf(p.label) + '</span>').join('');
-  const ticks = tickbox ? [...tickbox.children] : [];
-  const pick = () => {
-    const line = 120;
-    let cur = parts[0];
-    for (const p of parts) if (p.sec.getBoundingClientRect().top <= line) cur = p;
-    if (!cur) return;
-    const n = numOf(cur.label);
-    sname.textContent = nameOf(cur.label);
-    ticks.forEach((t, i) => t.classList.toggle('on', numOf(parts[i].label) === n));
-  };
-  let queued = false;
-  const schedule = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; pick(); }); };
-  addEventListener('scroll', schedule, { passive: true });
-  addEventListener('resize', schedule);
-  pick();
-}
-
-function boot() { wireConnect(); wireHow(); wireSeq(); }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-else boot();
-
-
-// The connect slider: one code field, its contents swapped by the pick above it.
-(function () {
-  const A = 'https://sangati.alpha-forge.dev/api/mcp-account';
-  const REST = 'curl -X POST https://sangati.alpha-forge.dev/api/mcp/business \\\n  -H "authorization: Bearer $KEY" \\\n  -H "content-type: application/json" \\\n  -d \'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\'';
-  const CLIENTS = [
-    { code: A,
-      steps: ['<b>Add a connector.</b> In the app\'s settings, add a custom connector and paste the line above.',
-              '<b>Approve once.</b> A Sangati page names the app and asks once. Press Allow.'],
-      state: 'The app signs in by itself. There is no key to copy: this address takes a sign-in, and it refuses a key.' },
-    { code: 'claude mcp add --transport http sangati ' + A,
-      steps: ['<b>Run it.</b> It answers "Added HTTP MCP server".',
-              '<b>Authenticate.</b> Run <code class="cmd">/mcp</code> and choose Authenticate.'],
-      state: 'Before that it lists as "Needs authentication" and offers no tools. It signs in; a key is refused here.' },
-    { code: REST,
-      steps: ['<b>Take the key</b> for that area from your dashboard.',
-              '<b>Call tools/list</b> on the same endpoint, then tools/call.'],
-      state: 'Checked: 200, serverInfo sangati-business. A key works on the per-area endpoint, not on the account address.' }
-    ,
-    { code: '[mcp_servers.sangati]\nurl = "https://sangati.alpha-forge.dev/api/mcp-account"',
-      steps: ['<b>Add the block.</b> Append it to <code class="cmd">~/.codex/config.toml</code>.',
-              '<b>Sign in.</b> Run <code class="cmd">codex mcp login sangati</code>.'],
-      state: 'From Codex\'s MCP docs. Not run here: codex mcp add hung.' },
-    { code: '{\n  "mcpServers": {\n    "sangati": { "httpUrl": "https://sangati.alpha-forge.dev/api/mcp-account" }\n  }\n}',
-      steps: ['<b>Add it to settings.</b> Put it in <code class="cmd">~/.gemini/settings.json</code>.',
-              '<b>Start it.</b> Run <code class="cmd">/mcp</code> in Gemini CLI; it runs the sign-in.'],
-      state: 'From Gemini CLI\'s MCP docs. Not run here.' },
-    { code: '{\n  "mcpServers": {\n    "sangati": { "type": "http", "url": "https://sangati.alpha-forge.dev/api/mcp-account" }\n  }\n}',
-      steps: ['<b>Add the file.</b> Put it in <code class="cmd">.mcp.json</code> at the workspace root.',
-              '<b>Start it.</b> Start Sangati from the MCP servers list in Copilot chat.'],
-      state: 'From VS Code\'s MCP reference. Not run here.' }
-    ,
-    { code: '{\n  "mcpServers": {\n    "sangati": { "url": "https://sangati.alpha-forge.dev/api/mcp-account" }\n  }\n}',
-      steps: ['<b>Add the file.</b> Put it in <code class="cmd">~/.cursor/mcp.json</code>, or in a project\'s <code class="cmd">.cursor/mcp.json</code>.',
-              '<b>Restart Cursor.</b> It shows up under Tools & Integrations, then MCP tools.'],
-      state: 'From GitHub\'s install guide for their MCP server, not Cursor\'s own docs. Not run here.' }
-  ];
-  const picks = [...document.querySelectorAll('.cpb')];
-  const code = document.getElementById('ccode');
-  const steps = document.getElementById('csteps');
-  const state = document.getElementById('cstate');
-  const row = document.getElementById('cpick');
-  const centerPick = (el) => {
-    if (!row || row.scrollWidth <= row.clientWidth + 1) return;
-    const left = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
-    row.scrollTo({ left: Math.max(0, Math.min(left, row.scrollWidth - row.clientWidth)), behavior: 'smooth' });
-  };
-  const show = (i) => {
-    const c = CLIENTS[i];
-    picks.forEach((p, k) => { p.classList.toggle('is-on', k === i); p.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
-    code.textContent = c.code;
-    steps.innerHTML = c.steps.map((t) => '<li>' + t + '</li>').join('');
-    state.textContent = c.state;
-    // Scroll only the label row sideways to bring the pick into view. Never call
-    // scrollIntoView here: at load it also scrolls the window, which opened the page
-    // down at this section instead of the top.
-    centerPick(picks[i]);
-  };
-  picks.forEach((p, i) => p.addEventListener('click', () => show(i)));
-  document.getElementById('ccopy').addEventListener('click', async (e) => {
-    const b = e.currentTarget, was = b.textContent;
-    let ok = false;
-    try { await navigator.clipboard.writeText(code.textContent); ok = true; } catch (err) {
-      const r = document.createRange(); r.selectNodeContents(code); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
-      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
-    }
-    b.textContent = ok ? 'copied' : 'select and copy';
-    setTimeout(() => { b.textContent = was; }, 1500);
-  });
-  show(0);
+  el.textContent=out;
 })();
-</script>
-<script>
-// The opening sheet: the mark draws itself, then the sheet lifts. Hard cap below, so
-// it is gone in about a second whatever happens, and it never takes a click.
-(function () {
-  var b = document.getElementById('boot');
-  if (!b) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { b.remove(); return; }
-  var done = false;
-  function lift() {
-    if (done) return; done = true;
-    b.classList.add('out');
-    setTimeout(function () { if (b && b.parentNode) b.remove(); }, 220);
-  }
-  // The draw itself finishes at about 780ms (last stroke delay .62s + .26s of drawing).
-  // The sheet then holds the finished mark for 1.1s and lifts. Both numbers are counted
-  // from the end of the draw, not from page load, so a slow load never cuts it short.
-  var DRAW_END = 650, HOLD = 1200;
-  setTimeout(lift, DRAW_END + HOLD);
+
+// scroll reveal
+(function(){
+  var items=document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){ items.forEach(function(i){i.classList.add('in')}); return; }
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  },{rootMargin:'0px 0px -8% 0px',threshold:.08});
+  items.forEach(function(i){ io.observe(i); });
+})();
+
+// on a phone the footer columns are accordions; on a laptop they are plain columns
+(function(){
+  if(window.innerWidth>820) return;
+  document.querySelectorAll('footer details').forEach(function(d){ d.removeAttribute('open'); });
+})();
+
+// nav underline follows the section on screen
+(function(){
+  var links=[].slice.call(document.querySelectorAll('[data-nav]'));
+  var map=links.map(function(a){ return {a:a, el:document.querySelector(a.getAttribute('href'))}; }).filter(function(x){ return x.el; });
+  if(!map.length) return;
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(!e.isIntersecting) return;
+      map.forEach(function(m){ m.a.removeAttribute('aria-current'); });
+      var hit=map.find(function(m){ return m.el===e.target; });
+      if(hit) hit.a.setAttribute('aria-current','true');
+    });
+  },{rootMargin:'-45% 0px -50% 0px'});
+  map.forEach(function(m){ io.observe(m.el); });
+})();
+
+// the counts come from the catalogue, so the page cannot claim a number the tools do not have
+(function(){
+  fetch('/browse.json').then(function(r){ return r.json(); }).then(function(b){
+    var line=document.getElementById('countline');
+    if(line && b.total_tools && b.total_actions) line.textContent=b.total_tools+' tools · '+b.total_actions+' actions across the seven';
+    (b.areas||[]).forEach(function(a){
+      var el=document.querySelector('[data-area="'+a.id+'"]');
+      if(el) el.textContent=a.tools+' tools · '+a.actions+' actions';
+    });
+  }).catch(function(){ /* the printed numbers stand */ });
 })();
 </script>
 </body>
