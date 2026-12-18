@@ -691,6 +691,18 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:56px 0 40px}
 (function(){
   var letters=[].slice.call(document.querySelectorAll('#wordmark .l'));
   if(!letters.length) return;
+  var row=document.querySelector('#wordmark .row');
+  // Every letter keeps the same advance, so a narrow I sits in as wide a cell as a
+  // heavy N and the row's ink drifts left of centre. The cells keep the rhythm; the
+  // row is then shifted so its ink, not its boxes, sits on the axis.
+  function recentre(){
+    if(!row) return;
+    row.style.transform='none';
+    var g=letters.map(function(c){ var r=document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect(); });
+    var inkL=g[0].left, inkR=g[g.length-1].right, rr=row.getBoundingClientRect();
+    var dx=(inkL+inkR)/2-(rr.left+rr.width/2);
+    row.style.transform='translateX('+(-dx)+'px)';
+  }
   var FACES=['f-dot','f-heavy','f-hair','f-hand'];
   var still=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   letters.forEach(function(el,i){
@@ -705,10 +717,13 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:56px 0 40px}
       var next=FACES[(i+n)%FACES.length];
       if(next===face) next=FACES[(i+n+1)%FACES.length];
       el.classList.remove(face); el.classList.add(next); face=next;
+      recentre();
       setTimeout(turn, 760+Math.random()*820);
     }
     setTimeout(turn, 240+Math.random()*1400);
   });
+  recentre();
+  window.addEventListener('resize', recentre);
 })();
 
 // scroll reveal
