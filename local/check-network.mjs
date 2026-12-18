@@ -35,7 +35,9 @@ try {
   let body = {};
   try { body = JSON.parse(text); } catch { /* not JSON: the status line is the answer */ }
   if (body.IsTor === true) console.log(`verdict: this call left through Tor, exit ${body.IP}`);
-  else if (body.IsTor === false) console.log(`verdict: this call did NOT go through Tor; the far end saw ${body.IP}. The proxy on this machine is forwarding to the open internet.`);
+  else if (body.IsTor === false) console.log(p.mode === 'direct'
+    ? `verdict: this call did NOT go through Tor; the far end saw ${body.IP}. That is what the direct setting does: the ordinary internet.`
+    : `verdict: this call did NOT go through Tor; the far end saw ${body.IP}. Something is listening on ${p.proxy} and forwarding to the open internet, so the exit is not a Tor exit.`);
 } catch (err) {
   if (err instanceof NetworkRefused) console.log(`tor verdict: refused (${err.code}): ${err.message}`);
   else console.log(`tor verdict: check.torproject.org could not be read from here (${err?.message || err}); the exit address above is still what the far end saw.`);
