@@ -22,7 +22,14 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 // How long a second request for the same book waits for the first to finish.
 // A tool call takes a second or two, so this covers real contention: two calls at
 // once from one person's AI both answer instead of the second one failing.
-const LOCK_WAIT_MS = Number(process.env.SANGATI_LOCK_WAIT_MS || 12000);
+// The number is in the code, not only in a setting: a production value Vercel
+// reports as Hidden cannot be read by anyone, so the default has to be the real
+// number and the variable may only raise or lower it to something readable.
+const LOCK_WAIT_MS = (() => {
+  const raw = process.env.SANGATI_LOCK_WAIT_MS;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 30000;
+})();
 // Longer than any request should live, short enough that a dead holder is not a wedge.
 // The holder refreshes it while it works, so a function killed mid-write frees the
 // book within this many seconds instead of wedging it.

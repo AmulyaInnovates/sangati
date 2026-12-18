@@ -33,10 +33,27 @@ guard_demo_keys() {
   LIVE=$(node -e "const f=require('./public/demo-keys.json');const t=Date.now();const k=Object.entries(f.keys||{});const live=k.filter(([,v])=>{try{const p=JSON.parse(Buffer.from(String(v).split('.')[1],'base64url').toString());return !p.exp||Date.parse(p.exp)>t}catch(e){return true}});process.stdout.write(String(live.length))" 2>/dev/null || echo 0)
   [ "${LIVE:-0}" = "0" ] && return 0
   ENVS=$(/tmp/vc/node_modules/.bin/vercel env ls --environment production 2>/dev/null || true)
-  if printf '%s' "$ENVS" | grep -qE '^ *SANGATI_PAYMENTS_OPEN +1'; then
+  if [ -z "${ENVS//[[:space:]]/}" ]; then
+    echo "deploy refused: the production environment list could not be read, so whether payments are open is unknown." >&2
+    echo "Unknown is treated as open, because the cost of guessing wrong is live demo keys in public/demo-keys.json." >&2
+    echo "Run '/tmp/vc/node_modules/.bin/vercel env ls --environment production' by hand; when it answers, deploy again." >&2
+    exit 1
+  fi
+  # The value is only trusted when it is readable. Vercel shows a secret as "Hidden",
+  # and a hidden value could be 1, so anything other than an absent line or a literal
+  # 0 refuses the deploy. That is the annoying-but-correct direction: it costs a
+  # minute the day payments are legitimately turned on, and it costs nothing if wrong.
+  OPEN_STATE=$(printf '%s\n' "$ENVS" | awk '$1=="SANGATI_PAYMENTS_OPEN"{print $2; exit}')
+  if [ "$OPEN_STATE" = "1" ]; then
     echo "deploy refused: payments are open in production and public/demo-keys.json still holds $LIVE unexpired key(s)." >&2
     echo "Those keys would grant seven areas for a year to anyone who reads /demo-keys.json." >&2
     echo "Remove the file (the page then falls back to the real pay path) or re-sign it expired, commit, then deploy." >&2
+    exit 1
+  fi
+  if [ -n "$OPEN_STATE" ] && [ "$OPEN_STATE" != "0" ]; then
+    echo "deploy refused: SANGATI_PAYMENTS_OPEN exists in production but its value reads as '$OPEN_STATE', not 0 or 1." >&2
+    echo "An unreadable value could be 1, which would hand seven areas for a year to anyone who opens /demo-keys.json." >&2
+    echo "Fix: delete that variable while payments are closed, or remove public/demo-keys.json, then deploy." >&2
     exit 1
   fi
 }

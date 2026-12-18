@@ -31,3 +31,8 @@ keys/
 .vercel
 .env*
 .vercel-deploy-token
+
+# local environment files, never committed and never pushed
+.env.local
+.env.neon
+.env.*.local
