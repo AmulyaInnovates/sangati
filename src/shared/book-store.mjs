@@ -16,6 +16,7 @@
 //                        than a handful of buyers write at the same moment
 
 import pg from 'pg';
+import { createHash } from 'node:crypto';
 import { openAtRest, sealAtRest } from './at-rest.mjs';
 import { gzipSync, gunzipSync } from 'node:zlib';
 
@@ -183,6 +184,15 @@ async function withDurableBook(fn, who, db, url) {
       ).catch(() => { /* the lease will expire on its own */ });
     }, HEARTBEAT_MS);
     if (typeof beat.unref === 'function') beat.unref();
+    // What the book looks like after it was loaded and before the call runs. A call
+    // that only reads leaves the file byte for byte as it was, and then there is
+    // nothing to write: no version bump, no seal, no upload. That is the difference
+    // between a read costing a full download and rewrite and it costing nothing.
+    // Taken after the reload, not before, because a round trip through SQLite can
+    // re-serialise the same contents differently once; this baseline absorbs that.
+    const baseline = db.snapshot();
+    const baselineHash = baseline ? createHash('sha256').update(baseline).digest('hex') : null;
+
     let out;
     try {
       out = await fn({ durable: true });
@@ -191,6 +201,11 @@ async function withDurableBook(fn, who, db, url) {
     }
 
     const bytes = db.snapshot();
+    const afterHash = bytes ? createHash('sha256').update(bytes).digest('hex') : null;
+    if (bytes && baselineHash && afterHash === baselineHash) {
+      // Nothing changed. Leave the row exactly as it is, version included.
+      return out;
+    }
     if (bytes) {
       const next = (remote ? Number(remote.version) : 0) + 1;
       await client.query(
