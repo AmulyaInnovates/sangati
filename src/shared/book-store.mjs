@@ -19,9 +19,16 @@ import pg from 'pg';
 import { openAtRest, sealAtRest } from './at-rest.mjs';
 import { gzipSync, gunzipSync } from 'node:zlib';
 
-const LOCK_WAIT_MS = 6000;
+// How long a second request for the same book waits for the first to finish.
+// A tool call takes a second or two, so this covers real contention: two calls at
+// once from one person's AI both answer instead of the second one failing.
+const LOCK_WAIT_MS = Number(process.env.SANGATI_LOCK_WAIT_MS || 12000);
 // Longer than any request should live, short enough that a dead holder is not a wedge.
-const LEASE_SECONDS = 45;
+// The holder refreshes it while it works, so a function killed mid-write frees the
+// book within this many seconds instead of wedging it.
+const LEASE_SECONDS = 20;
+// Refresh half as often as the lease runs out, so one missed beat still holds.
+const HEARTBEAT_MS = 6000;
 // One row per account, so two buyers never share a book. The old single-row
 // table (id = 1) is migrated to the demo account on first use.
 const TABLE = 'book_snapshot';
@@ -36,7 +43,7 @@ const DEMO_ACCOUNT = 'buyer-test';
 // next request takes it.
 export class BookBusy extends Error {
   constructor(waited) {
-    super(`The book is being written by another request; gave up after ${waited}ms. Ask again.`);
+    super(`This book is busy with another request that has not finished yet, so this one waited ${waited}ms and stopped. Nothing ran and nothing was lost. Ask again in a few seconds.`);
     this.code = 'BOOK_BUSY';
   }
 }
@@ -158,7 +165,23 @@ async function withDurableBook(fn, who, db, url) {
       db.setVersion(0);
     }
 
-    const out = await fn({ durable: true });
+    // While this request works, it keeps its lease alive. Without this the lease
+    // had to be long enough for the slowest request, so a request that died still
+    // held the book for that whole time and everyone else was told the book was
+    // busy. A killed function stops beating, and the lease runs out in seconds.
+    const beat = setInterval(() => {
+      client.query(
+        `UPDATE book_locks SET expires_at = now() + ($2 || ' seconds')::interval
+          WHERE account = $3 AND holder = $1`, [holder, String(LEASE_SECONDS), who],
+      ).catch(() => { /* the lease will expire on its own */ });
+    }, HEARTBEAT_MS);
+    if (typeof beat.unref === 'function') beat.unref();
+    let out;
+    try {
+      out = await fn({ durable: true });
+    } finally {
+      clearInterval(beat);
+    }
 
     const bytes = db.snapshot();
     if (bytes) {

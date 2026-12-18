@@ -16,6 +16,7 @@
 import { createHash } from 'node:crypto';
 import { all, get, run } from './db.mjs';
 import { CATALOGUE } from './catalogue.mjs';
+import { paymentsOpen } from './entitlements.mjs';
 import { nowIso } from './time.mjs';
 
 const AREA_IDS = new Set(CATALOGUE.map((a) => a.id));
@@ -63,6 +64,16 @@ export function bindKeyAreas({ sub, payload, now = null, pasted = false }) {
   if (!person) return { ok: false, reason: 'no signed-in person', bound: [] };
   const licence = payload && payload.licence;
   if (!payload || !payload.signed_in || !licence || !licence.key) return { ok: false, reason: 'no verified key presented', bound: [] };
+
+  // A demo key is a key anyone can read off the site: it is served at
+  // /demo-keys.json so the preview can walk a purchase. While payments are closed
+  // it grants exactly what every early account is already given, so it costs
+  // nothing. Once payments open it would hand seven areas for a year to anyone who
+  // opens that file, so it stops granting on a person's own account. The keys still
+  // work for the demo book, which is what the preview walks.
+  if (payload.demo === true && paymentsOpen()) {
+    return { ok: false, reason: 'the demo keys stop granting once payments are open', bound: [], alreadyHeld: 0 };
+  }
 
   const areas = (payload.areas || []).filter((a) => a && AREA_IDS.has(String(a.id)));
   if (!areas.length) return { ok: false, reason: 'the key names no area this build has', bound: [] };

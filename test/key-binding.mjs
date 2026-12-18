@@ -64,6 +64,20 @@ ok('the key verifies and names one area', payload.signed_in === true && payload.
   ok('an existing longer row is not overwritten', row.renews_at === '2031-01-01', row.renews_at);
 }
 
+{
+  // A demo key is served publicly at /demo-keys.json, so while payments are closed
+  // it grants only what every early account already gets. Once payments open it
+  // would hand areas for a year to anyone who reads that file, so it must stop.
+  ok('a demo key is marked as one in the payload', payload.demo === true, String(payload.demo));
+  process.env.SANGATI_PAYMENTS_OPEN = '1';
+  const out = bindKeyAreas({ sub: 'user-demo-5', payload });
+  ok('with payments open a demo key binds nothing to a person', !out.ok && out.bound.length === 0, JSON.stringify(out));
+  ok('and that person has no areas afterwards', entitledAreas('user-demo-5').length === 0, entitledAreas('user-demo-5').join());
+  delete process.env.SANGATI_PAYMENTS_OPEN;
+  const again = bindKeyAreas({ sub: 'user-demo-6', payload });
+  ok('with payments closed the same key still binds, so the preview keeps walking', again.ok && again.bound.join() === 'business', JSON.stringify(again));
+}
+
 console.log(`${pass} ok, ${fails.length} failed`);
 for (const f of fails) console.log('FAIL ' + f);
 process.exit(fails.length ? 1 : 0);
