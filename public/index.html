@@ -100,7 +100,7 @@ nav a[aria-current="true"],nav a:hover{color:var(--ink);border-bottom-color:var(
 /* ---- hero ------------------------------------------------------------- */
 .hero{padding-top:0}
 /* the first screen: the wordmark, its faces changing one letter at a time, rings breathing behind it */
-.first{position:relative;display:grid;place-items:end center;height:calc(100svh - 72px);min-height:520px;overflow:hidden;padding:0 24px 18svh}
+.first{position:relative;display:grid;place-items:end center;height:calc(100svh - 72px);min-height:520px;overflow:hidden;padding:0 24px 19svh}
 .first .rings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;animation:breathe 11s ease-in-out infinite}
 @keyframes breathe{0%,100%{transform:scale(.97)}50%{transform:scale(1.03)}}
 .first .mark{position:relative;display:flex;flex-direction:column;align-items:center;line-height:.92;letter-spacing:-.02em;font-size:clamp(64px,16.8vw,238px);color:var(--ink);margin-bottom:4px}
@@ -112,7 +112,8 @@ nav a[aria-current="true"],nav a:hover{color:var(--ink);border-bottom-color:var(
 .first .mark .l.f-hand{font-family:var(--hand);font-weight:700;font-size:1.06em}
 .first .down{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-size:18px;color:rgba(17,17,17,.55)}
 @media (max-width:820px){
-  .first .mark{font-size:clamp(72px,31vw,200px)}
+  .first .mark{font-size:clamp(72px,40vw,240px)}
+  .first .mark .l{width:.42em}
   .first{padding:0 16px 12svh}
   }
 @media (prefers-reduced-motion:reduce){
@@ -655,19 +656,24 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:56px 0 40px}
     var cx=w/2, cy=h*0.52, max=Math.hypot(w,h)*0.62;
     g.fillStyle='rgba(17,17,17,.62)'; g.strokeStyle='rgba(17,17,17,.55)'; g.lineWidth=1.6;
     g.textAlign='center'; g.textBaseline='middle';
+    var fam=[[cx,cy,30,28,1],[cx+w*0.05,cy-h*0.035,44,34,2]];
+    for(var F=0;F<fam.length;F++){
+    var ox=fam[F][0], oy=fam[F][1];
     var ring=0;
-    for(var r=30; r<max; r+=28+ring*1.4, ring++){
+    for(var r=fam[F][2]; r<max; r+=fam[F][3]+ring*1.4, ring++){
       var step=Math.max(11, 21-ring*0.4);
       var count=Math.floor((2*Math.PI*r)/step);
       for(var i=0;i<count;i++){
         var a=(i/count)*Math.PI*2;
-        var x=cx+Math.cos(a)*r, y=cy+Math.sin(a)*r;
+        var x=ox+Math.cos(a)*r, y=oy+Math.sin(a)*r;
         if(y<-24||y>h+24||x<-24||x>w+24) continue;
-        var kind=(i+ring)%6;
+        if(F===1 && (i+ring)%3!==0) continue;
+        var kind=(i+ring+F)%6;
         if(kind===0||kind===4){ g.font='13px ui-monospace,monospace'; g.fillText('+',x,y); }
         else if(kind===2){ g.beginPath(); g.arc(x,y,2.6,0,Math.PI*2); g.stroke(); }
         else { var s=kind===5?4:2.6; g.fillRect(x-s/2,y-s/2,s,s); }
       }
+    }
     }
   }
   draw();
