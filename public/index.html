@@ -107,7 +107,7 @@ nav a[aria-current="true"],nav a:hover{color:var(--ink);border-bottom-color:var(
 .first .mark .glyph{width:.78em;height:.78em;display:block}
 .first .mark .row{display:flex;gap:.06em;justify-content:center}
 .first .mark .l{display:inline-grid;place-items:center;width:.8em;height:1em;line-height:1;transition:none}
-.first .mark .l.f-dot{font-family:var(--display);font-weight:900}
+.first .mark .l.f-dot{font-family:var(--display);font-weight:900;font-size:1.26em}
 .first .mark .l.f-heavy{font-family:var(--sans);font-weight:800}
 .first .mark .l.f-hair{font-family:var(--sans);font-weight:100}
 .first .mark .l.f-hand{font-family:var(--hand);font-weight:700;font-size:1em}
@@ -663,8 +663,8 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:56px 0 40px}
     for(var F=0;F<fam.length;F++){
     var ox=fam[F][0], oy=fam[F][1];
     var ring=0;
-    for(var r=fam[F][2]; r<max; r+=fam[F][3]*0.86+ring*1.2, ring++){
-      var step=Math.max(9, 17-ring*0.3);
+    for(var r=fam[F][2]; r<max; r+=fam[F][3]*1.16+ring*1.4, ring++){
+      var step=Math.max(12, 24-ring*0.4);
       var count=Math.floor((2*Math.PI*r)/step);
       for(var i=0;i<count;i++){
         var a=(i/count)*Math.PI*2;
