@@ -37,6 +37,18 @@ const LOCK_WAIT_MS = (() => {
 const LEASE_SECONDS = 20;
 // Refresh half as often as the lease runs out, so one missed beat still holds.
 const HEARTBEAT_MS = 6000;
+// A burst of calls at one book is served in one pass: the first call takes the
+// lease, and calls that arrive while it is open are run inside that same session,
+// so the book is downloaded, opened, sealed and uploaded once instead of once per
+// call. The queue is keyed on the book's account and every queued call runs under
+// that same account, so a call can never be served inside another book's session:
+// isolation is by construction, not by care.
+//
+// Bounded on purpose: a fixed depth and a fixed total wait. Past either, a call is
+// refused with the busy message instead of queueing, so a burst cannot hold the
+// lease open and starve everyone else.
+const QUEUE_DEPTH = 8;
+const QUEUE_TOTAL_WAIT_MS = LOCK_WAIT_MS;
 // One row per account, so two buyers never share a book. The old single-row
 // table (id = 1) is migrated to the demo account on first use.
 const TABLE = 'book_snapshot';
@@ -107,7 +119,52 @@ export async function withBook(fn, { account = null } = {}) {
   const who = String(account || '').trim() || DEMO_ACCOUNT;
   if (!url) return db.withAccount(who, () => fn({ durable: false }));
 
-  return db.withAccount(who, () => withDurableBook(fn, who, db, url));
+  return enqueue(who, fn);
+}
+
+// One queue per book, keyed on the book's account. Nothing is shared between two
+// keys, and a batch always runs under the key it was queued on.
+const queues = new Map();
+
+function enqueue(who, fn) {
+  let q = queues.get(who);
+  if (!q) { q = { items: [], draining: false }; queues.set(who, q); }
+  if (q.items.length >= QUEUE_DEPTH) {
+    // Refuse fast rather than let the queue grow: the caller is told to ask again.
+    return Promise.reject(new BookBusy(0));
+  }
+  return new Promise((resolve, reject) => {
+    q.items.push({ fn, resolve, reject, queuedAt: Date.now() });
+    if (!q.draining) { q.draining = true; void drain(q, who); }
+  });
+}
+
+async function drain(q, who) {
+  try {
+    while (q.items.length) {
+      const batch = q.items.splice(0, q.items.length);
+      const live = [];
+      for (const it of batch) {
+        if (Date.now() - it.queuedAt > QUEUE_TOTAL_WAIT_MS) it.reject(new BookBusy(QUEUE_TOTAL_WAIT_MS));
+        else live.push(it);
+      }
+      if (!live.length) continue;
+      try {
+        // The whole batch runs inside one account context for this book, exactly as
+        // a single call used to: the account comes from the queue key, never from
+        // whichever call happens to be first.
+        const db = await import('./db.mjs');
+        const outs = await db.withAccount(who, () => withDurableBatch(live.map((it) => it.fn), who));
+        live.forEach((it, i) => it.resolve(outs[i]));
+      } catch (e) {
+        live.forEach((it) => it.reject(e));
+      }
+    }
+  } finally {
+    q.draining = false;
+    if (q.items.length) { q.draining = true; void drain(q, who); }
+    else if (queues.get(who) === q) queues.delete(who);
+  }
 }
 
 // A read that never contends with the writer.
@@ -135,7 +192,9 @@ export async function withBookRead(fn, { account = null } = {}) {
   } finally { client.release(); }
 }
 
-async function withDurableBook(fn, who, db, url) {
+async function withDurableBatch(fns, who) {
+  const url = durableUrl();
+  const db = await import('./db.mjs');
   const client = await poolFor(url).connect();
   let locked = null;
   try {
@@ -193,9 +252,11 @@ async function withDurableBook(fn, who, db, url) {
     const baseline = db.snapshot();
     const baselineHash = baseline ? createHash('sha256').update(baseline).digest('hex') : null;
 
-    let out;
+    // Every call in the batch runs in turn inside this one open session, under the
+    // same account, each with its own closure and its own approval context.
+    const outs = [];
     try {
-      out = await fn({ durable: true });
+      for (const fn of fns) outs.push(await fn({ durable: true }));
     } finally {
       clearInterval(beat);
     }
@@ -203,8 +264,9 @@ async function withDurableBook(fn, who, db, url) {
     const bytes = db.snapshot();
     const afterHash = bytes ? createHash('sha256').update(bytes).digest('hex') : null;
     if (bytes && baselineHash && afterHash === baselineHash) {
-      // Nothing changed. Leave the row exactly as it is, version included.
-      return out;
+      // Nothing changed across the whole batch. Leave the row as it is, version
+      // included, even if it was six calls rather than one.
+      return outs;
     }
     if (bytes) {
       const next = (remote ? Number(remote.version) : 0) + 1;
@@ -215,7 +277,7 @@ async function withDurableBook(fn, who, db, url) {
       );
       db.setVersion(next);
     }
-    return out;
+    return outs;
   } finally {
     if (locked) {
       try { await client.query('UPDATE book_locks SET holder = NULL, expires_at = NULL WHERE account = $2 AND holder = $1', [locked, who]); } catch { /* lease will expire */ }
