@@ -105,7 +105,7 @@ nav a[aria-current="true"],nav a:hover{color:var(--ink);border-bottom-color:var(
 @keyframes breathe{0%,100%{transform:scale(.97)}50%{transform:scale(1.03)}}
 .first .mark{position:relative;display:flex;flex-direction:column;align-items:center;gap:.35em;line-height:1;letter-spacing:-.02em;font-size:clamp(40px,12.6vw,230px);color:var(--ink);margin-bottom:4px}
 .first .mark .glyph{width:.78em;height:.78em;display:block}
-.first .mark .row{display:flex;gap:.06em;justify-content:center}
+.first .mark .row{display:flex;gap:.06em;justify-content:center;transform:translateX(.044em)}
 .first .mark .l{display:inline-grid;place-items:center;width:.8em;height:1em;line-height:1;transition:none}
 .first .mark .l.f-dot{font-family:var(--display);font-weight:900;transform:scale(1.1);transform-origin:center}
 .first .mark .l.f-heavy{font-family:var(--sans);font-weight:800}
@@ -655,55 +655,7 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:56px 0 40px}
     cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
     var g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
     var cx=w/2, cy=h*0.62, max=Math.hypot(w,h)*0.62;
-    var row=document.querySelector('#wordmark .row');
-    if(row){ var rr=row.getBoundingClientRect(), cr=cv.getBoundingClientRect(); cy=rr.top-cr.top+rr.height/2; }
-    g.fillStyle='rgba(17,17,17,.62)'; g.strokeStyle='rgba(17,17,17,.55)'; g.lineWidth=1.6;
-    g.textAlign='center'; g.textBaseline='middle';
-    var fam=[[cx,cy,30,28,1],[cx+w*0.05,cy-h*0.035,44,34,2]];
-    for(var F=0;F<fam.length;F++){
-    var ox=fam[F][0], oy=fam[F][1];
-    var ring=0;
-    for(var r=fam[F][2]; r<max; r+=fam[F][3]*1.04+ring*1.3, ring++){
-      var step=Math.max(12, 24-ring*0.4);
-      var count=Math.floor((2*Math.PI*r)/step);
-      for(var i=0;i<count;i++){
-        var a=(i/count)*Math.PI*2;
-        var x=ox+Math.cos(a)*r, y=oy+Math.sin(a)*r;
-        if(y<-24||y>h+24||x<-24||x>w+24) continue;
-        if(F===1 && (i+ring)%3!==0) continue;
-        var mob=w<820;
-        var up=Math.max(0,(cy-y)/((mob?0.40:0.5)*h));
-        var keep=mob?(1-0.97*Math.min(1,up)):1;
-        if(((i*37+ring*17+F*11)%100)/100 > keep) continue;
-        var kind=(i+ring+F)%6;
-        if(kind===0||kind===4){ g.font='13px ui-monospace,monospace'; g.fillText('+',x,y); }
-        else if(kind===2){ g.beginPath(); g.arc(x,y,2.6,0,Math.PI*2); g.stroke(); }
-        else { var s=kind===5?4:2.6; g.fillRect(x-s/2,y-s/2,s,s); }
-      }
-    }
-    }
-  }
-  draw();
-  var t; window.addEventListener('resize',function(){ clearTimeout(t); t=setTimeout(draw,120); });
-})();
-
-// the wordmark changes face one letter at a time, never all at once, never settling
-(function(){
-  var letters=[].slice.call(document.querySelectorAll('#wordmark .l'));
-  if(!letters.length) return;
-  var row=document.querySelector('#wordmark .row');
-  // Every letter keeps the same advance, so a narrow I sits in as wide a cell as a
-  // heavy N and the row's ink drifts left of centre. The cells keep the rhythm; the
-  // row is then shifted so its ink, not its boxes, sits on the axis.
-  function recentre(){
-    if(!row) return;
-    row.style.transform='none';
-    var g=letters.map(function(c){ var r=document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect(); });
-    var inkL=g[0].left, inkR=g[g.length-1].right, rr=row.getBoundingClientRect();
-    var dx=(inkL+inkR)/2-(rr.left+rr.width/2);
-    row.style.transform='translateX('+(-dx)+'px)';
-  }
-  var FACES=['f-dot','f-heavy','f-hair','f-hand'];
+    var FACES=['f-dot','f-heavy','f-hair','f-hand'];
   var still=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   letters.forEach(function(el,i){
     var face=FACES[i%FACES.length];
@@ -717,13 +669,10 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:56px 0 40px}
       var next=FACES[(i+n)%FACES.length];
       if(next===face) next=FACES[(i+n+1)%FACES.length];
       el.classList.remove(face); el.classList.add(next); face=next;
-      recentre();
       setTimeout(turn, 760+Math.random()*820);
     }
     setTimeout(turn, 240+Math.random()*1400);
   });
-  recentre();
-  window.addEventListener('resize', recentre);
 })();
 
 // scroll reveal
