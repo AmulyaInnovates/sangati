@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fbfaf7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Doto:wght@400;600;700;900&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@400;600;700;900&family=Montserrat:wght@100;400;500;600;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* ---- the system ------------------------------------------------------- */
 :root{
@@ -25,6 +25,7 @@
   --pill:999px;
   --max:1328px;
   --display:'Doto',ui-monospace,monospace;
+  --hand:'Caveat','Segoe Script',cursive;
   --sans:'Montserrat',system-ui,-apple-system,'Segoe UI',sans-serif;
   --acc-business:#FF3B00;
   --acc-finance:#2F6BFF;
@@ -95,10 +96,28 @@ nav a[aria-current="true"],nav a:hover{color:var(--ink);border-bottom-color:var(
 }
 
 /* ---- hero ------------------------------------------------------------- */
-.hero{padding-top:36px}
-.hero-art{position:relative;border-radius:var(--radius);overflow:hidden;background:var(--page);box-shadow:inset 0 0 0 1px var(--line);height:clamp(240px,34vw,430px)}
-.hero-art pre{position:absolute;inset:0;margin:0;font-family:ui-monospace,monospace;font-size:11px;line-height:11px;color:rgba(17,17,17,.5);white-space:pre;overflow:hidden}
-.hero-art .big{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-weight:900;font-size:clamp(64px,15vw,220px);letter-spacing:.02em;color:var(--ink);mix-blend-mode:multiply}
+.hero{padding-top:0}
+/* the first screen: the wordmark, its faces changing one letter at a time, rings breathing behind it */
+.first{position:relative;display:grid;place-items:center;height:calc(100svh - 72px);min-height:520px;overflow:hidden;padding:24px}
+.first .rings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.first .rings circle{fill:none;stroke:rgba(17,17,17,.55);stroke-width:3.2;stroke-linecap:round;transform-box:view-box;transform-origin:50% 52%}
+.first .rings g{animation:breathe 11s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(.965);opacity:.55}50%{transform:scale(1.035);opacity:1}}
+.first .mark{position:relative;display:flex;flex-direction:column;align-items:center;line-height:.84;letter-spacing:.015em;font-size:clamp(64px,17vw,232px);color:var(--ink)}
+.first .mark .row{display:flex;gap:0}
+.first .mark .l{display:inline-grid;place-items:center;width:.58em;height:1em;line-height:1;transition:none}
+.first .mark .l.f-dot{font-family:var(--display);font-weight:900}
+.first .mark .l.f-heavy{font-family:var(--sans);font-weight:800}
+.first .mark .l.f-hair{font-family:var(--sans);font-weight:100}
+.first .mark .l.f-hand{font-family:var(--hand);font-weight:700;font-size:1.06em}
+@media (max-width:820px){
+  .first .mark{font-size:clamp(72px,23vw,140px)}
+  .first .rings circle{stroke-width:2.4}
+}
+@media (prefers-reduced-motion:reduce){
+  .first .rings{display:none}
+  .first .rings g{animation:none}
+}
 .hero h1{font-size:clamp(38px,5.4vw,74px);margin-top:44px;max-width:20ch}
 .hero .lede{margin-top:26px;max-width:62ch}
 .hero .cta{margin-top:36px;display:flex;align-items:center;gap:26px;flex-wrap:wrap}
@@ -282,12 +301,39 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:56px 0 40px}
 </header>
 
 <main id="top">
-  <!-- 2. first screen -->
-  <section class="hero wrap">
-    <div class="hero-art reveal">
-      <pre id="field" aria-hidden="true"></pre>
-      <div class="big" aria-hidden="true">SANGATI</div>
+  <!-- 2. first screen: the wordmark only, as theirs is -->
+  <section class="first">
+    <svg class="rings" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g><circle cx="720" cy="470" r="110" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="188" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="266" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="344" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="422" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="500" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="578" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="656" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="734" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="812" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="890" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="968" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="1046" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="1124" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="1202" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="1280" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="1358" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="1436" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="1514" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="1592" stroke-dasharray="0.1 7"/></g>
+      <g><circle cx="720" cy="470" r="1670" stroke-dasharray="0.1 7"/></g>
+    </svg>
+    <div class="mark" id="wordmark" aria-label="Sangati">
+      <span class="row" aria-hidden="true"><span class="l">S</span><span class="l">A</span><span class="l">N</span><span class="l">G</span></span>
+      <span class="row" aria-hidden="true"><span class="l">A</span><span class="l">T</span><span class="l">I</span></span>
     </div>
+  </section>
+
+  <!-- 3. the statement -->
+  <section class="wrap" style="padding-top:88px">
     <h1 class="reveal">One book. Seven areas. One key.</h1>
     <p class="lede reveal">Sangati is a book that a shop, a studio or a household keeps, and an AI that works inside it. Connect Claude or ChatGPT once. It reads what you already have, drafts the invoice, finds who owes you, makes the PDF, and stops before anything leaves your account.</p>
     <div class="cta reveal">
@@ -617,20 +663,24 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:56px 0 40px}
 })();
 
 // the dot field behind the wordmark
+// the wordmark changes face one letter at a time, never all at once, never settling
 (function(){
-  var el=document.getElementById('field'); if(!el) return;
-  var chars=['·','+','o','⋅','·'];
-  var out='';
-  for(var y=0;y<46;y++){
-    var line='';
-    for(var x=0;x<260;x++){
-      var d=Math.hypot((x-130)/130,(y-23)/23);
-      var r=Math.sin(d*7+y*0.6)*0.5+0.5;
-      line += r>0.82 ? chars[(x+y)%chars.length] : (r>0.62 ? '·' : ' ');
+  var letters=[].slice.call(document.querySelectorAll('#wordmark .l'));
+  if(!letters.length) return;
+  var FACES=['f-dot','f-heavy','f-hair','f-hand'];
+  var still=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  letters.forEach(function(el,i){
+    var face=FACES[i%FACES.length];
+    el.classList.add(face);
+    if(still) return;
+    function turn(){
+      var next;
+      do { next=FACES[Math.floor(Math.random()*FACES.length)]; } while(next===face);
+      el.classList.remove(face); el.classList.add(next); face=next;
+      setTimeout(turn, 760+Math.random()*820);
     }
-    out+=line+'\n';
-  }
-  el.textContent=out;
+    setTimeout(turn, 240+Math.random()*1400);
+  });
 })();
 
 // scroll reveal
