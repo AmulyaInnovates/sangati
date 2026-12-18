@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "sangati": {
+      "command": "/usr/local/bin/node",
+      "args": [
+        "/absolute/path/to/sangati-mcp/local/server.mjs"
+      ],
+      "env": {
+        "SANGATI_NETWORK": "tor",
+        "SANGATI_HOME": "/Users/you/.sangati"
+      }
+    }
+  }
+}
