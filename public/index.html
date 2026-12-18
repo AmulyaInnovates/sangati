@@ -107,7 +107,7 @@ nav a[aria-current="true"],nav a:hover{color:var(--ink);border-bottom-color:var(
 .first .mark .glyph{width:.78em;height:.78em;display:block}
 .first .mark .row{display:flex;gap:.06em;justify-content:center;transform:translateX(.044em)}
 .first .mark .l{display:inline-grid;place-items:center;width:.8em;height:1em;line-height:1;transition:none}
-.first .mark .l.f-dot{font-family:var(--display);font-weight:900;transform:scale(1.1);transform-origin:center}
+.first .mark .l.f-dot{font-family:var(--display);font-weight:900}
 .first .mark .l.f-heavy{font-family:var(--sans);font-weight:800}
 .first .mark .l.f-hair{font-family:var(--sans);font-weight:100}
 .first .mark .l.f-hand{font-family:var(--hand);font-weight:700;font-size:1em}
@@ -115,6 +115,9 @@ nav a[aria-current="true"],nav a:hover{color:var(--ink);border-bottom-color:var(
 @media (max-width:820px){
   .first .mark{font-size:clamp(30px,15.6vw,120px)}
   .first .mark .l{width:.8em}
+  /* the pixel face is bigger inside its cell without touching the advance: the cell
+     is sized in the enlarged font's em, so .8em of the row's font either way */
+  .first .mark .l.f-dot{font-size:1.1em;width:calc(.8em / 1.1)}
   .first{padding:0 14px}
   }
 @media (prefers-reduced-motion:reduce){
